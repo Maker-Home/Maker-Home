@@ -13,19 +13,17 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The links from a source's records to the local records they became (MIG-3): the one
- * place a link is made, moved or looked up. A link is made inside the transaction that makes or finds its
- * local record, so a record and its link are written together or not at all. It is changed afterwards in
- * two ways only, each audited: a merge moves it to the person kept, and {@see repoint()} moves a
- * membership's link to the membership the record now belongs to, as when its person moved to another
- * household. A person's link also keeps the chat account the import last tied its person to, and a
- * membership record's link the source's id for the record of the person it is of, so what the record
- * placed follows that person ({@see ofPersonRecords()}).
+ * The one place a link from a source's record to the local record it became is made, moved, ended or looked up (MIG-3).
  *
- * A link ends, audited, in five ways ({@see end()}, {@see ImportLinkEnd}), and an ended link leads
- * nowhere: every read here answers live links alone, so its record matches anew or is listed as not
- * placed, and what it led to is no longer the source's. A source's record is linked once per source and
- * type, so linking a record whose link ended makes that row live again, naming its new record.
+ * A link is made inside the transaction that makes or finds its local record, so the two are written
+ * together or not at all, and is changed afterwards in two audited ways only: a merge moves it to the
+ * person kept, and a membership's link is moved to the membership its record now belongs to. A person's
+ * link keeps the chat account the import last tied, and a membership record's link the source's id of
+ * the person it is of, so what the record placed follows that person. A link ends, audited, for one of the
+ * reasons of {@see ImportLinkEnd}, and an ended link leads nowhere: every read answers live links alone, so
+ * the record matches anew or is listed as not placed. A source's record is linked once per source and type,
+ * so linking a record whose link ended makes that row live again. While the migrations that add a link's
+ * end, its person or its digest are pending, those columns are neither read nor written.
  */
 final readonly class ImportLinks
 {
@@ -51,7 +49,7 @@ final readonly class ImportLinks
      * The link of one source's record that has ended, if its record's link ended and is not live again;
      * none while the end of a link cannot be read. Held, the row is locked for the caller's transaction,
      * so a link made from it decides on what is stored: one another transaction made live meanwhile is
-     * read once that transaction ends, and is then no longer an ended row.
+     * read once that transaction ends, and is then a live row.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
@@ -185,7 +183,7 @@ final readonly class ImportLinks
 
     /**
      * End, as left the household, every live link of a person's membership records that leads to a
-     * membership covering a household they leave, inside the transaction that takes them out (R251):
+     * membership covering a household they leave, inside the transaction that takes them out (MIG-3):
      * whether or not those records came in the run, so the household's membership is theirs no more.
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -323,7 +321,7 @@ final readonly class ImportLinks
     /**
      * Name the person of a membership record's link, where the column is there.
      *
-     * @param  ImportLink  $link  The link, not yet saved.
+     * @param  ImportLink  $link  The link, unsaved.
      * @param  ?string  $personReference  The source's id for the person's record; null for none.
      */
     private function keepPerson(ImportLink $link, ?string $personReference): void

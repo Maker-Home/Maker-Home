@@ -15,11 +15,12 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read a run that brought one person up to date (MIG-29), under the permission that
- * starts one, so whoever asked for a refresh can see whether it finished or failed, and why. A run that
- * waits or runs while nobody works it, its worker gone or never come, reads as failed, saying which, as
- * the next start of its source would record it. A run that was not a refresh of that person is answered
- * as not found.
+ * Read a run that brought one person up to date, under the permission that starts one: whether it finished
+ * or failed, and why (MIG-29).
+ *
+ * A run that waits or runs while nobody works it, its worker gone or never come, reads as failed, saying
+ * which, as the next start of its source would record it. A run that was not a refresh of that person is
+ * answered as not found.
  */
 final readonly class ReadPersonImportRefresh
 {
@@ -35,9 +36,6 @@ final readonly class ReadPersonImportRefresh
     /**
      * The run.
      *
-     * @param  Request  $request  The call, which names its caller.
-     * @param  Person  $personId  The person the path named.
-     * @param  ImportRunRecord  $importRunId  The run the path named.
      * @return ImportRun|Refusal A refusal with code `notFound` for a run that did not bring this person up to date.
      */
     public function __invoke(Request $request, Person $personId, ImportRunRecord $importRunId): ImportRun|Refusal

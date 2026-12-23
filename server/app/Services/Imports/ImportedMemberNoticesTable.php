@@ -9,10 +9,9 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether the notices sent to members brought by the import are kept yet
- * (MIG-24), and keeps the answer once it is yes: a migration is never taken back, so the
- * table stays. Until the migration that makes it has run, the job that asks them asks nobody, and a merge
- * has no notice to move, so a server whose code is newer than its database keeps running.
+ * Whether the table of notices sent to members brought by the import is there (MIG-24), so that code newer
+ * than its database runs against one without it. The answer is kept once it is yes: a migration is never
+ * taken back, so the table stays.
  */
 final class ImportedMemberNoticesTable
 {

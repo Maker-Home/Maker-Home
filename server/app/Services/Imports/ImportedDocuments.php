@@ -20,8 +20,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * between runs: what was brought is in the ledger, or is the session. A moment is compared with the source's
  * own moment for the same document, never with this server's clock.
  *
- * While the migration that makes its table is pending, nothing is kept and {@see ready()} says so, so the
- * run reads every document in full, as it does from a source that gives no outline.
+ * While its table is not there, nothing is kept and it says so, so a run reads every document in full, as
+ * it does from a source that gives no outline.
  */
 final class ImportedDocuments
 {

@@ -9,9 +9,8 @@ use App\Models\Ledger\Payment;
 
 /**
  * The one reader and writer of what an import source gave of a payment beyond what the ledger keeps
- * (MIG-2, MIG-3, MIG-12, PAY-1): the payment company's own id for it, the card's last four
- * digits, and what the source had allocated it to when it was brought. Matching a card on file to a
- * payment company's records (MIG-12) reads them here. What it was allocated to is written once, with the
+ * (MIG-2, MIG-3, PAY-1): the payment company's own id for it, the card's last four digits, and what the
+ * source had allocated it to when it was brought. What it was allocated to is written once, with the
  * payment, and never changed: a later run sets beside it what the source says now.
  */
 final readonly class ImportedPaymentDetails
@@ -49,7 +48,7 @@ final readonly class ImportedPaymentDetails
 
     /**
      * Keep what the source gives of a payment the import brought, and say whether anything was written.
-     * A fact the source no longer gives is kept as it was: a later run only adds or corrects one. What it
+     * A fact the source has stopped giving is kept as it was: a later run only adds or corrects one. What it
      * was allocated to is written with the row, when the payment is brought, and never replaced.
      *
      * @param  Payment  $payment  The payment, brought by the import.

@@ -11,8 +11,8 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing import runs (MIG-3): the source and the state to keep to, each
- * optional, as {@see ImportRunListFields} reads them, and the page.
+ * The input of listing import runs: the source, the state and the type to keep to, each optional, and the
+ * page (MIG-3).
  */
 #[Describes('Only runs from this import source.', field: 'pluginId')]
 #[Describes('Only runs in this state.', field: 'state')]
@@ -29,8 +29,6 @@ final class ListImportRunsRequest extends ApiRequest
     public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
-     * The filters, then the page.
-     *
      * @return array<string, list<mixed>>
      */
     #[\Override]

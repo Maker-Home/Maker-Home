@@ -8,105 +8,106 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the import (MIG-2, MIG-3, D175, R86, R88).
+ * The settings of the import, each declared here with its check and its bounds (MIG-2, MIG-3, MIG-6, MIG-24).
  *
- * Which plan here an imported membership's plan is, by this map kept by source, `{"<source's name>":
- * {"<source's plan id>": "<plan's public id>"}}`. An entry wins over the plan a run made from the source's
- * plan; a plan of the source the map does not name, and that no run made a plan for, gets a plan made and
- * linked by the next run that reads it (MIG-2). An entry that names no plan here is refused when the map is
- * set.
- *
- * Which certifications here each of a source's groups stands for (CERT-12): the import grants them to the
- * people in the group, by this map kept by source, `{"<source's name>": {"<source's group id>":
- * ["<certification's public id>", ...]}}`. An entry that is an empty list marks a group that stands for no
- * certification; an entry wins over the certification a run made for the group; a group the map does not
- * name, and that no run made a certification for, gets a certification made and linked by the next run that
- * reads it. An entry that names something that is no certification here is refused when the map is set.
- *
- * Which of a source's events are events of type Event, and which are classes (MIG-2, MIG-6): the tags that mark an
- * event of type Event, by this list kept by source, `{"<source's name>": ["<tag>", ...]}`, each compared with an
- * event's tags trimmed and without regard to case. An event that carries any of them is an event of type Event, and
- * so is an event with no tag; every other session is a session of the program its whole title names, made from
- * the event where none exists. A tag that is empty, or given twice, is refused when the list is set.
- *
- * Which titles of a source's events are events of type Event whatever their tags (MIG-2), by this list kept by
- * source, `{"<source's name>": ["<title>", ...]}`, each compared as a title is
- * ({@see ProgramNameMatch::normalized()}): an event whose title is listed is an event of type Event, makes no program
- * and is a class of none, so an admin marks here a gathering the source tags as a subject. A title that is
- * nothing as it is compared, one given twice, or more than {@see MOST_EVENT_TITLES} for a source, is
- * refused when the list is set.
- *
- * Which certifications a program the import makes from a title grants (MIG-2, CERT-3), by this map kept by
- * source and by the title as it is compared ({@see ProgramNameMatch::normalized()}), `{"<source's name>":
- * {"<title>": ["<certification's public id>", ...]}}`, each title kept as the admin typed it and compared
- * as a title is. An entry that is an empty list says the program grants nothing; an entry wins over the
- * certification whose name is the same words as the title; a title the map does not name grants that one
- * certification where there is exactly one. An entry that names something that is no certification here,
- * or a title named twice, is refused when the map is set.
- *
- * Which area the certification of a class's teachers starts in (MIG-2, CERT-11), by this map kept by source
- * and by each category's name as the import gives it, `{"<source's name>": {"<category's name>": "<area's
- * public id>" | null}}`, each name compared trimmed and without regard to case ({@see tagCompared()}). The import
- * places the certification of a class it makes in the area the map names for the first of the class's
- * categories it names one for; null names none, as a category the map leaves out does. A name that is empty,
- * one named twice, or an entry that names no area in use here, is refused when the map is set.
- *
- * Which category a session of a source that carries no tag is given (MIG-2), `{"<source's name>":
- * "<category's public id>"}`: such a session is an event of type Event in that category, and where the setting
- * names none for the source it is listed as not placed. An entry that names no category in use is refused
- * when it is set.
- *
- * Which chat transport the chat accounts a source's people carry are at, `{"<source's name>": "<the chat
- * transport's plugin id>"}`: the import ties a person to the account the source names for them at the
- * transport this map names for that source; for a source it does not name, at the one chat transport in use
- * that carries chat, and at none where two or more are (SLK-2).
- *
- * How long one run may take on a worker, in seconds: a run is one job, since a dry run's placing is one
- * transaction and cannot be split, and a run over its limit is failed and never tried again. A value outside {@see LEAST_RUN_SECONDS} to
- * {@see MOST_RUN_SECONDS} is refused when it is set, and held inside them when it is read, and the
- * queue's `retry_after` is above the most, so a run still working is never taken by a second worker. And
- * how many days a run and its lists are kept.
- *
- * How a member brought by the import is asked for the agreements not on file and the ID check (MIG-24):
- * whether they are asked at all, off until an admin turns it on, how many days apart the notices of each are, from {@see LEAST_REMINDER_DAYS} to
- * {@see MOST_REMINDER_DAYS}, and how many of each are sent in all, from {@see LEAST_REMINDER_COUNT} to
- * {@see MOST_REMINDER_COUNT}, the first notice among them.
- *
- * How the import keeps the mirror current by itself (MIG-6): whether the schedule starts runs at all, off
- * until an admin turns it on; how many minutes apart its runs are, from {@see LEAST_INCREMENTAL_RUN_MINUTES}
- * to {@see MOST_INCREMENTAL_RUN_MINUTES}; and how many days apart its full runs are, from
- * {@see LEAST_FULL_RUN_DAYS} to {@see MOST_FULL_RUN_DAYS}.
+ * A map is kept by the source's name, and inside it by the source's own id for a plan, a group or a
+ * category or by a title as it is compared, so that one install reads from more than one source; the maps
+ * start empty, and each is an object by source name, empty or not, so it is changed in place by a patch
+ * (OPS-16). A value a check refuses is refused when the setting is set, so no entry is dropped without a
+ * word. How the import keeps the mirror current by itself (MIG-6) is how many minutes apart its runs are and
+ * how many days apart its full runs are; how a member brought by the import is asked for the agreements not on file and the ID check (MIG-24)
+ * is whether they are asked at all, off until an admin turns it on, how many days apart the notices of each
+ * are and how many of each are sent in all, the first among them.
  */
 final readonly class ImportSettings
 {
-    /** The map of each source's plans to plans here. */
+    /**
+     * Which plan here an imported membership's plan is, by a map kept by source, `{"<source's name>":
+     * {"<source's plan id>": "<plan's public id>"}}`. An entry wins over the plan a run made from the source's
+     * plan; a plan of the source the map does not name, and that no run made a plan for, gets a plan made and
+     * linked by the next run that reads it (MIG-2). An entry that names no plan here is refused when the map
+     * is set.
+     */
     public const string PLAN_MAP = 'importPlanMap';
 
-    /** The map of each source's groups to certifications here. */
+    /**
+     * Which certifications here each of a source's groups stands for (CERT-12), which the import grants to
+     * the people in the group, by a map kept by source, `{"<source's name>": {"<source's group id>":
+     * ["<certification's public id>", ...]}}`. An entry that is an empty list marks a group that stands for
+     * no certification; an entry wins over the certification a run made for the group; a group the map does
+     * not name, and that no run made a certification for, gets a certification made and linked by the next
+     * run that reads it. An entry that names something that is no certification here is refused when the
+     * map is set.
+     */
     public const string CERTIFICATION_MAP = 'importCertificationMap';
 
-    /** The tags that mark each source's events of type Event. */
+    /**
+     * The tags that mark a source's events of type Event (MIG-2, MIG-6), by a list kept by source,
+     * `{"<source's name>": ["<tag>", ...]}`, each compared with an event's tags trimmed and without regard
+     * to case. An event that carries any of them is an event of type Event, and so is an event with no tag;
+     * every other is a session of the program its whole title names, made from the event where none
+     * exists. A tag that is empty, or given twice, is refused when the list is set.
+     */
     public const string EVENT_TAGS = 'importEventTags';
 
-    /** The titles of each source's events that are events of type Event whatever their tags. */
+    /**
+     * The titles of a source's events that are events of type Event whatever their tags (MIG-2), by a list
+     * kept by source, `{"<source's name>": ["<title>", ...]}`, each compared as a title is
+     * ({@see ProgramNameMatch::normalized()}): an event whose title is listed is an event of type Event,
+     * makes no program and is a class of none, so an admin marks here a gathering the source tags as a
+     * subject. A title that is nothing as it is compared, one given twice, or more than
+     * {@see MOST_EVENT_TITLES} for a source, is refused when the list is set.
+     */
     public const string EVENT_TITLES = 'importEventTitles';
 
     /** The most titles the setting lists for one source. */
     public const int MOST_EVENT_TITLES = 200;
 
-    /** The map of each source's class titles to the certifications the program made from each grants. */
+    /**
+     * Which certifications a program the import makes from a title grants (MIG-2, CERT-3), by a map kept by
+     * source and by the title as it is compared ({@see ProgramNameMatch::normalized()}), `{"<source's
+     * name>": {"<title>": ["<certification's public id>", ...]}}`, each title kept as the admin typed it. An
+     * entry that is an empty list says the program grants nothing; an entry wins over the certification
+     * whose name is the same words as the title; a title the map does not name grants that one
+     * certification where there is exactly one. An entry that names something that is no certification
+     * here, or a title named twice, is refused when the map is set.
+     */
     public const string PROGRAM_CERTIFICATION_MAP = 'importProgramCertificationMap';
 
-    /** The map of each source's categories to the area the certification of a class's teachers starts in. */
+    /**
+     * Which area the certification of a class's teachers starts in (MIG-2, CERT-11), by a map kept by source
+     * and by each category's name as the import gives it, `{"<source's name>": {"<category's name>":
+     * "<area's public id>" | null}}`, each name compared trimmed and without regard to case
+     * ({@see tagCompared()}). The import places the certification of a class it makes in the area the map
+     * names for the first of the class's categories it names one for; null names none, as a category the
+     * map leaves out does. A name that is empty, one named twice, or an entry that names no area in use
+     * here, is refused when the map is set.
+     */
     public const string CATEGORY_AREA_MAP = 'importCategoryAreaMap';
 
-    /** The category each source's events with no tag are given. */
+    /**
+     * Which category a session of a source that carries no tag is given (MIG-2), `{"<source's name>":
+     * "<category's public id>"}`: such a session is an event of type Event in that category, and where the
+     * setting names none for the source it is listed as not placed. An entry that names no category in use
+     * is refused when it is set.
+     */
     public const string UNTAGGED_EVENT_CATEGORY = 'importUntaggedEventCategory';
 
-    /** The chat transport of each source's chat accounts. */
+    /**
+     * Which chat transport the chat accounts a source's people carry are at, `{"<source's name>": "<the
+     * chat transport's plugin id>"}`: the import ties a person to the account the source names for them at
+     * the transport this map names for that source; for a source it does not name, at the one chat
+     * transport in use that carries chat, and at none where two or more are (SLK-2).
+     */
     public const string CHAT_TRANSPORT = 'importChatTransport';
 
-    /** The seconds one run may take on a worker. */
+    /**
+     * How long one run may take on a worker, in seconds: a run is one job, since a dry run's placing is one
+     * transaction and cannot be split, and a run over its limit is failed and never tried again. A value
+     * outside {@see LEAST_RUN_SECONDS} to {@see MOST_RUN_SECONDS} is refused when it is set, and held inside
+     * them when it is read, and the queue's `retry_after` is above the most, so a run still working is
+     * never taken by a second worker.
+     */
     public const string RUN_SECONDS = 'importRunSeconds';
 
     /** The seconds until the setting is changed. */
@@ -128,12 +129,15 @@ final readonly class ImportSettings
      * Whether members brought by the import are asked for what they lack. Turned on, each day every member
      * brought by the import who has an agreement the areas at the top list not on file, or no ID check on
      * record where they list it, starts being asked for it by email or chat message, with reminders, until
-     * they have done it or are no longer a member. Off, nobody is asked and nothing is sent; turned on
+     * they have done it or stop being a member. Off, nobody is asked and nothing is sent; turned on
      * again, each person's reminders go on from where they stopped.
      */
     public const string ASKING_ENABLED = 'importedMembersAskingEnabled';
 
-    /** How many days apart the notices that ask a member brought by the import for what they lack are. */
+    /**
+     * How many days apart the notices that ask a member brought by the import for what they lack are
+     * (MIG-24), from {@see LEAST_REMINDER_DAYS} to {@see MOST_REMINDER_DAYS}.
+     */
     public const string REMINDER_DAYS = 'importedMembersReminderDays';
 
     /** The days apart until the setting is changed. */
@@ -145,7 +149,10 @@ final readonly class ImportSettings
     /** The most days apart the setting takes. */
     public const int MOST_REMINDER_DAYS = 60;
 
-    /** How many notices of each thing a member brought by the import is sent in all, the first among them. */
+    /**
+     * How many notices of each thing a member brought by the import is sent in all, the first among them
+     * (MIG-24), from {@see LEAST_REMINDER_COUNT} to {@see MOST_REMINDER_COUNT}.
+     */
     public const string REMINDER_COUNT = 'importedMembersReminderCount';
 
     /** The notices of each until the setting is changed. */
@@ -157,7 +164,10 @@ final readonly class ImportSettings
     /** The most notices of each the setting takes. */
     public const int MOST_REMINDER_COUNT = 12;
 
-    /** How many minutes apart the runs the schedule starts are, counted from when the last one began. */
+    /**
+     * How many minutes apart the runs the schedule starts are, counted from when the last one began
+     * (MIG-6), from {@see LEAST_INCREMENTAL_RUN_MINUTES} to {@see MOST_INCREMENTAL_RUN_MINUTES}.
+     */
     public const string INCREMENTAL_RUN_MINUTES = 'importIncrementalRunMinutes';
 
     /** The minutes apart until the setting is changed. */
@@ -169,7 +179,10 @@ final readonly class ImportSettings
     /** The most minutes apart the setting takes: a day. */
     public const int MOST_INCREMENTAL_RUN_MINUTES = 1440;
 
-    /** How many days apart the full runs the schedule starts are, counted from when the last one began. */
+    /**
+     * How many days apart the full runs the schedule starts are, counted from when the last one began
+     * (MIG-6), from {@see LEAST_FULL_RUN_DAYS} to {@see MOST_FULL_RUN_DAYS}.
+     */
     public const string FULL_RUN_DAYS = 'importFullRunDays';
 
     /** The days apart until the setting is changed. */
@@ -211,7 +224,7 @@ final readonly class ImportSettings
     /**
      * What is wrong with a value of the plan map, or null when it is one: an object of sources, each an
      * object of the source's plan ids, each the public id of a plan here. An entry that names no plan here
-     * is refused when it is set, so none is dropped without a word (migration steps 3.2 and 3.3).
+     * is refused when it is set, so none is dropped without a word.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
      * @param  \Closure(string): bool  $isPlan  Whether a public id names a plan here.

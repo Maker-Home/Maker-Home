@@ -20,24 +20,21 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
- * Records the subscription a source's record of a person names, which a payment company runs itself for
- * the person's membership (MIG-36, PAY-53, R498), through the legacy subscriptions part,
- * once every person and membership of the run is placed, each record in a transaction of its own.
+ * Records the subscription a source's record of a person names, which a payment company runs itself for the
+ * person's membership, through the legacy subscriptions part, once every person and membership of the run is
+ * placed, each record in a transaction of its own (MIG-36, PAY-53, MIG-3).
  *
- * The subscription is the payment company's: it is recorded under the one payment plugin in use that
- * declares it reports subscriptions, and with none or two the record's subscription is listed as not
- * placed, since nothing here guesses which company runs it (P3). A record that gives no id records
- * nothing. An id that two records of the run give is recorded for neither, and each is listed, so one
- * wrong id at the source moves nobody's payments to another person. One recorded here for another
- * person, by an import, a match by email or an admin, is listed and left. A person whose record is not
- * placed has their record listed already, and nothing more is listed for it; a person with no membership
- * in force has the subscription listed, since it would pay for nothing.
- *
- * A subscription made is linked by the import, names the membership in force that covers the person, and
- * keeps the payer's email address the source holds, which the matching of payments reads (R242). One
- * found by its id for the same person is brought up to date as the legacy subscriptions part says, so a
- * run brought again writes nothing. Nothing is announced (MIG-22). A payer's email address that is not
- * one is not kept, and is listed beside the record.
+ * The subscription is the payment company's: it is recorded under the one payment plugin in use that declares
+ * it reports subscriptions, and with none or two the record's subscription is listed as not placed, since
+ * nothing here guesses which company runs it (P3). A record that gives no id records nothing; an id that two
+ * records of the run give is recorded for neither, each listed, so one wrong id at the source moves nobody's
+ * payments to another person; one recorded here for another person, by an import, a match by email or an
+ * admin, is listed and left; a person whose record is not placed is listed already; a person with no
+ * membership in force has the subscription listed, since it would pay for nothing. A subscription made is
+ * linked by the import, names the membership in force that covers the person, and keeps the payer's email
+ * address the source holds, which the matching of payments reads (PAY-55), one that is not an address not
+ * kept and listed beside the record; one found by its id for the same person is brought up to date as the
+ * legacy subscriptions part says, so a run brought again writes nothing. Nothing is announced (MIG-22).
  */
 final readonly class ImportedLegacySubscriptions
 {

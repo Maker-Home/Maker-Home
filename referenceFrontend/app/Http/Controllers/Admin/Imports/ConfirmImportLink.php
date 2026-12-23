@@ -18,10 +18,11 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}`: the confirm before a record a run could not place
- * is linked to a person by hand (MIG-25, R90). It names the person, by `readPerson`, with
- * their message address and sign-in address where the caller may see them, the source and the record's
- * reference, and says what the link does: the source is then in charge of the person's details at every
- * later run. Only the confirm's form sends the link ({@see LinkImportedRecord}), so nothing is sent before
+ * is linked to a person by hand (MIG-3, MIG-25).
+ *
+ * It names the person, with their message address and sign-in address where the caller may see them, the
+ * source and the record's reference, and says what the link does: the source is then in charge of the
+ * person's details at every later run. Only the confirm's form sends the link, so nothing is sent before
  * the person is shown. A person the API does not give the caller is its refusal.
  */
 final readonly class ConfirmImportLink
@@ -43,7 +44,7 @@ final readonly class ConfirmImportLink
      * The confirm.
      *
      * @param  Request  $request  The request, with `sourceReference` in its query.
-     * @param  string  $pluginId  The import source's id, which the address names.
+     * @param  string  $pluginId  The import source's id.
      * @param  string  $importRunId  The run whose record is linked.
      * @param  string  $personId  The person it is to be linked to.
      */

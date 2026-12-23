@@ -18,20 +18,18 @@ use App\Support\Imports\ReadPause;
 use App\Support\Refusal;
 
 /**
- * The programs an import source's events made, with the source's events that are classes of each and
- * whether a person has changed each one's description since (MIG-6, MIG-25, EVT-1): what a
- * one-off reads to bring the descriptions the import wrote up to what the source holds now.
+ * The programs an import source's events made, with the source's events that are sessions of each and
+ * whether a person has changed each one's description since, and a read of those events in full, so that a
+ * description the import wrote can be brought up to what the source holds now (MIG-6, MIG-25, EVT-1).
  *
- * A program is one in use that a live link of type `program` from the source leads to. Its sessions are those
- * a live link of type `event` from the source leads to whose program it is, by the source's ids for them. Its
- * description was changed by a person where an entry of the audit trail after the one that made it changed
- * `description`, from anywhere but the command line, since the command line changes a program's
- * description only through the one-off that refreshes it.
- *
- * The source's events are read in full by their ids, a few at a time, as the import reads them. A read the
- * source refuses as unavailable, as one over the outside system's limit of requests a minute is, is asked
- * again after a minute, up to {@see LIMIT_TRIES} times in a row, since other runs may be reading the same
- * account; any other refusal is answered at once.
+ * A program is one in use that a live link of type `program` from the source leads to, and its sessions are
+ * those a live link of type `event` from the source leads to whose program it is, by the source's ids for
+ * them; its description was changed by a person where an entry of the audit trail after the one that made it
+ * changed `description` from anywhere but the command line, since the command line changes a program's
+ * description only through the one-off that refreshes it. The source's events are read in full by their ids,
+ * a few at a time, as the import reads them, and a read the source refuses as unavailable, as one over the
+ * outside system's limit of requests a minute is, is asked again after a minute, up to {@see LIMIT_TRIES}
+ * times in a row, since other runs may be reading the same account; any other refusal is answered at once.
  */
 final readonly class ImportedProgramDescriptions
 {

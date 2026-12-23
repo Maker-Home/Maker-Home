@@ -1,22 +1,18 @@
 {{--
-    How one line a run could not place is settled (MIG-3, MIG-25), each offered where the
-    API says the line takes it, and drawn disabled, with the kit's sentence, where the person may not make
-    its call (unlinkImportedRecord, linkImportedRecord, settleGoneImportRecord):
+    How one line a run could not place is settled (MIG-3, MIG-25), each offered where the API says the line
+    takes it, and drawn disabled, with the kit's sentence, where the person may not make its call:
     - a person's record linked by hand says so, with its person, and offers the undo of a link made by
-      mistake (App\Http\Controllers\Admin\Imports\UnlinkImportedRecord) behind an "are you sure" that says
-      what follows;
-    - a person's record the API says can be linked ($record->linkable) leads to finding the person
-      (App\Http\Controllers\Admin\Imports\FindPersonToLink), never to a typed id;
-    - a record the outside system no longer gives ($record->gone) whose link ended another way, undone by
-      hand or by its person leaving the household ($record->linkEnd), says how and is not offered the
-      settling;
-    - any other record no longer given is settled (App\Http\Controllers\Admin\Imports\SettleGoneImportRecord)
-      behind an "are you sure", with a last day for a membership; after a refusal of this row
-      ($refusal, given only for the row refused) the box is drawn open, and shown in the modal as it is
-      drawn, with the day typed put back;
+      mistake behind an "are you sure" that says what follows;
+    - a person's record the API says can be linked ($record->linkable) leads to finding the person, never to
+      a typed id;
+    - a record gone from the outside system ($record->gone) whose link ended another way, undone by hand or
+      by its person leaving the household ($record->linkEnd), says how and is not offered the settling;
+    - any other record gone from the outside system is settled behind an "are you sure", with a last day
+      for a membership; after a refusal of this row ($refusal, given only for the row refused) the box is
+      drawn open, and shown in the modal as it is drawn, with the day typed put back;
     - any other line is shown as it is.
-    Each box acts in place (public/assets/parts.js), carries the page of the records it is on ($cursor)
-    and redraws the records with the run's facts; its refusal is drawn under it, in the row.
+    Each box acts in place, carries the page of the records it is on ($cursor) and redraws the records with
+    the run's facts; its refusal is drawn under it, in the row.
 --}}
 @php
     use App\ApiClient\ImportLineType;

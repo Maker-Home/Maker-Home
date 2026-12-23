@@ -12,12 +12,12 @@ use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
 
 /**
- * List the records an import run could not place (MIG-3), in the order the run met them,
- * each with the source's reference for it and why, so a person settles each and nothing is guessed.
+ * List the records an import run could not place, in the order the run met them, each with the source's
+ * reference for it and why (MIG-3).
  *
  * Only a line of the newest finished run of the whole source is linked by hand or settled, and whether a
  * line has been settled since is worked out as it is read. A run's lines go with the run, which is
- * removed once it is older than a setting keeps runs, the source's latest finished run excepted.
+ * removed once it is older than the setting that keeps runs, the source's latest finished run excepted.
  */
 final readonly class ListUnplacedRecords
 {
@@ -29,8 +29,6 @@ final readonly class ListUnplacedRecords
     /**
      * One page of them.
      *
-     * @param  PagedListRequest  $request  The page.
-     * @param  ImportRunRecord  $importRunId  The run the path named.
      * @return Page<UnplacedRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, ImportRunRecord $importRunId): Page|Refusal

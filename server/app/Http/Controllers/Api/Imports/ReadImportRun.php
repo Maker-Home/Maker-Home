@@ -12,8 +12,8 @@ use App\Support\Imports\ImportRunRecord;
 use Illuminate\Http\Request;
 
 /**
- * Read one import run and its comparison (MIG-3): its counts on both sides, and how many
- * records it could not place.
+ * Read one import run and its comparison: its counts on both sides, and how many records it could not place
+ * (MIG-3).
  */
 final readonly class ReadImportRun
 {
@@ -28,9 +28,6 @@ final readonly class ReadImportRun
 
     /**
      * The run.
-     *
-     * @param  Request  $request  The call, which names its caller.
-     * @param  ImportRunRecord  $importRunId  The run the path named.
      */
     public function __invoke(Request $request, ImportRunRecord $importRunId): ImportRun
     {

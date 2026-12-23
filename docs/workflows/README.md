@@ -6,7 +6,7 @@ How to read one: the numbered steps are who does what, in order. **Who**, **Star
 
 Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
 
-The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`. Every other workflow is in `../workflows.md` until its area moves.
+The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `certifications.md`, `messages.md`, `migration.md`. Every other workflow is in `../workflows.md` until its area moves.
 
 ## Index
 
@@ -155,12 +155,12 @@ The moved workflows are in `access.md`, `store.md`, `portal.md`, `admin.md`, `ce
 | [W-99](admin.md#w-99-a-request-from-outside-the-building) | A request from outside the building | Member, admin |
 | [W-106](admin.md#w-106-the-treasurer-sets-what-is-taxed) | The treasurer sets what is taxed | Treasurer |
 | **Leaving Wild Apricot** |  |  |
-| W-85 | Taking an inventory of what is in Wild Apricot | System admin |
-| W-104 | Confirming the PayPal fields and replacing the legacy program | System admin, treasurer |
-| W-71 | An import run and its comparison | System admin |
-| W-72 | A member brought over sets a password | Member |
-| W-78 | Asking for a card, shadow billing, then switching in groups | Treasurer, membership, system admin |
-| W-73 | A member gives a card again | Member, membership |
-| W-74 | The last group, and the end of billing in Wild Apricot | Board, system admin |
-| W-86 | Handing a membership back to Wild Apricot | Treasurer |
-| W-75 | Shutting Wild Apricot down | System admin |
+| [W-85](migration.md#w-85-taking-an-inventory-of-what-is-in-wild-apricot) | Taking an inventory of what is in Wild Apricot | System admin |
+| [W-104](migration.md#w-104-confirming-the-paypal-fields-and-replacing-the-legacy-program) | Confirming the PayPal fields and replacing the legacy program | System admin, treasurer |
+| [W-71](migration.md#w-71-an-import-run-and-its-comparison) | An import run and its comparison | System admin |
+| [W-72](migration.md#w-72-a-member-brought-over-sets-a-password) | A member brought over sets a password | Member |
+| [W-78](migration.md#w-78-asking-for-a-card-shadow-billing-then-switching-in-groups) | Asking for a card, shadow billing, then switching in groups | Treasurer, membership, system admin |
+| [W-73](migration.md#w-73-a-member-gives-a-card-again) | A member gives a card again | Member, membership |
+| [W-74](migration.md#w-74-the-last-group-and-the-end-of-billing-in-wild-apricot) | The last group, and the end of billing in Wild Apricot | Board, system admin |
+| [W-86](migration.md#w-86-handing-a-membership-back-to-wild-apricot) | Handing a membership back to Wild Apricot | Treasurer |
+| [W-75](migration.md#w-75-shutting-wild-apricot-down) | Shutting Wild Apricot down | System admin |

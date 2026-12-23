@@ -12,16 +12,15 @@ use App\Services\Imports\ImportRuns;
 use App\Support\Refusal;
 
 /**
- * Link a source's record that a run could not place to a person by hand (MIG-3, R90, W-71),
- * with a standing reauthentication, since the source is then in charge of that person's details as a run's
- * link makes it (MIG-25, SEC-59). The next run brings the person up to date from the record. A person the
- * caller may not reach is refused, as an id that names nobody is.
+ * Link a source's record that a run could not place to a person by hand, with a standing reauthentication,
+ * since the source is then in charge of that person's details as a run's link makes it (MIG-3, MIG-25,
+ * SEC-59).
  *
- * Only a person's record that the newest finished run of the whole source listed as not placed, or one
- * whose link was undone, and that is not linked since, is linked here, and only to a person no record of
- * that source leads to yet; either is refused with `unknownReference`. Nothing is linked while a run of
- * the source waits or runs (`runInProgress`). A person who signs in here keeps their own details, as
- * from any link.
+ * The next run brings the person up to date from the record. A person the caller may not reach is refused,
+ * as an id that names nobody is. Only a person's record that the newest finished run of the whole source
+ * listed as not placed, or one whose link was undone, and that is not linked since, is linked here, and
+ * only to a person no record of that source leads to yet. A person who signs in here keeps their own
+ * details, as from any link.
  */
 final readonly class LinkImportedRecord
 {
@@ -37,8 +36,6 @@ final readonly class LinkImportedRecord
     /**
      * Make the link.
      *
-     * @param  LinkImportedRecordRequest  $request  The source and its record.
-     * @param  Person  $personId  The person the path named.
      * @return ImportedRecordLink|Refusal A refusal: `unknownReference` for a plugin that is not an
      *                                    import source in use, a record its latest run did not list as not
      *                                    placed, or a person a record of it is linked to already;

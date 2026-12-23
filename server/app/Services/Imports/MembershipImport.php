@@ -32,49 +32,24 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Places a source's memberships (MIG-2, MIG-3, MIG-14, MIG-25, R87, R207, R208), writing
- * only through the memberships part's writer, as the import, each record in a transaction of its own.
+ * Places a source's memberships through the memberships part's writer, as the import, each record in a transaction of its own (MIG-2, MIG-3, MIG-14, MIG-25).
  *
- * A membership is found by its link first. A link to a membership that covers a household its person is
- * no longer in is a record placed afresh, by the household they are in now, and the link is moved to
- * what it is placed on. With no link, its person must be placed already and its plan must map to a plan
- * here, by the plan map or by the plan a run made from it ({@see PlanImport}); otherwise it is listed as not
- * placed, with the reason its plan at the source gives no plan, or the source's id for a plan no plan here
- * is mapped to.
- *
- * A source gives a membership for each person who holds a plan there, so on a plan here that covers a
- * household each member of the household brings a record of it (R87). The household's one membership is
- * found first, for every member's record, its payer's included: each record is linked to it, and its
- * spans are brought from the record of the person who pays for the household, whoever pays for it now.
- * The record of each other person in it is counted in the comparison and never written from. One is
- * opened, covering the household, only when it has none, and only from its payer's record, so the
- * payers' records are placed first and a member's record whose household has none yet is listed as not
- * placed, saying why. A record on such a plan whose person the source puts in a household that is not
- * placed here opens nothing, and is listed as not placed until the household exists.
- *
- * A membership this system bills is this system's to write (MIG-25): the import leaves it and counts the
- * record refused, and the writer's own guard refuses the import the same way. A write the writer refuses
- * for any other reason is listed with the refusal's words. Its paid span is brought as {@see recordSpan()}
- * says: a span is never changed, so a last paid day the source moves earlier is recorded as a correction
- * of every span that reads later, and one it moves later as a span of its own.
- *
- * A source keys a person's membership by its own id for it, or by the person and the plan together, so a
- * person who moves to another plan at the source brings a new record (R208). Once the run has placed it,
- * the membership the person's old record was linked to, which no record read in the run leads to, ends,
- * as {@see endMoved()} says, whether the new record is their own or a household's they joined, and the
- * links that led to it end with it. It is listed as a difference, once. A person whose record is simply
- * gone from the source ends nothing (rule 8 of the gap rulings). A record linked to a membership whose
- * person's record leads to nobody here writes nothing and is listed; one linked to one person's
- * membership that another person holds, as after its person's link was undone and made again to the
- * right person, is placed afresh for its person (R253).
- *
- * Only a record the source counts as in force is a membership (the ruling on who is a member). One it
- * has switched off opens nothing and writes no span, and is counted, never listed as not placed; one
- * linked to a membership here that it writes is ended at once, as {@see placeNotInForce()} says, and
- * switched on again it is placed afresh as a new membership. A record that gives its last paid day and
- * no first day of that span is brought as what the import itself saw ({@see recordSeenSpan()}). What the
- * source says of every record, placed or not, is kept beside it ({@see ImportedMembershipRecords}), and
- * nothing here reads the first day joined or whether it renews automatically.
+ * A record is found by its link first; with none, its person must be placed and its plan must map to a
+ * plan here or to one a run made, else it is listed as not placed with why. On a plan that covers a
+ * household each member brings a record of the one membership: all are linked to it, its spans come from
+ * the payer's record alone, whoever pays now, and the payers' records are placed first, so a member's
+ * record whose household has no membership yet waits. A membership this system bills is left and counted
+ * refused (MIG-25). A span once recorded is never changed: a last paid day moved earlier is a correction of
+ * every span that reads later, never below the span's own first day, and one moved later a span of its
+ * own; a record that gives no first day is brought as what the import itself saw, from the day of the run,
+ * so no paid day before the first run is claimed and no lapse is filled in. A person who changes level
+ * brings a new record, and the membership their old record led to is ended on the day before the new
+ * record's first day, or before the run, with its links ended as moved; a record simply gone from the source
+ * ends nothing. Only a record the source has in force is a membership: one switched off opens nothing,
+ * writes no span and is counted, and one linked to a membership the source bills ends it at once, on the
+ * day before the run or the last paid day where that is earlier, so it reads ended and never in grace,
+ * unless another record read in the run that leads to it is in force. What the source says of every record
+ * is kept beside it, and nothing here reads the first day joined or whether it renews automatically.
  */
 final readonly class MembershipImport
 {
@@ -178,11 +153,11 @@ final readonly class MembershipImport
         $personLink = $this->links->find($pluginId, ImportLinkType::Person, $imported->personReference);
         $holder = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
         if ($membership !== null && $holder !== null && $membership->household_id !== null && $this->households->findForPerson($holder)?->id !== $membership->household_id) {
-            // Linked to the membership of a household its person has left: placed afresh, and the link moved (R207).
+            // Linked to the membership of a household its person has left: placed afresh, and the link moved (MEM-2, R207).
             $membership = null;
         }
         if ($membership !== null && $holder !== null && $membership->household_id === null && $membership->person_id !== $holder->id) {
-            // Linked to one person's membership that someone else holds, as after its person's link was undone and made again: placed afresh, and the link moved (R253).
+            // Linked to one person's membership that someone else holds, as after its person's link was undone and made again: placed afresh, and the link moved (MIG-3).
             $membership = null;
         }
         if ($membership !== null && $this->endedByImport($membership)) {
@@ -275,7 +250,7 @@ final readonly class MembershipImport
     }
 
     /**
-     * Place a record the source has switched off (the ruling on who is a member, MIG-3, MIG-25): it is no
+     * Place a record the source has switched off (MIG-2, MIG-3, MIG-25): it is no
      * membership in force, so it opens nothing and writes no span, and it is counted, never listed as not
      * placed. Where it is linked to a membership here that the source bills, and it is the record that
      * writes it, as a household's is only its payer's, that membership ends at once, as
@@ -309,7 +284,7 @@ final readonly class MembershipImport
      * is the day before the run, or the record's last paid day where that is earlier; every span that
      * reads later is corrected down to that day, never below its own first day; its last day is set
      * through the writer, so it reads ended from the day after and never in grace; and every live link
-     * that led to it ends as no longer in force, in the same transaction, so the record switched on again
+     * that led to it ends as not in force, in the same transaction, so the record switched on again
      * is placed afresh as a new membership and this one stays ended. While the migration that allows that
      * end is pending the links stay live. Nothing is ended where another record read in the run that leads
      * to the membership is in force, nor where this system bills it; each is listed as a difference.
@@ -397,7 +372,7 @@ final readonly class MembershipImport
 
     /**
      * The person whose record a membership's dates come from: the payer of the household it covers, who
-     * is whoever pays for it now, so a change of payer at the source changes whose record is read (R87);
+     * is whoever pays for it now, so a change of payer at the source changes whose record is read (MIG-2);
      * else its holder.
      *
      * @param  Membership  $membership  The membership.
@@ -562,7 +537,7 @@ final readonly class MembershipImport
 
     /**
      * Bring a last paid day that a source gives with no first day of its span, as what the import itself
-     * saw, and say whether anything was written (the ruling on a membership's history). The first span
+     * saw, and say whether anything was written (MIG-2). The first span
      * begins on the day of the run that first brings it, and ends on the last paid day; where that day has
      * passed already, the span is that one day, so standing is derived from it and is never claimed good.
      * A last paid day moved later begins a span on the day after the latest one recorded ends, or on the
@@ -630,19 +605,19 @@ final readonly class MembershipImport
     }
 
     /**
-     * End the memberships the people of this run moved away from at the source (R208, R87): for each
+     * End the memberships the people of this run moved away from at the source (MIG-2): for each
      * person whose records were placed, payer or not, each membership of one person they hold, and for
      * one whose records write a household's membership each other membership of a household they pay
      * for, that the source bills, that a live link of this source leads to from a record of the same
      * person at the source as a record placed now, and that no record read in this run leads to; one that
      * only another of the person's records led to, as with a person merged from two records one of which
-     * is gone, is listed as gone and never ended (R117). Each such membership ends as a correction of each span that reads later, never
+     * is gone, is listed as gone and never ended (MIG-3). Each such membership ends as a correction of each span that reads later, never
      * below the span's own first day: on the day before the earliest first day of their records placed
      * now where that day comes after the old membership began, as with a source that gives each level its
      * own first day; else on the day before the run, since a source that keeps one member-since day across
      * a change of level, or gives no first day at all, says nothing of when the level changed. Every live link that led to it ends, as
      * moved to another plan, in the transaction that corrects its spans, so later runs neither count it
-     * as no longer given nor list it again; while the migration that allows that end is pending the links
+     * as gone nor list it again; while the migration that allows that end is pending the links
      * stay live. The difference says only that it was ended, since the day a membership is paid through
      * is a field of its holder's account that a line's readers may not see (SEC-10, API-5). One this
      * system bills is left and listed.
@@ -660,7 +635,7 @@ final readonly class MembershipImport
             $records = [...($placed[$personId] ?? []), ...($written[$personId] ?? [])];
             $now = array_map(static fn (array $one): int => $one['membershipId'], $records);
             $days = array_values(array_filter(array_map(static fn (array $one): ?string => $one['startsOn'], $records), static fn (?string $day): bool => $day !== null));
-            // A record that gives no first day says nothing of when the move came, so the old membership ends on the day before the run (R208).
+            // A record that gives no first day says nothing of when the move came, so the old membership ends on the day before the run (MIG-2).
             $newStart = $days === [] ? null : min($days);
             $references = array_fill_keys(array_map(static fn (array $one): string => $one['personReference'], $records), true);
             $paid = isset($written[$personId]) ? Household::query()->where('payer_person_id', $personId)->pluck('id')->all() : [];
@@ -676,7 +651,7 @@ final readonly class MembershipImport
                     continue;
                 }
                 if (array_filter($links, fn (ImportLink $link): bool => isset($references[$this->links->personReferenceOf($link) ?? ''])) === []) {
-                    // No record of this person at the source leads to it, as when a merged person's other record is gone: listed as gone, never ended (R117).
+                    // No record of this person at the source leads to it, as when a merged person's other record is gone: listed as gone, never ended (MIG-3).
                     continue;
                 }
                 $reference = $links[0]->source_reference;

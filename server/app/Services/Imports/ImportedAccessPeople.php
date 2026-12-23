@@ -10,8 +10,8 @@ use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 
 /**
- * Whether a person's record came from an import source, as the access decision reads it (docs/design.md
- * MIG-24): a live link of a person leads to it, in one statement. It writes nothing.
+ * Whether a person's record came from an import source, as the access decision reads it (MIG-24): a live
+ * link of a person leads to it, in one statement. It writes nothing.
  */
 final readonly class ImportedAccessPeople implements AccessImports
 {

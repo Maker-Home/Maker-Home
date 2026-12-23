@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
  * here. A source switched off is in charge of nobody. A
  * person who has set a password signs in here and is in charge of their own details, and the import
  * leaves them, so this answers what the import does. A sign-in address alone does not: the import gives
- * one to each person it brings (D286).
+ * one to each person it brings (MIG-4).
  *
  * When a source last brought the person is derived from its runs (MIG-29), as {@see ImportedRecordsBrought}
  * answers it: the latest end of a finished run that wrote, of the whole source or for this person, and
@@ -32,7 +32,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsOwnership
     /**
      * @param  Passwords  $passwords  Whether a person has chosen a password here: a temporary one an admin set does not count (SEC-69).
      * @param  ImportedRecordsBrought  $brought  When a source last brought a record.
-     * @param  ImportLinkColumns  $columns  Whether a link's end can be read yet.
+     * @param  ImportLinkColumns  $columns  Whether a link's end can be read.
      */
     public function __construct(private Passwords $passwords, private ImportedRecordsBrought $brought, private ImportLinkColumns $columns) {}
 

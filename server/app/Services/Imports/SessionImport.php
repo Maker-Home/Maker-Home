@@ -56,112 +56,28 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Brings a source's events as live sessions here (MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-6,
- * EVT-11, EVT-18, EVT-28, EVT-29, CERT-11): each session the source gives is made, or changed where it is
- * linked already, through the events part's writer, {@see SessionRepository}, and nowhere else. A person registers
- * and pays here, while the source may still take registrations for the same session.
+ * Brings a source's events as live sessions here, made or changed through the events part's writer and nowhere else (MIG-2, MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-11, EVT-18, CERT-11).
  *
- * Which events are classes is the source's settings ({@see EventProgramMarks}, MIG-2): an event whose
- * title is listed as marking an event of type Event, one that carries a tag listed as marking one, or no tag at all, is an
- * event of type Event; every other is a session of the program {@see ProgramImport::programFor()} finds by its whole
- * title, or makes from the session first, in a transaction of its own, where no program in use has the title,
- * so the event is a class in the run that makes its program. Of the source's fields a class takes its start and end, its place and whether it
- * is published: its title, categories, who can come, whether agreements are asked, prices, materials fee and
- * seats are its program's, read from the program at each moment, and its tags bring no category of its own.
- * Where the source's member's price, nonmember's price or seat limit differs from the program's, each
- * difference is listed with both values, since the program is this system's record and the import changes a
- * class's program no more once it is made. A program of type event the import made follows the source: a
- * run that reads a linked session of it still to come brings the source's title, description, who it is for,
- * prices, seats and categories to the program, until one of them is changed here, which the digest kept on
- * the program's link tells ({@see ProgramImport::follow()}); from then the program is left and listed so. A class keeps nothing of the source's description: no description, no note and no
- * picture is written on it, and nothing is listed for it, since a class has no text of its own (EVT-1) and
- * its note is the events role's word for that one class, which a copy of the program's text would only
- * repeat. A class the source gives with one or more registrations not canceled is published where the source
- * shows it to everyone or to members, over or not, whether or not one of its hosts is on its program's list
- * of instructors, since people registered for it there and the source published it; one none of whose hosts
- * is on the list is published with no instructor and listed so. A class with no such registration needs an
- * instructor from its program's list to be published (EVT-18, CERT-11), so one none of whose hosts is on
- * that list is brought as a draft with no instructor and listed so; the run that first finds one of its hosts
- * on the list names them and publishes it where the source publishes it, and one over by then stays a draft,
- * unless the source by then holds a registration for it. A host not on the list is listed and not named. A
- * class is made with its hosts named and published where the source shows it to everyone or to members,
- * whether it is over or not, as an event of type Event is, in one call of the events part
- * ({@see SessionRepository::bring()}), so a refusal of any step writes nothing: a class of the past is the history
- * its registrations are brought to, and a draft is seen by nobody. Only a whole title names a program: a part
- * of one is not the name, and a class of the wrong program would sell at its price and grant its
- * certification. A session whose title only holds a program's name beside other words, or matches more than
- * one program the import did not make, is an event of type Event, and every whole run lists each such linked
- * event of type Event and counts it on the comparison, with the linked events of type Event by the tags that mark them
- * and those with no tag ({@see listUnmatched()}). A session keeps the type it was first brought as: a session
- * of type Event that a later run finds matching one program stays one and is listed on every whole run, since an
- * session's program is named when it is made and never changes once it is published, and its registrations,
- * here and brought, were taken at its own prices and seats, which a program would change under the people
- * who paid. A class whose program is later renamed or retired stays a session of it.
- *
- * Each host is the source's id for a person. The session's instructors are set whole to the people those
- * ids are linked to here ({@see SessionInstructors::set()}, which sends nothing); a host not linked to a
- * person here is listed, the first {@see SessionInstructors::MOST} are taken and one more is listed. A host is
- * an instructor of the session, never a seat, and their registration's code is never read (MIG-6). The
- * relationship `instructor` gives them what EVT-11 gives an instructor of a session registered for here,
- * the roster and the marks, for as long as EVT-11 says, and nothing more. A linked session's hosts are set
- * whole by each run that reads it in full, keeping one named already and naming a new one only from the
- * program's list; a refusal leaves them as they are and is listed with its words.
- *
- * A session changed here is left (MIG-25): each session's link keeps a digest of what the import last wrote
- * on it ({@see digestsOf()}), which holds who teaches it by their rows, so merging an instructor here is not
- * a change, but where both people merged taught the session it is read as one and the session is left, and a run that reads a linked session in full whose digest here differs, worked
- * out under the session's lock before anything is written, leaves it as it is, counts it refused and lists it, as the people import leaves a person who signs in here. An
- * session canceled here is changed here. A link with no digest yet is read as not changed, and the run
- * writes one. While the digest cannot be kept, none is, and every linked session is brought up to date.
- *
- * An event of type Event has the source's title, description, start and end. Its place is always a
- * place elsewhere, with the source's words: no area is named, held or opened, since the source's place is
- * free text. Who it is for is the source's: for everyone, or for members; one the source shows to its
- * admins alone is made a draft for members, never published. How a person comes is {@see registrationOf()}.
- * Its seat limit is the source's, and none given is no limit. Its categories are those its tags bring
- * ({@see ImportedCategories}), and one more than a session names is listed as a difference; a session
- * with no tag is in the category the source's setting names ({@see ImportSettings::UNTAGGED_EVENT_CATEGORY}),
- * and is not placed where it names none. A value the operation's own
- * limits would refuse ({@see SessionFields}), a session with no start, no end, no place or no category left,
- * and any refusal of the events part, list the session not placed, with the words of the limit or refusal.
- *
- * Taken where the design is silent: everything else a session has (whether agreements are asked, the guest limit, the refund
- * terms, the waiting list, what its registrations open) is what a new event of type Event takes when nothing is
- * sent, so a registration made here follows this system's terms; and an imported session that is published is
- * published at the moment of the run that makes it, as calendars do, since the source gives no moment of
- * publishing and the import claims nothing it did not see.
- *
- * A linked session read in full is compared with what was read, and only what differs is changed, with the
- * events part's change of facts, of times and place (a move gives the reason that it moved in the old
- * member system) and publishing. Nothing different is unchanged. A refusal of any of them changes nothing
- * of that session and is listed as a difference, as is a published session the source now shows to its admins
- * alone, since a published session is never taken back, and one still to come that would lose a price it
- * needs. A session made here, never linked, is never touched.
- *
- * Each registration the source holds for a session read in full is brought after the session, in the session's
- * transaction and under its lock, as a real registration here, paid or owed in the old member system and
- * charged nothing here ({@see ImportedRegistrations}).
- *
- * Everything is written as the import, so nothing is announced and nobody is posted to or charged (MIG-22,
- * MIG-23): no hook of the session's, no outside listing, no chat post and no webhook. A run tells anybody two
- * things. A class it publishes, by bringing it or by a later run that publishes it, tells the people with an
- * open request for its program as a class published here does ({@see SessionRequests::scheduled()}): each request
- * ends as scheduled with its own hook, as the system and not as the import, since a request is made here and
- * is no record the run brings, and its person is told once, so a later run of the same session tells nobody again, and a
- * class that is over or canceled when it arrives, a draft and a private one tell nobody. And a
- * move: where a run moves a linked session that had not ended, by its times before the move, the people who
- * registered for it here are sent the notice a move by an admin sends them
- * ({@see TellRegistrationsOfMovedSession::tell()}), in the move's own transaction, a session of a class's as a
- * session of an event's. Those whose registrations an import brought are told nothing by the run, since the source tells
- * its own registrants; a move made by an admin here tells them as it tells everyone. One a run brings is
- * brought after the move, at the times it now has. A move of a session that had ended tells nobody, a session
- * with no registration tells nobody, and naming a host
- * as an instructor tells nobody. From a source that gives outlines, what is kept of each session read in full is the last
- * moment its outline gives, with whether it was brought ({@see ImportedDocuments}). A brought session keeps it
- * only from a run that began to read after that moment, so an ended session that was brought is read in full
- * once after it ends, and again only when the source moves its end. A session not placed keeps it whether it
- * has ended or not: it is still read in full on every run, but after the others. While a link cannot name an
- * session, no session is read.
+ * An event whose title or tag the source's settings mark, or that carries no tag, is a session of an Event
+ * program; every other is a session of the class its whole title names, made first where none is in use,
+ * and a session keeps the type and the program it was first brought as, since its registrations were taken
+ * at its own prices and seats. A class takes from the source its start, end, place and whether it is
+ * published, and everything else from its program, which the import never writes once made: a price or
+ * seat limit that differs is listed with both values. An Event program the import made follows the source
+ * until one of its facts is changed here, which the digest kept on its link tells. A session the source
+ * holds a registration for is published where the source publishes it, taught or not; one with none is
+ * published only once a host of it is on its class's list of instructors, and is a draft until then. Hosts
+ * become instructors, never seats, and their registration codes are never read. Each session is placed in a
+ * transaction of its own under the session's lock, where a digest of what the import last wrote, taken
+ * from the session's rows so that a merge of an instructor is no change, decides whether it was changed
+ * here and is to be left and listed; a refusal of any step writes nothing of the session, while its
+ * registrations are still brought as records of their own. A move gives the reason that it moved in the
+ * old member system, and a session with no start, end, place or category, or a value past the operation's
+ * own limits, is listed not placed. Nothing is announced or charged; a run tells anybody two things only:
+ * a session it publishes ends the open requests for its program, as the system, and a move of a session
+ * that had not ended tells the people who registered here, never those whose registrations an import brought.
+ * From a source that gives outlines, an ended session is read in full once after it ends, and a session not
+ * placed on every run, after the others.
  *
  * @phpstan-type Wanted array{title: ?string, description: string, place: string, audience: ProgramAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable, tags: list<string>, hosts: list<string>}
  */
@@ -438,7 +354,7 @@ final readonly class SessionImport
 
     /**
      * Place one session read in full: make it where it is not linked, change it where it is, and leave it
-     * where it was changed here. One not linked whose title or a tag marks it an event of type Event, or that has no
+     * that was changed here. One not linked whose title or a tag marks it an event of type Event, or that has no
      * tag, is made an event of type Event; any other is made a session of the program {@see ProgramImport::programFor()} finds
      * or makes first, in a transaction of its own, or an event of type Event where that says it is one after all.
      *
@@ -953,7 +869,7 @@ final readonly class SessionImport
 
     /**
      * The category in use the setting names for a source's events with no tag; null where it names none,
-     * or one no longer in use.
+     * or one not in use any more.
      *
      * @param  string  $sourceName  The source's name.
      */
@@ -1109,8 +1025,8 @@ final readonly class SessionImport
     }
 
     /**
-     * The drafts an import brought that the rule of publishing now publishes and that were brought before it
-     * did: each class linked to a source's event, not canceled, not private and not published, that nobody is
+     * The drafts an import brought that the rule of publishing publishes, for the one-off command that
+     * publishes them once: each class linked to a source's event, not canceled, not private and not published, that nobody is
      * named to teach and that holds a registration not canceled, in the order they were made. One with someone
      * named to teach it is a draft for another reason, the source showing it to its admins alone, and is left.
      *

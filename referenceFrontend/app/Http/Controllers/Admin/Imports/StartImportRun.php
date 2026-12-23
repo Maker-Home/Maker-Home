@@ -15,15 +15,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Starts an import run of the source the address names (MIG-2, MIG-3, R575), by
- * `startImportRun`. `POST /admin/plugins/{pluginId}/runs` starts a dry run, which writes nothing, and
- * nothing the form sends makes it another; it is offered on the source's own page.
- * `POST /admin/plugins/{pluginId}/runs/real` starts the run that writes; it is offered only on a finished
- * dry run's page, behind a confirm that names the source and says it writes. Started, the browser goes
- * to the run's page; refused, back to the page the form came from, in the API's words. Each form sends
- * the idempotency key its page drew, so a second press is answered with the run the first started; the
- * key is kept after a sending whose outcome is not known and after the dialog that confirms it is the
- * person was cancelled ({@see IdempotencyKeys::forFormSentBack()}).
+ * Starts an import run of the source the address names (MIG-2, MIG-3).
+ *
+ * `POST /admin/plugins/{pluginId}/runs` starts a dry run, which writes nothing, and nothing the form sends
+ * makes it another; it is offered on the source's own page. `POST /admin/plugins/{pluginId}/runs/real`
+ * starts the run that writes; it is offered only on a finished dry run's page, behind a confirm that names
+ * the source and says it writes. Started, the browser goes to the run's page; refused, back to the page
+ * the form came from, in the API's words. Each form sends the idempotency key its page drew, so a second
+ * press is answered with the run the first started; the key is kept after a sending whose outcome is not
+ * known and after the dialog that confirms it is the person was cancelled.
  */
 final readonly class StartImportRun
 {
@@ -46,9 +46,6 @@ final readonly class StartImportRun
 
     /**
      * Start a dry run.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $pluginId  The import source's id.
      */
     public function __invoke(Request $request, string $pluginId): RedirectResponse
     {
@@ -57,9 +54,6 @@ final readonly class StartImportRun
 
     /**
      * Start the run that writes, confirmed on a dry run's page.
-     *
-     * @param  Request  $request  The confirmed form.
-     * @param  string  $pluginId  The import source's id.
      */
     public function real(Request $request, string $pluginId): RedirectResponse
     {
@@ -71,9 +65,6 @@ final readonly class StartImportRun
     /**
      * Start a run of the source.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $pluginId  The import source's id.
-     * @param  bool  $dryRun  Whether it writes nothing.
      * @param  string  $form  The form's name on its page.
      * @param  string  $back  Where a refusal is shown.
      */

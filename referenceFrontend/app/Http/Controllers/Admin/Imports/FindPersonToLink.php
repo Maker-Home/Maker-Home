@@ -23,12 +23,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugins/{pluginId}/runs/{importRunId}/links`, and the same by POST, which its box, the kit's combobox, asks as a person types: find the person here that a record a run could not place is
- * (MIG-25), by the words of their name or email address (`listPeople`), ten at a time.
- * The record is the one the run's page names by its reference in the query, beside the run's source, read
- * with `readImportRun` and named by `readPlugin` where the person may read plugins. Each person found
- * leads to the confirm that names them before anything is sent ({@see ConfirmImportLink}). A search the
- * API refuses is shown under the box, which stays, under the status that fits the refusal.
+ * `GET /admin/plugins/{pluginId}/runs/{importRunId}/links`, and the same by POST as a person types in its combobox:
+ * find the person here that a record a run could not place is, by the words of their name or email address,
+ * ten at a time (MIG-3, MIG-25).
+ *
+ * The record is the one the query names by its reference, beside the run's source, named where the person
+ * may read plugins. Each person found leads to the confirm that names them before anything is sent. A
+ * search the API refuses is shown under the box, which stays, under the status that fits the refusal.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindPersonToLink
@@ -52,7 +53,7 @@ final readonly class FindPersonToLink
      * The search, and what it found.
      *
      * @param  Request  $request  The request, with `sourceReference`, `search` and `cursor` in its query, or `search` in its body for a POST.
-     * @param  string  $pluginId  The import source's id, which the address names.
+     * @param  string  $pluginId  The import source's id.
      * @param  string  $importRunId  The run whose record is linked.
      */
     public function __invoke(Request $request, string $pluginId, string $importRunId): Response|RedirectResponse
@@ -80,11 +81,8 @@ final readonly class FindPersonToLink
     }
 
     /**
-     * The run's source by its name, as `readPlugin` answers it to anyone who may see its runs; null where
-     * it is refused, and the page then names it by its id.
-     *
-     * @param  ApiClient  $api  The API.
-     * @param  ImportRun  $run  The run.
+     * The run's source by its name, as the API answers it to anyone who may see its runs; null where it is
+     * refused, and the page then names it by its id.
      */
     public static function sourceName(ApiClient $api, ImportRun $run): ?string
     {

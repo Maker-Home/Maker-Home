@@ -26,39 +26,32 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Brings the registrations a source holds for its sessions (MIG-2, MIG-3, MIG-6, MIG-22,
- * MIG-23, EVT-6): each registration of a session read in full is a real registration here, brought through
- * the registrations part's one way in for an import ({@see Registrations::bring()}): it takes a seat, and one
- * for each guest, shows on the roster and on its person's page, and is given at no charge with its reason,
- * since it is paid or owed in the old member system. Nothing of it is charged, announced or told, and no
- * check-in, no mark of completion and no certification is written: the source's check-in was made under none
- * of this system's rules, so the source's count of people checked in is compared
- * and nothing more.
+ * Brings the registrations a source holds for its sessions as real registrations here, through the
+ * registrations part's one way in for an import, {@see Registrations::bring()} (MIG-2, MIG-3, MIG-6,
+ * MIG-22, MIG-23, EVT-6).
  *
- * Each is placed after its session, in the session's transaction, under its lock. Its person is the source's
- * person, found by their link: every contact comes as a person here (MIG-2), a guest or a nonmember who
- * registered there among them, and one whose person is not placed is listed not placed, and is brought by a
- * later run once they are, as a payer waits. A guest the source does not name is a guest of its
- * registration, and is no person of their own. One not linked yet and not canceled at the source is brought
- * and linked; one linked and canceled at the source, and live here, is canceled
- * ({@see Registrations::cancelBrought()}); one linked and canceled here is left, since this system is in
- * charge of a registration canceled here, and is counted refused, with the cause its cancel names; one linked and live in both has its guests
- * brought up to date where they differ, and nothing else; one linked that the session's list no longer gives is
- * listed as gone and left (R117). A registration is brought to a session changed here too, since it is a
- * record of its own, and none is brought to a session canceled here, which is listed. A person who holds a
- * registration here for the session already holds one seat: the one here stands, and the source's is linked
- * to nothing and listed.
- *
- * Where the source holds more registrations than the seats left here, every one is still brought, since each
- * person holds a seat there and paid or owes there: the session then stands full, its seats left never below
- * none, nobody's seat is taken, and the run lists the session with how many it is over.
- *
- * A session that had ended before the run that first brought it, the moment of its link, never
- * waits for attendance (MIG-23): it is passed over in the transaction that places its registrations, and a
- * whole run passes over every such linked session that has no claim yet. A session brought while still to come
- * is live here, and its attendance comes due as any session's, taken here by a person.
- *
- * While a link cannot name a registration, none is brought and the comparison's lines count none here.
+ * Each registration of a session read in full takes a seat, and one for each guest, shows on the roster and
+ * on its person's page, and is given at no charge with its reason, since it is paid or owed in the old member
+ * system; nothing of it is charged, announced or told, and no check-in, mark of completion or certification
+ * is written, since the source's check-in was made under none of this system's rules and its count of
+ * people checked in is compared and nothing more. Each is placed after its session, in the session's
+ * transaction, under its lock, for the source's person found by their link, a guest or a nonmember among
+ * them, a guest the source does not name being a guest of its registration and no person of their own: one
+ * whose person is not placed is listed and brought by a later run once they are, one not linked and not
+ * canceled at the source is brought and linked, one linked and canceled at the source and live here is
+ * canceled ({@see Registrations::cancelBrought()}), one canceled here is left and counted refused with the
+ * cause its cancel names, since this system is in charge of it, one live in both has its guests brought up
+ * to date and nothing else, one the session's list has stopped giving is listed as gone and left, and a
+ * person who already holds a registration here for the session keeps that one seat, the source's linked to
+ * nothing and listed. A session changed here still takes its registrations, each a record of its own, and a
+ * session canceled here takes none, listed. More registrations than the seats left are all brought, since
+ * each person holds a seat there and paid or owes there: the session stands full, its seats left never below
+ * none, nobody's seat is taken, and the run lists the session with how many it is over. A session that had
+ * ended before the run that first brought it, the moment of its link, never waits for attendance (MIG-23):
+ * it is passed over in the transaction that places its registrations, and a whole run passes over every such
+ * linked session that has no claim yet, while a session brought still to come is live here and its
+ * attendance comes due as any session's. While a link cannot name a registration, none is brought and the
+ * comparison's lines count none here.
  */
 final readonly class ImportedRegistrations
 {
@@ -86,7 +79,7 @@ final readonly class ImportedRegistrations
     /** What the run lists of a session canceled here whose source gives registrations not brought. */
     public const string EVENT_CANCELED_HERE = 'It was canceled here, so no registration is brought to it.';
 
-    /** What the run lists of a linked registration the session's list no longer gives. */
+    /** What the run lists of a linked registration the session's list has stopped giving. */
     public const string GONE = 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.';
 
     /** The comparison's line of the registrations of the sessions read. */
@@ -389,7 +382,7 @@ final readonly class ImportedRegistrations
 
     /**
      * Bring a linked registration up to date: cancel it where the source canceled it and it is live here,
-     * leave it and count it refused where it was canceled here and the source still gives it live, and
+     * leave it and count it refused for one canceled here that the source still gives live, and
      * otherwise bring its guests up to date where they differ.
      *
      * @param  Session  $session  The session.
@@ -435,8 +428,8 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * List each registration of a session, linked from the source, that the session's list no longer gives,
-     * by its person, and leave it (R117).
+     * List each registration of a session, linked from the source, that the session's list has stopped
+     * giving, by its person, and leave it (MIG-3).
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  Session  $session  The session.

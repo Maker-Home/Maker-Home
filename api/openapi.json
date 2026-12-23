@@ -12783,7 +12783,7 @@
                     "people"
                 ],
                 "summary": "Bring one person up to date from the import source they came from",
-                "description": "A run of that source kept to the person and their memberships, started now and handed to a worker, which writes what it finds. A person who came from no source is answered as not found.\n\nAn integration key given the permission starts one too, and the run records the key as who started it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "A run of that source kept to the person and their memberships, handed to a worker, which writes what it finds.\n\nA person who came from no source is answered as not found. An integration key given the permission starts one too, and the run records the key as who started it.",
                 "operationId": "refreshPersonFromImport",
                 "x-permission": "members.importRefresh.create",
                 "x-rateLimitClass": "admin",
@@ -12918,8 +12918,8 @@
                 "tags": [
                     "people"
                 ],
-                "summary": "Read a run that brought one person up to date, under the permission that starts one, so whoever asked for a refresh can see whether it finished or failed, and why",
-                "description": "A run that waits or runs while nobody works it, its worker gone or never come, reads as failed, saying which, as the next start of its source would record it. A run that was not a refresh of that person is answered as not found.",
+                "summary": "Read a run that brought one person up to date, under the permission that starts one",
+                "description": "Whether it finished or failed, and why.\n\nA run that waits or runs while nobody works it, its worker gone or never come, reads as failed, saying which, as the next start of its source would record it. A run that was not a refresh of that person is answered as not found.",
                 "operationId": "readPersonImportRefresh",
                 "x-permission": "members.importRefresh.view",
                 "x-rateLimitClass": "admin",
@@ -127895,8 +127895,8 @@
                 "tags": [
                     "imports"
                 ],
-                "summary": "List the import runs",
-                "description": "Every run, the newest first, kept to one source or one state where asked, each with its comparison. A run that ended is removed, with what it could not place, once it is older than a setting keeps runs; each source's latest finished run stays, whatever its age.",
+                "summary": "List the import runs, the newest first, each with its comparison",
+                "description": "The list is kept to one source, one state or one type where asked. A run that ended is removed, with what it could not place, once it is older than the setting that keeps runs; each source's latest finished run stays, whatever its age.",
                 "operationId": "listImportRuns",
                 "x-permission": "system.importRun.view",
                 "x-rateLimitClass": "admin",
@@ -128033,7 +128033,7 @@
                     "imports"
                 ],
                 "summary": "Start an import run",
-                "description": "Taken, written as waiting and handed to a worker, which reads the source and ends the run with its comparison. A dry run, the default, writes nothing.\n\nA run is a full run unless the caller asks for an incremental one: a full run reads the whole source and ends with its comparison; an incremental run brings what changed at the source since the newest finished run, and is refused with `fullRunNeeded` while no full run of the source that wrote what it read has finished.\n\nA run can be started again at any time: it writes only what the source gives and differs, and nothing for a record it would not change. It never writes what this system is in charge of: the details of a person who signs in here, or a membership billed here. Nothing it writes is announced as a hook. A run is refused while another of the same source waits or runs.\n\nAn integration key given the permission starts one too, and the run records the key as who started it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "It is written as waiting and handed to a worker, which reads the source and ends the run with its comparison.\n\nA dry run, the default, writes nothing. A run is a full run unless the caller asks for an incremental one: a full run reads the whole source and ends with its comparison; an incremental run brings what changed at the source since the newest finished run, and is refused with `fullRunNeeded` while no full run of the source that wrote what it read has finished. A run can be started again at any time: it writes only what the source gives and differs, never what this system is in charge of, and announces nothing. A run is refused while another of the same source waits or runs. An integration key given the permission starts one too, and the run records the key as who started it.",
                 "operationId": "startImportRun",
                 "x-permission": "system.importRun.create",
                 "x-rateLimitClass": "admin",
@@ -128193,8 +128193,8 @@
                 "tags": [
                     "imports"
                 ],
-                "summary": "Settle a record linked here that the source no longer gives, with a standing reauthentication",
-                "description": "The import ends nothing by itself, so an admin says the record is dealt with. Its link ends as settled, and it is listed and counted no more; for a membership the source bills, a last day can be given, and each of its spans that reads later is corrected to it, in the caller's name. A person's record also takes the person out of a household the source brought, their place ending today, which is refused for the household's payer until someone else pays for it. Only a record that the newest finished run of the whole source listed as no longer given is settled. While the server's upgrade has not yet let a link end, it is refused as unavailable.",
+                "summary": "Settle a record linked here that is gone from the source, with a standing reauthentication",
+                "description": "The import ends nothing by itself, so an admin says the record is dealt with. Its link ends as settled, and it is listed and counted no more; for a membership the source bills, a last day can be given, and each of its spans that reads later is corrected to it, in the caller's name. A person's record also takes the person out of a household the source brought, their place ending today, which is refused for the household's payer until someone else pays for it. Only a record that the newest finished run of the whole source listed as gone is settled.",
                 "operationId": "settleGoneImportRecord",
                 "x-permission": "system.importRun.settleGoneRecord",
                 "x-rateLimitClass": "admin",
@@ -128459,7 +128459,7 @@
                     "imports"
                 ],
                 "summary": "Read where an import run stands in the list of import runs",
-                "description": "The runs before and after it under the list's own filters and order, the newest first, its place and the total, so that a run's page can step through the runs of its source it was opened from. The list shows every caller who may read it every run, and holds back only the names of the people a run names, which no neighbor carries, so the read asks the list's permission and nothing more. A run the filters no longer keep keeps its place by its own order; a source id that names no source lists nothing. Each neighbor is named by when it started, as the list's row gives it, and a run that has not started by those words. The list is worked out afresh and nothing is kept.",
+                "description": "The runs before and after it under the list's own filters and order, the newest first, its place and the total.\n\nThe read asks the list's permission and nothing more, since no neighbor carries a person's name. A run the filters leave out keeps its place by its own order; a source id that names no source lists nothing. Each neighbor is named by when it started, and a run that has not started by those words. The list is worked out afresh and nothing is kept.",
                 "operationId": "readImportRunNeighbors",
                 "x-permission": "system.importRun.view",
                 "x-rateLimitClass": "admin",
@@ -128596,8 +128596,8 @@
                 "tags": [
                     "imports"
                 ],
-                "summary": "List the records an import run could not place, in the order the run met them, each with the source's reference for it and why, so a person settles each and nothing is guessed",
-                "description": "Only a line of the newest finished run of the whole source is linked by hand or settled, and whether a line has been settled since is worked out as it is read. A run's lines go with the run, which is removed once it is older than a setting keeps runs, the source's latest finished run excepted.",
+                "summary": "List the records an import run could not place, in the order the run met them, each with the source's reference for it and why",
+                "description": "Only a line of the newest finished run of the whole source is linked by hand or settled, and whether a line has been settled since is worked out as it is read. A run's lines go with the run, which is removed once it is older than the setting that keeps runs, the source's latest finished run excepted.",
                 "operationId": "listUnplacedRecords",
                 "x-permission": "system.importRun.view",
                 "x-rateLimitClass": "admin",
@@ -128715,7 +128715,7 @@
                     "importLinks"
                 ],
                 "summary": "Link a source's record that a run could not place to a person by hand, with a standing reauthentication, since the source is then in charge of that person's details as a run's link makes it",
-                "description": "The next run brings the person up to date from the record. A person the caller may not reach is refused, as an id that names nobody is.\n\nOnly a person's record that the newest finished run of the whole source listed as not placed, or one whose link was undone, and that is not linked since, is linked here, and only to a person no record of that source leads to yet; either is refused with `unknownReference`. Nothing is linked while a run of the source waits or runs (`runInProgress`). A person who signs in here keeps their own details, as from any link.",
+                "description": "The next run brings the person up to date from the record. A person the caller may not reach is refused, as an id that names nobody is. Only a person's record that the newest finished run of the whole source listed as not placed, or one whose link was undone, and that is not linked since, is linked here, and only to a person no record of that source leads to yet. A person who signs in here keeps their own details, as from any link.",
                 "operationId": "linkImportedRecord",
                 "x-permission": "system.importLink.create",
                 "x-rateLimitClass": "admin",
@@ -128883,7 +128883,7 @@
                     "importLinks"
                 ],
                 "summary": "Undo a link of a source's record to a person made by mistake, with a standing reauthentication",
-                "description": "Every record of that source that leads to the person stops leading there, and so do the links of those records' memberships. The person's details stay as they stand, the source is no longer in charge of them, and the record waits to be linked again by hand, to the right person; the next run then places its memberships afresh for that person. The person leaves a household the source brought, and the answer names it: their place closes today. One who pays for it stays, and the answer names it as theirs still, until a run gives it another payer and takes them out. A chat account the import tied to them from those records is untied; one tied by hand stays theirs. The memberships no record of the source leads to now stay as they are and are answered, for an admin to settle. A person the caller may not reach is refused; one no record of the source leads to is answered as not found. While the server's upgrade has not yet let a link end or follow its person, it is refused as unavailable.",
+                "description": "Every record of that source that leads to the person stops leading there, and so do the links of those records' memberships. The person's details stay as they stand, the source stops being in charge of them, and the record waits to be linked again by hand, to the right person; the next run then places its memberships afresh for that person. The person leaves a household the source brought, and the answer names it: their place closes today. One who pays for it stays, and the answer names it as theirs still, until a run gives it another payer and takes them out. A chat account the import tied to them from those records is untied; one tied by hand stays theirs. The memberships no record of the source leads to now stay as they are and are answered, for an admin to settle. A person the caller may not reach is refused; one no record of the source leads to is answered as not found.",
                 "operationId": "unlinkImportedRecord",
                 "x-permission": "system.importLink.delete",
                 "x-rateLimitClass": "admin",
@@ -151700,7 +151700,7 @@
                     "movedPlan",
                     "notInForce"
                 ],
-                "description": "Why a link from a source's record ended. An ended link leads nowhere: its record matches nobody and places nothing through it.\n\n- `undone`: An admin undid a link made by mistake; the record waits to be linked again by hand.\n- `leftHousehold`: A member's link to a household's membership, ended when they left the household.\n- `settled`: An admin settled a record the source no longer gives.\n- `movedPlan`: A membership record's link, ended by the run that ended its membership because its person moved to another plan at the source.\n- `notInForce`: A membership record's link, ended by the run that ended its membership because the source switched the record off: it is in force there no longer."
+                "description": "Why a link from a source's record ended. An ended link leads nowhere: its record matches nobody and places nothing through it.\n\n- `undone`: An admin undid a link made by mistake; the record waits to be linked again by hand.\n- `leftHousehold`: A member's link to a household's membership, ended when they left the household.\n- `settled`: An admin settled a record gone from the source.\n- `movedPlan`: A membership record's link, ended by the run that ended its membership because its person moved to another plan at the source.\n- `notInForce`: A membership record's link, ended by the run that ended its membership because the source switched the record off, so it is not in force there."
             },
             "importRun": {
                 "type": "object",
@@ -151911,7 +151911,7 @@
                     "full",
                     "incremental"
                 ],
-                "description": "Which type of import run a run is: one that reads the whole source and compares, or one that brings what changed at the source since a moment.\n\n- `full`: Reads every record the source gives, lists what is here that the source no longer gives, and ends with the comparison.\n- `incremental`: Brings what changed at the source since the newest finished run, lists nothing as gone and compares nothing."
+                "description": "Which type of import run a run is: one that reads the whole source and compares, or one that brings what changed at the source since a moment.\n\n- `full`: Reads every record the source gives, lists what is here that is gone from the source, and ends with the comparison.\n- `incremental`: Brings what changed at the source since the newest finished run, lists nothing as gone and compares nothing."
             },
             "importRunsSection": {
                 "type": "object",
@@ -151925,7 +151925,7 @@
                     "mayRefreshPeople",
                     "waitingForAPerson"
                 ],
-                "description": "An import source's section of its plugin's page: what the page needs to begin, and of the runs themselves only how many records wait for a person, which the admin home says too; the runs it reads by `listImportRuns`, `readImportRun` and `listUnplacedRecords`.",
+                "description": "An import source's section of its plugin's page: what the page needs to begin, and of the runs themselves only how many records wait for a person.",
                 "properties": {
                     "pluginId": {
                         "$ref": "#/components/schemas/id",
@@ -151945,7 +151945,7 @@
                     },
                     "maySettleGoneRecords": {
                         "type": "boolean",
-                        "description": "Whether the caller may settle a record the source no longer gives (`settleGoneImportRecord`)."
+                        "description": "Whether the caller may settle a record gone from the source (`settleGoneImportRecord`)."
                     },
                     "mayRefreshPeople": {
                         "type": "boolean",
@@ -151953,7 +151953,7 @@
                     },
                     "waitingForAPerson": {
                         "type": "integer",
-                        "description": "How many records the newest finished run of the whole source left waiting for a person: one it could not place that nobody has linked since, and one the source no longer gives that nobody has settled. Worked out as it is read."
+                        "description": "How many records the newest finished run of the whole source left waiting for a person: one it could not place that nobody has linked since, and one gone from the source that nobody has settled. Worked out as it is read."
                     }
                 }
             },
@@ -183851,7 +183851,7 @@
                 "required": [
                     "personId"
                 ],
-                "description": "What undoing the links of a person's records ended, and what those records placed that stays as it is for an admin to settle, as the API gives it: fields of the person's account, which only a caller who may see the account reads.",
+                "description": "What undoing the links of a person's records ended, and what those records placed that stays as it is for an admin to settle, as the API gives it.",
                 "properties": {
                     "personId": {
                         "$ref": "#/components/schemas/id",
@@ -183870,7 +183870,7 @@
                         "items": {
                             "$ref": "#/components/schemas/id"
                         },
-                        "description": "The memberships those records placed that no record of the source leads to now. The source no longer writes them, and nothing of them changed: each still reads as its spans say until an admin settles it.",
+                        "description": "The memberships those records placed that no record of the source leads to now. The source writes them no more, and nothing of them changed: each still reads as its spans say until an admin settles it.",
                         "x-visibility": "account"
                     },
                     "householdId": {
@@ -184105,11 +184105,11 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The person here the line is about, such as a person the source no longer gives or one made who looks like someone on record. Null for none."
+                        "description": "The person here the line is about, such as a person gone from the source or one made who looks like someone on record. Null for none."
                     },
                     "settled": {
                         "type": "boolean",
-                        "description": "Whether an admin has since settled it: a person's record not placed linked to a person by hand, or a record the source no longer gives settled with settleGoneImportRecord, and by no other end of its link. Derived."
+                        "description": "Whether an admin has since settled it: a person's record not placed linked to a person by hand, or a record gone from the source settled with settleGoneImportRecord, and by no other end of its link. Derived."
                     },
                     "linkable": {
                         "type": "boolean",
@@ -184117,7 +184117,7 @@
                     },
                     "gone": {
                         "type": "boolean",
-                        "description": "Whether it is a record linked here that the source no longer gives, which settleGoneImportRecord settles. Only a line of the newest finished run of the whole source is settled. Derived."
+                        "description": "Whether it is a record linked here that is gone from the source, which settleGoneImportRecord settles. Only a line of the newest finished run of the whole source is settled. Derived."
                     },
                     "linkEnd": {
                         "oneOf": [
@@ -184128,7 +184128,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "For a record the source no longer gives, how its link has ended since the run, if it has: settled is the one end that makes the line settled. Null for none, and on every other line. Derived."
+                        "description": "For a record gone from the source, how its link has ended since the run, if it has: settled is the one end that makes the line settled. Null for none, and on every other line. Derived."
                     }
                 }
             },

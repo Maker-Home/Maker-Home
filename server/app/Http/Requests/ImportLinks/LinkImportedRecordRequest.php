@@ -9,17 +9,14 @@ use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Support\Contract\Describes;
 
 /**
- * The input of linking a source's record to a person by hand (MIG-3): the import source
- * and the source's own id for the record. Whether the source is one in use, and the record one its latest
- * run could not place, is the operation's to answer, with `unknownReference`.
+ * The input of linking a source's record to a person by hand: the import source and the source's own id for
+ * the record (MIG-3).
  */
 #[Describes('The import source.', field: 'pluginId')]
 #[Describes('The source\'s own id for the record, as the run listed it.', field: 'sourceReference')]
 final class LinkImportedRecordRequest extends ApiRequest
 {
     /**
-     * The fields.
-     *
      * @return array<string, list<string>>
      */
     #[\Override]

@@ -8,8 +8,8 @@ use App\Enums\Imports\ImportLinkType;
 use App\Models\Programs\Program;
 
 /**
- * The programs an import made, for the one-off that has their classes ask for a review (docs/design.md
- * EVT-47, MIG-6): each program in use that a live link of type `program` from any source leads to.
+ * The programs an import made (EVT-47, MIG-6): each program in use that a live link of type `program` from
+ * any source leads to.
  */
 final readonly class ImportedProgramReviews
 {

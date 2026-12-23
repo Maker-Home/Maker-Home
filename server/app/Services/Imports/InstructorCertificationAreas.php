@@ -19,11 +19,10 @@ use App\Support\Imports\InstructorCertificationArea;
 use App\Support\Refusal;
 
 /**
- * Where the certification of a class's teachers starts (MIG-2, CERT-11): the import places it
- * once, when it makes the class, and the one-off script places each that has no area, both by
- * {@see InstructorCertificationArea} over the category area map of a source. It is placed through the
- * certifications part's ordinary change, which audits it as any change is audited, and from then on it is an
- * ordinary certification an admin moves by hand.
+ * Where the certification of a class's teachers starts (MIG-2, CERT-11): the area that
+ * {@see InstructorCertificationArea} works out over the category area map of a source. It is placed once,
+ * through the certifications part's ordinary change, which audits it as any change is audited, and from then
+ * on it is an ordinary certification an admin moves by hand.
  */
 final readonly class InstructorCertificationAreas
 {
@@ -95,7 +94,7 @@ final readonly class InstructorCertificationAreas
 
     /**
      * Each certification a program names for its teachers that is not deleted, with its program, by the
-     * program's row key: what the one-off script reads, placing those that have no area.
+     * program's row key.
      *
      * @return list<array{program: Program, certification: Certification}>
      */

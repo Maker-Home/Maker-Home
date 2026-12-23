@@ -18,12 +18,11 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Bring one person up to date from the import source they came from (MIG-29): a run of
- * that source kept to the person and their memberships, started now and handed to a worker, which
- * writes what it finds. A person who came from no source is answered as not found.
+ * Bring one person up to date from the import source they came from: a run of that source kept to the person
+ * and their memberships, handed to a worker, which writes what it finds (MIG-29).
  *
- * An integration key given the permission starts one too, and the run records the key as who started it
- * (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
+ * A person who came from no source is answered as not found. An integration key given the permission
+ * starts one too, and the run records the key as who started it (API-22).
  */
 final readonly class RefreshPersonFromImport
 {
@@ -45,10 +44,8 @@ final readonly class RefreshPersonFromImport
     /**
      * Start the run.
      *
-     * @param  Request  $request  The call, which names its caller.
-     * @param  Person  $personId  The person the path named.
-     * @return ImportRun|Refusal A refusal: `unavailable` for a key while the update that keeps it has not run; or one with code `notFound` for a person who came from no source in
-     *                           use, or `runInProgress` while a run of that source waits or runs.
+     * @return ImportRun|Refusal A refusal: `unavailable` for a key while the migration that keeps it is pending; `notFound` for a person who came from no source in
+     *                           use; `runInProgress` while a run of that source waits or runs.
      */
     public function __invoke(Request $request, Person $personId): ImportRun|Refusal
     {

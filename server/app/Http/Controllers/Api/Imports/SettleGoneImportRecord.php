@@ -10,14 +10,14 @@ use App\Services\Imports\ImportRuns;
 use App\Support\Refusal;
 
 /**
- * Settle a record linked here that the source no longer gives (MIG-3, R117, R251), with a
- * standing reauthentication: the import ends nothing by itself, so an admin says the record is dealt with.
- * Its link ends as settled, and it is listed and counted no more; for a membership the source bills, a
- * last day can be given, and each of its spans that reads later is corrected to it, in the caller's name.
- * A person's record also takes the person out of a household the source brought, their place ending
- * today, which is refused for the household's payer until someone else pays for it. Only a record that
- * the newest finished run of the whole source listed as no longer given is settled. While the server's
- * upgrade has not yet let a link end, it is refused as unavailable.
+ * Settle a record linked here that is gone from the source, with a standing reauthentication (MIG-3).
+ *
+ * The import ends nothing by itself, so an admin says the record is dealt with. Its link ends as settled,
+ * and it is listed and counted no more; for a membership the source bills, a last day can be given, and
+ * each of its spans that reads later is corrected to it, in the caller's name. A person's record also
+ * takes the person out of a household the source brought, their place ending today, which is refused for
+ * the household's payer until someone else pays for it. Only a record that the newest finished run of the
+ * whole source listed as gone is settled.
  */
 final readonly class SettleGoneImportRecord
 {
@@ -33,9 +33,8 @@ final readonly class SettleGoneImportRecord
     /**
      * Settle it.
      *
-     * @param  SettleGoneImportRecordRequest  $request  The source, the record and the membership's last day.
      * @return null|Refusal A refusal: `unknownReference` for a plugin that is not an import source in
-     *                      use, or a record its newest whole run did not list as no longer given;
+     *                      use, or a record its newest whole run did not list as gone;
      *                      `runInProgress` while a run of the source waits or runs; `invalidArgument` naming
      *                      `endsOn` for a day given for a record that is not a membership's;
      *                      `inChargeElsewhere` for a day given for a membership this system bills;

@@ -35,57 +35,26 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Places a source's invoices and payments (MIG-2, MIG-3, MIG-22, MIG-23, D179), writing
- * only through the ledger's silent writer, as the import, each record in a transaction of its own: what
- * it brings is marked as the import's, announces nothing, runs no handler of a paid line, sends nothing and
- * moves no date.
+ * Places a source's invoices, payments and refunds through the ledger's silent writer, as the import, each record in a transaction of its own (MIG-2, MIG-3, MIG-22, MIG-23).
  *
- * An invoice is the ledger's under the import's own key for it, made of the source plugin's public id and
- * the source's id (`import:<plugin>:invoice:<id>`), kept as its origin key and nowhere else, and a payment
- * under the same reference for a payment; so a second run finds what it brought, and the ledger itself
- * answers a second write of one with the first. Its lines are for its payer, by the payer's public id, as
- * a fee raised by hand is. Its payer is the person the source's person is linked to; a record whose
- * person is not placed is listed, and is brought by a later run once they are. A payer's records are
- * placed together, invoices first, so a payment can pay the lines of one brought in the same run: a
- * payment pays the invoices it names, in order, each up to what the source allocated to it where the
- * source says, and every line above nothing of it in order; what is left is a credit to the payer, as the
- * ledger keeps it. One that names an invoice not brought is listed until it is. A donation's payment is
- * not brought until donations are, and is counted on a line of its own rather than listed, so it is never
- * a record that waits. The payment is brought as the source's payment says, received in full, and what each
- * refund of the source gave back of it is brought as a refund of it ({@see bringRefunds()}, R498): under the
- * import's key for that refund and that payment together (`import:<plugin>:refund:<id>:payment:<id>`), so
- * a refund the source split over two payments is brought once on each, marked as the import's, dated the
- * source's day, telling nobody and moving no paid-through day. A share brought before that the source now
- * gives as another amount, and one the source no longer gives, is listed by the payer and left (P7). A
- * share of a payment not brought waits with it.
- *
- * A ledger row is never changed. A record brought before that the source gives as it was is left
- * unchanged; one the source has changed since, a payment it has since allocated otherwise included, is
- * left as it was brought and refused, with words that say so, for an admin to correct here by hand. An
- * invoice the source voided is not brought, and one brought before it was voided is listed for an admin
- * to void here; a whole read lists each invoice and payment brought here that the source no longer gives,
- * by its payer. A payment whose payment company's id another payment brought from the source carries is
- * refused, naming the other, since one payment the source holds under two ids would be brought twice.
- * What the source gives of a payment beyond the ledger's own facts, the payment company's id for it, the
- * card's last four digits and what it was allocated to, is kept beside it ({@see ImportedPaymentDetails}),
- * the first two brought up to date by a later run. A record that holds more of a card than its last four
- * digits, in any field, is refused whole: nothing of it is written, and its line carries none of its text,
- * nor its id where the id is what holds it; its amount, which is no part of a card, still counts towards
- * the source's totals.
- *
- * A dry run places each payer's records in a savepoint of their own, works out what is here of them, and
- * rolls the savepoint back at once, so the ledger's lock on that payer is held only while their records
- * are placed and never until the run ends.
- *
- * For a whole run of a source that gives outlines ({@see ImportOutlines}), the source's figures come from
- * the outlines, which are whole: the counts, what the invoices come to by the source's own figure and what
- * is owed of them, what the payments come to and what was refunded of them, and what is here that the
- * source no longer gives. A voided invoice is handled from its outline. A document read in full is placed
- * as above, and what was read of it is kept ({@see ImportedDocuments}) once its payer is placed. One that
- * waits for a full read is listed where its payer is not placed, and otherwise counted as still to bring.
- * An incremental run's outlines are not whole (MIG-6): what it read in full is placed and kept as above,
- * a document of a payer not placed is listed, and nothing is listed as gone, a voided invoice brought
- * before included, nor measured for a comparison.
+ * What it brings is marked as the import's, announces nothing, runs no handler of a paid line, sends
+ * nothing and moves no date. Each invoice, payment and refund share is written under an import key made of
+ * the source plugin's public id and the source's ids (`import:<plugin>:invoice:<id>`,
+ * `import:<plugin>:refund:<id>:payment:<id>`), so a second run finds what it brought and the ledger answers
+ * a second write with the first; a refund the source split over two payments is brought once on each. A
+ * payer's records are placed together, invoices first, so a payment pays the lines of an invoice brought in
+ * the same run, each up to what the source allocated, the rest a credit to the payer; a record whose payer
+ * or invoice is not placed is listed and waits, and a donation's payment is counted on a line of its own
+ * and never waits. A ledger row is never changed: a record the source has changed since it was brought, an
+ * allocation included, is left and refused with words that say so, and an invoice voided or gone at the
+ * source after it was brought is listed for an admin to void here (P7). A payment whose payment company's id
+ * another brought payment carries is refused, naming the other. A record that holds more of a card than its
+ * last four digits in any field is refused whole, its text and, where the id holds it, its id written
+ * nowhere, while its amount still counts towards the source's totals. A dry run places each payer's records
+ * in a savepoint rolled back at once, so the ledger's lock on a payer is never held until the run ends. For
+ * a whole run of a source that gives outlines the source's figures come from the outlines, a voided invoice
+ * is handled from its outline, and a document that waits for a full read is counted as still to bring;
+ * an incremental run's outlines are not whole, so it lists nothing as gone and measures nothing (MIG-6).
  */
 final readonly class MoneyImport
 {
@@ -190,7 +159,7 @@ final readonly class MoneyImport
 
     /**
      * Place every record of a run, a payer's records together, and answer what the comparison needs; a
-     * whole read also lists what is here that the source no longer gives.
+     * whole read also lists what is here that is gone from the source.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ?list<ImportedRecord>  $invoices  The invoices read, in the source's order; null when the source reads none.
@@ -276,7 +245,7 @@ final readonly class MoneyImport
             );
         }
         if ($wholeRun) {
-            // A list is counted as gone from only where it was shown whole: the outlines always are.
+            // Only a list shown whole can say what is gone from it: the outlines always are.
             $readInFull = static fn (?array $records): array => array_values(array_map(static fn (ImportedRecord $record): string => self::referenceOf($record->externalId), $records ?? []));
             if ($invoices !== null) {
                 $figures->invoicesGone = $this->listGone($source, ImportType::Invoices, [...$figures->invoices, ...$figures->voidedInvoices, ...($fromOutlines ? $readInFull($invoices) : [])], $tally);
@@ -291,7 +260,7 @@ final readonly class MoneyImport
 
     /**
      * Handle what the outlines give that was not placed from a full read: the source's figures of every
-     * document; each voided invoice, listed to void here where it was brought; and each document that
+     * document; each voided invoice that was brought, listed to void here; and each document that
      * waits for a full read, listed where its payer is not placed and counted as still to bring otherwise.
      * A document whose full read matched what was kept is neither: it is here as it was brought, or was
      * listed when it was read.
@@ -429,7 +398,7 @@ final readonly class MoneyImport
 
     /**
      * The comparison's lines of money: how many invoices and payments the source gave against how many of
-     * them are brought here, and for a whole run how many brought here the source no longer gives or has
+     * them are brought here, and for a whole run how many brought here are gone from the source or
      * voided, what the invoices come to, what is owed of them and what the payments come to, on both
      * sides, with how many records the source's totals leave out because no amount could be read of them
      * (MIG-3). An incremental run makes no lines. A
@@ -738,8 +707,8 @@ final readonly class MoneyImport
 
     /**
      * Bring what each refund of the source gave back of a payment brought here, and say whether any was
-     * written (R498): each share not here is brought, each in a transaction of its own; one here as the
-     * source gives it is left; one here of another amount, or one here that the source no longer gives, is
+     * written (MIG-2): each share not here is brought, each in a transaction of its own; one here as the
+     * source gives it is left; one here of another amount, or one here gone from the source, is
      * listed by the payer and left, since a row of the ledger is never changed (P7). A refund the ledger
      * refuses, or one the source gives without its day or amount, is listed with why.
      *
@@ -830,7 +799,7 @@ final readonly class MoneyImport
 
     /**
      * List each record of a type brought here from a source that a whole read did not give, by the source's
-     * id and the payer here, for an admin to void here (R117), and answer how many.
+     * id and the payer here, for an admin to void here (MIG-3), and answer how many.
      *
      * @param  string  $source  The public id of the source's plugin record.
      * @param  ImportType  $type  Invoices or payments.

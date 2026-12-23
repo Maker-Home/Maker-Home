@@ -11,14 +11,13 @@ use App\Services\Imports\ImportRuns;
 use App\Support\Imports\ImportRunRecord;
 
 /**
- * Read where an import run stands in the list of import runs (ADM-1, MIG-3): the runs before and
- * after it under the list's own filters and order, the newest first, its place and the total, so that a run's
- * page can step through the runs of its source it was opened from. The list shows every caller who may read it
- * every run, and holds back only the names of the people a run names, which no neighbor carries, so the read
- * asks the list's permission and nothing more. A run the filters no longer keep keeps its place by its own
- * order; a source id that names no source lists nothing. Each neighbor is named by when it started, as the
- * list's row gives it, and a run that has not started by those words. The list is worked out afresh and
- * nothing is kept.
+ * Read where an import run stands in the list of import runs: the runs before and after it under the list's
+ * own filters and order, the newest first, its place and the total (ADM-1, MIG-3).
+ *
+ * The read asks the list's permission and nothing more, since no neighbor carries a person's name. A run
+ * the filters leave out keeps its place by its own order; a source id that names no source lists nothing.
+ * Each neighbor is named by when it started, and a run that has not started by those words. The list is
+ * worked out afresh and nothing is kept.
  */
 final readonly class ReadImportRunNeighbors
 {
@@ -35,9 +34,6 @@ final readonly class ReadImportRunNeighbors
 
     /**
      * The run's place.
-     *
-     * @param  ReadImportRunNeighborsRequest  $request  The list's filters.
-     * @param  ImportRunRecord  $importRunId  The run the path named.
      *
      * @throws \LogicException When a stored id is not a public id.
      */

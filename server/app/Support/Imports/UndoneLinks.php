@@ -9,10 +9,10 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 
 /**
- * What undoing a person's link ended, and what the records it ended had placed (MIG-3,
- * R253): the links of the person's records, the links of those records' memberships, the memberships no
- * record of the source leads to any more, which the source no longer writes and which stay as they are
- * for an admin to settle, and the household the source brought that the person was in: left, their place
+ * What undoing a person's link ended, and what the records it ended had placed (MIG-3): the links of the
+ * person's records, the links of those records' memberships, the memberships no record of the source leads
+ * to any more, which the source stops writing and which stay as they are for an admin to settle, and the
+ * household the source brought that the person was in: left, their place
  * closed, or still theirs to pay for until a run gives it another payer.
  */
 final readonly class UndoneLinks

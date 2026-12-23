@@ -262,7 +262,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read a run that brought one person up to date, under the permission that starts one, so whoever asked for a refresh can see whether it finished or failed, and why.
+     * Read a run that brought one person up to date, under the permission that starts one.
      *
      * `GET /api/v1/people/{personId}/importRefreshes/{importRunId}`, permission members.importRefresh.view.
      *
@@ -18702,7 +18702,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the import runs.
+     * List the import runs, the newest first, each with its comparison.
      *
      * `GET /api/v1/importRuns`, permission system.importRun.view.
      *
@@ -18769,7 +18769,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Settle a record linked here that the source no longer gives, with a standing reauthentication.
+     * Settle a record linked here that is gone from the source, with a standing reauthentication.
      *
      * `POST /api/v1/importRuns/settleGoneRecord`, permission system.importRun.settleGoneRecord.
      *
@@ -18839,7 +18839,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the records an import run could not place, in the order the run met them, each with the source's reference for it and why, so a person settles each and nothing is guessed.
+     * List the records an import run could not place, in the order the run met them, each with the source's reference for it and why.
      *
      * `GET /api/v1/importRuns/{importRunId}/unplacedRecords`, permission system.importRun.view.
      *

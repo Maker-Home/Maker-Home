@@ -17,13 +17,10 @@ use App\Support\Refusal;
  * merged in keeps coming up to date from the source as the person kept. Who started a run is named by
  * public id, as the trail names people, and stays as it was.
  *
- * Where both people were linked from one source, the person kept then has two links from it. The import
- * brings that person's details from the older link alone and counts the other record refused
- * ({@see PeopleImport}), so two runs never write the two records over each other.
- *
- * Each notice sent that asked the person merged for the agreements or their ID check moves too (MIG-24), and
- * one whose number the person kept has of the same notice already is dropped, so the kept person's
- * reminders go on from their own. Until that table is there, there is none to move.
+ * Where both people were linked from one source, the person kept then has two links from it, and the import
+ * brings their details from the older link alone. Each notice sent that asked the person merged for the
+ * agreements or their ID check moves too (MIG-24), and one whose number the person kept has of the same notice
+ * already is dropped, so the kept person's reminders go on from their own.
  */
 final readonly class ImportsReferenceHolder implements PersonReferenceHolder
 {

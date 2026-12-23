@@ -49,22 +49,18 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The import runs (MIG-3, MIG-6, MIG-29, R86, R88): the one place a run is started, moved
- * through its states, given its results, found, listed and purged. A run is a full run or an incremental
- * one; an incremental run reads changes since a moment its start works out and writes, and is refused
- * while no full run of the source that wrote what it read has finished. A run, what it could not place and
- * its comparison are working state, in the working tables `import_runs`, `import_unplaced_records` and
- * `import_comparison_rows`, written here through the working store and nowhere else.
+ * The one place an import run is started, moved through its states, given its results, found, listed and purged (MIG-3, MIG-6, MIG-29).
  *
- * One run of a source at a time: starting one takes the source's start lock for its transaction, refuses
- * with `runInProgress` when it cannot have it or while another run of that source waits or runs, and
- * the database holds the same rule by a partial unique index. A run is worked by whoever holds its
- * source's run lock. A run left running, or left waiting past its own time limit, while nobody holds
- * that lock, is marked failed when the next start, or the question whether the source is still at work,
- * finds it so, and never worked again. A run that is
- * started is either pushed to the job queue in the transaction that writes it, waiting, or written as
- * running for a starter that holds the run lock and works it at once, so no run is ever left waiting
- * with nothing to work it.
+ * A run, what it could not place and its comparison are working state in `import_runs`,
+ * `import_unplaced_records` and `import_comparison_rows`, written through the working store and nowhere
+ * else. One run of a source at a time: a start takes the source's start lock for its transaction and is
+ * refused with `runInProgress` while another run of the source waits or runs, and a partial unique index
+ * holds the same rule in the database. A started run is either pushed to the job queue in the transaction
+ * that writes it, or written as running for a starter that holds the run lock and works it at once, so no
+ * run is left waiting with nothing to work it; one left running, or waiting past its time limit, while
+ * nobody holds the run lock is failed by the next start and never worked again. An incremental run reads
+ * changes since a moment its start works out and writes, and is refused with `fullRunNeeded` while no full
+ * run of the source that wrote what it read has finished.
  */
 final readonly class ImportRuns
 {
@@ -121,9 +117,8 @@ final readonly class ImportRuns
     ) {}
 
     /**
-     * Whether a run keeps the integration key that started it: whether the migration that adds its column
-     * has run. Until it has, a key is refused the start of a run, and a person's start and a schedule's are
-     * written as before.
+     * Whether a run keeps the integration key that started it, which is whether the migration that adds its
+     * column has run; while it has not, a key is refused the start of a run.
      */
     public function keepsKey(): bool
     {
@@ -468,7 +463,7 @@ final readonly class ImportRuns
     }
 
     /**
-     * The import source a run reads, as installed now; null when it is no longer installed.
+     * The import source a run reads, as installed now; null when it is not installed any more.
      *
      * @param  ImportRunRecord  $run  The run.
      */
@@ -586,8 +581,8 @@ final readonly class ImportRuns
     }
 
     /**
-     * How many of the records a run could not place still wait for a person (R575): a person it could
-     * not place that nobody has linked since, and a record the source no longer gives whose link has not
+     * How many of the records a run could not place still wait for a person (MIG-3): a person it could
+     * not place that nobody has linked since, and a record gone from the source whose link has not
      * ended since. Worked out as it is read, as the run's page shows them.
      *
      * @param  ImportRunRecord  $run  The run.
@@ -677,7 +672,7 @@ final readonly class ImportRuns
             $gone = (bool) $row->gone;
             $linkEnd = null;
             if ($gone) {
-                // Settled only by a settlement: a link undone, or ended when its person left a household, says so apart (R117).
+                // Settled only by a settlement: a link undone, or ended when its person left a household, says so apart (MIG-3).
                 $linkEnd = $ended[self::linkTypeOf($row->type)?->value.':'.$row->source_reference] ?? null;
                 $settled = $linkEnd === ImportLinkEnd::Settled;
             }
@@ -689,7 +684,7 @@ final readonly class ImportRuns
 
     /**
      * Whether the newest finished full run of the whole source, or an incremental run that finished since
-     * it, lists a record of a type as not placed, so an admin may settle it by hand (R252, MIG-6). A
+     * it, lists a record of a type as not placed, so an admin may settle it by hand (MIG-3, MIG-6). A
      * refresh of one person is a run of its own that lists only that person's records, so it changes
      * nothing of which records can be linked. A listing can outlive the record's placing by a later
      * incremental run until the next full run; that is harmless, since a hand link refuses a record that
@@ -876,7 +871,7 @@ final readonly class ImportRuns
             finishedAt: $row->finished_at === null ? null : self::day($row->finished_at),
             // Not there before the migration that keeps the key has run.
             startedByIntegrationKey: isset($row->started_by_integration_key_id) ? (int) $row->started_by_integration_key_id : null,
-            // Not there before the migration that types each run has run, when every run was a full run.
+            // Not there before the migration that types each run has run: a run with no type is a full run.
             type: isset($row->type) ? ImportRunType::from($row->type) : ImportRunType::Full,
             changedSince: isset($row->changed_since) ? self::day($row->changed_since) : null,
         );
@@ -893,8 +888,8 @@ final readonly class ImportRuns
     }
 
     /**
-     * Whether the newest finished run of the whole source lists a record of a type as no longer given, so
-     * an admin may settle it (R117).
+     * Whether the newest finished run of the whole source lists a record of a type as gone from the source,
+     * so an admin may settle it (MIG-3).
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $type  The type the line names, as a line writes it.

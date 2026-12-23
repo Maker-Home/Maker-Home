@@ -1,9 +1,8 @@
 {{--
-    The confirm before a record a run could not place is linked to a person by hand
-    (App\Http\Controllers\Admin\Imports\ConfirmImportLink): who the person is, by name and by the
-    addresses the API gives the caller, the import plugin and the record's reference, and what the link
-    does. Its one form sends the link; the API then asks for a reauthentication. It is the last step of
-    several, so it is a page of its own and never a modal, and its form is marked so (data-mh-page).
+    The confirm before a record a run could not place is linked to a person by hand (MIG-3): who the person
+    is, by name and by the addresses the API gives the caller, the import plugin and the record's reference,
+    and what the link does. Its one form sends the link; the API then asks for a reauthentication. It is the
+    last step of several, so it is a page of its own and never a modal, and its form is marked so (data-mh-page).
 --}}
 <x-layouts.admin title="Link a record" width="reading">
     <x-page-header :title="'Link the record to '.$person->displayName.'?'" :back="route('admin.plugins.runs.show', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" back-label="The import run" />

@@ -27,10 +27,6 @@ final readonly class ImportedRecordLink
 
     /**
      * The answer for a link to a person.
-     *
-     * @param  ImportLink  $link  The link.
-     * @param  PublicId  $pluginId  Its source's id.
-     * @param  PublicId  $personId  The person's id.
      */
     public static function of(ImportLink $link, PublicId $pluginId, PublicId $personId): self
     {

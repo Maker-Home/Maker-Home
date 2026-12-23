@@ -43,7 +43,7 @@ final class ImportedPaymentDetail extends Model implements AuditedRecord
     /**
      * Each column's audit class. A company's id names nobody. The last four digits of a card say
      * something of the payer, so they are sensitive (AUD-9); the record names no person and no answer
-     * gives them, so their values in the trail are shown to nobody (R159).
+     * gives them, so their values in the trail are shown to nobody (AUD-7).
      *
      * @return array<string, AuditClass>
      */

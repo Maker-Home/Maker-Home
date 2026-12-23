@@ -14,16 +14,17 @@ use App\Support\Imports\UndoneLinks;
 use App\Support\PublicId;
 
 /**
- * What undoing the links of a person's records ended, and what those records placed that stays as it is
- * for an admin to settle (MIG-3, R253), as the API gives it: fields of the person's
- * account, which only a caller who may see the account reads.
+ * What undoing the links of a person's records ended, and what those records placed that stays as it is for
+ * an admin to settle, as the API gives it (MIG-3).
+ *
+ * The fields are the person's account's, which only a caller who may see the account reads.
  */
 final readonly class UndoneImportLinks implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  The person whose links were undone.
      * @param  list<string>  $sourceReferences  The source's own ids for the person's records whose links were undone. Each waits to be linked again by hand.
-     * @param  list<PublicId>  $membershipIds  The memberships those records placed that no record of the source leads to now. The source no longer writes them, and nothing of them changed: each still reads as its spans say until an admin settles it.
+     * @param  list<PublicId>  $membershipIds  The memberships those records placed that no record of the source leads to now. The source writes them no more, and nothing of them changed: each still reads as its spans say until an admin settles it.
      * @param  ?PublicId  $householdId  The household the source brought that the person still pays for, and so still has a place in: they stay until a run gives it another payer, and that run takes them out. Null for none.
      * @param  ?PublicId  $leftHouseholdId  The household the source brought that the undoing took the person out of, their place in it closed today, so from tomorrow they stand through its membership no more. Null for none.
      */
@@ -37,9 +38,6 @@ final readonly class UndoneImportLinks implements PersonRecordResource
 
     /**
      * The answer for an undoing.
-     *
-     * @param  PublicId  $personId  The person.
-     * @param  UndoneLinks  $undone  What was undone.
      */
     public static function of(PublicId $personId, UndoneLinks $undone): self
     {

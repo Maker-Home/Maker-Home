@@ -16,13 +16,14 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The runs of one import source, as the Import runs section of its plugin's page declares them
- * (ADM-1, MIG-3, listImportRuns, readImportRunNeighbors): the plugin by its id in the page's
- * path, the filter of the record set elsewhere, where a run stands, by the name the page reads
- * (`runState`), sent as the operation's `state`, and its type, by the operation's own name (`type`), since
- * the plugin's page carries no type of its own. Its page is read by the section's own cursor (`runsCursor`),
- * which is no field of this list. A run's page opened from it steps through that plugin's runs as they were
- * filtered; an address that names no plugin asks nothing.
+ * The runs of one import source, as the Import runs section of its plugin's page declares them (ADM-1,
+ * MIG-3).
+ *
+ * The plugin is the id in the page's path, a filter set elsewhere; where a run stands is sent as the
+ * operation's `state` under the page's own name, and its type under the operation's own name, since the
+ * plugin's page carries no type of its own. Its page is read by the section's own cursor, which is no field
+ * of this list. A run's page opened from it steps through that plugin's runs as they were filtered; an
+ * address that names no plugin asks nothing.
  */
 final readonly class PluginImportRunList implements NeighborsRead
 {
@@ -49,7 +50,7 @@ final readonly class PluginImportRunList implements NeighborsRead
     ) {}
 
     /**
-     * The list's declaration, which AdminPluginsServiceProvider registers.
+     * The list's declaration.
      */
     public static function declaration(): ListDeclaration
     {
@@ -78,8 +79,6 @@ final readonly class PluginImportRunList implements NeighborsRead
     /**
      * Ask for a run's neighbors among its plugin's runs, the plugin from the list's address.
      *
-     * @param  string  $recordId  The run's id.
-     * @param  ListQuery  $query  The list's query, as its reader kept it, the plugin among it.
      * @return ?PendingCall<ListNeighbors> Null where the address names no plugin.
      */
     #[\Override]

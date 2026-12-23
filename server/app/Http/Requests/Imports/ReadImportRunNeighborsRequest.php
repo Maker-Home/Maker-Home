@@ -9,8 +9,8 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of a run's place in the list of import runs (ADM-1, MIG-3): the list's own filters,
- * each optional, as {@see ImportRunListFields} reads them for the list, and no page.
+ * The input of a run's place in the list of import runs: the list's own filters, each optional, and no page
+ * (ADM-1, MIG-3).
  */
 #[Describes('Only runs from this import source.', field: 'pluginId')]
 #[Describes('Only runs in this state.', field: 'state')]
@@ -23,8 +23,6 @@ final class ReadImportRunNeighborsRequest extends ApiRequest
     use ImportRunListFields;
 
     /**
-     * The list's filters.
-     *
      * @return array<string, list<mixed>>
      */
     #[\Override]

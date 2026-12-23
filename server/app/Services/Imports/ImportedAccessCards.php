@@ -20,37 +20,28 @@ use App\Support\Imports\ImportTally;
 use App\Support\Refusal;
 
 /**
- * Brings the access cards a person's record names, the first and the second (MIG-2, ACC-6,
- * ACC-18), through the access cards part, the one place a card is assigned and unassigned, inside the
- * transaction that placed the person. Bringing a card decides nothing about access, which is the decider's
- * alone.
+ * Brings the access cards a person's record names, the first and the second, through the access cards part,
+ * the one place a card is assigned and unassigned, inside the transaction that placed the person (MIG-2,
+ * ACC-6, ACC-18).
  *
- * A card's number is the person's secret: it is read from the record as an {@see AccessCardNumber}, handed
- * to the access cards part, and kept nowhere else. What the run lists says only that a card was or was not
- * brought, and why, by the person's record: never the number, nor any part of it. The run keeps in memory
- * the digests of the cards its records named, and nothing else of a card, so that two records of the source
- * that name one card are told apart: the first record read is brought it, and the other is listed as a clash
- * at the source.
- *
- * Cards are brought as certifications are (CERT-12): a card assigned to this person here already is left as
- * it is; one assigned to another person here is not taken from them; one that was unassigned from this
- * person here is not assigned again, since nothing taken away here is given back; a child on a plan who has
- * never signed in is given none; and a value that is not a card number's shape is not brought. Each of these
- * is listed for an admin. Any other is assigned by the system, with the default name and the record's link
- * and field kept on the card. The import origin writes no hook (MIG-22), so the person is told nothing.
- *
- * Where a field of the record names another number than the card the import brought from it, which is still
- * assigned and was changed by nobody here, the new one is brought and, once the person holds it, that card
- * is unassigned as replaced in the same transaction, since at the source a changed number is a lost or
- * replaced card: a person holds no more than the two cards the source names by the import. Where the new
- * number is refused, the card brought before is left as it was, so the person is never left with none. A card assigned here by hand is never unassigned by a run. A card brought
- * from a field that is now empty or unreadable is left assigned and listed, for an admin to unassign where it
- * is no longer theirs. Where the card the import brought from a field was unassigned here and its number
- * assigned to the person again by hand, a new number in that field leaves that card alone and lists it.
- *
- * A dry run makes the same reads and lists the same words, and counts each card it would bring as held, but
- * assigns and unassigns nothing, so it never takes the lock every assignment takes: an admin's assign is
- * never kept waiting by a dry run's open transaction.
+ * A card's number is the person's secret: it is read from the record as an {@see AccessCardNumber}, handed to
+ * the access cards part and kept nowhere else, and the run lists only that a card was or was not brought, and
+ * why, by the person's record, never the number; the run keeps in memory the digests of the cards its records
+ * named, and nothing else of a card, so that two records that name one card are told apart, the first read
+ * brought it and the other listed as a clash at the source. Bringing a card decides nothing about access,
+ * which is the decider's alone, and writes no hook (MIG-22). A card assigned to this person already is left,
+ * one assigned to another person is not taken from them, one unassigned from this person here is not assigned
+ * again, since nothing taken away here is given back, a child on a plan who has never signed in is given none,
+ * and a value that is not a card number's shape is not brought, each listed for an admin; any other is
+ * assigned by the system, with the default name and the record's link and field kept on the card. A new
+ * number in a field replaces the card the import brought from it, once the person holds the new one, in the
+ * same transaction, since at the source a changed number is a lost or replaced card, so a person holds no more
+ * than the two cards the source names by the import; a refused new number leaves the card brought before, so
+ * the person is never left with none, a card assigned here by hand is never unassigned by a run, a card from a
+ * field now empty or unreadable is left assigned and listed, and a card unassigned here and assigned again by
+ * hand is left alone by a new number in its field, listed. A dry run reads, lists and counts as a real run
+ * would, but assigns and unassigns nothing, so it never takes the lock every assignment takes and an admin's
+ * assign is never kept waiting by it.
  */
 final readonly class ImportedAccessCards
 {

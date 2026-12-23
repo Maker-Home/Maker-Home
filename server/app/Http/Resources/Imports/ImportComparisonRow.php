@@ -24,8 +24,6 @@ final readonly class ImportComparisonRow
 
     /**
      * The answer for a line as stored.
-     *
-     * @param  ImportComparisonLine  $row  The line.
      */
     public static function of(ImportComparisonLine $row): self
     {

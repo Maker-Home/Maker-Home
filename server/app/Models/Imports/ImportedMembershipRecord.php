@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * source's ids of its person and its plan, its last paid day, whether it is in force, the first day the
  * person ever became a member and whether it renews automatically, each as the source gives it. One for
  * each record a source gives, placed here or not. It is the source's word and nothing more: nothing acts
- * on it, standing never reads it and no operation answers it yet. Written only through
+ * on it, standing never reads it and no operation answers it. Written only through
  * {@see ImportedMembershipRecords}, which each run brings up to date.
  *
  * @property int $id

@@ -242,7 +242,7 @@ final class ImportTally
     }
 
     /**
-     * List a record linked here that the source no longer gave, for an admin to settle; it counts no
+     * List a record linked here that is gone from the source, for an admin to settle; it counts no
      * outcome.
      *
      * @param  string  $type  Its type at the source.

@@ -22,56 +22,22 @@ use App\Support\Imports\ImportTally;
 use Psr\Clock\ClockInterface;
 
 /**
- * A run's comparison with its source (MIG-3, MIG-6): counts by type on both sides, so a
- * person can accept the mirror, read as the run ends, before a dry run's work is undone, so a dry run
- * compares what a real one would leave.
+ * A run's comparison with its source: counts by type on both sides, read as the run ends and before a dry run's work is undone (MIG-3, MIG-6).
  *
- * For each type the mirror holds: how many distinct records the source gave, against how many of them are linked
- * here; for a whole run, also how many linked here the source no longer gave. Where its people carry
- * chat accounts, how many did against how many of those people are tied to theirs here; where they name
- * access cards, how many cards they named against how many of those their person holds here, counted and
- * never a number; where they name legacy
- * subscriptions, how many did against how many of those are recorded here for their person. For memberships, the same
- * by each plan the source's plans map to, and, where the source gives a status, the memberships of
- * each plan and status at the source against those here whose status, derived now, is the same; a
- * refresh of one person counts by type alone, since by plan and by status its lines would give that
- * one person's plan and status beside their id, which are fields of their account (SEC-10). A
- * line whose two figures differ is a difference that matters; the records the run could not place are
- * listed apart. So that a line that differs names its records, each membership whose status here is
- * not the one the source gives, and each record linked here that a whole run did not find at the source,
- * is listed beside them as a difference, by the person here it is about (MIG-3, ruling 8). A line about
- * a status names the person the source's record is about and says only that it differs, since status
- * is a field of that person's account that the line's readers may not see (SEC-10). A membership is
- * counted and listed as gone only when no record read leads to it (R251).
- *
- * For a whole run of a source that reads sessions, sessions are a type like the others, and one more line
- * counts the sessions that wait for a read in full that the run did not make, where they are read as
- * outlines (MIG-6); one counts the programs the run made from the source's events (MIG-2); one for each tag
- * that marks an event of type Event counts the linked events of type Event read that carry it, one those whose title
- * the setting lists as marking an event of type Event, and one those that carry no tag; and two more count the linked events of type Event whose titles match more than one program the import
- * did not make, or hold a program's name beside other words, each of which is listed by the session. A session is listed as gone by
- * nobody, since it is no person's. Three more compare the registrations of the sessions read, none listed
- * record by record: how many the source says are registered, summed, against the live registrations here
- * that the source's links name; the live registrations of those sessions made here, which no link names; and
- * how many the source says were checked in, summed, against the people checked in here
- * ({@see ImportedRegistrations::figures()}).
- *
- * For a whole run of a source whose people are in groups, one line for each group: how many people are in
- * it, against how many of them hold here the certifications it stands for, and whether it stands for any,
- * is marked as no certification, stands for certifications all deleted, or is not named (CERT-12). Where the source reads groups and its own
- * settings left them unread, one line counts the people read whose groups were not, against none. Where the
- * people carry chat accounts and the setting names no chat transport for the source, and none or two or more
- * that carry chat are in use, one line counts them against none (SLK-2).
- *
- * The memberships counted, by type, by plan and by status, are the records the source has in force, and
- * the source's status is read only for those. The records it keeps switched off are one line of their
- * own, for a whole run: how many the source gives against how many of them still stand good or in grace
- * here, each of which is listed as a difference by its person (the ruling on who is a member).
- *
- * For a membership this system bills, the billing switch's roll decides instead (MIG-42): a record the
- * source keeps switched off is a difference only where the roll wants its person in force there, and a
- * record in force only where the roll wants its person not in force there. It decides nothing of them
- * itself.
+ * For each type the mirror holds it counts what the source gave against what is linked here and, for a
+ * whole run, what is linked here that the source has stopped giving; chat accounts, access cards, counted
+ * and never a number, and legacy subscriptions beside their people; memberships by plan and, where the
+ * source gives one, by status against the status derived here now; the records the source keeps switched
+ * off against those of them still good or in grace here, which should be none; each group of the source
+ * against the people who hold the certifications it stands for (CERT-12); and for sessions, those waiting
+ * for a full read, the programs made, the linked Event sessions by tag and title and those whose title
+ * matched several programs or only part of one, and the registrations and check-ins summed. A line that
+ * differs names its records: a membership whose status differs and a record gone from the source are each
+ * listed as a difference by the person they are about, saying only that they differ, since status is a
+ * field of the account that a line's readers may not see (SEC-10), and a refresh of one person counts by
+ * type alone for the same reason. A membership is counted and listed as gone only when no record read
+ * leads to it, so a household's membership survives one member leaving. For a membership this system
+ * bills, the billing switch's roll decides whether the source's record is a difference (MIG-42).
  */
 final readonly class ImportComparison
 {
@@ -387,12 +353,12 @@ final readonly class ImportComparison
     }
 
     /**
-     * Of the links of memberships the source no longer gave, those whose membership no record read in
-     * the run leads to (R251): a household's membership that one member's record no longer leads to is
+     * Of the links of memberships gone from the source, those whose membership no record read in the
+     * run leads to (MIG-3): a household's membership that one member's record has stopped leading to is
      * still given by the others'.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  list<ImportLink>  $gone  The links the source no longer gave.
+     * @param  list<ImportLink>  $gone  The links gone from the source.
      * @param  list<string>  $read  The source's ids it gave.
      * @return list<ImportLink>
      */
@@ -409,15 +375,15 @@ final readonly class ImportComparison
     }
 
     /**
-     * List each record linked here that the source no longer gave in a whole run that read it to the
-     * end, for an admin to settle: the import ends nothing by itself (R117). A person's record is listed
+     * List each record linked here that a whole run that read its type to the end did not find at the
+     * source, for an admin to settle: the import ends nothing by itself (MIG-3). A person's record is listed
      * by that person, one person's membership by its holder, and a household's, or its membership, by who
      * pays for it now. A membership the run ended because its holder moved to another plan at the source
-     * is listed where it was ended, not again here.
+     * is listed by the step that ended it, not again here.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  list<ImportLink>  $gone  The links the source no longer gave, and no record read leads to.
+     * @param  list<ImportLink>  $gone  The links gone from the source that no record read leads to.
      * @param  ImportTally  $tally  What the run did.
      */
     private function listGone(int $pluginId, ImportLinkType $type, array $gone, ImportTally $tally): void
@@ -452,7 +418,7 @@ final readonly class ImportComparison
 
     /**
      * What a gone person's line adds where they are still in a household the source brought, which
-     * settling their record takes them out of, unless they pay for it (R117); nothing where another live
+     * settling their record takes them out of, unless they pay for it (MIG-3); nothing where another live
      * record of the source leads to them, as for a person merged from two, since that record keeps them
      * where it puts them and settling this one changes nothing of it (MEM-14).
      *

@@ -15,15 +15,15 @@ use Illuminate\Database\Query\Builder;
  * never stored, the one answer a person's freshness and a membership's share: the latest end of a
  * finished run, not a dry one, that brought it. A refresh of one of the people the record is about
  * brought it. A run of the whole source brought it unless that run is the newest of its source and
- * lists every one of the record's references as gone or as not placed, so a record the source no longer
- * gives, or could not place, does not read as brought the minute that run ended. A refused record is not
+ * lists every one of the record's references as gone or as not placed, so a record gone from the source,
+ * or one it could not place, does not read as brought the minute that run ended. A refused record is not
  * told apart: a run's lines do not say which of them are refusals.
  */
 final readonly class ImportedRecordsBrought
 {
     /**
      * @param  WorkingStore  $store  Reads the runs and their lines.
-     * @param  ImportLinkColumns  $columns  Whether a line says it is gone yet, which the migration that lets a link end adds.
+     * @param  ImportLinkColumns  $columns  Whether a line can say that a record is gone.
      */
     public function __construct(private WorkingStore $store, private ImportLinkColumns $columns) {}
 

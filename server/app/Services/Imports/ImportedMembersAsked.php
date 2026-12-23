@@ -45,33 +45,30 @@ use Illuminate\Database\Eloquent\Collection;
 use Psr\Log\LoggerInterface;
 
 /**
- * Asks each member brought by the import for what they lack, with reminders (MIG-24,
- * MEM-18, AGR-8, NTF-1, NTF-4, P6). Who is asked is worked out at each run, as things stand then: a
- * person whose record came from the import, by a live link ({@see ImportedAccessPeople}), not merged,
- * whose membership stands in good standing or in grace. They are asked for what a door at the top asks
- * (AGR-4, ACC-30), read once a run ({@see PlaceAgreementsReader::agreementsAt()}, {@see AreaRequirements}): for
- * each agreement required for entering the building and using tools or listed by the areas at the top that must
- * be signed and is not retired while they are not current in it, all in one notice that names each with its link, and for
- * their ID check, where the list has it, while none is on record ({@see IdentityChecks::latestOf()}). One who
- * signs, whose ID is checked, or whose membership ends is asked nothing more from that run on. Where no
- * agreement is required for entering the building and using tools and the areas at the top list none, nobody
- * is asked for one; where they list no ID check, nobody is asked for it.
+ * Asks each member brought by the import for what they lack, with reminders (MIG-24, MEM-18, AGR-8, NTF-1,
+ * NTF-4, P6).
  *
- * The first notice of each goes at the first run once the person is asked; each next one once the
- * setting `importedMembersReminderDays` has passed since the last, in the organization's days; and no
- * more than the setting `importedMembersReminderCount` of each in all. The agreements' notice is one count
- * whatever it names, so a person whose count is spent is told nothing of an agreement listed later. A
- * person under 18 is asked with words of their own for each agreement while their own part is still to
- * sign, and each guardian on record of theirs for each while the guardian's part is, by the one reading of
- * who still signs ({@see AgreementSignatures::partsOfEach()}).
- *
- * Each notice sent is working state, kept in `imported_member_notices` by person, notice and number, and
- * written once it was handed to the notifier, which sends nothing twice for one origin: so a run tried
- * again, two runs at once and a run by hand send each once, and one a transport could not take now is
- * handed over again by the next run. Nothing here refuses anyone anything. While the setting
- * `importedMembersAskingEnabled` is off, as it starts, a run reads nobody, sends nothing and writes
- * nothing; turned on again, each person's notices go on from the number they reached. Until the table is
- * there, a run asks nobody.
+ * Who is asked is worked out at each run, as things stand then: a person whose record came from the import,
+ * by a live link ({@see ImportedAccessPeople}), not merged, whose membership stands in good standing or in
+ * grace, for what a door at the top asks (AGR-4, ACC-30), read once a run
+ * ({@see PlaceAgreementsReader::agreementsAt()}, {@see AreaRequirements}): each agreement required for
+ * entering the building and using tools or listed by the areas at the top that must be signed and is not
+ * retired, while they are not current in it, all in one notice that names each with its link, and their ID
+ * check, where the list has it, while none is on record ({@see IdentityChecks::latestOf()}); one who signs,
+ * whose ID is checked or whose membership ends is asked nothing more from that run on, and where nothing is
+ * required or listed nobody is asked for it. The first notice of each goes at the first run once the person
+ * is asked, each next one once the setting `importedMembersReminderDays` has passed since the last, in the
+ * organization's days, and no more than the setting `importedMembersReminderCount` of each in all, the
+ * agreements' notice one count whatever it names, so a person whose count is spent is told nothing of an
+ * agreement listed later; a person under 18 is asked with words of their own for each agreement while their
+ * own part is still to sign, and each guardian on record of theirs while the guardian's part is, by the one
+ * reading of who still signs ({@see AgreementSignatures::partsOfEach()}). Each notice sent is working state,
+ * kept in `imported_member_notices` by person, notice and number, and written once it was handed to the
+ * notifier, which sends nothing twice for one origin, so a run tried again, two runs at once and a run by
+ * hand send each once, and one a transport could not take now is handed over again by the next run; nothing
+ * here refuses anyone anything. While the setting `importedMembersAskingEnabled` is off, as it starts, a run
+ * reads nobody, sends nothing and writes nothing, and turned on again each person's notices go on from the
+ * number they reached; while the table is not there, a run asks nobody.
  */
 final readonly class ImportedMembersAsked
 {
@@ -89,7 +86,7 @@ final readonly class ImportedMembersAsked
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each notice sent is written in. Its default connection is asked at each call.
-     * @param  ImportedMemberNoticesTable  $table  Whether the notices sent are kept yet.
+     * @param  ImportedMemberNoticesTable  $table  Whether the notices sent are kept.
      * @param  ImportLinkColumns  $links  Which links still lead to their people.
      * @param  MembershipStatuses  $statuses  Where each person stands now.
      * @param  AreaRequirements  $areas  Whether the areas at the top list the ID check.
@@ -264,7 +261,7 @@ final readonly class ImportedMembersAsked
      * @param  array<int, array<string, array{sent: int, last: \DateTimeImmutable}>>  $before  What was sent before.
      * @param  \DateTimeImmutable  $now  The time now.
      * @param  \Closure(string): bool  $send  Sends it under an origin; false where it had nobody to go to.
-     * @return int 1 where it was sent now, 0 otherwise.
+     * @return int 1 for a notice sent now, 0 otherwise.
      */
     private function sendOnce(Person $member, string $key, array $before, \DateTimeImmutable $now, \Closure $send): int
     {

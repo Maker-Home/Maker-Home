@@ -11,16 +11,10 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * Which of the later columns of the import's links are there to be read, and which of the later ends a
- * link can be written with (codingStandards, Database changes: code survives a pending migration). While
- * the end of a link is not there, as when the code is in place and its migration not yet applied, every
- * link reads as live, nothing can be ended, and the operations that end or settle a link by hand are
- * refused; while the person of a membership record's link is not there, it is neither written nor read,
- * a membership's link reads as naming no person, and those operations are refused too; while a link
- * cannot end for a move to another plan, or because the source switched its record off, a run that
- * ends a membership for that reason leaves its links live; while a link cannot name a session, a run reads
- * no session; while a session's link cannot keep the digest of what the import last wrote on it, none is kept
- * and a run brings every linked session up to date; while a link cannot name a registration, a run brings no
- * registration.
+ * link can be written with (`docs/codingStandards.md`, Database changes: code survives a pending migration).
+ * While the end of a link is not there, every link reads as live and nothing can be ended; while another
+ * column is not there, it is neither written nor read, so a membership's link names no person, a link names
+ * no session and no registration, and no digest of what the import last wrote on a session is kept.
  *
  * A column or an end once seen is remembered for as long as this object lives; one not seen is asked
  * about again, so a migration applied while a worker runs is followed at its next read.

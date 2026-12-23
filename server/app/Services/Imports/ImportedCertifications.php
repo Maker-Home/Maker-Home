@@ -26,37 +26,30 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Grants the certifications that the groups a source's people are in stand for (CERT-12,
- * CERT-13, MIG-21, MIG-22), through the certifications part, once every person of the run is placed, and
- * makes a certification for each group that nothing here stands for yet.
+ * Grants the certifications that the groups a source's people are in stand for, through the certifications
+ * part, once every person of the run is placed, and makes a certification for each group that nothing here
+ * stands for yet (CERT-12, CERT-13, MIG-21, MIG-22).
  *
- * Which certifications a group stands for is first the certification map an admin draws, kept by the
- * source's name and the group's id there ({@see ImportSettings::CERTIFICATION_MAP}): an entry names the
- * certifications, and an entry that names none, an empty list, says the group stands for no certification. A
- * certification the map names that has since been deleted stands for nothing. Else a live link of the group
- * to a certification, which an earlier run made, gives it, and a made certification an admin deleted stands
- * for nothing and is not made again. Else, for each group the source gave in the run, a certification is
- * made through the certifications part, in a transaction of its own: named and described as the group,
- * never expiring, granted by no program, carrying no permissions and requiring nothing,
- * in the area in use whose name the group's name holds ({@see areaNamed()}) or from none; it is
- * linked to the group, counted as made and listed, and the group's people are granted it in the same run. A
- * dry run makes it inside the run's own transaction, which is rolled back. The import changes nothing of a
- * certification once it is made: an admin tidies it.
- *
- * A person placed here who is in a group that stands for certifications and has never held one of them is
- * granted it, by the method `import`, with its period starting on the first day the source gives for them
- * in the group, or on the run's day where it gives none; a person in two groups that stand for one
- * certification is granted it once, from the earlier day. A person who holds or once held it, a revoked
- * holding included, is left as they are, so a second run changes nothing and nothing revoked here is given
- * back. Where the holding then stands is worked out as any holding's is. Nothing is announced. A day that is
- * not a day grants nothing from that group, and is listed by the person. A certification that carries
- * permissions is never granted by an import (PRM-7): the person is listed, for an admin to grant it by hand.
- *
- * The import revokes nothing: where the run read the source's groups, a person who holds a certification an
- * import brought, from a group that stands for it, and is no longer in any group that stands for it, is
- * listed as a difference for an admin. A person whose record is not placed is listed already, and nothing
- * more is listed for them. For a whole run, each group is a line of the comparison ({@see ImportComparison}),
- * and a linked certification whose group the source no longer gives is listed; nothing of it is changed.
+ * What a group stands for is first the certification map an admin draws, kept by the source's name and the
+ * group's id ({@see ImportSettings::CERTIFICATION_MAP}), an empty list marking a group that stands for no
+ * certification and a certification since deleted standing for nothing; else the live link an earlier run
+ * made, a made certification an admin deleted standing for nothing and never made again; else, for each
+ * group the source gave in the run, a certification is made in a transaction of its own, named and described
+ * as the group, never expiring, granted by no program, carrying no permissions and requiring nothing, in the
+ * area in use whose name the group's name holds or in none, linked to the group, counted as made and listed,
+ * and granted to the group's people in the same run, a dry run making it inside the run's own transaction,
+ * which is rolled back. A person placed here who never held the certification is granted it, by the method
+ * `import`, from the first day the source gives for them in the group, else the run's day, and once where two
+ * groups stand for one, from the earlier day; a person who holds or once held it, a revoked holding
+ * included, is left, so a second run changes nothing and nothing revoked here is given back, and where the
+ * holding then stands is worked out as any holding's is; a day that is not a day grants nothing from that
+ * group and is listed by the person; a certification that carries permissions is never granted by an import
+ * (PRM-7), the person listed for an admin to grant it by hand. Nothing is announced, the import changes
+ * nothing of a certification once it is made, and it revokes nothing: a person who holds a certification an
+ * import brought and is in no group that stands for it now is listed as a difference, a person whose record
+ * is not placed is listed already and nothing more is listed for them, and for a whole run each group is a
+ * line of the comparison and a linked certification whose group is gone from the source is listed, nothing
+ * of it changed.
  */
 final readonly class ImportedCertifications
 {
@@ -89,8 +82,8 @@ final readonly class ImportedCertifications
     /**
      * The certifications here each of a source's groups stands for, by the source's id for the group: for a
      * group the map has an entry for, those it names that exist and are not deleted, none where it names
-     * none; else, for a group linked to a certification an earlier run made, that one, or none where it was
-     * deleted. A group that is neither is not named.
+     * none; else, for a group linked to a certification an earlier run made, that one, or none for one
+     * deleted since. A group that is neither is not named.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $sourceName  The source's name, which the map is kept under.
@@ -304,7 +297,7 @@ final readonly class ImportedCertifications
 
     /**
      * List each person placed who holds a certification an import brought, of those the map names, and is
-     * no longer in a group that stands for it: the import revokes nothing, so an admin decides. Each person
+     * in no group that stands for it now: the import revokes nothing, so an admin decides. Each person
      * is listed once, and the line names no certification, since what a person holds is theirs to see.
      *
      * @param  array<string, list<Certification>>  $map  The certifications each group stands for.

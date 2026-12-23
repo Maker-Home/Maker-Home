@@ -13,22 +13,20 @@ use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
 
 /**
- * The writes of the account's member roll (MIG-42), as the vendor's API specification
- * documents an update of a contact and the making of one (section 21), and no others: nothing is deleted.
+ * The writes of the account's member roll (MIG-42), as the vendor's API specification documents an update
+ * of a contact and the making of one (`sources.md`), and no others: nothing is deleted.
  *
  * The record is looked up first with the key that reads: by its id where the person has a link, and a
- * link to a contact the account no longer holds is refused as not found; only where there is no link, by
+ * link to a contact the account does not hold is refused as not found; only where there is no link, by
  * the email address through the list of contacts' filter, and a contact found so is taken for the
  * person's only where it carries their names. One found is adopted, and a second is never made; two
  * with the address are refused, and neither is chosen. A record is put in force only where its renewal
  * type is one the field map names as not renewing automatically, since the account could otherwise
- * charge for it. A record that already shows what is asked
- * is not written. Only then is the key that writes used, for the one update or the one contact made, and
- * it is used for nothing else. What is sent is what {@see RollWrite} carries and the fields the
- * specification names for the write, never anything of the organization or of this system.
- *
- * The last write and what the account answered are kept in the plugin's own store, with nothing secret in
- * them, so the plugin's page can say them.
+ * charge for it, and a record that already shows what is asked is not written. Only then is the key that
+ * writes used, for the one update or the one contact made, and it is used for nothing else. What is sent
+ * is what {@see RollWrite} carries and the fields the specification names for the write, never anything
+ * of the organization or of this system. The last write and what the account answered are kept in the
+ * plugin's own store, with nothing secret in them, so the plugin's page can say them.
  */
 final readonly class RollWriter
 {
@@ -157,7 +155,7 @@ final readonly class RollWriter
             }
             $contact = $this->api->contact($readKey, $accountId, (int) $write->sourcePersonId);
 
-            // A link to a contact the account no longer holds is a person's to settle: nothing is looked up by the address in its place.
+            // A link to a contact the account does not hold is a person's to settle: nothing is looked up by the address in its place.
             return $contact ?? new Refusal(RefusalCode::NotFound, 'The contact this person is linked to is no longer at the account, so nothing is written for them.', 'A link that leads nowhere is settled by a person; the email address is used only where there is no link.');
         }
         $found = $this->api->contactsByEmail($readKey, $accountId, (string) $write->email);
@@ -208,7 +206,7 @@ final readonly class RollWriter
         // new renewal day in the field values; the vendor's specification says a field value may be a date
         // in ISO 8601, so the day is sent as Y-m-d.
         // To confirm: which of the contact's fields the card system at the doors follows; the import reads
-        // MembershipEnabled as in force (R493), so that is what this write sets.
+        // MembershipEnabled as in force (MIG-2), so that is what this write sets.
         // RecreateInvoice false: the specification says the account makes an invoice again unless the call
         // says not (MIG-26: a membership billed here is in force there at no charge).
         $result = $this->api->updateContact($writeKey, $accountId, $id, [
@@ -238,7 +236,7 @@ final readonly class RollWriter
         }
         // To confirm (migrationPlan.md step 4.10): which field the card system at the doors follows. Only
         // MembershipEnabled is sent: the specification says false is a member suspended, the level is kept,
-        // and the vendor's help says resuming leaves the renewal day as it was (section 21, from a summary,
+        // and the vendor's help says resuming leaves the renewal day as it was (`sources.md`, from a summary,
         // to confirm on its pages).
         $result = $this->api->updateContact($writeKey, $accountId, $id, ['Id' => $id, 'MembershipEnabled' => false]);
 

@@ -20,9 +20,9 @@ use Psr\Log\LoggerInterface;
  * The mirror (MIG-6, MIG-29, OPS-12): one full import run of a source, on the schedule a
  * person gives it, so the import runs at a known rate and how fresh the mirror is can be stated. It reads
  * the whole source and ends with the comparison, and is a dry run unless the row says otherwise (MIG-3).
- * It stands beside the built-in job that starts the due run ({@see StartDueImportRuns}): that job starts
- * nothing while the mirror's run is under way, and the mirror's start is refused while the job's run waits
- * or runs. It starts the run as a run on a schedule, with nobody as
+ * It stands beside the built-in job that starts the due run: that job starts nothing while the mirror's run
+ * is under way, and the mirror's start is refused while the job's run waits or runs. It starts the run as a
+ * run on a schedule, with nobody as
  * its starter, and works it in the tick, holding the run lock from before the run is written. Safe to
  * run twice: while a run of the source waits or runs, the start is refused and this tick does nothing
  * but log it. Any other end that is not a finished run, a source gone, a start refused for another

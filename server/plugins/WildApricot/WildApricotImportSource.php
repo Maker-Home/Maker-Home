@@ -28,90 +28,33 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * The mirror's source (MIG-2, MIG-6, D179): the account's people and memberships, read
- * through its API ({@see AccountApi}), a page of contacts at a time, and its invoices and payments, each
+ * The mirror's source (MIG-2, MIG-6): the account's contacts as people and memberships, its member
+ * groups, membership levels, invoices, payments and events, read through its API ({@see AccountApi}) and
  * given to the import by the import's own field names through the account's field map ({@see FieldMap}).
  *
- * A person is a contact, by the contact's id. A membership is the membership a contact holds on its
- * level, by the contact's id and the level's together (`<contact>:<level>`), since the account gives a
- * membership no id of its own, with the contact as its person: a contact who changes level is then a new
- * record of a membership, and the one on the old level is a record the account no longer gives (R208).
- * Every contact that carries a level gives a record, whether its membership is switched on or not, and
- * the map's `inForce` says which. Contacts are read whole in every read but one given a moment (MIG-6): that
- * read keeps to the contacts whose profile last changed on or after the moment's day in the account's own
- * time, by the account's filter on `'Profile last updated'`, the count and the list of ids alike, and every
- * page of the read carries the one day. A renewal was seen not to move that moment on the account, so the
- * import reads the payers of the documents made since by their ids as well. The first page of a read of contacts
- * checks the map's names once against the account's list of contact fields and counts the contacts; the
- * next reads the id of every contact and holds them to that count, and asks again where the two differ;
- * each later page reads the next of them by id, in the order of their ids, {@see PAGE_SIZE} at a time to
- * begin with. So no one page makes more than one paced call to the list of contacts, each inside the time
- * one plugin call has (INT-11), and each cursor carries the ids still to read and how many a page reads,
- * so a contact added or removed meanwhile shifts no other. A page the account does not answer in time is
- * asked for again at half its size, in the next call, down to one contact; the read then goes on at the
- * size that answered. After {@see QUICK_PAGES_TO_GROW} pages in a row that each answered inside
- * {@see QUICK_SECONDS}, a quarter of the call's time, the size doubles, up to the size it began with: a
- * page twice the size of one that took a quarter is expected inside half, so a slow minute does not leave
- * the rest of the read at one contact a call. Each cursor carries the least size a page of the read
- * answered at; at the end of the read the plugin keeps the size of the last page and that least, to show
- * on its page, writing each only where it differs from the one kept. One contact that still does not answer
- * gives the read up, with the sizes it tried. A refresh names its people, and only those contacts are
- * read, by id.
- *
- * A member group is a group of the account's, by its id, with its name and its description, read from the
- * account's list of member groups; each contact's record of a person gives the id of each group it is in, by
- * the map (CERT-12). The account gives no day a contact joined a group. Where the map names no groups field,
- * no group is read, and the read says so, as the plugin's page does.
- *
- * A plan is a membership level of the account's, by its id, read from the account's list of levels, every
- * level on one page, with its name, description, fee in the account's currency, renewal period, type and
- * bundle limit, and whether an admin approves an application ({@see planOf()}); the account's currency is
- * read from the account itself (MIG-2).
- *
- * Invoices and payments are read from the account's paged lists, newest first, voided invoices asked
- * for, to their end, and never from a list of ids, which the account does not give whole. Each list is
- * counted before it is read and again after, and what was read is held to both counts: where they differ
- * the list is read again from its start, and after {@see READS_OF_A_LIST} reads a list it cannot show
- * whole is refused, so nothing it did not give is ever taken as gone. Given a moment, every list keeps to the
- * documents made on or after its day in the account's own time, by the lists' `StartDate`, and is counted
- * and held to its count the same way; the account gives no filter on the moment a document last changed. A
- * refresh's lists of named people are read whole. Asked for an outline, a document is
- * given as its list shows it: its payer, its days, its amounts, the day it was voided, and the moment it
- * last changed, with no lines and nothing of what a payment pays, at no call for each. Otherwise each is
- * read in full: an invoice that is not voided by its id, for its lines, and a payment allocated to
- * something with its allocations; a refresh, or a read of the documents of named people, reads each
- * person's lists by contact, to their end, the same way. A page makes at most {@see CALLS_PER_PAGE}
- * calls, the count and the time zone included. The moment a document last changed is the account's
- * last change of it, or the moment it was made where it never changed, and the account writes both in
- * its own time with no offset: they are read in the account's own time zone, which the first page of a
- * read asks the account for. A map that reads none of a type reads nothing of it.
- *
- * Events are read from the account's list, synchronously, counted before and after and held to their
- * count as invoices are. The account gives events, registrations and member groups no filter by change, so
- * a moment given for them is passed over and their lists are read whole. An outline is each event as the list shows it ({@see EventFields::outline()}),
- * which carries neither its details nor its sessions, with no moment it last changed, since the account
- * gives an event none; the list holds past events as well as coming ones (both confirmed against the
- * account). An event in full is read by its id, for its description and its registration
- * types, and its registrations by the event, with their details, where alone the account gives each one's
- * guests, and without its waiting list, as one list held to its own count, which leaves the waiting list
- * out as the list does (confirmed); each is given as {@see EventFields::full()} says, which takes how many
- * guests each brings and nothing else of the details. An event whose registrations do not agree with their
- * count after {@see READS_OF_A_LIST} reads is not answered this run, as an event the account no longer
- * holds is not, and is logged once with its id alone, so one event never stops a run. The import asks for
- * the events it reads in full by their ids, and those are read by id alone. A ticket's registration code
- * is received with the event, and none is kept.
- *
- * Its reads change nothing at the account, and it keeps nothing of a record, only the size of page it
- * last settled on: what a record becomes is the import's decision. It also writes the account's member
- * roll, one person's record at a time, by the key kept for that alone ({@see RollWriter}, MIG-42); the
- * core's guard refuses every such write outside production before it is asked (OPS-6). Nothing is read
- * while the field map is not set or cannot be read, whatever the run, since without it nothing can be
- * said of what a field holds: the refusal says so. Nor is anything read without a key, nor where the map
- * names a field the account does not have, which would otherwise read as empty on every contact, nor
- * where it reads an admin's own note.
- *
- * Every read and the plugin's own test are paced to the account's documented limits, and, where the setting
- * `requestsPerMinute` is set, to that ceiling over every type of request ({@see AccountApi::paceTo()}).
+ * A person is a contact, by the contact's id. A membership is the one a contact holds on its level, by
+ * the contact's id and the level's together (`<contact>:<level>`), since the account gives a membership no
+ * id of its own: a contact who changes level is then a new record of a membership, and the one on the old
+ * level is a record the account does not give (MIG-2); every contact that carries a level gives a record,
+ * whether its membership is switched on or not, and the map's `inForce` says which. A member group is a
+ * group of the account's by its id, a plan a membership level by its id, and a document or an event the
+ * account's own record by its id. Every list read is counted before and after and held to both counts,
+ * read again where they differ and refused after {@see READS_OF_A_LIST} reads it cannot show whole, so
+ * nothing the account did not give is ever taken as gone (MIG-3); each cursor carries what is still to
+ * read, so a record added or removed meanwhile shifts no other, and no page makes more than one paced
+ * call to the list of contacts or {@see CALLS_PER_PAGE} calls in all, each inside the time one plugin
+ * call has (INT-11). The account gives events, registrations and member groups no filter by change, so a
+ * moment given for them is passed over and their lists are read whole; a document's moments and a
+ * contact's profile moment are written in the account's own time with no offset and are read in its
+ * zone, which the first page of a read asks for. Its reads change nothing at the account, and it keeps
+ * nothing of a record, only the size of page of contacts it last settled on: what a record becomes is the
+ * import's decision. It also writes the account's member roll, one person's record at a time, by the
+ * key kept for that alone ({@see RollWriter}, MIG-42), and the core's guard refuses every such write
+ * outside production before it is asked (OPS-6). Nothing is read while the field map is not set or
+ * cannot be read, without a key, where the map names a field the account does not have, which would
+ * otherwise read as empty on every contact, or where it reads an admin's own note. Every read and the
+ * plugin's own test are paced to the account's documented limits and, where the setting
+ * `requestsPerMinute` is set, to that ceiling over every type of request.
  */
 final readonly class WildApricotImportSource implements ImportSourceInterface, MembershipRollWriter, PluginStatus
 {
@@ -212,7 +155,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         $text = $this->context->settings->text('fieldMap');
         $map = FieldMap::read($text);
         if (is_string($map)) {
-            // A map not yet set waits for the survey of the account's fields; one set that does not read is a fault to correct.
+            // A map that is not set waits for the survey of the account's fields; one set that does not read is a fault to correct.
             return new SelfTestResult($text === null || trim($text) === '', "The key was accepted for account {$account}. {$map}");
         }
         $wrong = $this->mapAgainstFields($map, $key, $this->context->settings->integer('accountId'));
@@ -349,7 +292,23 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
     }
 
     /**
-     * Read one page of people or of memberships.
+     * Read one page of people or of memberships. Contacts are read whole in every read but one given a
+     * moment (MIG-6), which keeps to the contacts whose profile last changed on or after the moment's day
+     * in the account's own time, by the account's filter on `'Profile last updated'`, the count and the
+     * list of ids alike, every page of the read carrying the one day; a renewal was seen not to move that
+     * moment on the account. The first page checks the map's names once against the account's list of
+     * contact fields and counts the contacts; the next reads the id of every contact and holds them to
+     * that count, asking again where the two differ; each later page reads the next of them by id, in the
+     * order of their ids, {@see PAGE_SIZE} at a time to begin with. A page the account does not answer in
+     * time is asked for again at half its size, in the next call, down to one contact, and the read goes
+     * on at the size that answered; after {@see QUICK_PAGES_TO_GROW} pages in a row that each answered
+     * inside {@see QUICK_SECONDS}, a quarter of the call's time, the size doubles, up to the size it began
+     * with, since a page twice the size of one that took a quarter is expected inside half, so a slow
+     * minute does not leave the rest of the read at one contact a call. Each cursor carries the least size
+     * a page answered at, and at the end of the read the plugin keeps the size of the last page and that
+     * least, to show on its page, writing each only where it differs from the one kept. One contact that
+     * still does not answer gives the read up, with the sizes tried. A refresh names its people, and only
+     * those contacts are read, by id.
      *
      * @param  ImportRequest  $request  What to read: people or memberships.
      */
@@ -718,13 +677,21 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
     }
 
     /**
-     * Read one page of invoices or of payments, as the class header says: the first page asks the
-     * account's time zone; each list, of every contact or of one, is counted, read from its start to its
-     * end and counted again; an outline gives each document as its list shows it, and a full read gives
-     * an invoice that is not voided as read by its id and a payment allocated to something with its
-     * allocations. A page stops where its next call would pass {@see CALLS_PER_PAGE}, or where it holds
-     * as many records as were asked for, and the next page lists again from the first document it did not
-     * give. A document the account no longer holds when it is read by its id is not answered.
+     * Read one page of invoices or of payments: from the account's paged lists, newest first, voided
+     * invoices asked for, to their end, and never from a list of ids, which the account does not give
+     * whole. The first page asks the account's time zone; each list, of every contact or of one, is
+     * counted, read from its start to its end and counted again. Given a moment, every list keeps to the
+     * documents made on or after its day in the account's own time, by the lists' `StartDate`, since the
+     * account gives no filter on the moment a document last changed; a refresh's lists of named people are
+     * read whole, by contact. An outline gives each document as its list shows it, its payer, days,
+     * amounts, the day it was voided and the moment it last changed, with no lines and nothing of what a
+     * payment pays, at no call for each; a full read gives an invoice that is not voided as read by its
+     * id, for its lines, and a payment allocated to something with its allocations. The moment a document
+     * last changed is the account's last change of it, or the moment it was made where it never changed.
+     * A page stops where its next call would pass {@see CALLS_PER_PAGE}, the count and the time zone
+     * included, or where it holds as many records as were asked for, and the next page lists again from
+     * the first document it did not give. A document the account does not hold when it is read by its id
+     * is not answered, and a map that reads none of a type reads nothing of it.
      *
      * @param  ImportRequest  $request  What to read: invoices or payments.
      */
@@ -847,14 +814,17 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
     }
 
     /**
-     * Read one page of events, as the class header says: the first page asks the account's time zone. An
-     * outline, or a read of every event in full, reads the account's list of events, counted before and
-     * after and read again where the two differ, the way invoices are; an outline gives each event as the
-     * list shows it, at no call for each, and a full read reads each by its id with its registrations
-     * ({@see eventInFull()}). Events asked for by their ids are read by id alone, and the cursor carries
-     * those still to read. A page stops where an event read in full could take it past
-     * {@see CALLS_PER_PAGE}, or where it holds as many records as were asked for. An event the account no
-     * longer holds when it is read by its id, or whose registrations cannot be read whole, is not answered.
+     * Read one page of events: the first page asks the account's time zone. An outline, or a read of every
+     * event in full, reads the account's list of events synchronously, counted before and after and read
+     * again where the two differ, the way invoices are; the list holds past events as well as coming ones
+     * and carries neither details nor sessions, and no moment an event last changed, since the account
+     * gives none (confirmed against the account). An outline gives each event as the list shows it
+     * ({@see EventFields::outline()}), at no call for each, and a full read reads each by its id with its
+     * registrations ({@see eventInFull()}); events asked for by their ids are read by id alone, and the
+     * cursor carries those still to read. A page stops where an event read in full could take it past
+     * {@see CALLS_PER_PAGE}, or where it holds as many records as were asked for. An event the account
+     * does not hold when it is read by its id, or whose registrations cannot be read whole, is not
+     * answered. A ticket's registration code is received with the event, and none is kept.
      *
      * @param  ImportRequest  $request  What to read: events.
      */
@@ -1014,10 +984,12 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
     }
 
     /**
-     * One event read in full: by its id, with its registrations held to their own count, counted and
-     * listed again where the two differ; null where the account no longer holds it, and null, logged once
-     * with the event's id alone, after {@see READS_OF_A_LIST} reads that never agree, so the run goes on
-     * without it.
+     * One event read in full: by its id, for its description and its registration types, and its
+     * registrations by the event, with their details, where alone the account gives each one's guests, and
+     * without its waiting list, as one list held to its own count, which leaves the waiting list out as the
+     * list does (confirmed against the account), counted and listed again where the two differ; null where
+     * the account does not hold it, and null, logged once with the event's id alone, after
+     * {@see READS_OF_A_LIST} reads that never agree, so one event never stops a run.
      *
      * @param  string  $key  The key.
      * @param  ?int  $accountId  The account's number.
@@ -1112,7 +1084,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
 
     /**
      * One document as a record of the import: as its list shows it in an outline, or read in full, a voided
-     * invoice from its list since it needs no lines; null where the account no longer holds it or the map
+     * invoice from its list since it needs no lines; null where the account does not hold it or the map
      * reads nothing of it.
      *
      * @param  ImportType  $type  Invoices or payments.
@@ -1151,7 +1123,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
     }
 
     /**
-     * The refusal of a list that could not be shown whole: the run then fails and lists nothing as gone (R117).
+     * The refusal of a list that could not be shown whole: the run then fails and lists nothing as gone (MIG-3).
      *
      * @param  string  $what  What the list holds.
      * @param  int  $read  How many distinct ones were read.

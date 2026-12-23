@@ -42,71 +42,24 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works one import run (MIG-2, MIG-3, MIG-6, MIG-22, MIG-29, R86): it knows no product.
- * It first reads, through the registry's guard, every record of each type the mirror holds that the
- * source declares it reads (people, and the households they name; then memberships; then, for a whole
- * run, the groups people are in and the source's plans; then invoices and payments; then, for a whole run, sessions), a page at a time and outside any transaction, keeping one record for each source id. Only
- * then does it place them, through {@see PeopleImport}, {@see PlanImport} and {@see MembershipImport}, {@see ImportedLegacySubscriptions},
- * {@see ImportedCertifications}, {@see ImportedSignatures}, {@see ImportedOrientation}, {@see SessionImport}, {@see MoneyImport} and, last, {@see ImportedTerms},
- * and end the run with its counts, what it could not place and its comparison; a run that wrote and made
- * plans or certifications then tells the Membership role ({@see ImportRecordsMadeNotices}). So the calls to
- * the source, which are paced and take minutes, hold no transaction and no lock on a record.
+ * Works one import run from reading the source to the finished comparison (MIG-2, MIG-3, MIG-6, MIG-22, MIG-29), knowing no product.
  *
- * Everything it writes is written as the import: the actor's origin is the import, so the announcer
- * writes no hook for it (MIG-22), and the memberships writer lets it write what the source bills and
- * nothing else (MIG-14, MIG-25). The actor is for the person who started the run or, for a run on a
- * schedule, the person the scheduler acts for (AUD-4). What the import brings is kept as a record and
- * acted on by nobody; code that acts on a derived state checks its own starting point (MIG-23). A dry run
- * places everything inside one transaction that it then rolls back, so it writes nothing but the run's
- * own rows and reports what a real run would do; that transaction lasts as long as the placing, never
- * the reading.
- *
- * A run is of one of two types (MIG-6). A full run reads every record the source gives of each type, lists
- * what is here that the source no longer gives, and ends with the comparison; it is never given a moment,
- * whatever the source declares. An incremental run reads what changed at the source since the moment its
- * start worked out, the start of the newest finished run that wrote what it read less
- * {@see CHANGED_SINCE_MARGIN}: the people and memberships changed since, the invoices and payments made
- * since, then each payer named among those documents, as a person, as memberships and, where placed here,
- * by every document whole, and the groups and the sessions as a full run reads them. It places what it read
- * as a full run does but for what needs the whole source: it changes no payer of a household it knows,
- * rebuilds the past terms only of a payer whose documents it read whole, reads no payment company's record,
- * lists nothing as gone and makes no comparison.
- *
- * A full run of a source that gives outlines ({@see ImportSourceAbility::ReadsOutlines}) reads its people
- * and memberships whole and its invoices and payments as outlines, whole. Then it reads in full, by the people who pay, only the payers placed here who
- * have a document that is new here or changed at the source ({@see ImportedDocuments}), those whose
- * membership is in force first, a few payers at a time and each payer's documents whole, for
- * {@see FULL_READ_SHARE} of the run's time limit; it always reads one group, so every run brings some.
- * What is left waits for the runs that follow, and nothing is kept between runs but what was brought and
- * what {@see ImportedDocuments} keeps. A voided invoice is handled from its outline, and the documents of
- * a payer not placed here are listed from theirs. So the first bring of a large source takes several runs,
- * and a run that finds nothing new reads no document in full.
- *
- * Sessions are read the same way, after the money, by a whole run alone and only once a link can name an
- * session: from a source that gives outlines, every session as an outline, then in full, by the source's ids,
- * {@see FULL_READ_EVENTS} at a time, those that need it ({@see SessionImport::toReadInFull()}): the ones not
- * ended first, by their start, then the ended ones, newest first; the first group always, and the next ones
- * while the run is inside {@see FULL_READ_SHARE} of its time limit. An outline that gives no end is never
- * read in full. A source that gives no outline is read for every session in full.
- *
- * The pages of a type are read to their end however many there are: a source that gives a cursor it gave
- * before in the same read is endless, and the run fails. A page the source refuses as unavailable is asked
- * for again, after a wait, up to {@see UNAVAILABLE_TRIES} times, before the run fails. Before each page,
- * and before each wait to ask again, the run checks that one more call to its source, at the most one call
- * to a plugin may take, still ends inside the run's time limit, counted from when its worker began it: the
- * queue stops a worker at that limit wherever it is, and a run stopped so never records how it ended.
- * Where it would not, the run stops there and fails with a sentence that says it ran out of time, the type
- * it was reading and how many of each type it had read ({@see ImportTimeLimit}); nothing is placed yet, so
- * it changes nothing. A refresh of one person is the same run, kept to the records of that person and their
- * memberships, every record of the source linked to them included, and of the memberships of the person
- * who pays for their household, whose records its membership's dates come from (R87); it asks the source
- * for those people alone, by their ids.
- *
- * A run is worked only by whoever holds the run lock of its source: a queued run by the worker that
- * takes the lock and finds it still waiting, a run started to be worked at once by the starter, which
- * takes the lock before the run is written. A source that refuses a read fails the run with its words;
- * anything unexpected fails it too, with its class alone, and is logged as the database failure
- * describes it, never with a person's details.
+ * A run reads first and places after: every page of every type the source declares is read outside any
+ * transaction and under no record's lock, since the calls to the source are paced and take minutes, and only
+ * then is anything written, a dry run inside one transaction that is rolled back. Everything is written as
+ * the import, so no hook follows (MIG-22), the memberships writer lets it write what the source bills and
+ * nothing else (MIG-14, MIG-25), and what it brings is kept as a record that nothing acts on (MIG-23). A full
+ * run reads the whole source, lists what the source has stopped giving and ends with the comparison; an
+ * incremental run reads what changed since the start of the newest finished run that wrote, less
+ * {@see CHANGED_SINCE_MARGIN}, places it as a full run would but changes no payer of a household it knows,
+ * rebuilds past terms only for a payer whose documents it read whole, reads no payment company's record and
+ * compares nothing. From a source that gives outlines, invoices, payments and sessions are read in full only
+ * where new or changed, the payers in force and the sessions not ended first, within {@see FULL_READ_SHARE}
+ * of the run's time limit and at least one group a run, so a large source is brought over several runs. A
+ * refresh of one person is the same run kept to that person's records and to those of the payer of their
+ * household, whose record a household's membership takes its dates from. A run is worked only by whoever
+ * holds its source's run lock; one that comes near its time limit fails before it places anything, and one
+ * the source refuses fails with the source's words.
  */
 final readonly class ImportEngine
 {
@@ -315,14 +268,12 @@ final readonly class ImportEngine
 
     /**
      * Read every record of the types the mirror holds that the source reads, for a full run, kept to one
-     * person for a refresh: the source's ids of the one person's records, or null for a whole run; the
-     * people; the memberships; the invoices and the payments read in full, each null where the source reads
-     * none; whether every payment was read, which a full run always does; for a whole run of a source that
-     * gives outlines, the outlines, or null; for a whole run of a source that reads groups, its groups, or
-     * none; for a whole run of a source that reads sessions, what was read of them, or null; for a whole run
-     * of a source that reads memberships, the payment company's record of the legacy subscriptions'
-     * payments ({@see ImportedTerms::readProviderPayments()}), or null; the outlines again, which say whose
-     * past terms wait; and for a whole run of a source that reads plans, its plans, or none.
+     * person for a refresh. The slots answered: the source's ids of the one person's records, null for a
+     * whole run; the people; the memberships; the invoices and the payments read in full, each null where
+     * the source reads none; whether every payment was read, always true here; the outlines of a source
+     * that gives them, else null; the groups; what was read of the sessions, else null; the payment
+     * company's record of the legacy subscriptions' payments, else null; the outlines that say whose past
+     * terms wait; and the source's plans.
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  InstalledPlugin  $plugin  Its source, as installed.
@@ -382,18 +333,12 @@ final readonly class ImportEngine
 
     /**
      * Read what changed at the source since an incremental run's moment (MIG-6), in the shape
-     * {@see read()} answers, with nothing kept to one person: the groups and the plans, whole where the
-     * source reads them;
-     * the invoices and payments made since, as outlines where the source gives them; the people and the
-     * memberships changed since, and those of each payer named among the documents; the documents of each
-     * of those payers placed here, whole, a group at a time, with no share of the time limit set aside, so
-     * a run that cannot read them all runs out of time and fails and the next reads them again from the
-     * same moment; and the sessions as {@see readSessions()} reads them, from the outlines changed since. No
-     * payment company's record is read. Where what is read in full is not kept ({@see ImportedDocuments}),
-     * the documents made since are read in full and no payer is read whole, so no past terms are rebuilt.
-     * The moment is sent only to a source that reads what changed since one; another is read whole, so an
-     * incremental run of such a source reads the whole source and then every payer's documents whole, with
-     * no share of the time limit set aside: the schedule is not for such a source.
+     * {@see read()} answers, with nothing kept to one person. The payers named among the documents made
+     * since are read whole, with no share of the time limit set aside, so a run that cannot read them all
+     * fails and the next reads them again from the same moment. No payment company's record is read.
+     * Where what is read in full is not kept ({@see ImportedDocuments}), no payer is read whole, so no past
+     * terms are rebuilt. A source that cannot read what changed since a moment is read whole, every payer's
+     * documents included: the schedule is not for such a source.
      *
      * @param  ImportRunRecord  $run  The run, incremental.
      * @param  InstalledPlugin  $plugin  Its source, as installed.
@@ -727,7 +672,7 @@ final readonly class ImportEngine
 
     /**
      * The source's ids for the people whose membership records a refresh of one person reads (MIG-29,
-     * R87): every record of the source linked to that person, so a person merged from two records keeps
+     * MIG-2): every record of the source linked to that person, so a person merged from two records keeps
      * both, and every record linked to the person who pays for the household they are in here, whose
      * records its membership's dates come from.
      *

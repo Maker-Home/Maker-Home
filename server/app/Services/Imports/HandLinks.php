@@ -24,37 +24,31 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * What an admin settles by hand of what a run could not settle by itself (MIG-3, R90,
- * R117, R229, R251 to R253, W-71), so that nothing is guessed and every record still comes to rest:
+ * What an admin settles by hand of what a run could not settle by itself, so that nothing is guessed and
+ * every record still comes to rest (MIG-3, W-71).
  *
- * - A source's record of a person that a run could not place is linked to a person here: the link is the
- *   one a run would have made, audited as the admin's; the next run brings the person up to date from
- *   it, and a person who signs in here keeps their own details, as from any link (MIG-25). Only a record
- *   that the newest finished run of the whole source listed as not placed and could read, or one whose
- *   link an admin undid, is linked, and only to a person no record of the same source leads to, so a
- *   link by hand never moves or doubles one a run made.
- * - A link of a person made by mistake is undone: it ends, and so do the links of that person's
- *   membership records, the person's details stay as they are, the source is no longer in charge of
- *   them, and the record waits to be linked again by hand. The person leaves a household the source
- *   brought, their place closed today, as a settlement takes them out of one; its payer stays until a
- *   run gives it another payer, which then takes them out. A chat account the import tied to them from
- *   those records is untied, and one tied by hand is theirs to keep. The memberships no record of the
- *   source leads to now stay as they are and are answered for an admin to settle. Linked again, the next
- *   run places the records' memberships afresh for the person they are linked to. A record whose undone
- *   link led to the person is linked to them again beside another record of theirs, as for a person
- *   merged from two.
- * - A record linked here that the newest whole run listed as no longer given is settled: its link ends
- *   as settled, so it is listed and counted no more. A membership's spans can be ended on a day the
- *   admin gives, corrected as the import would correct them, in the admin's own name through the
- *   memberships part's writer for a settlement. A person's record takes the person out of a household
- *   the source brought, and the links of their membership records to its membership end with it; the
- *   payer of one is refused until someone else pays for it. A person another live record of the source
- *   still leads to, as one merged from two records, stays where that record puts them. A record the
- *   source gives again later is placed as a new one would be.
- *
- * Each is refused while a run of the source waits or runs, since that run could place the same record,
- * and while the migration that lets a link end, or the one that keeps the person of a membership
- * record's link, is pending.
+ * A source's record of a person that a run could not place is linked to a person here, the link a run would
+ * have made, audited as the admin's, which the next run brings the person up to date from, a person who
+ * signs in here keeping their own details as from any link (MIG-25); only a record the newest finished run of
+ * the whole source listed as not placed and could read, or one whose link an admin undid, is linked, and only
+ * to a person no record of the same source leads to, so a link by hand never moves or doubles one a run
+ * made. A link of a person made by mistake is undone: it ends with the links of that person's membership
+ * records, the person's details stay, the source stops being in charge of them, the person leaves a household
+ * the source brought, their place closed today, its payer staying until a run gives it another payer, which
+ * then takes them out, a chat account the import tied to them from those records is untied and one tied by
+ * hand is theirs to keep, the memberships no record of the source leads to now stay as they are and are
+ * answered for an admin to settle, and the record waits to be linked again, when the next run places its
+ * memberships afresh for the person it is linked to, a record whose undone link led to the person linked to
+ * them again beside another record of theirs as for a person merged from two. A record linked here that the
+ * newest whole run listed as gone from the source is settled: its link ends as settled, so it is listed and
+ * counted no more; a membership's spans can be ended on a day the admin gives, corrected as the import would
+ * correct them, in the admin's own name through the memberships part's writer for a settlement; a person's
+ * record takes the person out of a household the source brought, the links of their membership records to its
+ * membership ending with it, the payer of one refused until someone else pays for it; a person another live
+ * record of the source still leads to stays where that record puts them; and a record the source gives again
+ * later is placed as a new one would be. Each is refused while a run of the source waits or runs, since that
+ * run could place the same record, and while a link cannot end or cannot name the person of a membership
+ * record.
  */
 final readonly class HandLinks
 {
@@ -101,13 +95,13 @@ final readonly class HandLinks
         if ($refusal !== null) {
             return $refusal;
         }
-        // Held, so two links of one undone record at once take turns, and the second finds it linked (R229).
+        // Held, so two links of one undone record at once take turns, and the second finds it linked (MIG-3).
         $ended = $this->links->ended($pluginId, ImportLinkType::Person, $reference, hold: true);
         $undone = $ended?->end_type === ImportLinkEnd::Undone;
         if ($this->links->find($pluginId, ImportLinkType::Person, $reference) !== null || ! ($undone || $this->runs->latestListsAsNotPlaced($pluginId, ImportType::People, $reference))) {
             return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run could not place.', 'Only a person\'s record the newest finished full run of the whole source, or an incremental run since it, listed as linkable, or one whose link was undone, and not linked since, is linked by hand.', ['sourceReference' => 'Not a record waiting to be placed.']);
         }
-        // A person merged from two records whose links were undone takes each of them back (R253, MEM-14).
+        // A person merged from two records whose links were undone takes each of them back (MIG-3, MEM-14).
         $wasTheirs = $undone && $ended->person_id === $person->id;
         if (! $wasTheirs && $this->links->isLinked($pluginId, ImportLinkType::Person, $person->id)) {
             return new Refusal(RefusalCode::UnknownReference, 'A record of that source is linked to this person already.', 'A person is linked by hand only from a source no record of which leads to them.', ['personId' => 'Linked from that source already.']);
@@ -118,11 +112,11 @@ final readonly class HandLinks
 
     /**
      * Undo the link of every record of a source that leads to a person, inside the caller's transaction:
-     * each ends as undone, and so does each live link of those records' memberships (R253), so nothing
+     * each ends as undone, and so does each live link of those records' memberships (MIG-3), so nothing
      * the records placed is written from them for this person again. The person leaves a household the
      * source brought, unless they pay for it: a payer stays until a run gives it another payer, and the
      * run then takes them out. Each chat account the import tied to them from those records is untied, a
-     * tie made by hand staying theirs (SLK-2, D193). Their details and memberships stay as they stand,
+     * tie made by hand staying theirs (SLK-2). Their details and memberships stay as they stand,
      * for an admin to settle.
      *
      * @param  InstalledPlugin  $source  The import source, in use.
@@ -182,7 +176,7 @@ final readonly class HandLinks
     }
 
     /**
-     * Settle a record linked here that the source no longer gives, inside the caller's transaction: its
+     * Settle a record linked here that is gone from the source, inside the caller's transaction: its
      * link ends as settled, and for a membership, where a day is given, each of its spans that reads later
      * is corrected to that day, never below the span's own first day.
      *
@@ -193,7 +187,7 @@ final readonly class HandLinks
      * @return ImportLink|Refusal The link, ended; a refusal: `runInProgress` while a run of the source
      *                            waits or runs; `unavailable` while a migration the hand settlements need
      *                            is pending; `unknownReference` naming `sourceReference` for a record the
-     *                            newest finished run of the whole source did not list as no longer given,
+     *                            newest finished run of the whole source did not list as gone,
      *                            or settled since; `invalidArgument` naming `endsOn` for a day given for a
      *                            record that is not a membership's; `inChargeElsewhere` for a day given
      *                            for a membership this system bills, which it ends itself;
@@ -240,7 +234,7 @@ final readonly class HandLinks
 
     /**
      * Take the person of a gone record out of a household the source brought, and end the links of
-     * their membership records to its membership, in the admin's name (R117, R251).
+     * their membership records to its membership, in the admin's name (MIG-3).
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLink  $link  The live link of the person's record.
@@ -273,8 +267,7 @@ final readonly class HandLinks
      * @param  InstalledPlugin  $source  The import source.
      * @param  int  $pluginId  Its plugin record.
      * @return ?Refusal A refusal: `runInProgress` while a run of the source waits or runs; `unavailable`
-     *                  while the migration that lets a link end, or the one that keeps the person of a
-     *                  membership record's link, is pending.
+     *                  while a link cannot end or cannot name the person of a membership record.
      */
     private function refusal(InstalledPlugin $source, int $pluginId): ?Refusal
     {

@@ -1,23 +1,19 @@
 {{--
-    One import run's page (App\Http\Controllers\Admin\Imports\ShowImportRun), a record's page with no field of
-    its own under its head (<x-record-head>, the part #runHead), which stays in view: the way back and stepping
-    through its plugin's runs ($steps), its type as its title, a full run, an incremental run or a run for one
-    person, and in the head's line where it stands, in its tone, with "A dry run changes nothing" for a dry run. It has no Save and no More. Where Save
-    would stand, a finished full dry run of every record ($realRunReady) offers the real run of its plugin, behind an
-    "are you sure" that names the plugin and says it writes, drawn disabled, with the kit's sentence, where the
-    person may not start a run (startImportRun). The real run starts another run and goes to its page, so its
-    confirm is a page of its own; it carries the idempotency key the page drew ($realRunKey), so a second
-    press is answered with the run the first started. Then why it failed, and the sections: the run's facts with what it made,
-    changed, left and was refused (what it would do, for a dry run), its type and, for an incremental run, the
-    moment it read changes since; for a full run alone, its comparison with the outside system, which stacks
-    into one block a line on a phone, since an incremental run compares nothing; and the records it could not place, a page at a time, each
-    settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php, each drawn
-    disabled where the person may not make its call). A run under way shows what was read when the page was
-    drawn.
-
-    Undo the link and Mark as resolved act in place (public/assets/parts.js) and redraw the records with
-    the run's facts (ShowImportRun::RECORDS). What was done is said by the page's notice (<x-notices>); a refusal of a
-    record's form is drawn in its row ($rowRefusal, for $refusedFor), any other by the page's notice.
+    One import run's page (MIG-3, MIG-6), a record's page with no field of its own under its head, which stays
+    in view: the way back and stepping through its plugin's runs ($steps), its type as its title, and in the
+    head's line where it stands, in its tone, with "A dry run changes nothing" for a dry run. It has no Save
+    and no More. Where Save would stand, a finished full dry run of every record ($realRunReady) offers the
+    real run of its plugin, behind an "are you sure" that names the plugin and says it writes, drawn disabled,
+    with the kit's sentence, where the person may not start a run. The real run starts another run and goes
+    to its page, so its confirm is a page of its own; it carries the idempotency key the page drew
+    ($realRunKey), so a second press is answered with the run the first started. Then why it failed, and the
+    sections: the run's facts, its type and, for an incremental run, the moment it read changes since; for a
+    full run alone, its comparison with the outside system, which stacks into one block a line on a phone,
+    since an incremental run compares nothing; and the records it could not place, a page at a time, each
+    settled by hand from its row as the API says it can be. A run under way shows what was read when the page
+    was drawn. Undo the link and Mark as resolved act in place and redraw the records with the run's facts
+    (ShowImportRun::RECORDS). What was done is said by the page's notice; a refusal of a record's form is
+    drawn in its row ($rowRefusal, for $refusedFor), any other by the page's notice.
 --}}
 @php
     use App\ApiClient\ImportRunType;

@@ -46,43 +46,25 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A membership's past terms, rebuilt by the import (R494, MIG-2, MEM-17, MIG-37): from the
- * source's paid membership invoices, or, for a member whose legacy subscription is on record, from the
- * payment company's own record of that subscription's payments, read through the payment plugin the
- * subscription is recorded under. Each term is a paid span marked by what worked it out
- * ({@see PeriodSource::Invoices}, {@see PeriodSource::ProviderPayments}), written once through the
- * memberships part's writer as the import, and corrected, never edited, as a span is. Standing reads it
- * whatever marked it. It runs after the money of a run is placed, for each membership the source bills
- * that a record in force writes, whose record gives its last paid day and no first day of that span.
+ * Rebuilds a membership's past terms from the source's paid membership invoices, or from the payment company's record of a legacy subscription's payments (MIG-2, MEM-17, MIG-37).
  *
- * Which invoices count: those the import brought for the membership's payer, of type joining or renewal,
- * with one line of type membership term, nothing owed here, not voided here or at the source, that line's
- * amount one term of the plan before tax. Each term is one term of the plan long, counted as the billing
- * day is (PAY-33): the newest ends on the record's last paid day, and each earlier one ends the day before
- * the next begins where its own day is before that beginning and no earlier than it less two terms, since
- * the source dates a renewal invoice ahead of its term; one earlier than that runs one term from its own
- * day, and the days between are claimed by nobody. Every first day is counted back in whole terms from an
- * anchor, the day after the last paid day or a term's own day, and never from the term beside it, so a
- * later run derives the same days. Where the day after the last paid day is the last day of a short month,
- * it is counted by the later day of the month the terms recorded before fall on, so a renewal day of the
- * 31st moved to the 30th of April or the 28th of February derives the days it derived before. An invoice
- * dated after the last paid day gives none, and so does one dated on or after the beginning of the term
- * after it, which is inside a term placed already. Each invoice that gives no term is listed by its payer,
- * with why. The company's record is read the same way: each completed payment of the subscription is a
- * term as long as the subscription's interval, else the plan's; a subscription the record holds no
- * payment of is listed as not placed, and its terms recorded before are left as they are.
- *
- * A term recorded before with the same first day and mark is left; one that reads later than derived is
- * corrected to the day derived; one whose first day is not derived now is left as it is and listed, and
- * corrected to the last paid day where it reads later. Where the newest term ends before the last paid
- * day, or nothing counts, the span the import saw itself covers the rest ({@see MembershipImport}).
- *
- * The company's record is read once a whole run, before anything is placed, for the last
- * {@see PROVIDER_MONTHS} months a period of {@see PERIOD_DAYS} days at a time, from each payment plugin in
- * use that has a subscription on record with the company's id; a plugin that cannot read it, whose read
- * is refused, or that is not in use, has its subscriptions listed as not placed, saying so, and the run
- * goes on. A subscription the run itself recorded waits for the next whole run's read. Nothing of a
- * payer is logged or kept: of each payment only its day and the company's id for it are held, for the run.
+ * It runs after the money of a run is placed, for each membership the source bills whose record in force
+ * gives a last paid day and no first day. Each term is a paid span marked by what worked it out, written
+ * once through the memberships part's writer as the import and corrected, never edited; standing reads it
+ * whatever marked it. An invoice counts where the import brought it for the payer, of type joining or
+ * renewal, with one membership term line of one term's amount, nothing owed and not voided. Each term is
+ * one plan term long, counted as the billing day is (PAY-33): the newest ends on the last paid day, an
+ * earlier one ends the day before the next begins where its day is within two terms of that beginning,
+ * since the source dates a renewal invoice ahead of its term, and otherwise runs one term from its own
+ * day, the days between claimed by nobody. Every first day is counted back in whole terms from an anchor
+ * and never from the term beside it, and a renewal day of the 29th to the 31st is counted by the day of
+ * the month the terms recorded before fall on, so a later run derives the same days. An invoice that gives
+ * no term is listed by its payer with why. A term recorded before with the same first day is left, one
+ * that reads later than derived is corrected down, and one whose first day is not derived now is left and
+ * listed. The company's record is read once a whole run, before anything is placed, for the last
+ * {@see PROVIDER_MONTHS} months, from each payment plugin in use with a subscription on record; a plugin
+ * that cannot answer has its subscriptions listed, and of each payment only its day and the company's id
+ * are held, for the run.
  */
 final readonly class ImportedTerms
 {
@@ -178,8 +160,8 @@ final readonly class ImportedTerms
      *                                     of the payers read was.
      * @param  ?array<int, array<string, array<string, string>>|string>  $providerPayments  The payment company's record,
      *                                                                                      as {@see readProviderPayments()}
-     *                                                                                      gives it; null where it was not
-     *                                                                                      read, as for a refresh of one person.
+     *                                                                                      gives it; null when not read,
+     *                                                                                      as for a refresh of one person.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  ImportTally  $tally  What the run has done.
      * @return list<array{measure: string, source: int, here: int}> The comparison's lines; none for a refresh.

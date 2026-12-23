@@ -22,8 +22,8 @@ use App\Support\Notifications\Wording;
  * that they and a parent or guardian sign each, and each guardian on record of theirs is asked to sign each
  * for them, each while their own part is still to sign. Every message of the three carries the list of what is
  * left to sign, whatever wording an admin saved. The ID check carries no link: it is made in person.
- * Each is about the person's own record, so none can be turned off. The part sends them by itself
- * ({@see ImportedMembersAsked}), so none names a hook.
+ * Each is about the person's own record, so none can be turned off, and the part sends them itself, so
+ * none names a hook.
  */
 final class ImportedMembersNotices
 {

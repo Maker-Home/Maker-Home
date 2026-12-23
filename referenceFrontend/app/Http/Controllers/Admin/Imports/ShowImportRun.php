@@ -30,31 +30,25 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/plugins/{pluginId}/runs/{importRunId}`: one import run's page, a record's page with no field of
- * its own under its head (ADM-1, MIG-3), by `readImportRun`. Opened from the runs on its
- * plugin's page, whose address its link carries ({@see PluginImportRunList}), it steps through that plugin's
- * runs as they were filtered (readImportRunNeighbors); opened from another page of the admin screens, Back
- * alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads to its plugin's page. It
- * shows whether it wrote anything, where it stands,
- * how many records it made, changed, left as they were and was refused writing (worded as what it would
- * do, for a dry run), its type and, for an incremental run, the moment it read changes since (MIG-6), why
- * it failed, for a full run alone its comparison with the source, counts and totals on both sides,
- * how many people it brought in look like someone already on record, and the records it could not
- * place, by `listUnplacedRecords`, a page at a time. To a person the API says may run imports, a line the
- * API says can be linked leads to finding its person ({@see FindPersonToLink}), a record linked by hand
- * offers the undo of a link made by mistake ({@see UnlinkImportedRecord}), and a record the source no
- * longer gives is settled ({@see SettleGoneImportRecord}); one settled says so.
+ * its own under its head (ADM-1, MIG-3, MIG-6).
  *
- * A finished full dry run of every record offers the real run of the same source as the head's one act, to a
- * person the API says may run imports, behind a confirm that names the source and says it writes, drawn
- * disabled with the kit's words for anyone else. The page stands under
- * its source's own page (R575), and the source is named by `readPlugin`, which answers its name to anyone
- * who may see its runs. A run of another source than the address names is not found.
- *
- * Undo the link and Mark as resolved act in place (public/assets/parts.js): each carries the page of the
- * records it was pressed on and redraws the records with the run's counts ({@see RECORDS}). What each did
- * is said as the notice; a refusal of one is drawn in its record's row, or, for a record no longer on the
- * page and for any other form's refusal, as the notice. The real run starts another run and leads to its
- * page, so its confirm is a page of its own.
+ * Opened from the runs on its plugin's page, it steps through that plugin's runs as they were filtered;
+ * opened from another page of the admin screens, Back alone leads there; opened any other way, Back alone
+ * leads to its plugin's page. It shows whether the run wrote anything, where it stands, what it made,
+ * changed, left and was refused writing (worded as what it would do, for a dry run), its type and, for an
+ * incremental run, the moment it read changes since, why it failed, for a full run alone its comparison
+ * with the source, how many people it brought in look like someone already on record, and the records it
+ * could not place, a page at a time. To a person the API says may run imports, a line the API says can be
+ * linked leads to finding its person, a record linked by hand offers the undo of a link made by mistake,
+ * and a record gone from the source is settled; one settled says so. A finished full dry run of every
+ * record offers the real run of the same source as the head's one act, behind a confirm that names the
+ * source and says it writes, drawn disabled with the kit's words for anyone else; the real run starts
+ * another run and leads to its page, so its confirm is a page of its own. The source is named by its
+ * plugin, which answers its name to anyone who may see its runs, and a run of another source than the
+ * address names is not found. Undo the link and Mark as resolved act in place: each carries the page of
+ * the records it was pressed on and redraws the records with the run's counts. What each did is said as
+ * the notice; a refusal of one is drawn in its record's row, or, for a record not on the page and for any
+ * other form's refusal, as the notice.
  */
 final readonly class ShowImportRun
 {
@@ -103,8 +97,6 @@ final readonly class ShowImportRun
      * The page.
      *
      * @param  Request  $request  The request, with where the page was opened from and the records' `cursor` in its query.
-     * @param  string  $pluginId  The import source's id, which the address names.
-     * @param  string  $importRunId  The run's id.
      *
      * @throws NotFoundHttpException When the run is of another source than the address names.
      */
@@ -123,14 +115,12 @@ final readonly class ShowImportRun
             throw new NotFoundHttpException;
         }
         $cursor = FormInput::query($request, self::CURSOR);
-        // Once the run is given and is the plugin's, what is still to place and the plugin, together.
         $askedUnplaced = $this->pool->listUnplacedRecords($importRunId, $cursor, returnTotalSize: true);
         $askedSource = $this->pool->readPlugin($pluginId);
         $unplaced = $askedUnplaced->answer();
         $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
         $source = $askedSource->answer();
         $sourceName = $source instanceof Plugin ? $source->name : null;
-        // The neighbors are read once the run is given, and only where its plugin's runs opened it.
         $steps = $this->stepping->steps($request, PluginImportRunList::ROUTE, PluginImportRunList::OPERATION, $importRunId, 'admin.plugins.runs.show', 'importRunId', ['pluginId' => $pluginId])
             ?? OpenedFrom::backAlone($request, $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]), $sourceName ?? self::BACK_TO);
         $refusal = $this->feedback->refusal();
@@ -160,8 +150,6 @@ final readonly class ShowImportRun
 
     /**
      * A run's title, by its type: "A full run", "An incremental run", or "A run for one person".
-     *
-     * @param  ImportRun  $run  The run.
      */
     public static function title(ImportRun $run): string
     {
@@ -175,8 +163,6 @@ final readonly class ShowImportRun
     /**
      * What a run did, or for a dry run what a real run would do, in words: how many records it made,
      * changed, found as the source has them and was refused writing.
-     *
-     * @param  ImportRun  $run  The run.
      */
     public static function whatItDid(ImportRun $run): string
     {

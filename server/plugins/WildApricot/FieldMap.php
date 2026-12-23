@@ -12,123 +12,43 @@ use App\Support\Imports\ImportFields;
 
 /**
  * Which of the account's contact fields give each of the import's fields ({@see ImportFields}): data the
- * plugin reads from its `fieldMap` setting, never code, since what each field of an account holds is
- * known only once the account has been looked at. No map is shipped, and none is guessed.
+ * plugin reads from its `fieldMap` setting, never code, since what each field of an account holds is known
+ * only once the account has been looked at, so no map is shipped and none is guessed.
  *
- *     {
- *       "people": {
- *         "name": ["FirstName", "LastName"],
- *         "email": "Email",
- *         "householdRef": "Bundle ID",
- *         "householdPayer": {"from": "Member role", "equals": "<the coordinator's role>"},
- *         "chatAccount": {"from": "<the field that holds the chat account's id>", "matches": "<the id's shape>"},
- *         "subscriptionReference": {"from": "<the field that holds the subscription's id>", "matches": "<the id's shape>"},
- *         "subscriptionPayerEmail": "<the field that holds the payer's email address there>",
- *         "groups": "Group participation",
- *         "accessCard": "<the field that holds the first card's number>",
- *         "secondAccessCard": "<the field that holds the second card's number>",
- *         "signatures": {"<the agreement's id here>": "<the field that says the contact signed it>"}
- *       },
- *       "memberships": {
- *         "planRef": "MembershipLevel.Id",
- *         "paidThrough": "Renewal due",
- *         "inForce": "MembershipEnabled",
- *         "memberSince": "Member since",
- *         "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic", "falseValues": ["<each value of a contact that does not renew automatically>"]},
- *         "status": {"from": "Status", "values": {"<the account's status>": "good"}}
- *       },
- *       "invoices": {
- *         "personRef": "Contact.Id",
- *         "raisedOn": "DocumentDate",
- *         "paidAmount": "PaidAmount",
- *         "total": "Value",
- *         "invoiceType": {"from": "OrderType", "values": {"MembershipRenewal": "renewal", "MembershipApplication": "joining"}}
- *       },
- *       "invoiceLines": {
- *         "words": "Notes",
- *         "amount": "Value",
- *         "type": {"from": "OrderDetailType", "values": {"MemberLevel": "membershipTerm"}}
- *       },
- *       "payments": {
- *         "personRef": "Contact.Id",
- *         "amount": "Value",
- *         "receivedOn": "DocumentDate",
- *         "paymentMethod": {"from": "Tender.Name", "values": {"<the tender's name>": "plugin"}},
- *         "cardLastDigits": "PaymentMethodID",
- *         "note": "PublicComment",
- *         "refundedAmount": "RefundedAmount",
- *         "paymentType": {"from": "Type", "values": {"DonationPayment": "donation"}}
- *       }
- *     }
- *
- * Each entry names where a field comes from: a property of the contact as the API gives it, a dotted path
- * into one (`MembershipLevel.Id`), or else one of its field values, by field name or by system code. A
- * list of them is joined with spaces; `equals` makes a yes or no of whether the value is that text;
- * `falseValues`, given beside `equals`, lists the texts that are a confirmed no, each exactly as the
- * account gives it: the import still reads any value but `equals` as no, while the write of the roll puts
- * a contact in force only where the `renewsAutomatically` entry names them and the contact's value is one
- * of them (MIG-14, MIG-16), and the operator confirms them on the account (migrationPlan.md step 4.10);
- * `values` turns the account's values into the import's, and a value it does not name into none; where
- * the import's field takes a value of one of its catalogues, each value it turns into must be one the
- * catalogue holds, or the map is refused, naming it ({@see held()}); no entry reads into the contact's
- * own list of fields ({@see RAW_FIELDS}), by a path or whole, since a field is named by its name or its
- * system code and no other way;
- * `matches` gives the value only where the whole of it has the shape stated, and a value of any other
- * shape is not given. A day is taken as its date alone. `people` must say where the name comes from, and
- * `memberships`, where it is given, where the plan does; a contact with no value there holds no
- * membership. `householdRef` is the bundle a contact is in, which is a household here, and
- * `householdPayer` whether the contact is its coordinator, who pays for it (D194); a contact in no bundle
- * is in no household. `subscriptionReference` is the payment company's id for a subscription the company
- * runs itself for the contact's membership, which the account keeps in a field of the contact, and
- * `subscriptionPayerEmail` the payer's email address there (MIG-33, MIG-36); the fields' names are the
- * map's to say, as every other field's are. `groups` names the one place a contact's member groups are
- * listed, which the vendor gives as the system field `Group participation` (system code `Groups`), a list
- * of the groups the contact is in, each with its `Id` and its `Label`: each group's id is given, in the
- * order listed, as `groups.<n>`. The account gives no day a contact joined a group, so none is given.
- * `accessCard` and `secondAccessCard` name the fields that hold the numbers of the first and the second
- * access card a contact carries (ACC-6), which are the contact's secret: each is read from one place alone,
- * as it is, and no other entry may read that place, so the number goes nowhere but to the card.
- * `signatures` names, for each agreement here by its id, the one field that says the contact signed it:
- * a yes or no field that is yes, a text that `equals` makes yes, or a field that holds a day, which is
- * given as the day it was signed. Each is given, in the map's order, as `signatures.<n>` with the
- * agreement's id, and its day as `signatures.<n>.signedOn`; a field that is no, empty or any other text
- * gives none. Which agreement a field stands for is the organization's to say, and is never in the code.
- *
- * The account gives a membership record for every contact that carries a level, and says whether it is
- * switched on: the source counts a membership as held only while it is (`inForce`). A contact whose
- * membership is switched off is paid for by nobody, so where the map reads both, its bundle is given as
- * empty and it is in no household. The account gives no first day of a membership's present term:
- * `Member since` is the first day the person ever became a member, given as `memberSince` and never as a
- * span's first day, so the map takes no `startsOn`; nor does it take a line's term, since no day is read
- * out of a line's words.
- *
- * `invoices`, `invoiceLines` and `payments`, where given, say the same of an invoice, of each of its
- * lines (`OrderDetails`) and of a payment, by their documented properties ({@see INVOICE_PROPERTIES},
- * {@see INVOICE_LINE_PROPERTIES}, {@see PAYMENT_PROPERTIES}). An amount is taken from the account's whole
- * units with two decimals into minor units; the taxes on a line are read from its documented `Taxes` and
- * need no entry; the day an invoice was voided is read from its documented `VoidedDate` and needs no
- * entry either; the invoices a payment pays are its allocations, each with the amount allocated to it,
- * and an allocation to a refund pays no invoice: it gives the refund's id, what the refund took of this
- * payment and the refund's day, with no entry and no call of its own (R498); a payment's type says which
- * are donations'. An invoice
- * needs its payer and its lines' words and amounts, and a payment its payer, amount, day and way of
- * paying.
- *
- * A card's last digits are read by this plugin's code and never by a pattern in the map: only for a
- * payment made through a payment company, and only out of a text of the one shape the account writes,
- * a word of letters, `card` or `Card`, `ending with *` and four digits ({@see CARD_TEXT}). The four digits
- * are given and nothing else of that text, anywhere: a value of any other shape gives none, four bare
- * digits included, since the account keeps a check's number in the same place, and the payment still
- * comes. So the place they are read from is read by that entry alone. An admin's own note at the
- * account is not shown to the person it is about, while a note here is read by its payer, so the map
- * reads none of them ({@see ADMIN_NOTES}); a payment's public comment, which its payer could already
- * read, is its note.
- *
- * A field a contact does not carry at all is left out of its record, so the import reads it as not
- * given and never as empty: a last paid day that is not given writes no span. A name that is neither one
- * of the contact's documented properties ({@see PROPERTIES}) nor one of the account's fields is a mistake
- * in the map, which {@see unknownNames()} finds against the account's list of contact fields, and the
- * source then reads nothing.
+ * The map has a section for each type the import reads, `people`, `memberships`, `invoices`,
+ * `invoiceLines` and `payments`, each an object from the import's field to where the account gives it: a
+ * property of the record as the API gives it, a dotted path into one (`MembershipLevel.Id`), one of the
+ * contact's field values by field name or by system code, or a shaped entry that reads `from` a place and
+ * says what `equals`, `matches` or which `values` the account's stand for, in the forms {@see FieldSource}
+ * reads; a real map is `docs/migrationPlan.md` section 9. No entry reads into the contact's own list of
+ * fields ({@see RAW_FIELDS}) or an admin's own note ({@see ADMIN_NOTES}), and a value an entry turns the
+ * account's into must be one the import's catalogue holds, or the map is refused by name before a run reads
+ * anything. `people` must say where the name comes from, and `memberships`, where given, where the plan
+ * does: the account gives a membership record for every contact that carries a level and says whether it is
+ * switched on (`inForce`), which alone counts as held, and gives no first day of the present term, so
+ * `memberSince` is the first day the person ever became a member and no `startsOn` or line's term is taken.
+ * `householdRef` is the contact's bundle, a household here, and `householdPayer` whether it is the bundle's
+ * coordinator, who pays for it (MIG-2), a contact whose membership is switched off paid for by nobody, so its
+ * bundle is given as empty. `subscriptionReference` and `subscriptionPayerEmail` are the payment company's
+ * id and the payer's address for a subscription the company runs itself for the contact's membership
+ * (MIG-33, MIG-36). `groups` is the one place the member groups a contact is in are listed, the system field
+ * `Group participation` (system code `Groups`), each given by its id as `groups.<n>` with no day joined,
+ * since the account gives none. `accessCard` and `secondAccessCard` are the contact's secret (ACC-6), read
+ * from one place alone, as they are, which no other entry of any section may read, so the number goes
+ * nowhere but to the card. `signatures` names, by each agreement's id here, the one field that says the
+ * contact signed it, a yes, a text `equals` makes yes or a day, given as `signatures.<n>` with its day as
+ * `signatures.<n>.signedOn`; which agreement a field stands for is the organization's to say, never the
+ * code's. `invoices`, `invoiceLines` and `payments` say the same of an invoice, each of its lines
+ * (`OrderDetails`) and a payment by their documented properties ({@see INVOICE_PROPERTIES},
+ * {@see INVOICE_LINE_PROPERTIES}, {@see PAYMENT_PROPERTIES}): an amount is taken from the account's whole
+ * units with two decimals into minor units, a day as its date alone, a line's taxes and an invoice's
+ * `VoidedDate` from their documented places with no entry, and a payment's allocations give the invoices it
+ * pays and, for an allocation to a refund, the refund's id, what it took of this payment and its day
+ * (MIG-2), a payment's type saying which are donations'. A card's last digits are read by this code and never
+ * by a pattern in the map, from a text of the one shape {@see CARD_TEXT}, and nothing else of that text goes
+ * anywhere. A field a contact does not carry at all is left out of its record, so the import reads it as not
+ * given and never as empty, and a name that is neither a documented property ({@see PROPERTIES}) nor one of
+ * the account's fields is a mistake in the map, on which the source reads nothing.
  */
 final readonly class FieldMap
 {
@@ -147,7 +67,9 @@ final readonly class FieldMap
 
     /**
      * The places, by section, that hold an admin's own note at the account, which the map never reads: a
-     * contact's notes, an invoice's memo, a payment's comment.
+     * contact's notes, an invoice's memo, a payment's comment. Such a note is not shown to the person it
+     * is about, while a note here is read by its payer; a payment's public comment, which its payer could
+     * already read, is its note.
      */
     public const array ADMIN_NOTES = ['people' => ['Notes', 'Note'], 'memberships' => ['Notes', 'Note'], 'invoices' => ['Memo'], 'payments' => ['Comment']];
 
@@ -686,7 +608,7 @@ final readonly class FieldMap
     /**
      * The values the import holds for one of its fields that takes a value of one of its catalogues; null
      * for a field that takes any. A value the map turns an account's value into for such a field must be
-     * one of them, so a value the catalogue no longer holds, such as one a rename changed, refuses the map
+     * one of them, so a value the catalogue does not hold, such as one a rename changed, refuses the map
      * by name before a run reads anything, and never makes every record a problem one at a time.
      *
      * @param  string  $name  The import's field.

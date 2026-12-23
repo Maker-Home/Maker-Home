@@ -22,42 +22,28 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * The account's API, as the vendor documents it and as the account answers: the key is exchanged for a
- * token at the token address, and the token is sent with each read; the contacts are read synchronously,
- * the id of every contact in one call (`idsOnly`) and then the contacts by id, at most 100 a call
- * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; each list can be
- * counted (`$count`), so a caller can check that what it read is the whole list; the invoices and
- * payments are read from their lists, a page at a time by `$skip` and `$top`, newest first, of one
- * contact where one is named (`contactId`) and voided invoices included (`includeVoided`), and one by its
- * id, with what a payment was allocated to. No list of the ids of invoices or of payments is read: the
- * account answers the payments' a hundred at a time and leaves voided invoices out of the invoices'. The
- * account's contact fields are read by name and system code, its member groups from their list, and its
- * time zone from the account itself. Its events are read from their list, a page at a time by `$skip` and
- * `$top`, and counted, each event by its id, and each event's registrations by the event, counted and
- * listed with their details, where alone the account gives their guests, and without the waiting list.
- * One contact is read by its id, and the contacts of one email address by a filter of their list. A
- * contact is updated, or made, with the key that writes the roll (MIG-42), which no read is sent with: a
- * token is kept for each key apart. A write the account refuses as asked is told apart from one it could
- * not take now.
- * The requests a minute are limited, lowest for the list of contacts. Only these fixed addresses are
- * called, never one from a setting, and only the fixed query keys named here: a count and a list of ids
- * of the contacts may carry the filter on the day their profile last changed (`'Profile last updated'`),
- * and a count and a page of invoices or payments the day they were made since (`StartDate`).
+ * token, and the token is sent with each call.
  *
- * A token is kept until shortly before it runs out, and the account it names is the one read unless a
- * number is set. Each request waits first for as long as keeps it inside the documented limit of its
- * type: 40 a minute for the list of contacts, 120 for one contact by its id, 400 a minute for the rest;
- * and, where the plugin's setting gives a lower ceiling over every type ({@see paceTo()}), inside that too. Every call verifies the
- * certificate, follows no redirect, asks for its answer compressed (gzip), which the account gives at a
- * tenth of the size, and gives up past a size limit, held both to the bytes that come and to what they
- * unpack to, and past the time one call of the
- * plugin has: a budget of {@see BUDGET_SECONDS}, begun where a read and the plugin's own test begin
- * ({@see begin()}), of which each request is given what is left, waits included, so the first request
- * of a call has the same room as the last. A request the account does not answer in that time, or one
- * the budget has no time left for, is the plugin's own timeout ({@see PluginTimedOut}), which names
- * what was asked for and carries nothing of the answer. The requests of one call of the plugin go by one
- * connection where the account keeps it open, so only the first sets one up. An answer that the
- * account is over its limit, that the key is refused, or that is anything but what the documentation
- * gives, is a refusal with code `unavailable` that says which, and carries nothing of the answer's body.
+ * Only fixed addresses are called, never one from a setting, with only the fixed query keys written
+ * here. The contacts are read synchronously, the id of every contact in one call and then the contacts by
+ * id, so a contact added or removed during a read shifts no other; each list can be counted, so a caller
+ * can check that what it read is the whole; the lists of invoices, payments and events are paged by
+ * position, newest first, so a caller counts before and after. A token is kept for each key apart, until
+ * shortly before it runs out, and the key that writes the roll (MIG-42) is never sent with a read; the
+ * account a token names is the one read unless a number is set. Each request first waits for as long as
+ * keeps it inside the documented limit of its type, 40 a minute for the list of contacts, 120 for one
+ * contact by its id and 400 for the rest, and inside the lower ceiling the plugin's setting may put over
+ * every type. Every call verifies the certificate, follows no redirect, asks for its answer compressed
+ * (gzip), which the account gives at a tenth of the size, gives up past a size limit held both to the
+ * bytes that come and to what they unpack to, and is given what is left of one budget of
+ * {@see BUDGET_SECONDS} for one call of the plugin, waits included, so the first request of a call has
+ * the same room as the last; a request the account does not answer in that time, or one the budget has no
+ * time left for, is the plugin's own timeout ({@see PluginTimedOut}), which names what was asked for and
+ * carries nothing of the answer. The requests of one call go by one connection where the account keeps
+ * it open. An answer that the account is over its limit, that the key is refused, or that is anything
+ * but what the documentation gives, is a refusal with code `unavailable` that says which and carries
+ * nothing of the answer's body; a write the account refuses as asked is `invalidArgument`, told apart
+ * from one it could not take now.
  */
 final class AccountApi
 {
@@ -262,7 +248,7 @@ final class AccountApi
 
     /**
      * The contacts of some ids, in one call, by the filter on ids the vendor documents
-     * (`$filter=Id in [...]`), read synchronously; an id the account no longer holds is not answered.
+     * (`$filter=Id in [...]`), read synchronously; an id the account does not hold is not answered.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
@@ -531,7 +517,7 @@ final class AccountApi
      * @param  ?int  $accountId  The account's number; the token's account when null.
      * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
      * @param  int  $id  Its id.
-     * @return array<array-key, mixed>|Refusal|null The document; null when the account no longer holds it; a
+     * @return array<array-key, mixed>|Refusal|null The document; null when the account does not hold it; a
      *                                              refusal with code `unavailable`.
      *
      * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
@@ -633,7 +619,7 @@ final class AccountApi
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
      * @param  int  $eventId  The event's id.
-     * @return array<array-key, mixed>|Refusal|null The event; null when the account no longer holds it; a
+     * @return array<array-key, mixed>|Refusal|null The event; null when the account does not hold it; a
      *                                              refusal with code `unavailable`.
      */
     public function event(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $eventId): array|Refusal|null

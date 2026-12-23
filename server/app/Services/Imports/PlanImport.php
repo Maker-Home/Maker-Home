@@ -23,26 +23,24 @@ use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The plan here each of a source's plans maps to (MIG-2, MEM-3, ACC-16), and the plans a
- * run makes for those no map entry and no link names.
+ * The plan here each of a source's plans maps to, and the plans a run makes for those no map entry and no
+ * link names (MIG-2, MEM-3, ACC-16).
  *
  * The plan map an admin draws comes first ({@see ImportSettings::PLAN_MAP}): an entry that names a plan here
- * wins for that plan of the source. Else a live link of the source's plan to a plan here, which an earlier
- * run made, gives that plan: a plan cannot be retired, so an admin who does not want a made plan names
- * another plan for the source's plan in the map, and the map then wins. Else, on a run that writes and
- * reads the source's plans, a plan is made from the source's plan, each in a transaction of its own, through
- * the memberships part: its name and description, its price for one term, a monthly or a yearly term, the
- * people it covers, no grace, approval where the source asks it, not offered to the public, and granting
- * every area at every hour, as a plan with no limits does; and it is linked. A dry run makes it inside the
- * run's own transaction, which is rolled back.
- *
- * A source's plan with no price or a price of nothing, since a free plan granting every area at every hour
- * must never appear by itself, a currency other than the organization's, a period a plan here cannot hold,
- * renewals on fixed dates, or a bundle with no limit gives no plan, nor does one the memberships part
- * refuses: the reason is handed to the memberships, which are listed as not placed with it. Each plan made
- * is a line of the run and is counted as made; a linked plan whose name or price at the source now differs
- * is a difference line, and for a whole run so is a linked plan the source no longer gives. The import
- * changes nothing of a plan once it is made.
+ * wins for that plan of the source; else the live link of the source's plan to a plan an earlier run made
+ * gives it, and since a plan cannot be retired an admin who does not want a made plan names another in the
+ * map, which then wins; else, on a run that writes and reads the source's plans, a plan is made from the
+ * source's plan in a transaction of its own, through the memberships part, with its name and description,
+ * its price for one term, a monthly or a yearly term, the people it covers, no grace, approval where the
+ * source asks it, not offered to the public, and granting every area at every hour as a plan with no limits
+ * does, and it is linked, a dry run making it inside the run's own transaction, which is rolled back. A
+ * source's plan with no price or a price of nothing, since a free plan granting every area at every hour must
+ * never appear by itself, a currency other than the organization's, a period a plan here cannot hold,
+ * renewals on fixed dates or a bundle with no limit gives no plan, nor does one the memberships part refuses,
+ * the reason handed to its memberships, which are listed as not placed with it. Each plan made is a line of
+ * the run and is counted as made, a linked plan whose name or price at the source now differs is a difference
+ * line, and for a whole run so is a linked plan gone from the source; the import changes nothing of a plan
+ * once it is made.
  */
 final readonly class PlanImport
 {
@@ -104,7 +102,7 @@ final readonly class PlanImport
      * @param  string  $sourceName  The source's name, which the map is kept under.
      * @param  list<ImportedRecord>  $records  The source's plans read; none where the source reads none or the run is a refresh.
      * @param  ImportTally  $tally  What the run has done.
-     * @param  bool  $wholeSource  Whether the run read the whole source, so a linked plan the source no longer gives is listed.
+     * @param  bool  $wholeSource  Whether the run read the whole source, so a linked plan gone from the source is listed.
      * @return array{0: array<string, Plan>, 1: array<string, string>} The plans here by the source's id for
      *                                                                 each, and the reason each source's plan
      *                                                                 read that has none has none.

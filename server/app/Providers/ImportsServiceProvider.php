@@ -80,28 +80,25 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The imports part (MIG-2, MIG-3, MIG-6, MIG-22, MIG-29): runs of an import from any
- * import source, their links, their comparison, the built-in job that starts the run that is due for each
- * source, and the mirror as a job a person schedules.
+ * The imports part: runs of an import from any import source, their links, their comparison, the built-in
+ * job that starts the run that is due for each source, and the mirror as a job a person schedules (MIG-2,
+ * MIG-3, MIG-6, MIG-22, MIG-24, MIG-29).
  *
- * It binds the people part's answer to whether an import source is in charge of a person's details, in
- * place of its stand-in, and answers the access decision whether a person came from the import (MIG-24).
- * It declares its settings, with the checks that refuse a plan map entry that
- * names no plan here and a run's time limit or keep days out of bounds, resolves the path parameter `importRunId`, registers
- * its holder of references to people for a merge, registers the mirror as a schedulable job, adds what an
- * import source's page shows of its runs, and
- * schedules the daily purge of old runs (R88). It declares the notices that ask each member brought by
- * the import for the agreements not on file and for their ID check, with the checks of their two settings, and
- * registers and schedules daily the job that sends them (MIG-24), and the notice that tells the Membership role
- * what a run made from its source (MIG-22).
- *
- * Jobs are scheduled by people or by the system, and both stand (OPS-12, MIG-6). It registers and schedules
- * every minute the built-in job that starts, for each import source in use, the run that is due under the
- * three settings of the schedule, which it declares with their checks: an incremental run every few
- * minutes and a full run every few days, while the schedule is on. And it registers the mirror, a full run
- * of one source that a person may schedule, as and how often they choose. The two never run at once: the
- * built-in job starts nothing while a run of the source waits or runs, which sees a mirror's run under the
- * run lock, and a mirror's start is refused while the job's run waits or runs.
+ * It binds the people part's answer to whether an import source is in charge of a person's details, in place
+ * of its stand-in, and answers the access decision whether a person came from the import; declares the
+ * import's settings, with the checks that refuse a plan map entry that names no plan here and a run's time
+ * limit or keep days out of bounds; resolves the path parameter `importRunId`; registers its holder of
+ * references to people for a merge; adds what an import source's page shows of its runs; schedules the daily
+ * purge of old runs; declares the notices that ask each member brought by the import for the agreements not
+ * on file and for their ID check, with the checks of their two settings, registers and schedules daily the
+ * job that sends them, and declares the notice that tells the Membership role what a run made from its
+ * source. Jobs are scheduled by people or by the system, and both stand (OPS-12): the built-in job is
+ * scheduled every minute and starts, for each import source in use, the run that is due under the schedule's
+ * settings, an incremental run every few minutes and a full run every few days, and the mirror, a full run
+ * of one source, is registered as a schedulable job a person schedules as and how often they choose; the two
+ * never run at once, since the built-in job starts nothing while a run of the source waits or runs, a
+ * mirror's run among them under the run lock, and a mirror's start is refused while the job's run waits or
+ * runs.
  */
 final class ImportsServiceProvider extends ServiceProvider
 {
@@ -205,7 +202,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $plugin->recordId !== null && $this->app->make(ImportRuns::class)->underWay($plugin->recordId)
             ? 'It has import runs waiting or running; disable it once they are settled.'
             : null);
-        // An import source's page says how its runs stand, and holds them (R575).
+        // An import source's page says how its runs stand, and holds them (INT-6).
         $this->app->make(PluginPageSources::class)->add(Capability::ImportSourceInterface, fn (): PluginPageSource => $this->app->make(ImportSourcePage::class));
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeImportRuns::class)->daily();

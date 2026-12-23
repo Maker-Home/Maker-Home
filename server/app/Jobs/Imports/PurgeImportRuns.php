@@ -11,10 +11,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Removes the import runs that ended longer ago than the setting keeps them, with what each could not
- * place and its comparison (MIG-3, R88, AUD-1); each source's latest finished run stays,
- * whatever its age, and a run in progress is never touched. The imports part's service provider schedules
- * it daily; it carries no data, so a run is the same whenever it comes. It is not a queued job: the
- * scheduler runs it in the tick, so the run row the tick writes is the purge's own.
+ * place and its comparison (MIG-3, AUD-1); each source's latest finished run stays, whatever its age, and a
+ * run in progress is never touched. It carries no data, so a run is the same whenever it comes. It is not a
+ * queued job: the scheduler runs it in the tick, so the run row the tick writes is the purge's own.
  */
 final readonly class PurgeImportRuns
 {

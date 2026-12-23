@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 /**
- * Waits before an import asks its source again for a page it refused as unavailable (docs/design.md
- * MIG-3), so a source that is busy for a moment is given the moment. A test gives one that only records
- * the waits.
+ * Waits before an import asks its source again for a page it refused as unavailable (MIG-3), so a source
+ * that is busy for a moment is given the moment.
  */
 class ReadPause
 {

@@ -10,7 +10,7 @@ namespace App\Enums\Imports;
  */
 enum ImportRunType: string
 {
-    /** Reads every record the source gives, lists what is here that the source no longer gives, and ends with the comparison. */
+    /** Reads every record the source gives, lists what is here that is gone from the source, and ends with the comparison. */
     case Full = 'full';
 
     /** Brings what changed at the source since the newest finished run, lists nothing as gone and compares nothing. */

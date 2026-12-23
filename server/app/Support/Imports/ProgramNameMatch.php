@@ -7,23 +7,23 @@ namespace App\Support\Imports;
 use App\Contracts\Sessions\ProgramRepository;
 
 /**
- * Which program an imported session is a class of, worked out from its title alone (MIG-6,
- * EVT-1): no map is drawn by anyone and none is kept. The rule is taken where the design is silent, for a
- * source whose events are each one occurrence under a title of its own that commonly carries the program's
- * name with a qualifier beside it, such as a date, a session or an audience.
+ * Which program an imported session is a class of, worked out from its title alone: no map is drawn by
+ * anyone and none is kept (MIG-6, EVT-1).
  *
- * A name is normalized: Unicode NFKC, lower case, each apostrophe (U+0027, U+2019, U+02BC) removed, each
- * `&` read as ` and `, every run of characters that are not a letter or a digit made one space, and the
- * outer spaces trimmed. A name that normalizes to nothing matches nothing. The programs compared are the
- * programs in use, never a retired one. Only a whole name makes a class: the programs whose normalized name
- * equals the whole title's are the programs it matches, exactly one making the event a session of it and more
- * than one leaving it an event of type Event. A part is not the name, since a title commonly names another program
- * beside its own, as a prerequisite or a next step, and a class of the wrong program would sell at its price
- * and grant its certification. So only where the whole title matches none, the title is cut at each
- * separator (a hyphen, an en dash or an em dash with a space before or after it, a colon, a vertical bar,
- * an opening or closing bracket or parenthesis, a comma), and the programs whose normalized name equals any
- * part's are the programs its title holds the name of, which the run lists for an admin and which make
- * nothing. Tags are never used: a tag commonly marks a type of session, not which program.
+ * It serves a source whose events are each one occurrence under a title of its own that commonly carries the
+ * program's name with a qualifier beside it, such as a date, a session or an audience. A name is normalized:
+ * Unicode NFKC, lower case, each apostrophe (U+0027, U+2019, U+02BC) removed, each `&` read as ` and `, every
+ * run of characters that are not a letter or a digit made one space, and the outer spaces trimmed; a name
+ * that normalizes to nothing matches nothing, and the programs compared are the programs in use, never a
+ * retired one. Only a whole name makes a class: the programs whose normalized name equals the whole title's
+ * are the programs it matches, exactly one making the event a session of it and more than one leaving it an
+ * event of type Event. A part is not the name, since a title commonly names another program beside its own,
+ * as a prerequisite or a next step, and a class of the wrong program would sell at its price and grant its
+ * certification; so only where the whole title matches none is the title cut at each separator (a hyphen, an
+ * en dash or an em dash with a space before or after it, a colon, a vertical bar, an opening or closing
+ * bracket or parenthesis, a comma), and the programs whose normalized name equals any part's are the programs
+ * its title holds the name of, which the run lists for an admin and which make nothing. Tags are never used:
+ * a tag commonly marks a type of session, not which program.
  *
  * @phpstan-type Matches array{whole: array<string, string>, inParts: array<string, string>}
  */

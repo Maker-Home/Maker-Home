@@ -37,7 +37,8 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `requirements/messages.md` | The requirements of messages, notifications, mailing lists, broadcasts, announcements and Slack, one row an id. Read to check a rule by its id |
 | `reference/messages.md` | How messages work: transports and channels, a notification's path from the event to the person, preferences, mailing lists, broadcasts and announcements, and Slack as one transport among them. Read to learn the mechanism |
 | `workflows/messages.md` | The Messages workflows step by step. Read to check that a requirement is complete |
-| `workflows/README.md`, `workflows/certifications.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/messages.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
+| `requirements/migration.md` | The requirements of leaving Wild Apricot: the import and its checks, billing changing hands, what each system is in charge of while both run, the inventory of the account and the legacy PayPal subscribers, one row an id. Read to check a rule by its id |
+| `workflows/README.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/migration.md` | The index of every workflow, and the moved areas' workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -76,7 +77,7 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `SEC-` | Security and privacy | `design.md` sections 15.1 to 15.7 and 15.9 |
 | `AUD-` | Audit | `design.md` section 15.8 |
 | `LOG-` | Logs | `design.md` section 15.8 |
-| `MIG-` | Leaving Wild Apricot | `design.md` section 16 |
+| `MIG-` | Leaving Wild Apricot | `requirements/migration.md` |
 | `OPS-` | Operating requirements | `design.md` section 17 |
 | `D` | Decisions left for their areas' packages; every other is written where it belongs | `design.md` section 19 |
 | `R` | Proposals that wait for the project lead | `questions.md` |
@@ -86,4 +87,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md`; the moved workflows in `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md`, `workflows/messages.md`, and the index, `workflows/README.md` |
+| `W-` | Workflows | `workflows.md`; the moved workflows in `workflows/access.md`, `workflows/store.md`, `workflows/portal.md`, `workflows/admin.md`, `workflows/certifications.md`, `workflows/messages.md`, `workflows/migration.md`, and the index, `workflows/README.md` |

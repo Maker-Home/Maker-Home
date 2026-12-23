@@ -1,12 +1,12 @@
 {{--
-    Finding the person here a record a run could not place is (App\Http\Controllers\Admin\Imports\FindPersonToLink):
-    the record and its import plugin named under the title, then the kit's combobox, Name or email address,
-    whose source is this page with the record's reference: as a person types it asks the page by POST and
-    shows the rows it draws under the box. Each person found ($people, a page of listPeople, null before a
-    search) is a row with their name, a link to the confirm that names them, and their email address where
-    the API answers it, so two people of one name are told apart; nothing is sent from this page. A refused
-    search is drawn in place of the rows, in the server's words. With script off Search draws the rows under
-    the box with their pages. It is a step of several, so it is a page of its own and never a modal.
+    Finding the person here a record a run could not place is (MIG-3): the record and its import plugin
+    named under the title, then the kit's combobox, Name or email address, whose source is this page with the
+    record's reference: as a person types it asks the page by POST and shows the rows it draws under the box.
+    Each person found ($people, null before a search) is a row with their name, a link to the confirm that
+    names them, and their email address where the API answers it, so two people of one name are told apart;
+    nothing is sent from this page. A refused search is drawn in place of the rows, in the server's words.
+    With script off Search draws the rows under the box with their pages. It is a step of several, so it is
+    a page of its own and never a modal.
 --}}
 <x-layouts.admin title="Link a record" width="reading">
     <x-page-header title="Link a record to a person" :back="route('admin.plugins.runs.show', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" back-label="The import run">

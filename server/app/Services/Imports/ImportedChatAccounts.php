@@ -19,7 +19,7 @@ use App\Support\Refusal;
 
 /**
  * Ties a person the import places to the chat account their source record names (SLK-2,
- * MIG-2, D193), through the notifications part, as a tie made by an import. The account is tied at the
+ * MIG-2), through the notifications part, as a tie made by an import. The account is tied at the
  * chat transport the setting names for the source ({@see ImportSettings::CHAT_TRANSPORT}); where it names
  * none, at the one chat transport in use that carries chat. Where it names none and two or more such are in
  * use, or none is, nothing is tied, the comparison says so, and it shows the accounts left untied.
@@ -27,7 +27,7 @@ use App\Support\Refusal;
  * What the tie may replace is the notifications part's to decide, under its locks, and this reads its
  * answer. A chat account belongs to one person: an account another person here holds by hand or by an
  * import is not tied, and the record is listed with that difference; one another person holds only by a
- * match is taken from them for this person, since an id the import brings wins over a match (R243), and
+ * match is taken from them for this person, since an id the import brings wins over a match (SLK-2), and
  * the record is listed so an admin looks at whether the source's id is right. The person's own account at
  * the transport that was tied by hand is this system's to keep, so one the source names in its place is
  * listed and nothing changes; one the import or a match tied before is replaced by the one the source
@@ -107,7 +107,7 @@ final readonly class ImportedChatAccounts
 
     /**
      * Untie the person's matches, inside the caller's transaction, as when the import changes the address
-     * they were found by: the run then asks by the new one (R242).
+     * they were found by: the run then asks by the new one (MIG-3).
      *
      * @param  Person  $person  The person.
      */

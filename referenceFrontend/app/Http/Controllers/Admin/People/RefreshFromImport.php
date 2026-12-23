@@ -13,11 +13,12 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/import-refresh`: bring one person up to date from the import source on
- * the spot (MIG-29), by `refreshPersonFromImport`, which starts a run for that person
- * alone, from the person's page, under the members permission the operation asks and not the system one
- * of the imports page. The run is worked in the background, so the page says it was started and names
- * the run, whose state the person's page then reads (readPersonImportRefresh) and shows, its failure
- * among it; a run of the source already under way is refused, in the API's words.
+ * the spot, from the person's page (MIG-29).
+ *
+ * The run is for that person alone, under the members permission the operation asks and not the system
+ * one of the imports page. It is worked in the background, so the page says it was started and names the
+ * run, whose state the person's page then reads and shows, its failure among it; a run of the source
+ * already under way is refused, in the API's words.
  */
 final readonly class RefreshFromImport
 {
@@ -34,9 +35,6 @@ final readonly class RefreshFromImport
 
     /**
      * Start it.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {

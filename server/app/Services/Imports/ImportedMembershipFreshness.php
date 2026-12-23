@@ -20,7 +20,7 @@ use App\Models\People\HouseholdMember;
  * its holder, its household's payer or anyone who has had a place in the household it covers, since a
  * refresh of any of them writes the household's membership. For a membership that covers a household,
  * the records leading to it are those of the person who pays for it now, the one record that writes it
- * (R87): with none of theirs live it reads as never brought, though the records of the others in it
+ * (MIG-2): with none of theirs live it reads as never brought, though the records of the others in it
  * still lead to it. Runs are purged after a time, so a membership no run has read since reads as never
  * brought. However many memberships are asked about, they are read in a fixed number of statements.
  */
@@ -28,7 +28,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
 {
     /**
      * @param  ImportedRecordsBrought  $brought  When a source last brought a record.
-     * @param  ImportLinkColumns  $columns  Whether a link's end can be read yet.
+     * @param  ImportLinkColumns  $columns  Whether a link's end can be read.
      */
     public function __construct(private ImportedRecordsBrought $brought, private ImportLinkColumns $columns) {}
 

@@ -11,10 +11,8 @@ use App\Support\Contract\InputDefault;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of starting an import run (MIG-3, MIG-6): the import source, whether the run
- * is a dry run, which it is unless the caller says otherwise, and its type, a full run unless the caller
- * says otherwise. Whether the source is one in use is the
- * operation's to answer, with `unknownReference`; the input is well formed either way.
+ * The input of starting an import run: the import source, whether the run is a dry run, which it is unless
+ * the caller says otherwise, and its type, a full run unless the caller says otherwise (MIG-3, MIG-6).
  */
 #[Describes('The import source to read.', field: 'pluginId')]
 #[Describes('A dry run writes nothing. It is the default (MIG-3).', field: 'dryRun')]
@@ -23,8 +21,6 @@ use Illuminate\Validation\Rule;
 final class StartImportRunRequest extends ApiRequest
 {
     /**
-     * The fields.
-     *
      * @return array<string, list<mixed>>
      */
     #[\Override]

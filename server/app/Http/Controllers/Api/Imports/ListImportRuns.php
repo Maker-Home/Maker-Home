@@ -14,10 +14,11 @@ use App\Support\Imports\ImportRunView;
 use App\Support\Refusal;
 
 /**
- * List the import runs (MIG-3, MIG-6): every run, the newest first, kept to one source or
- * one state where asked, each with its comparison. A run that ended is removed, with what it could not
- * place, once it is older than a setting keeps runs; each source's latest finished run stays, whatever
- * its age.
+ * List the import runs, the newest first, each with its comparison (MIG-3, MIG-6).
+ *
+ * The list is kept to one source, one state or one type where asked. A run that ended is removed, with
+ * what it could not place, once it is older than the setting that keeps runs; each source's latest finished
+ * run stays, whatever its age.
  */
 final readonly class ListImportRuns
 {
@@ -33,7 +34,6 @@ final readonly class ListImportRuns
     /**
      * One page of the runs.
      *
-     * @param  ListImportRunsRequest  $request  The filters and the page.
      * @return Page<ImportRun>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListImportRunsRequest $request): Page|Refusal

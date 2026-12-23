@@ -1,14 +1,14 @@
 {{--
-    An import source's section of its plugin's page, after the form (App\Http\Controllers\Admin\Plugins\ShowPlugin): its
-    runs, each with what it did or would do and why it failed, each leading to the run's page with the
-    address of these runs as filtered ($runsFrom, App\Http\Controllers\Admin\Plugins\PluginImportRunList), so
-    the run steps through them, filtered by status and by type with plain choices that
-    are links, which redraw the choices, #runChips, and the lists of the page, the problems and the runs,
-    in place, as the runs' pager does, and the form that starts a full dry run of this source, its submit drawn disabled, with the
-    kit's sentence, where the API says the person may not start a run. A real run is started from a finished dry run's page, behind a confirm; one person is brought
-    up to date from their own page. Start a dry run goes on to the run's page, so its form is a page of
-    its own (data-mh-page), and it carries the idempotency key the page drew ($startRunKey), so a second
-    press is answered with the run the first started. On a phone the table stacks.
+    An import source's section of its plugin's page, after the form (MIG-3, MIG-6): its runs, each with what
+    it did or would do and why it failed, each leading to the run's page with the address of these runs as
+    filtered ($runsFrom), so the run steps through them, filtered by status and by type with plain choices
+    that are links, which redraw the choices, #runChips, and the lists of the page, the problems and the
+    runs, in place, as the runs' pager does, and the form that starts a full dry run of this source, its
+    submit drawn disabled, with the kit's sentence, where the API says the person may not start a run. A
+    real run is started from a finished dry run's page, behind a confirm; one person is brought up to date
+    from their own page. Start a dry run goes on to the run's page, so its form is a page of its own
+    (data-mh-page), and it carries the idempotency key the page drew ($startRunKey), so a second press is
+    answered with the run the first started. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\ImportRunState;

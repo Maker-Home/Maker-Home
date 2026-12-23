@@ -55,7 +55,7 @@ final readonly class DocumentRead
     }
 
     /**
-     * The next list begun, not yet counted.
+     * The next list begun, before it is counted.
      *
      * @throws \LogicException When no list is left.
      */

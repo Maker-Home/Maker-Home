@@ -24,7 +24,6 @@ use App\Services\Certifications\Certifications;
 use App\Services\People\PersonAgeService;
 use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
-use App\Support\Imports\EventProgramMarks;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\ProgramNameMatch;
@@ -42,43 +41,23 @@ use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The program a source's event is a session of, made from the session where none exists (MIG-2,
- * MIG-6, EVT-1, CERT-3, CERT-11). It is asked only of an event not linked yet, with the type the source's
- * marks give it ({@see EventProgramMarks}): an event where its title is listed, it carries a listed tag or it
- * carries no tag, a class otherwise.
+ * Finds the program a source's event is a session of by its whole title, or makes one from the event where none is in use (MIG-2, MIG-6, EVT-1, CERT-3, CERT-11).
  *
- * The programs in use whose name is the event's whole title, as it is compared ({@see ProgramNameMatch}),
- * come first, of type event alone for an event, so a title the marks call an event is never a class:
- * exactly one is the program, whoever made it. Of several, those no link of the import names are the ones a
- * person made: exactly one of them is the program, and each the import made of that title is listed once a
- * run for an admin to retire; two or more make it a session of a program of type event of the title's own, as
- * does a title that only holds a program's name beside other words, but where the import made a class of the
- * title, which is then to retire, and the event is listed not placed. Else a live link from the title as it is
- * compared gives the program an earlier run made, retired or renamed since or not, so nothing is made twice.
- * Else a program is made from the session, of its type, in a transaction of its own, and linked to the title:
- * its name the title, its description the session's, one pricing level with the session's two prices and no
- * materials fee, the session's seat limit as its seats, who can come as the session has it, its categories from
- * the session's tags ({@see ImportedCategories}), at least one for a program of type event, which is otherwise
- * not made and the session listed not placed, no length, and the agreements of its place asked. A class is for 18
- * and over (EVT-1): each age band as the bands are set when it is made (AGE-2) that starts below 18 gets the
- * line `notAtAll`, and each other band `alone`, the oldest always, since it holds every adult; a program of
- * type event takes every age, since a source gives no age rule on an event. An admin's change
- * of the lines stands, since a later run never changes a program it finds (MIG-25). A refusal of any of it
- * makes nothing, and the session is listed not placed with its words.
- *
- * What a made program grants is read once, as it is made: the certifications the program certification map
- * names for the title, where it names it, an empty entry granting nothing; else the one certification in
- * use whose name is the same words as the title ({@see ProgramNameMatch::sameWords()}), none or several
- * granting nothing and being listed. The map's entry is taken as drawn, a certification another program
- * grants moving to this one, but one deleted or one a program names for its teachers, each listed with why;
- * the same words never take one a program names for its teachers or one another program grants already. The session's hosts who are people
- * here are added to the program's instructors through the ordinary addition ({@see ProgramInstructors::add()}),
- * which makes the program's certification for its teachers, carrying no permissions (CERT-12), and grants it;
- * this is the only moment the import adds to a program's list. That certification is then placed, once, in
- * the area {@see InstructorCertificationAreas} gives it from the category area map and what the program grants,
- * and is an ordinary certification from then on; the line of the program says where. Each program made is a line of the run, is
- * counted made, and is counted for the notice to the Membership role. A dry run makes it inside the run's
- * own transaction, which is rolled back, so its lines say what a real run would make.
+ * The type is the source's marks': an Event program for a title or tag the settings list or for no tag, a
+ * class otherwise. Among the programs in use whose name is the whole title, exactly one is the program;
+ * of several, the one a person made wins and each the import made is listed for an admin to retire, and
+ * two or more a person made, or a title that only holds a program's name beside other words, make the
+ * event a session of an Event program of its own. Else the live link from the title gives the program an
+ * earlier run made, so nothing is made twice, and else a program is made in a transaction of its own and
+ * linked to the title, with the event's title, description, two prices, seat limit, audience and categories
+ * from its tags, an Event program needing at least one category; a class is for 18 and over by its age
+ * lines, which an admin's later change of stands. What a made class grants is read once, as it is made:
+ * the program certification map's entry for the title, else the one certification in use whose name is the
+ * same words, none or several granting nothing and listed. The event's hosts who are people here become a
+ * made class's first instructors through the ordinary addition, the only moment the import adds to a
+ * program's list, and their certification is placed once in the area the category area map gives. A
+ * refusal of any step makes nothing and is the reason listed on the session, and a dry run makes it in the
+ * run's own rolled-back transaction, so its lines say what a real run would make.
  */
 final readonly class ProgramImport
 {
@@ -350,7 +329,7 @@ final readonly class ProgramImport
      * @param  ProgramDetails  $program  The session's program.
      * @param  array{title: ?string, description: string, audience: ProgramAudience, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, tags: list<string>}  $wanted  What was read of the session.
      * @param  ?Category  $untagged  The category a session with no tag is given; null for none.
-     * @return bool|Refusal|null Whether it changed; null where it was changed here and is left; the refusal of the change, with code `invalidArgument` for a value past a program's limits or the programs part's own.
+     * @return bool|Refusal|null Whether it changed; null for a program changed here, which is left; the refusal of the change, with code `invalidArgument` for a value past a program's limits or the programs part's own.
      */
     public function follow(int $pluginId, ProgramDetails $program, array $wanted, ?Category $untagged): bool|Refusal|null
     {

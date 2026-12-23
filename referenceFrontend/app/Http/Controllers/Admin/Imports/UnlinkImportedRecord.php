@@ -13,12 +13,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}`: undo a link made by mistake (docs/design.md
- * MIG-25), by `unlinkImportedRecord`, from the row of the record linked by hand on the run's page, behind
- * a confirm that says what follows: the person's details stay as they stand, the source is no longer in
- * charge of them, and the record waits to be linked again by hand. The operation asks for a reauthentication
- * each time, for that person. Done or refused, the browser goes back to the run's page, at the page of
- * the records the form was sent from, a refusal in the API's words beside the record's row.
+ * `DELETE /admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}`: undo a link made by mistake, from the row
+ * of the record linked by hand on the run's page (MIG-3, MIG-25).
+ *
+ * The row's confirm says what follows: the person's details stay as they stand, the source stops being in
+ * charge of them, and the record waits to be linked again by hand. The operation asks for a
+ * reauthentication each time, for that person. Done or refused, the browser goes back to the run's page,
+ * at the page of the records the form was sent from, a refusal in the API's words beside the record's row.
  */
 final readonly class UnlinkImportedRecord
 {
@@ -38,7 +39,7 @@ final readonly class UnlinkImportedRecord
      *
      * @param  Request  $request  The confirmed form: `pluginId`, the source whose link is undone, with the
      *                            record's reference and the page of the records it was sent from.
-     * @param  string  $pluginId  The import source's id, which the address names.
+     * @param  string  $pluginId  The import source's id.
      * @param  string  $importRunId  The run whose page the record is on.
      * @param  string  $personId  The person the record is linked to.
      */

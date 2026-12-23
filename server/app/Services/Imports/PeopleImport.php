@@ -34,40 +34,24 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Places a source's people and the households they name (MIG-2, MIG-3, MIG-25), writing
- * only through the people part's services, each record in a transaction of its own.
+ * Places a source's people and the households they name, through the people part's services only, each record in a transaction of its own (MIG-2, MIG-3, MIG-25).
  *
- * A person is found by their link first. A person the source links twice, two records merged into one
- * person here, is brought up to date from the older link alone, and the other record is counted refused,
- * so two runs never write the two records over each other.
- *
- * With no link they are matched, and nothing is guessed (D189, R90). An email address is the key: a
- * person is matched by it alone, whatever their name and day of birth, but only by an address known to
- * be theirs, which is their sign-in address or the address on a person whose details an import source is
- * in charge of, which an import wrote. An address that two people here hold, or one a person typed for
- * their own messages, confirmed or not (R242), matches nobody: the record is listed as not placed with why, for an
- * admin to settle, and nobody is made. An address nobody here holds, and the person is made. With no
- * email address they are matched by name, compared as the duplicate finder compares it (case and outer
- * spaces aside, the source's one name with either name here), and day of birth together; one candidate is linked, two or more are listed as not
- * placed, none and the person is made. A person who signs in here keeps their own details, which this
- * system is in charge of from then on (MIG-25), so the import links them, leaves their details and counts
- * the record refused; a person signs in here once they have set a password. A person brought with an
- * email address and no sign-in address is given that address as the one they sign in with (D286), so
- * "forgot password" finds them; one another person here signs in with stays theirs for messages alone and
- * is listed.
- * Otherwise what the source gives and differs is written, and a detail the source does not give is left
- * as it is here. A run writes nothing for a person it would not change.
- *
- * A household is placed after every person is, as {@see placeHouseholds()} says: found by its link, or
- * made with the one person the source names as its payer, given each of its people not yet in it, its
- * payer changed where the source's has, and left by each person the source no longer puts in it and by
- * a payer it replaced whom no record of the source leads to any more. One named by nobody as its payer,
- * or by two, is listed as not placed, and nothing about it changes. A person made who looks like someone
- * on record is listed by the person made (MEM-14).
- *
- * A record that names a chat account ties the person to it, as {@see ImportedChatAccounts} says, unless
- * the person signs in here. The access cards a record names are brought to its person, as
- * {@see ImportedAccessCards} says, whether or not they sign in here, in the same transaction.
+ * A person is found by their link first; a person two records lead to, since a merge, is brought up to
+ * date from the older link alone. With no link, an email address is the key, whatever the name and day of
+ * birth, but only an address known to be the person's: their sign-in address, or one an import wrote on a
+ * person whose details a source is in charge of. An address two people hold or one a person typed for
+ * their own messages, confirmed or not, matches nobody, and the record is listed for an admin to link by
+ * hand; one nobody holds makes the person; a record with no address is matched by name and day of birth,
+ * one candidate linked and two listed. A person who has set a password here keeps their own details
+ * (MIG-25): they are linked, counted refused and never written, while their access cards are still brought,
+ * since access is this system's from the start. A person brought with an address and no sign-in address is
+ * given that address to sign in with, so "forgot password" finds them, and one another person signs in
+ * with stays theirs for messages alone (MIG-4). A detail the source does not give is left as it is, and a
+ * run writes nothing for a person it would not change. Households are placed after every person: made
+ * with the one payer the source names, joined, left with the place closed on its last day, and their payer
+ * changed as the source's is, in two rounds so a move between households settles; one named by nobody or
+ * two as its payer is listed and left, and one a membership this system bills covers is never changed.
+ * A person made who looks like someone on record is listed by the person made (MEM-14).
  */
 final readonly class PeopleImport
 {
@@ -200,7 +184,7 @@ final readonly class PeopleImport
 
     /**
      * Place every household the people of a run name, and those they are in here, so this system's
-     * households follow the source's (D194): a person the source puts in a household joins it, one it
+     * households follow the source's (MIG-2): a person the source puts in a household joins it, one it
      * puts in none or in another leaves it, their place closed with its last day, and a change of who
      * pays for it at the source changes its payer here. Only a household the source brought is changed,
      * and only for the people this run read whose records say which household they are in: a record that
@@ -218,7 +202,7 @@ final readonly class PeopleImport
      * A household made here takes, as each of its people's first day, the day the source gives for that
      * person, else the first day of the household's membership, which is the earliest first day of its
      * payer's membership records, so a spouse or child stands on the days before the first import as the
-     * payer does (MEM-17, ruling 9). A person who joins a household already here starts on the day the
+     * payer does (MEM-17, MIG-2). A person who joins a household already here starts on the day the
      * source gives, else today.
      *
      * The households are settled twice over where they must be: a person moving from one to another
@@ -227,7 +211,7 @@ final readonly class PeopleImport
      * cannot be; what the first round did is kept and counted, and the step refused is listed beside it.
      * A person whose record puts them in a household that cannot be placed stays where they are, and is
      * listed with it. A person who leaves a household has every live link of their membership records
-     * that leads to its membership ended in the same change (R251), whether or not those records came in
+     * that leads to its membership ended in the same change (MIG-3), whether or not those records came in
      * the run, so the household's membership is not theirs to lose and a record of theirs read later is
      * placed afresh. A refresh of one person, or an incremental run (MIG-6), changes no payer of a household
      * already here and lists none as having no payer, since it reads only some of its people: a new payer is
@@ -478,7 +462,7 @@ final readonly class PeopleImport
 
     /**
      * Take out of a household the payer a run has just replaced where no record of the source leads to
-     * them any more, as after their link was undone (R253): nothing else would, since a run moves only
+     * them any more, as after their link was undone (MIG-3): nothing else would, since a run moves only
      * the people it places.
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -545,7 +529,7 @@ final readonly class PeopleImport
      * name is the legal name, and the display name follows it while the two were the same (MEM-13). A legal
      * name an ID check has accepted is never changed: a name that differs from it is listed as a difference,
      * for an admin to correct where the source is right. An email the
-     * source gives that is stored here already, typed and not yet confirmed, is marked confirmed (R120).
+     * source gives that is stored here already, typed and unconfirmed, is marked confirmed (MIG-4).
      * Where the source's address is another one, the person's chat account matches, found by the address
      * before, are untied in the same transaction.
      *
@@ -572,7 +556,7 @@ final readonly class PeopleImport
         $email = $this->people->getMessageEmail($person);
         $changesEmail = $imported->email !== null && ($email?->value !== $imported->email || $email->confirmed_at === null);
         if ($imported->email !== null && $email !== null && mb_strtolower($email->value) !== mb_strtolower($imported->email)) {
-            // The address a match was found by changes, so the match goes and the run asks by the new one (R242).
+            // The address a match was found by changes, so the match goes and the run asks by the new one (MIG-3).
             $this->chatAccounts->forgetMatches($person);
         }
         $changesPhone = $imported->phone !== null && $this->people->getPhone($person)?->value !== $imported->phone;
@@ -620,7 +604,7 @@ final readonly class PeopleImport
     }
 
     /**
-     * The person an email address is known to belong to (R90, R242): the one person here who holds it, by
+     * The person an email address is known to belong to (MIG-3): the one person here who holds it, by
      * their sign-in address or as the address of a person an import source is in charge of, which an
      * import brought. An address a person typed for their own messages matches nobody, confirmed or not. Held by nobody, the record matches nobody and is made; held by one person who is
      * already linked from this source, it is made beside them, as another person of the source who
@@ -646,16 +630,16 @@ final readonly class PeopleImport
         if ($this->links->isLinked($pluginId, ImportLinkType::Person, $person->id)) {
             return [];
         }
-        // A typed address confirmed by its link shows only that its owner reads mail there, so it matches nobody (R242).
+        // A typed address confirmed by its link shows only that its owner reads mail there, so it matches nobody (MIG-3, SEC-14).
         $known = $points->contains(static fn (ContactPoint $point): bool => $point->for_sign_in) || $this->charge->isManagedExternally($person);
 
         return $known ? [$person] : 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and it was not imported.';
     }
 
     /**
-     * Give a person brought the address the source gives as the one they sign in with (D286), where they
+     * Give a person brought the address the source gives as the one they sign in with (MIG-4), where they
      * have none: "forgot password" then finds them as it finds anyone. The point the import wrote is
-     * confirmed already and stays so (R120), and an existing sign-in address is never moved (MEM-21). An
+     * confirmed already and stays so, and an existing sign-in address is never moved (MEM-21). An
      * address another person here signs in with is left for messages alone and listed, for an admin to
      * give a sign-in after a photo ID check.
      *

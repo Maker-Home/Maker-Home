@@ -38,8 +38,7 @@ use Illuminate\Database\Query\JoinClause;
  * else today. Where the holding then stands is worked out as any holding's is. A person who holds or ever
  * held one is left as they are for it, so a second run grants nothing again and nothing revoked is given
  * back. A certification that carries permissions is never granted by an import (PRM-7), and is listed once.
- * Nothing is announced (MIG-22). A person who joins here goes through the orientation itself, and the members
- * brought before this rule are given it by `mh oneoff grant-starting-certifications`.
+ * Nothing is announced (MIG-22). A person who joins here goes through the orientation itself.
  */
 final readonly class ImportedOrientation
 {

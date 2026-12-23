@@ -31,18 +31,18 @@ final readonly class ImportedPerson
      * @param  ?string  $subscriptionReference  The payment company's own id for a subscription it runs itself
      *                                          for their membership, where the source has one.
      * @param  ?string  $subscriptionPayerEmail  The payer's email address at the payment company, as the
-     *                                           source gives it, where it has one; not yet checked.
+     *                                           source gives it, where it has one; unchecked.
      * @param  array<string, ?string>  $groups  The source's id of each group they are in there, with the
-     *                                          first day they were in it as the source gives it, not yet
-     *                                          checked, or null where it gives none.
+     *                                          first day they were in it as the source gives it, unchecked,
+     *                                          or null where it gives none.
      * @param  array<string, AccessCardNumber>  $accessCards  Each access card the record names, by the import's
      *                                                        field it was in, the first then the second; a
      *                                                        second of the same number as the first is left out.
      * @param  list<string>  $unreadableAccessCards  The import's fields that gave a value that is not a card
      *                                               number's shape, so gave no card.
      * @param  array<string, ?string>  $signatures  This system's id of each agreement the source holds their
-     *                                              signature of, with the day it says it was signed, not yet
-     *                                              checked, or null where it gives none.
+     *                                              signature of, with the day it says it was signed, unchecked,
+     *                                              or null where it gives none.
      */
     public function __construct(
         public string $externalId,

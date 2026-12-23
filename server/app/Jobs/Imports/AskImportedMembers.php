@@ -16,8 +16,7 @@ use Psr\Log\LoggerInterface;
  * `importedMembersReminderCount` of each (MIG-24, MEM-18), once an admin turns the setting
  * `importedMembersAskingEnabled` on; until then it does nothing. It decides nothing derived: who
  * lacks what, and who is a member, is worked out at each run, and nobody is refused anything by it. Safe
- * to run twice. The imports part's service provider schedules it daily; it takes no parameters, so a
- * person may also schedule it.
+ * to run twice. It takes no parameters, so a person may schedule it as well as the system.
  */
 final readonly class AskImportedMembers implements SchedulableJob
 {

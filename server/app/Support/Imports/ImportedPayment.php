@@ -181,7 +181,7 @@ final readonly class ImportedPayment
      * The refunds that gave back part of a payment, in order: each under `refunds.<n>.` from 0, until the
      * first that names no refund. A refund named twice is the one share: what each gave back is added up,
      * and the first day is kept. One that does not carry what it gave back, above nothing, and the day it
-     * did is answered apart, by its id, so the payment and the term it paid still come (R498).
+     * did is answered apart, by its id, so the payment and the term it paid still come (MIG-2).
      *
      * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
      * @return array{0: list<array{0: string, 1: int, 2: string}>, 1: list<string>} The refunds, and the ids of those not given whole.

@@ -9,63 +9,20 @@ use App\Support\Imports\ImportFields;
 
 /**
  * An event of the account as the import's fields of an event ({@see ImportFields}), as the vendor
- * documents an event, its registration types and its registrations (MIG-6, docs/design.md section 16.2).
+ * documents an event, its registration types and its registrations (MIG-6, MIG-21).
  *
- * An outline is the event as the account's list gives it, which holds past events as well as coming ones
- * and, for each, `AccessLevel`, `CheckedInAttendeesNumber`, `ConfirmedRegistrationsCount`, `EndDate`,
- * `EndTimeSpecified`, `EventOrganizers`, `EventType`, `HasEnabledRegistrationTypes`, `Id`, `Location`,
- * `Name`, `PendingRegistrationsCount`, `RegistrationEnabled`, `RegistrationsLimit`, `StartDate`,
- * `StartTimeSpecified`, `Tags`, `Url` and `WaitListRegistrationCount`, and nothing else, so no details and
- * no sessions (confirmed against the account). It gives: its title, the event's `Name` as the account
- * holds it; its first and last moment, `StartDate` and `EndDate`; who it is for, `AccessLevel`, `Public`
- * for everyone, `Restricted` for members (a limit to some levels or groups is not given, since an event
- * here has none) and `AdminOnly`, or a level the vendor does not document, for admins alone; its place,
- * `Location` trimmed, not given where empty; each of its `Tags` as a tag; how many are registered,
- * `ConfirmedRegistrationsCount` and `PendingRegistrationsCount` together, compared as the account gives
- * them for the run's comparison alone (whether they count guests is to confirm, and the confirmed count can
- * differ from the rows of the event's list of registrations, which is held to its own count instead); and
- * how many were checked in, `CheckedInAttendeesNumber`.
- *
- * A moment that carries its offset is read by it: the account writes each of an event's moments with an
- * offset that follows daylight time (confirmed against the account). One marked universal has not been
- * seen from this account, and one that carries none is read in the account's own time zone. A day given
- * with no time (`StartTimeSpecified` or `EndTimeSpecified` false) is the whole of that day in the offset
- * the value itself carries, from its start to the start of the next day, and in the account's zone only
- * where the value carries none: the account's zone is one fixed offset all year (confirmed), which does
- * not follow daylight time. An empty `EndDate` gives no last moment.
- *
- * An event in full, read by its id with its registrations, gives the outline's fields and: its
- * description, `Details.DescriptionHtml` as Markdown of the subset a document's text is written in
- * ({@see HtmlToMarkdown}), a picture dropped since an event has no files; and its seat limit,
- * `RegistrationsLimit` where it is above zero, otherwise the sum of `MaximumRegistrantsCount` over the
- * enabled registration types that are not the host's, where each of them states one above zero, and
- * otherwise none (whether `RegistrationsLimit` counts the host's seat is to confirm; it is read as not).
- *
- * A registration type is the host's where its `Availability` is `CodeRequired`, since each class has a
- * host's ticket opened by a code (section 16.2; whether the account opens any other ticket by a code is to
- * confirm, and it is read as not). Each registration on a host's type that is not canceled gives its
- * contact as a host, and no registration; the type's code is never read. The prices are read from the
- * enabled types that are not the host's, each `BasePrice` in minor units: the nonmember's price is the
- * lowest of the `Everyone` types, and the member's the lowest of the `MembersOnly` types or, where there is
- * none, the nonmember's, since a member may take a ticket open to everyone. The lowest of several tickets
- * of one availability is taken where the design is silent, as a listing shows a price "from" its lowest.
- * Where no enabled `Everyone` type is left and the event is `Public`, it is for members. An event with no
- * enabled type but the host's gives no price. `AvailableForMembershipLevels` is not read, nor anything of a
- * ticket's guest price, tax or cancel terms: the event takes this system's.
- *
- * Each other registration gives its id, its contact, whether it is canceled and how many guests it
- * brings. It is canceled where its `Status` is `Canceled`, as the vendor documents it; the account's
- * statuses seen were `Free` and `Paid` alone and none read as canceled (to confirm), so no registration is
- * read as canceled on a guess, and one the list no longer holds is one the source no longer gives. Its
- * guests are read from `GuestRegistrationsSummary`, which the list gives only when it is asked with its
- * details (confirmed): the most of its `NumberOfGuests`, the number of its `GuestRegistrations`, and the
- * number of rows of the list marked `IsGuestRegistration` whose `ParentRegistration` is this one. The most
- * is taken, never the sum, since each way counts the same guests, so no guest is counted twice. A guest's
- * own row (`IsGuestRegistration`, not seen from this account) is a guest of its registration and gives no
- * registration of its own, and one on the waiting list gives none. Every other status gives a
- * registration, whether paid, unpaid or free at the account, since each holds a seat there. The list asked
- * with details also brings each registration's form answers, its invoice, its memo, its fee, what was paid
- * and its check-in: none of it is read.
+ * The account writes each of an event's moments with an offset that follows daylight time, so a moment
+ * that carries its offset is read by it; one marked universal has not been seen from this account, and one
+ * that carries none is read in the account's own time zone, which is one fixed offset all year (both
+ * confirmed against the account). A day given with no time is the whole of that day in the offset the
+ * value itself carries, from its start to the start of the next day. The account's list of events holds
+ * past events as well as coming ones and gives no details and no sessions; only an event read by its id,
+ * with its registrations asked with their details, gives its description, its tickets and each
+ * registration's guests (confirmed). Each class has a host's ticket opened by a code (MIG-21), so a
+ * registration type whose availability needs a code is the host's; whether the account opens any other
+ * ticket by a code, and whether its seat limit counts the host's seat, are to confirm, and each is read as
+ * not. A ticket's code and a registration's form answers, invoice, memo, fee, payment and check-in come
+ * with the lists, and none of them is read.
  */
 final readonly class EventFields
 {
@@ -88,7 +45,15 @@ final readonly class EventFields
     private const string MOMENT_FORMAT = 'Y-m-d\TH:i:sP';
 
     /**
-     * An event as the account's list gives it.
+     * An event as the account's list gives it: its title, `Name`; its first and last moment, `StartDate`
+     * and `EndDate`, an empty `EndDate` giving none; who it is for, `AccessLevel`, `Public` for everyone,
+     * `Restricted` for members (a limit to some levels or groups is not given, since an event here has
+     * none) and `AdminOnly`, or a level the vendor does not document, for admins alone; its place,
+     * `Location` trimmed, not given where empty; each of its `Tags` as a tag; how many are registered,
+     * `ConfirmedRegistrationsCount` and `PendingRegistrationsCount` together, for the run's comparison
+     * alone (whether they count guests is to confirm, and the confirmed count can differ from the rows of
+     * the event's list of registrations, which is held to its own count instead); and how many were
+     * checked in, `CheckedInAttendeesNumber`.
      *
      * @param  array<array-key, mixed>  $event  The event.
      * @param  \DateTimeZone  $zone  The account's time zone.
@@ -138,7 +103,23 @@ final readonly class EventFields
     }
 
     /**
-     * An event read by its id, with its registrations.
+     * An event read by its id, with its registrations: the outline's fields and its description,
+     * `Details.DescriptionHtml` as Markdown of the subset a document's text is written in
+     * ({@see HtmlToMarkdown}), a picture dropped since an event has no files; its seat limit,
+     * `RegistrationsLimit` where it is above zero, otherwise the sum of `MaximumRegistrantsCount` over the
+     * enabled registration types that are not the host's where each states one above zero, and otherwise
+     * none; its prices from the enabled types that are not the host's, each `BasePrice` in minor units,
+     * the nonmember's the lowest of the `Everyone` types and the member's the lowest of the `MembersOnly`
+     * types or, where there is none, the nonmember's, since a member may take a ticket open to everyone
+     * (the lowest of several tickets of one availability, as a listing shows a price "from" its lowest;
+     * `AvailableForMembershipLevels`, a guest price, tax and cancel terms are not read, since the event
+     * takes this system's); a `Public` event with no enabled `Everyone` type left is for members, and one
+     * with no enabled type but the host's gives no price. Each registration on a host's type that is not
+     * canceled gives its contact as a host and no registration. Each other registration gives its id, its
+     * contact, whether it is canceled, `Status` `Canceled` as the vendor documents it (the statuses seen
+     * from this account were `Free` and `Paid`, so none is read as canceled on a guess, to confirm), and
+     * how many guests it brings ({@see guestsOf()}); a guest's own row and one on the waiting list give no
+     * registration, and every other status gives one, paid, unpaid or free, since each holds a seat there.
      *
      * @param  array<array-key, mixed>  $event  The event, with its details.
      * @param  list<array<array-key, mixed>>  $registrations  Its registrations, not on its waiting list.
@@ -230,8 +211,9 @@ final readonly class EventFields
 
     /**
      * How many guests a registration brings: the most of the number its guests' summary gives, the number
-     * of guests it lists, and the number of guests' own rows of the list that name it, since each counts
-     * the same guests.
+     * of guests it lists, and the number of guests' own rows of the list that name it, never their sum,
+     * since each way counts the same guests. The summary comes only when the list is asked with its
+     * details (confirmed against the account).
      *
      * @param  array<array-key, mixed>  $registration  The registration, as the list asked with its details gives it.
      * @param  int  $rows  How many guests' own rows of the list name it.

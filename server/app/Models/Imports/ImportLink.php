@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * own id for the record, and the local record in the column of its type. It is how a later run finds the
  * record again instead of matching anew, so a run only brings changes. Made only through
  * {@see ImportLinks}; a merge moves a link to the person kept. A link that has ended, with when and why
- * ({@see ImportLinkEnd}), leads nowhere and is kept for the trail and so that its row is used again.
+ * ({@see ImportLinkEnd}), leads nowhere and is kept for the trail.
  *
  * @property int $id
  * @property string $public_id
