@@ -237,12 +237,14 @@ jobs:
                   git add coverage.json
                   git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Dev: the coverage badge"
                   git push --force origin badges
+            # Both apps' Cobertura files, kept for a week. The HTML reports are not kept: the server's is thousands
+            # of files and gigabytes, more than a job uploads in its time.
             - uses: actions/upload-artifact@v7.0.2
               with:
                   name: coverage
                   path: |
-                      server/tests/coverage/
-                      referenceFrontend/tests/coverage/
+                      server/tests/coverage/cobertura.xml
+                      referenceFrontend/tests/coverage/cobertura.xml
                   retention-days: 7
                   if-no-files-found: ignore
 
