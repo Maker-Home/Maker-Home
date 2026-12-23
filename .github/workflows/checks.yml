@@ -158,9 +158,10 @@ jobs:
                   git add coverage.json
                   git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Dev: the coverage badge"
                   git push --force origin badges
-            # Each run's own log, where the failures are written out in full.
+            # Each run's own log, where the failures are written out in full, and each run's timings, kept
+            # whatever the outcome: a run the job's time limit ended still says where its time went.
             - uses: actions/upload-artifact@v7.0.2
-              if: failure()
+              if: always()
               with:
                   name: integrationRunLogs
                   path: |
