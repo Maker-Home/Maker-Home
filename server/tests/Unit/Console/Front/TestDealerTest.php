@@ -114,6 +114,63 @@ final class TestDealerTest extends TestCase
         $this->assertSame([['tests/Feature/MarkedTest.php']], $runs);
     }
 
+    public function test_the_slices_hold_every_test_once_are_the_same_each_time_and_are_dealt_by_their_number_of_tests_alone(): void
+    {
+        $record = TestTimings::fromJunit($this->junit([
+            'Tests\Feature\SlowTest' => ['test_one' => 40.0, 'test_two' => 20.0],
+            'Tests\Feature\MiddleTest' => ['test_one' => 30.0],
+            'Tests\Feature\QuickTest' => ['test_one' => 20.0],
+            'Tests\Feature\TinyTest' => ['test_one' => 5.0, 'test_two' => 5.0],
+        ]));
+        $tests = [
+            'tests/Feature/QuickTest.php' => ['Tests\Feature\QuickTest::test_one'],
+            'tests/Feature/SlowTest.php' => ['Tests\Feature\SlowTest::test_one', 'Tests\Feature\SlowTest::test_two'],
+            'tests/Feature/MiddleTest.php' => ['Tests\Feature\MiddleTest::test_one'],
+            'tests/Feature/TinyTest.php' => ['Tests\Feature\TinyTest::test_one', 'Tests\Feature\TinyTest::test_two'],
+        ];
+
+        $slices = [TestDealer::shard($tests, 1, 2), TestDealer::shard($tests, 2, 2)];
+
+        // By the number of tests, never by the record: two tests and one against two and one, as the runs
+        // are dealt without a record.
+        $this->assertSame(TestDealer::deal($tests, TestTimings::none(), 2), array_map(static function (array $slice): array {
+            $files = array_keys($slice);
+            sort($files);
+
+            return $files;
+        }, $slices));
+        $this->assertNotSame(TestDealer::deal($tests, $record, 2), array_map(static fn (array $slice): array => array_keys($slice), $slices));
+        $this->assertSame($slices, [TestDealer::shard($tests, 1, 2), TestDealer::shard($tests, 2, 2)]);
+        $three = [];
+        foreach ([1, 2, 3] as $number) {
+            foreach (TestDealer::shard($tests, $number, 3) as $methods) {
+                array_push($three, ...$methods);
+            }
+        }
+        $this->assertEqualsCanonicalizing(array_merge(...array_values($tests)), $three);
+        $this->assertSame([], TestDealer::shard($tests, 5, 5), 'A slice past the units holds nothing.');
+    }
+
+    public function test_a_test_dealt_apart_stays_apart_in_its_slice(): void
+    {
+        $tests = [
+            'tests/Feature/WalkTest.php' => ['Tests\Feature\WalkTest::test_one', 'Tests\Feature\WalkTest::test_two', 'Tests\Feature\WalkTest::test_three'],
+            'tests/Feature/QuickTest.php' => ['Tests\Feature\QuickTest::test_one'],
+        ];
+        $apart = ['tests/Feature/WalkTest.php' => ['test_one', 'test_two', 'test_three']];
+        $record = TestTimings::fromJunit($this->junit([
+            'Tests\Feature\WalkTest' => ['test_one' => 90.0, 'test_two' => 80.0, 'test_three' => 70.0],
+            'Tests\Feature\QuickTest' => ['test_one' => 1.0],
+        ]));
+
+        $slice = TestDealer::shard($tests, 2, 2, $apart);
+
+        // Four units of one each, by name once the weights tie: the second slice holds two of the class's
+        // tests, and its runs deal them apart.
+        $this->assertSame(['tests/Feature/WalkTest.php' => ['Tests\Feature\WalkTest::test_one', 'Tests\Feature\WalkTest::test_two']], $slice);
+        $this->assertSame([['tests/Feature/WalkTest.php::test_one'], ['tests/Feature/WalkTest.php::test_two']], TestDealer::deal($slice, $record, 2, $apart));
+    }
+
     public function test_a_later_runs_times_are_laid_over_the_record_and_it_is_written_as_a_junit_log(): void
     {
         $record = TestTimings::fromJunit($this->junit(['Tests\Feature\ATest' => ['test_one' => 1.0, 'test_two' => 2.0]]))

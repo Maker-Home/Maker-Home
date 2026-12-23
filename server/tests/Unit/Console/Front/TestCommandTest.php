@@ -366,6 +366,42 @@ final class TestCommandTest extends TestCase
         $this->assertStringEndsWith("Tests: 2, Assertions: 5, Failures: 1, Errors: 0.\nFAILURES!\n  Tests\\Feature\\CTest::test_one with data set \"a\" (server/storage/testing/runs/slow/2.log)\n", $output);
     }
 
+    public function test_a_shard_runs_its_slice_of_the_integration_suite_and_leaves_its_coverage_unmerged(): void
+    {
+        copy(dirname(__DIR__, 4).'/phpunit.xml', $this->checkout.'/server/phpunit.xml');
+        $classes = array_map(static fn (string $letter): string => "Tests\\Feature\\{$letter}Test::test_one", ['A', 'B', 'C', 'D', 'E', 'F']);
+        $processes = new RecordingProcessRunner([], [$this->listing(...$classes), $this->listing(...$classes)], ["OK (1 test, 1 assertion)\n", "OK (1 test, 1 assertion)\n"]);
+        $terminal = new MemoryTerminal;
+        $test = $this->command($processes, new FixedHostDetails(['pdo_pgsql', 'xdebug'], processors: 4), $terminal);
+
+        $this->assertSame(0, $test->run(['phpunit', 'server', 'integration', '--shard', '2/6']));
+        $this->assertSame(0, $test->run(['phpunit', 'server', 'integration', '--coverage', '--shard=2/6']));
+
+        $lines = $processes->commandLines();
+        $this->assertCount(4, $lines);
+        // Six classes of one test each: the slice holds one of them, in one run.
+        $this->assertStringEndsWith('--coverage-php storage/testing/runs/default/1.cov', $lines[3]);
+        $output = $terminal->output();
+        $this->assertStringContainsString('1 test classes of the integration suite in 1 runs beside each other, slice 2 of 6, dealt out by their number of tests.', $output);
+        $this->assertStringContainsString('Coverage of this slice: server/storage/testing/runs/default/*.cov, merged with the other slices by tests/mergeCoverage.php.', $output);
+        $this->assertStringNotContainsString('Coverage reports:', $output);
+    }
+
+    public function test_a_shard_that_is_not_a_slice_or_has_no_integration_run_to_slice_is_refused(): void
+    {
+        $processes = new RecordingProcessRunner;
+        $terminal = new MemoryTerminal;
+        $test = $this->command($processes, new FixedHostDetails(['pdo_pgsql'], processors: 4), $terminal);
+
+        foreach (['0/6', '7/6', 'a/b', '3'] as $value) {
+            $this->assertSame(1, $test->run(['phpunit', 'integration', '--shard', $value]));
+            $this->assertStringContainsString("mh test: --shard takes a slice as N/K with 1 <= N <= K, not '{$value}'.", $terminal->errors());
+        }
+        $this->assertSame(1, $test->run(['phpunit', 'unit', '--shard', '1/2']));
+        $this->assertStringContainsString("mh test: --shard slices the server's integration suite, which these arguments do not run.", $terminal->errors());
+        $this->assertSame([], $processes->commandLines());
+    }
+
     public function test_the_default_run_leaves_the_stage_group_out(): void
     {
         $configuration = simplexml_load_file(dirname(__DIR__, 4).'/phpunit.xml');

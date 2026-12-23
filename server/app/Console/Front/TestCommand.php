@@ -17,7 +17,9 @@ namespace App\Console\Front;
  * the frontend's suites, and the server's unit suite named alone, run their test classes beside each other, as the rule tests do, and end with the counts added up. The
  * server's integration suite runs as several runs beside each other, each with its own database, wherever a
  * run reaches it with no more than choosing options or folders under it ({@see FeatureRuns}): half the
- * machine's processors, at most sixteen, or as many as `--runs N` says, `--runs 1` being one run. It brings
+ * machine's processors, at most sixteen, or as many as `--runs N` says, `--runs 1` being one run. `--shard N/K`
+ * runs the Nth of K slices of it, for machines that each run one, and leaves its coverage to be merged with
+ * the other slices' ({@see TestDealer::shard()}). It brings
  * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call the outside systems' own test systems,
  * which no other run includes, and `stage` the group that brings the browser stage's holder up for real,
  * which no other run includes either. The server's suites handed to its container are told the host and
@@ -110,7 +112,8 @@ final readonly class TestCommand
     private function phpunit(array $arguments): int
     {
         $runs = $this->takeRuns($arguments);
-        if ($runs === null) {
+        $shard = $this->takeShard($arguments);
+        if ($runs === null || $shard === false) {
             return ExitCode::Error->value;
         }
         $coverage = in_array('--coverage', $arguments, true);
@@ -121,10 +124,10 @@ final readonly class TestCommand
         }
         $suite = self::SUITES[$arguments[0] ?? ''] ?? null;
         if ($suite !== null) {
-            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], $coverage, $only, $runs);
+            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], $coverage, $only, $runs, $shard);
         }
 
-        return $this->runSuites($arguments, $coverage, $only, $runs);
+        return $this->runSuites($arguments, $coverage, $only, $runs, $shard);
     }
 
     /**
@@ -159,6 +162,37 @@ final readonly class TestCommand
     }
 
     /**
+     * Take `--shard N/K` out of the arguments: the slice of the server's integration suite to run.
+     *
+     * @param  list<string>  $arguments  The arguments, without `--shard` once taken.
+     * @return array{0: int, 1: int}|false|null The slice's number and how many slices there are; null where
+     *                                          none is given; false for a value that is not a slice, which is said.
+     */
+    private function takeShard(array &$arguments): array|false|null
+    {
+        $shard = null;
+        $kept = [];
+        for ($index = 0; $index < count($arguments); $index++) {
+            $argument = $arguments[$index];
+            if ($argument !== '--shard' && ! str_starts_with($argument, '--shard=')) {
+                $kept[] = $argument;
+
+                continue;
+            }
+            $value = $argument === '--shard' ? ($arguments[++$index] ?? '') : substr($argument, strlen('--shard='));
+            if (preg_match('#^([1-9]\d*)/([1-9]\d*)$#', $value, $match) !== 1 || (int) $match[1] > (int) $match[2]) {
+                $this->terminal->error("mh test: --shard takes a slice as N/K with 1 <= N <= K, not '{$value}'.");
+
+                return false;
+            }
+            $shard = [(int) $match[1], (int) $match[2]];
+        }
+        $arguments = $kept;
+
+        return $shard;
+    }
+
+    /**
      * Each project's PHPUnit run, stopping at the first that fails.
      *
      * @param  list<string>  $arguments  Arguments for PHPUnit.
@@ -166,11 +200,18 @@ final readonly class TestCommand
      * @param  ?string  $only  The one project's folder to run, or null for every project.
      * @param  ?int  $runs  How many runs beside each other the server's integration suite goes in; null for
      *                      the default.
+     * @param  ?array{0: int, 1: int}  $shard  The slice of the server's integration suite to run; null for all
+     *                                         of it. Refused where the arguments run no part of it in runs.
      * @return int The first failing exit code, or 0.
      */
-    private function runSuites(array $arguments, bool $coverage, ?string $only = null, ?int $runs = null): int
+    private function runSuites(array $arguments, bool $coverage, ?string $only = null, ?int $runs = null, ?array $shard = null): int
     {
         $runs ??= FeatureRuns::defaultRuns($this->host->processorCount());
+        if ($shard !== null && ($only === self::PROJECTS[1] || FeatureRuns::shape($arguments) === null)) {
+            $this->terminal->error("mh test: --shard slices the server's integration suite, which these arguments do not run.");
+
+            return ExitCode::Error->value;
+        }
         $projects = array_values(array_filter(self::PROJECTS, fn (string $project): bool => ($only === null || $project === $only) && is_file($this->workplace->root.'/'.$project.'/phpunit.xml')));
         $narrowed = count($projects) > 1 && $this->narrows($arguments);
         $matched = false;
@@ -190,14 +231,15 @@ final readonly class TestCommand
                 $this->terminal->line('This PHP has no coverage driver, so the run has no coverage report.');
             }
             $this->terminal->line("Running the {$project} suites.");
-            $shape = $project === self::PROJECTS[0] && $runs > 1 ? FeatureRuns::shape($arguments) : null;
-            $exit = $shape !== null ? $this->runServerInRuns($shape, $arguments, $environment, $report !== [], $runs) : null;
+            $sliced = $project === self::PROJECTS[0] && $shard !== null;
+            $shape = $project === self::PROJECTS[0] && ($runs > 1 || $sliced) ? FeatureRuns::shape($arguments) : null;
+            $exit = $shape !== null ? $this->runServerInRuns($shape, $arguments, $environment, $report !== [], $runs, $sliced ? $shard : null) : null;
             $exit ??= $report === [] && $this->runsBesideEachOther($project, $arguments) ? $this->runBesideEachOther($project, $arguments, $environment) : null;
             $exit ??= $this->workplace->run(['php', 'vendor/bin/phpunit', ...$report, ...$arguments], $project, $environment);
             if ($exit !== 0) {
                 return $exit;
             }
-            if ($report !== []) {
+            if ($report !== [] && ! $sliced) {
                 $this->terminal->line("Coverage reports: {$project}/tests/coverage/index.html and {$project}/tests/coverage/cobertura.xml");
             }
         }
@@ -213,16 +255,18 @@ final readonly class TestCommand
     /**
      * The server's suites with its integration suite in runs beside each other ({@see FeatureRuns}): for a
      * whole run the unit suite first, as it runs alone, stopping there if it fails. With coverage each writes
-     * its coverage, and the one report is made of them all.
+     * its coverage, and the one report is made of them all, unless the run is a slice, whose coverage is left
+     * in the runs' folder for one merge of every slice's.
      *
      * @param  string  $shape  {@see FeatureRuns::BOTH} or {@see FeatureRuns::FEATURE}.
      * @param  list<string>  $arguments  Arguments for PHPUnit.
      * @param  array<string, string>  $environment  Variables to set for each run.
      * @param  bool  $coverage  Whether to make a coverage report.
      * @param  int  $runs  How many runs at most.
+     * @param  ?array{0: int, 1: int}  $shard  The slice of the integration suite to run; null for all of it.
      * @return int The first failing exit code, or 0.
      */
-    private function runServerInRuns(string $shape, array $arguments, array $environment, bool $coverage, int $runs): int
+    private function runServerInRuns(string $shape, array $arguments, array $environment, bool $coverage, int $runs, ?array $shard): int
     {
         $project = self::PROJECTS[0];
         $chosen = FeatureRuns::withoutSuite($arguments);
@@ -237,8 +281,13 @@ final readonly class TestCommand
                 return $exit;
             }
         }
-        $exit = $this->featureRuns->run($chosen, $runs, $environment, $coverage, $runsFolder);
+        $exit = $this->featureRuns->run($chosen, $runs, $environment, $coverage, $runsFolder, $shard);
         if ($exit !== 0 || ! $coverage) {
+            return $exit;
+        }
+        if ($shard !== null) {
+            $this->terminal->line("Coverage of this slice: server/{$runsFolder}/*.cov, merged with the other slices by tests/mergeCoverage.php.");
+
             return $exit;
         }
 
@@ -693,7 +742,7 @@ final readonly class TestCommand
         if ($given !== null) {
             $this->terminal->error("mh test: there is no test command '{$given}'.");
         }
-        $this->terminal->line('mh test phpunit [server|frontend] [unit|integration] [--runs N] [PHPUnit arguments]');
+        $this->terminal->line('mh test phpunit [server|frontend] [unit|integration] [--runs N] [--shard N/K] [PHPUnit arguments]');
         $this->terminal->line('mh test go | mh test rules | mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
 
         return $given === null ? ExitCode::Success->value : ExitCode::Error->value;

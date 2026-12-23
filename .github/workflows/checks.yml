@@ -2,9 +2,10 @@
 # tests, the races, the contract generated again, the Go programs' tests and the Arduino reader's tests on
 # the runner. docs/codingStandards.md says what each one checks; this file only runs them.
 #
-# Coverage is measured on every run, in the integration job for both apps and in each Go program's job,
-# and reported to GitHub's code coverage as Cobertura XML, the one format it reads. A push to master also
-# writes the README's coverage badge, the server's and the frontend's lines together, to the branch badges.
+# Coverage is measured on every run, in the integration slices for both apps and in each Go program's job,
+# and reported to GitHub's code coverage as Cobertura XML, the one format it reads. The coverage job merges
+# the server's slices into one report before it reports them. A push to master also writes the README's
+# coverage badge, the server's and the frontend's lines together, to the branch badges.
 #
 # The PHP jobs run mh on the runner, with PHP from .github/actions/setUp, and the suites reach PostgreSQL
 # in a service container of the same image as mh-db in compose.yml. A test run makes its own database
@@ -25,7 +26,7 @@ permissions:
     contents: read
 
 # A newer push to a pull request's branch cancels the run of the older one. A run on master is never
-# cancelled: master moves many times an hour, and its two-hour integration job has to finish once.
+# cancelled: master moves many times an hour, and its integration slices have to finish once.
 concurrency:
     group: checks-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -79,15 +80,19 @@ jobs:
             # The server's unit suite, then the frontend's. Neither reaches the database.
             - run: ./mh test phpunit unit
 
+    # The server's integration suite cut into six slices, each run by a job of its own beside the others, so
+    # the suite ends in a fraction of the time one job takes. Slice 1 also runs the server's unit suite and
+    # the frontend's suites. Each slice leaves its coverage in its run logs, and the coverage job merges them.
     integration:
-        name: Integration tests
+        name: Integration tests, slice ${{ matrix.shard }} of 6
         runs-on: ubuntu-24.04
-        timeout-minutes: 180
-        # Code quality to report the coverage, and contents to write the badge to its branch on a push to
-        # master. This job alone writes to the repository.
+        timeout-minutes: 60
         permissions:
-            contents: write
-            code-quality: write
+            contents: read
+        strategy:
+            fail-fast: false
+            matrix:
+                shard: [1, 2, 3, 4, 5, 6]
         services:
             postgres:
                 image: postgres:17.12-trixie
@@ -111,13 +116,66 @@ jobs:
               with:
                   coverage: pcov
                   postgresClient: "17"
-            # Both apps' unit and integration suites with coverage, each app writing an HTML report and
-            # cobertura.xml in its tests/coverage. The server's Feature suite runs in four runs beside each
-            # other: the tests wait on the database more than on the processor, so the runner's four cores
-            # carry four.
-            - run: ./mh test phpunit --coverage --runs 4
-            # The tests of more than two seconds each, which the suite's own run leaves out.
-            - run: ./mh test phpunit integration --runs 4 --group slow
+            # The slice of the server's Feature suite with coverage, in four runs beside each other: the tests
+            # wait on the database more than on the processor, so the runner's four cores carry four. Slice 1
+            # runs the server's unit suite first and the frontend's suites after, the frontend writing its
+            # HTML report and cobertura.xml in its tests/coverage. Every slice deals the suite alike, so the six
+            # together run each test once.
+            - if: matrix.shard == 1
+              run: ./mh test phpunit --coverage --runs 4 --shard 1/6
+            - if: matrix.shard != 1
+              run: ./mh test phpunit server integration --coverage --runs 4 --shard ${{ matrix.shard }}/6
+            # The slice of the tests of more than two seconds each, which the suite's own run leaves out.
+            - run: ./mh test phpunit integration --runs 4 --group slow --shard ${{ matrix.shard }}/6
+            # Each run's own log, where the failures are written out in full, each run's timings and the
+            # server's coverage files, kept whatever the outcome: a run the job's time limit ended still says
+            # where its time went.
+            - uses: actions/upload-artifact@v7.0.2
+              if: always()
+              with:
+                  name: integrationRunLogs-${{ matrix.shard }}
+                  path: |
+                      server/storage/testing/runs
+                      referenceFrontend/storage/testing/runs
+                  if-no-files-found: ignore
+                  retention-days: 7
+            - uses: actions/upload-artifact@v7.0.2
+              if: always() && matrix.shard == 1
+              with:
+                  name: frontendCoverage
+                  path: referenceFrontend/tests/coverage/
+                  if-no-files-found: ignore
+                  retention-days: 7
+
+    # The server's coverage of every slice merged into one report, beside the frontend's from slice 1, then
+    # reported and drawn as the badge.
+    coverage:
+        name: Coverage
+        needs: integration
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        # Code quality to report the coverage, and contents to write the badge to its branch on a push to
+        # master. This job alone writes to the repository.
+        permissions:
+            contents: write
+            code-quality: write
+        steps:
+            - uses: actions/checkout@v7.0.1
+            # The merge reads the server's coverage library from its packages.
+            - uses: ./.github/actions/setUp
+            # Each slice in a folder of its own. The coverage files name the code by its path in the
+            # checkout, which is the same path in every job.
+            - uses: actions/download-artifact@v8.0.2
+              with:
+                  pattern: integrationRunLogs-*
+                  path: ${{ runner.temp }}/slices
+                  merge-multiple: false
+            - run: php tests/mergeCoverage.php "$RUNNER_TEMP/slices" tests/coverage
+              working-directory: server
+            - uses: actions/download-artifact@v8.0.2
+              with:
+                  name: frontendCoverage
+                  path: referenceFrontend/tests/coverage
             # A pull request from a fork may not upload, so its coverage is not reported. An upload that fails,
             # as before code quality is enabled for the repository, warns and fails no job.
             - uses: actions/upload-code-coverage@v1.4.4
@@ -158,17 +216,6 @@ jobs:
                   git add coverage.json
                   git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Dev: the coverage badge"
                   git push --force origin badges
-            # Each run's own log, where the failures are written out in full, and each run's timings, kept
-            # whatever the outcome: a run the job's time limit ended still says where its time went.
-            - uses: actions/upload-artifact@v7.0.2
-              if: always()
-              with:
-                  name: integrationRunLogs
-                  path: |
-                      server/storage/testing/runs
-                      referenceFrontend/storage/testing/runs
-                  if-no-files-found: ignore
-                  retention-days: 7
             - uses: actions/upload-artifact@v7.0.2
               with:
                   name: coverage

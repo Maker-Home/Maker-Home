@@ -18,7 +18,9 @@ namespace App\Console\Front;
  * and its result line said as it ends; then one total, and every failing test named with its run's log. A run
  * of one shape clears its own folder alone, so a slow run leaves the default run's logs to be read. The JUnit
  * log each run writes is laid over the timing record. Where coverage is asked for, each run writes its
- * coverage to that folder, and `tests/mergeCoverage.php` makes the one report of them all.
+ * coverage to that folder, and `tests/mergeCoverage.php` makes the one report of them all. A run given a
+ * slice runs only the slice's part of the chosen classes ({@see TestDealer::shard()}), and its coverage is
+ * left in that folder for one merge of every slice's.
  */
 final readonly class FeatureRuns
 {
@@ -190,9 +192,11 @@ final readonly class FeatureRuns
      * @param  array<string, string>  $environment  Variables to set for each run.
      * @param  bool  $coverage  Whether each run writes its coverage, for one report of them all.
      * @param  string  $runsFolder  The shape's folder, from the server's ({@see runsFolder()}).
+     * @param  ?array{0: int, 1: int}  $shard  The slice to run, its number and how many slices there are;
+     *                                         null for every chosen class.
      * @return int Success when every run passed, else the highest exit code of a run, or Error.
      */
-    public function run(array $arguments, int $runs, array $environment, bool $coverage, string $runsFolder): int
+    public function run(array $arguments, int $runs, array $environment, bool $coverage, string $runsFolder, ?array $shard = null): int
     {
         $passedOn = [];
         $folders = [];
@@ -217,7 +221,16 @@ final readonly class FeatureRuns
         }
         $server = $this->workplace->root.'/server';
         $record = is_file($server.'/'.self::TIMING_RECORD) ? TestTimings::fromJunit((string) file_get_contents($server.'/'.self::TIMING_RECORD)) : TestTimings::none();
-        $dealt = TestDealer::deal($tests, $record, $runs, self::chooses($passedOn) ? [] : $this->testsApart($tests));
+        $apart = self::chooses($passedOn) ? [] : $this->testsApart($tests);
+        if ($shard !== null) {
+            $tests = TestDealer::shard($tests, $shard[0], $shard[1], $apart);
+            if ($tests === []) {
+                $this->terminal->line("No test of the integration suite is in slice {$shard[0]} of {$shard[1]}.");
+
+                return ExitCode::Success->value;
+            }
+        }
+        $dealt = TestDealer::deal($tests, $record, $runs, $apart);
         $base = (string) file_get_contents($server.'/phpunit.xml');
         $stamp = getmypid().'-'.bin2hex(random_bytes(3));
         $programs = [];
@@ -234,7 +247,7 @@ final readonly class FeatureRuns
             }
             $programs[] = ['command' => [...$command, ...$passedOn], 'folder' => 'server', 'environment' => $environment];
         }
-        $this->terminal->line(sprintf('%d test classes of the integration suite in %d runs beside each other, dealt out by %s.', count($tests), count($programs), $record->isEmpty() ? 'their number of tests' : 'the time each took in the last run'));
+        $this->terminal->line(sprintf('%d test classes of the integration suite in %d runs beside each other, %sdealt out by %s.', count($tests), count($programs), $shard === null ? '' : "slice {$shard[0]} of {$shard[1]}, ", $record->isEmpty() ? 'their number of tests' : 'the time each took in the last run'));
         $began = hrtime(true);
         $totals = ['Tests' => 0, 'Assertions' => 0, 'Failures' => 0, 'Errors' => 0];
         $failing = [];

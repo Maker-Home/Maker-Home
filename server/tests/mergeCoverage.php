@@ -2,10 +2,11 @@
 
 /*
  * The one coverage report of a whole run whose integration suite ran as several runs beside each other
- * (docs/codingStandards.md, How tests are run): every `.cov` file the runs wrote in the given folder,
- * merged by PHPUnit's own code coverage library, and written to the report's folder as HTML and as Cobertura XML,
- * `cobertura.xml`, the one format GitHub's code coverage reads. `mh test phpunit`
- * runs it where the runs ran, so the paths the coverage names are the paths of the code there.
+ * (docs/codingStandards.md, How tests are run): every `.cov` file under the given folder, at any depth, so
+ * that a folder holding the runs of several slices merges as one, merged by PHPUnit's own code coverage library, and written to the report's folder as HTML and as Cobertura XML,
+ * `cobertura.xml`, the one format GitHub's code coverage reads. It runs where the code the coverage names
+ * stands at the same paths: `mh test phpunit` where the runs ran, and the checks in a checkout of the same
+ * commit.
  *
  * php tests/mergeCoverage.php <folder of .cov files> <report's folder>
  */
@@ -22,7 +23,15 @@ ini_set('memory_limit', '-1');
 
 $folder = $argv[1] ?? '';
 $report = $argv[2] ?? '';
-$files = glob(rtrim($folder, '/').'/*.cov') ?: [];
+$files = [];
+if ($folder !== '' && is_dir($folder)) {
+    $found = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS));
+    foreach ($found as $file) {
+        if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === 'cov') {
+            $files[] = $file->getPathname();
+        }
+    }
+}
 if ($report === '' || $files === []) {
     fwrite(STDERR, "mergeCoverage: no coverage files in '{$folder}', or no report folder given.\n");
     exit(1);
