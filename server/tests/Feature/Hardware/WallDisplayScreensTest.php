@@ -13,14 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * A wall display's screen and what its key holds (HW-9, HW-14, SEC-67, EVT-2), with the
- * clock stopped: its key reads who is in the building only while its screen is `whosHere`, and on
- * `upcomingSessions`, on no screen and once its screen is changed away it is refused exactly as a key
- * without the permission is, at the very next call; on every screen it reads the calendar as a visitor
- * does; what its key says it holds follows its screen, Sign an agreement giving it the making of a signature
- * request and a web page nothing; setHardwareScreen takes each of its layouts, a web page address or none,
- * refuses another name, any words, and an address that is not a whole https one, while a reader keeps any name
- * and words as before and takes no address.
+ * A wall display's screen and what its key holds: the roster only while its screen is `whosHere`, the calendar on
+ * every screen, and setHardwareScreen taking each of its layouts (HW-9, HW-14, SEC-67, EVT-2).
  */
 final class WallDisplayScreensTest extends HardwareTestCase
 {

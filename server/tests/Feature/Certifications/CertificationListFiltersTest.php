@@ -12,10 +12,8 @@ use Database\Fixtures\Samples\CertificationSamples;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The search and the filters of the list of certifications (ADM-1, CERT-1, CERT-15, PRM-5,
- * PRM-7): words found in the name; those that carry any permission, or none. The filter on an ID check is gone
- * and is answered as any filter the list does not know. Each keeps to the reach the list gives the caller, so a steward is never given more
- * by a filter, and a page costs the same statements however many rows it holds.
+ * The search and the filters of the list of certifications keep to the reach the list gives the caller, at the
+ * same statements however many rows (ADM-1, CERT-1, CERT-15, PRM-5, PRM-7).
  */
 final class CertificationListFiltersTest extends CertificationsTestCase
 {

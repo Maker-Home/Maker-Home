@@ -29,15 +29,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A closure is announced by an announcement (EVT-27, MSG-12): the critical test set, since
- * declaring cancels classes, gives money back and tells every member in one act. Declaring posts the
- * announcement from the declaration to the closure's end, as any other, and a repeat posts one. A tick of
- * email orders one broadcast, and nothing is sent until the due broadcasts' run. The transports are asked before
- * the closure's transaction opens. The closure and its announcement are written together or not at all.
- * Both operations ask the permission to declare a closure and the permission an announcement asks, and a
- * key with both acts in its own name. Lifting ends the announcement where it has not ended and posts the
- * reopening one, once; a lift refused at the write, or by the permission lapsing, leaves both as they
- * were. The hooks are announced once each, and no notice of a closure's own is left.
+ * A closure is announced by an announcement, written with the closure or not at all, and lifting ends it and posts
+ * the reopening one (EVT-27, MSG-12).
  */
 final class ClosureAnnouncementsTest extends ClosuresTestCase
 {

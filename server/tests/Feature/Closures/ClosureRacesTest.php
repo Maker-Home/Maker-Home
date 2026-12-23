@@ -12,12 +12,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Closures\ConcurrentClosureDeclaration;
 
 /**
- * Two closures declared at once over the same session (EVT-27, EVT-8): each in a process of
- * its own, released together from a gate. One declares and cancels the session, and posts its announcement;
- * the other finds it canceled and is refused, so the session is canceled once, its people refunded once, and
- * one announcement posted.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Two closures declared at once over the same session, each in a process of its own: one cancels it and the other
+ * is refused (EVT-27, EVT-8).
  */
 #[Group('races')]
 final class ClosureRacesTest extends ClosuresTestCase

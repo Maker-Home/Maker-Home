@@ -10,11 +10,8 @@ use Database\Fixtures\AdminProgramDocumentsScreensFixture;
 use Tests\Feature\Programs\ProgramsTestCase;
 
 /**
- * The fixture the browser spec of putting a program's documents in order builds with
- * (docs/codingStandards.md, Tests): its admin signs in with the password and an authenticator app, reads
- * the documents to choose from and puts the program's in another order through the real API; and its
- * program carries two documents, in order, titled with the caller's word, neither title the start of the
- * other.
+ * The fixture the browser spec of putting a program's documents in order builds with (docs/codingStandards.md,
+ * Tests).
  */
 final class AdminProgramDocumentsScreensFixtureTest extends ProgramsTestCase
 {

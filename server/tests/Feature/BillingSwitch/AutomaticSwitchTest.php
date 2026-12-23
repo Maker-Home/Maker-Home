@@ -24,14 +24,8 @@ use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Settings\HeldByAnotherRunLock;
 
 /**
- * The automatic switch (MIG-16, MIG-14, MIG-7, MIG-42, AUD-4), run as the scheduler runs
- * its hourly job, with the clock stopped: off, or outside production, it switches nothing; on, in
- * production, a ready membership is switched as the system, with the automatic reason; one not refreshed
- * lately is refreshed from the source and then switched; one not ready, one that needs a reason and one an
- * admin handed back are left, and the run goes on; the step itself asks the decider with no reason, so a
- * payer with no card is refused whatever words are recorded; a run that meets another's claim ends at
- * once; a source that cannot be reached ends the run and leaves the rest; and a second run switches
- * nothing again.
+ * The automatic switch, run as the scheduler runs its hourly job, switches a ready membership in production as the
+ * system and leaves the rest (MIG-16, MIG-14, MIG-7, MIG-42, AUD-4).
  */
 final class AutomaticSwitchTest extends SourceRollWritesTestCase
 {

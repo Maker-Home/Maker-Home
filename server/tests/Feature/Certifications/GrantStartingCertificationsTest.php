@@ -29,14 +29,10 @@ use Tests\Feature\Permissions\CertificationSourcesTestCase;
 use Tests\Support\Certifications\CarriedPermissions;
 
 /**
- * The one-off grant-starting-certifications (MIG-24, MIG-22, CERT-11, CERT-15, PRM-7):
- * every member the import brought, in good standing or in grace, is granted the tour and the orientation
- * as an import grants one, once and silently. A lapsed member and one who joined here are not, a holding
- * revoked is not given back, and a dry run writes nothing. A program's instructor certification and one
- * that carries a permission are refused before anything is written, as is an id that names no
- * certification or a deleted one; a member whose import link has ended is not granted; and one made to
- * carry a permission, or deleted, while the run writes stops it. The test's database holds what other
- * tests left, so a count printed is read as a change between two runs. The clock is stopped.
+ * The one-off grant-starting-certifications grants the tour and the orientation to every member the import brought
+ * who stands good or in grace, once and silently (MIG-24, MIG-22, CERT-11, CERT-15, PRM-7).
+ *
+ * The test's database holds what other tests left, so a count printed is read as a change between two runs.
  */
 final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
 {

@@ -9,15 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Nobody moves through retiring an area what they could not move by itself (ACC-29, HW-5,
- * PRM-7, P12): each type of thing inside asks what moving one of it by hand asks. A caller who may manage
- * areas alone retires an empty area, or one with areas inside; tools inside ask the permission that
- * changing a tool asks, and hardware the permission that locating hardware asks, each refused
- * `permissionMissing` naming it, with nothing moved and nothing retired; with all of them everything
- * moves. Hardware inside asks the recent reauthentication that locating hardware declares, and a retiring
- * that moves none asks none. An integration key is judged by its permissions and by nothing else.
- */
+/** Nobody moves through retiring an area what they could not move by itself (ACC-29, HW-5, PRM-7, P12). */
 final class RetireAreaPermissionsTest extends AreasTestCase
 {
     public function test_area_manage_alone_retires_an_empty_area_and_one_with_areas_inside(): void

@@ -16,15 +16,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
-/**
- * Stored files when something fails, and what a record of one says (SEC-4, SEC-17, AUD-9,
- * API-3; decision 51 of the plan): a change whose record cannot be written after the put leaves nothing
- * at the plugin; a put the guard discards as late is removed again; what no record names is listed for
- * an admin and nothing else; a plugin's own words, which name the server's folders, go to the log and
- * never to the caller; a record that holds files is not deleted until its part removes them; a file kept
- * encrypted has no fingerprint of its plain bytes in its row or its audit entry; and markup sent to a
- * text purpose is kept as text and only ever served as a download a browser will not run.
- */
+/** Stored files when something fails, and what a record of one says (SEC-4, SEC-17, AUD-9, API-3). */
 final class StoredFilesUnderFailureTest extends FilesTestCase
 {
     public function test_a_change_whose_record_cannot_be_written_after_the_put_leaves_nothing_at_the_plugin(): void

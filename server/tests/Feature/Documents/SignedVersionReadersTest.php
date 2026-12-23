@@ -24,14 +24,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who reads a version of a document, its PDF and its files (CNT-4, CNT-7, AGR-1, SEC-10): whoever
- * may read the document now, as its audience, its retirement and the caller's permissions decide; and a person
- * signed in who signed that version, for themselves or as a child's guardian, for as long as the signature is on
- * record, whoever the document is for now. Each agreement here stands at three versions: the first as made, the
- * second with one file, which is the one signed, and the third given as a PDF. Each caller reads each of the
- * three reads of a version: given, the version answers, its PDF answers where it is one and is not found where it
- * is not, and the file answers where the version held it and is not found where it did not; refused, all three are
- * refused alike. The list of versions asks the first rule alone, so a signer outside the audience is refused it.
+ * Who reads a version of a document, its PDF and its files: whoever may read the document now, and a person who
+ * signed that version for as long as the signature is on record (CNT-4, CNT-7, AGR-1, SEC-10).
  */
 final class SignedVersionReadersTest extends SignedDocumentsTestCase
 {

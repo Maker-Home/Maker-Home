@@ -22,13 +22,12 @@ use Tests\Feature\Broadcasts\BroadcastsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the announcements part's tests, on the broadcasts part's base: real callers, the real permission
- * function over real roles, the broadcasts part's own sending, and one message transport of the test's own that
- * carries email, text and posts, and lists the destinations a test names for it, so nothing leaves the machine.
+ * The base of the announcements part's tests, on the broadcasts part's base, with one message transport of the
+ * test's own that carries email, text and posts.
  *
- * The run's tests share one database and every home lists the newest announcements, so each announcement a
- * test posts is retired when the test ends, and the send of its broadcast canceled where it is not finished, so
- * no other test's tick starts it.
+ * The run's tests share one database and every home lists the newest announcements, so each announcement a test
+ * posts is retired when the test ends, and the send of its broadcast canceled where it is not finished, so no
+ * other test's tick starts it.
  */
 abstract class AnnouncementsTestCase extends BroadcastsTestCase
 {

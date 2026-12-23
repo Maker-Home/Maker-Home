@@ -25,13 +25,8 @@ use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * Reading who is in the building, `GET /presences` (HW-10, SEC-67, AUD-1, API-18, PRM-12):
- * a holder through a role, their personal token, a key given the permission and the key of a wall display
- * showing who's here are each answered; a member without it, their personal token, a key without it, a reader's key and a
- * frontend's key alone are each refused as for an operation that is not theirs; the person's id goes only
- * to a caller who may see people, and never to a screen; each item is the short name, the area at the top
- * and the moment, and nothing else; the filter keeps one area at the top and refuses any other; each read
- * is one audit entry with the count and no name; and the answer is never stored.
+ * Reading who is in the building, `GET /presences`: who is answered, what each item holds, and the audit entry
+ * each read writes (HW-10, SEC-67, AUD-1, API-18, PRM-12).
  */
 final class ListPresencesTest extends AreasTestCase
 {

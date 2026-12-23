@@ -19,10 +19,8 @@ use App\Support\Imports\UnplacedEntry;
 use App\Support\System\SystemSettings;
 
 /**
- * Memberships from a source (MIG-2, MIG-3, R87): on a plan here that covers a household,
- * the records of every member of the household are one membership, opened from and brought up to date
- * from the record of the person who pays; the comparison by plan shows a plan changed at the source; and
- * a last paid day the source moves earlier corrects the span it recorded, which is never changed.
+ * Memberships from a source: a household's records are one membership from the payer's record, and a last paid day
+ * moved earlier corrects the span (MIG-2, MIG-3, R87).
  */
 final class ImportMembershipsTest extends ImportsTestCase
 {

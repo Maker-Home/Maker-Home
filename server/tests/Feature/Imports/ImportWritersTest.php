@@ -31,13 +31,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * What the import writes through the other parts, and how it answers when they refuse
- * (MIG-3, MIG-25, MIG-29, MEM-6, MEM-17, SEC-10): a refused household or membership is listed with the
- * refusal's words and counted once; a household that a person who signs in here joined in the run that
- * matched them is listed for an admin to look at; a refresh of a household's member brings the payer's
- * days; a source that moves both days of a span earlier corrects every span that reads later; standing
- * survives the corrections' migration pending; and the households' writers the import uses close a
- * household and hold a place's first day in order.
+ * What the import writes through the other parts, and how it answers when they refuse (MIG-3, MIG-25, MIG-29,
+ * MEM-6, MEM-17, SEC-10).
  */
 final class ImportWritersTest extends ImportsTestCase
 {
@@ -164,7 +159,7 @@ final class ImportWritersTest extends ImportsTestCase
         $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1:one')->sole()->localId())->sole();
         $window = $this->app->make(MigrationWindow::class);
         $app = $this->app;
-        // The link columns remember what they saw before the rename, and the services built hold them.
+        // The link columns and the services built remember what they saw, so both are forgotten around the rename.
         $forget = $this->forgetBuiltServices(...);
 
         [$charged, $brought, $unlinked, $settled, $listed] = DB::transaction(static function () use ($window, $app, $forget, $source, $person, $membership): array {
@@ -209,7 +204,7 @@ final class ImportWritersTest extends ImportsTestCase
         $other = $this->people->person();
         $window = $this->app->make(MigrationWindow::class);
         $app = $this->app;
-        // The link columns remember what they saw before the rename, and the services built hold them.
+        // The link columns and the services built remember what they saw, so both are forgotten around the rename.
         $forget = $this->forgetBuiltServices(...);
 
         $answers = DB::transaction(static function () use ($window, $app, $forget, $source, $person, $other): array {

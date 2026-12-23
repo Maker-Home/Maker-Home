@@ -10,10 +10,8 @@ use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The server's own factors page while a first-party frontend signs people in (SEC-2,
- * R274, API-13): a passkey made there works only there, so the page says so beside the passkey's button,
- * and says to add one on the site's own security pages. The button stays, for any other client. With no
- * marked key working, the page says nothing of it.
+ * The server's own factors page says, while a first-party frontend signs people in, that a passkey made there
+ * works only there (SEC-2, R274, API-13).
  */
 final class FactorsPageSentenceTest extends SecondFactorPagesTestCase
 {

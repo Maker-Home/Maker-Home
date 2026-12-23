@@ -9,9 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers of making a tool and adding hardware (ACC-9,
- * HW-7): the kept answers of createTool, addHardware and createArea, whose answers changed shape, are
- * removed, and every other operation's are kept.
+ * The migration that forgets the kept answers of making a tool and adding hardware removes those of createTool,
+ * addHardware and createArea, whose answers changed shape, and keeps every other operation's (ACC-9, HW-7).
  */
 final class ToolSessionKeptAnswersMigrationTest extends TestCase
 {

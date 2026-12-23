@@ -24,16 +24,7 @@ use Tests\Support\Activity\FakeActivitySource;
 use Tests\Support\Activity\SampleActivityWhat;
 use Tests\Support\MemoryLogger;
 
-/**
- * Listing a person's activity (ADM-2, R525, P6, SEC-10, SEC-59), through the whole API
- * layer with sources of the test's own: the lines of every source merged newest first, and at one moment
- * in the order of the types; two pages that neither repeat nor skip a line; a type the caller may not see
- * gives no line and is not offered; a type that asks a reauthentication is held back without one and named, and
- * shown with one; a source that throws is left out and logged, and the others answer; nothing is
- * stored, and no table holds the list. Beside those, the standards' cases: a person the caller may not
- * see is answered as an id that names nobody, an undeclared field and a cursor this list did not give are
- * refused, and the answer is marked not to be stored.
- */
+/** Listing a person's activity, with sources of the test's own (ADM-2, R525, P6, SEC-10, SEC-59). */
 final class ListPersonActivityTest extends MembershipsTestCase
 {
     /** What an admin who reads the list holds, and the permissions of the message, payment and scan sources. */

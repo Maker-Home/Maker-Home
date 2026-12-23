@@ -64,19 +64,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * A renewal a free month covers (PAY-73, PAY-5, PAY-7, PAY-33, PAY-43, PAY-68, P6, P7), on
- * the real price quote: a monthly renewal with a month left is raised with its dues taken off whole by a
- * change that names the month's reason, taxed nothing, paid in full as raised and its span recorded, with no
- * charge, no payment row and nothing asked of the payment company; anything else due that day is charged as
- * usual; each month left covers one renewal, the oldest grant's first, and the one after is charged; a
- * household's membership is covered whole, and a payer's other membership is not; a yearly member's month is
- * one month at nothing, and the year is billed a month later at its price on the same day of the month; the
- * next charge, the renewals expected and the yearly notice say so before and after; a plan change keeps the
- * months, and a change asked in a term a free month covers, the yearly member's month among them, waits for
- * that term's end and charges, owes, credits and refunds nothing, is removed by the member who asked it with
- * the membership as it was, and the yearly member's is billed once at the new plan's year; a cancel or an end uses none; a run made
- * twice uses one month; and the money reports read the same before and after. Payments, so each protection has
- * its test. The types of line a test puts in a class, and the notices of the grants it gives, are put back.
+ * A renewal a free month covers is raised with its dues taken off whole, paid in full as raised, and nothing is
+ * asked of the payment company (PAY-73, PAY-5, PAY-7, PAY-33, PAY-43, PAY-68, P6, P7).
+ *
+ * The types of line a test puts in a class, and the notices of the grants it gives, are put back.
  */
 final class FreeMonthRenewalTest extends BillingTestCase
 {

@@ -11,14 +11,7 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SignIn\ReauthenticationSwitch;
 
-/**
- * beginAuthenticatorSetUp and confirmAuthenticatorSetUp (SEC-2, SEC-59, R97, D170): a
- * person begins setting up an app with a reauthentication, the secret waits in their browser's session for
- * that sign-in session, and the app's first code stores it, proves the second factor in the session and
- * answers the new recovery codes once. A wrong code is counted before it is checked and the count stands
- * when the call is refused. A set-up that does not wait under the id named is not found, its code never
- * checked or counted.
- */
+/** beginAuthenticatorSetUp and confirmAuthenticatorSetUp (SEC-2, SEC-59, R97, D170). */
 final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
 {
     public function test_a_set_up_begun_and_confirmed_stores_the_app_proves_it_and_answers_the_codes_once(): void

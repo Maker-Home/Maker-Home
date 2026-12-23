@@ -44,10 +44,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * The base of the channels part's tests: the notifications part's base, with a chat transport that keeps
- * its channels' members placed as a plugin folder of the test's own, found and guarded by the real
- * registry, and handing its calls to one transport in memory; an email transport that keeps what it
- * carries; and the channels' notices pushed as jobs the test then works by hand.
+ * The base of the channels part's tests, on the notifications part's base, with a chat transport that keeps its
+ * channels' members placed as a plugin folder of the test's own and handing its calls to one transport in memory.
  */
 abstract class DirectorySyncsTestCase extends NotificationsTestCase
 {

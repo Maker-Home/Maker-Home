@@ -18,12 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Files\ScriptedStoragePlugin;
 
-/**
- * A storage plugin as the core is handed it (INT-11, INT-15): the registry hands one out
- * for the capability, guarded; putting and opening a file are held to the files' own limit and every
- * other call to the ordinary one; an answer to a put that is not what was put is nonsense; and a call to
- * listing is never made of a plugin that does not declare it.
- */
+/** A storage plugin as the core is handed it, guarded, held to the files' own time limit (INT-11, INT-15). */
 final class GuardedStoragePluginTest extends FilesTestCase
 {
     public function test_the_registry_hands_out_a_storage_plugin_guarded_and_nothing_else_as_one(): void

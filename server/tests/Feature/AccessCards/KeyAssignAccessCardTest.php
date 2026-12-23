@@ -15,13 +15,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key assigns an access card (ACC-6, API-22, AUD-1): a key given the
- * permission assigns a card, and the card names the key as who assigned it and no person, with the key as
- * its audit entry's actor; a repeat for the same person answers the card as it stands. The key is given
- * only to a reader who may see integration keys. A key without the permission is refused. A person's card
- * names the person, and so does one assigned by a personal token and one by the frontend's key beside a
- * person's token. Until the migration that keeps the key has run, a key is refused and a person's card is
- * taken.
+ * An integration key assigns an access card, and the card names the key as who assigned it (ACC-6, API-22, AUD-1).
  */
 final class KeyAssignAccessCardTest extends KeyActsTestCase
 {

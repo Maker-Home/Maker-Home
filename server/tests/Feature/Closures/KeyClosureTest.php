@@ -18,11 +18,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key declares and lifts a closure (EVT-27, API-22, AUD-1): a key given the
- * permission declares one and lifts it, and the closure names the key and no person, with the key as its
- * audit entry's actor. A repeat of the same press declares and lifts once. The key is given only to a reader
- * who may see integration keys. Each class the key's closure cancels is canceled and refunded in the key's
- * name, once for each registration.
+ * An integration key declares and lifts a closure, and the closure and each cancel it makes name the key (EVT-27,
+ * API-22, AUD-1).
  */
 final class KeyClosureTest extends ClosuresTestCase
 {

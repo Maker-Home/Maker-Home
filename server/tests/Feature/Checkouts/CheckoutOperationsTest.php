@@ -31,17 +31,8 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * The checkouts tag's operations through the whole API layer (PAY-1, PAY-2, PAY-4, PAY-9,
- * PAY-24, PAY-25, PAY-46, D130, SEC-10, SEC-12, SEC-62, API-4; decisions 23 and 24 of the plan): a payer
- * starts a checkout of their own invoice, completes it with the entry the plugin's fields gave and reads it
- * until it is paid, and completing twice charges once; the checkout is read, completed and tried again
- * only with its secret, its id alone being answered as none, and a wrong secret is written as a refused
- * credential and counted once, as a failure of the checkout class; an entry that holds a card's number is
- * refused before anything is recorded; a redirect's addresses must be ones a registered client holds;
- * another person's invoice is an unknown reference, and another person's record is not found; a declined
- * checkout is tried again with a fresh presentation; a method is saved, or replaced with a reauthentication,
- * through a checkout that charges nothing; the plugins on offer are listed in order; an undeclared field
- * is refused; and no answer may be stored.
+ * The checkouts tag's operations through the whole API layer (PAY-1, PAY-2, PAY-4, PAY-9, PAY-24, PAY-25, PAY-46,
+ * D130, SEC-10, SEC-12, SEC-62, API-4).
  */
 final class CheckoutOperationsTest extends CheckoutsTestCase
 {

@@ -7,10 +7,7 @@ namespace Tests\Feature\IncomingWebhooks;
 use App\Enums\Catalogue\Permission;
 use App\Support\PublicId;
 
-/**
- * The operation readIncomingWebhook (INT-9): one stored call with its body as it arrived;
- * a call the caller cannot reach is answered as one that does not exist.
- */
+/** The operation readIncomingWebhook (INT-9). */
 final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase
 {
     public function test_a_stored_call_is_read_with_its_body(): void

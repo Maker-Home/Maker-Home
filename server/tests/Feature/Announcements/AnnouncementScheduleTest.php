@@ -14,14 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Announcements\LapsingAuthorizer;
 
 /**
- * An announcement's broadcast is sent at its start, and a change while it is scheduled is carried into the broadcast
- * not yet sent (MSG-12, MSG-4): a start to come orders the broadcast at it, and the send waits for
- * it; a change of title, body or start writes the broadcast again and orders it again at the start, by the
- * changer, who must still be allowed it; a refusal of any step leaves the announcement and the broadcast as they
- * were; a start that passed, or of one already current, is not changed; an ended one is changed no more; a
- * retire before the send started, even past the start, sets the broadcast back to a draft, and an edit then goes
- * out with the new words; a send that comes due after its announcement ended, by its end, is not started,
- * and a retire then cancels it; and a broadcast whose send started is never canceled by a change or a retire.
+ * An announcement's broadcast is sent at its start, a change while it is scheduled is carried into the broadcast,
+ * and a broadcast whose send started is never canceled (MSG-12, MSG-4).
  */
 final class AnnouncementScheduleTest extends AnnouncementsTestCase
 {

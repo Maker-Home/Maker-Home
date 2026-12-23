@@ -50,14 +50,8 @@ use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * Step 4 of the one decision with what a plan grants and the hours (ACC-2, ACC-3, ACC-16,
- * MEM-3, MEM-6), end to end: through the decider with its real reads of the plans, the areas and the hours,
- * and through a reader's check and a tool's read, the clock stopped. With nothing set everyone comes in as
- * before; a granted area lets a member into itself, what is inside it and the areas above it, and not
- * beside it; a plan whose areas are all retired grants none; a household's member is held to its plan; the
- * plan's hours and an area's hours above the place refuse `outsideHours` with when it next opens; grace
- * is told only where it is grace that lets the person in; and the step costs the same however many
- * memberships and however deep the place.
+ * Step 4 of the one decision with what a plan grants and the hours, end to end through the decider's real reads, a
+ * reader's check and a tool's read, with the clock stopped (ACC-2, ACC-3, ACC-16, MEM-3, MEM-6).
  */
 final class PlanAndHoursCheckTest extends CertificationsTestCase
 {

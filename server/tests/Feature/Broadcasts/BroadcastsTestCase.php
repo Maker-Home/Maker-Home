@@ -50,11 +50,8 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
- * The base of the broadcasts part's integration and operation tests, on the mailing lists part's base: real
- * callers, the real permission function over real roles, real lists and links, and the moment set to noon
- * in the decent hours. One message transport of the test's own carries email, text and posts to shared
- * destinations, and keeps what it carried in the outbox, so nothing leaves the machine. The organization's
- * postal address is set.
+ * The base of the broadcasts part's integration and operation tests, on the mailing lists part's base, with one
+ * message transport of the test's own that keeps what it carried in the outbox.
  */
 abstract class BroadcastsTestCase extends MailingListsTestCase
 {

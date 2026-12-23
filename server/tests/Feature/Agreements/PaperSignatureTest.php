@@ -27,15 +27,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 
 /**
- * An agreement signed on paper, recorded by an admin with its scan (AGR-2, AGR-7, AGR-8,
- * SEC-10, SEC-17): it is one more signature, with the place `paper`, the day on the paper and the
- * name written there, against any version and any day up to today, announced as any other and recorded
- * in the trail as the admin's act; a child's two parts are {@see MinorPaperSignatureTest}'s. Its scan, a PDF, a JPEG or a PNG,
- * is kept encrypted, once, and never replaced; it is read back as an attachment nothing may store by
- * whoever reads the person's agreements. Anyone else is answered
- * as for a signature that does not exist. An integration key given the permission keeps a scan as an
- * admin does (API-22). A scan is set from the tag its signature carries in the person's list of agreements,
- * and refused from one another save moved past (API-26).
+ * An agreement signed on paper, recorded by an admin with its scan, which is kept encrypted once and read back as
+ * an attachment nothing may store (AGR-2, AGR-7, AGR-8, SEC-10, SEC-17, API-22, API-26).
  */
 final class PaperSignatureTest extends AgreementsTestCase
 {

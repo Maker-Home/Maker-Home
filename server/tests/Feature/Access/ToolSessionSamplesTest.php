@@ -19,10 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The sample chapter of tool sessions (ACC-9): a sample person the one decider lets into a
- * sample tool is given a few sessions there over the past sixty days, each opened by an allowed record of
- * the bench reader's key at its start and each ended, none overlapping another at the tool; and a second
- * load adds nothing.
+ * The sample chapter of tool sessions gives a sample person a few sessions at a sample tool over the past sixty
+ * days, and a second load adds nothing (ACC-9).
  */
 final class ToolSessionSamplesTest extends AccessTestCase
 {

@@ -14,10 +14,8 @@ use Database\Fixtures\CheckoutFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where checkouts meet the checkout guard (SEC-12): a signed-in payer paying their own
- * invoice is counted as that payer alone, and refused once their own declines reach the number for one
- * source, while every other payer and the address the declines came from still start; and an outcome is
- * noted under its charge's id, so a decline noted twice for one charge is counted once.
+ * Where checkouts meet the checkout guard: a signed-in payer is counted as that payer alone, and an outcome is
+ * noted once under its charge's id (SEC-12).
  */
 final class CheckoutGuardJoinTest extends CheckoutsTestCase
 {

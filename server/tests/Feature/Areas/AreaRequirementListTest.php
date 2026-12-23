@@ -18,14 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * An area's list of requirements (ACC-30): what a person must have to be in it or to use anything
- * inside it, an agreement signed or the ID check, set whole by the write that sets what the area requires and
- * answered by the area's read and the write's answer, its own first in order, then what each area above lists,
- * the nearest first, each agreement and the ID check once. A tool's read answers what its area and each area
- * above list, or for a tool in no area what the top areas list, each row naming its area. Certifications sent alone leave it unchanged, and
- * empty clears it; each row is audited. A retired area takes none. Each rule of the list is refused once, a
- * credential among them, while a certification's list still takes one. An agreement an area lists is neither
- * retired nor cleared of its signing until it is off the list or the area is retired. The clock stands still.
+ * An area's list of requirements, an agreement signed or the ID check, set whole and answered with what each area
+ * above lists (ACC-30).
  */
 final class AreaRequirementListTest extends AreasTestCase
 {

@@ -9,10 +9,8 @@ use App\Models\Broadcasts\Broadcast;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The announcements part's record passes the audit census (AUD-9, R51), the read of the newest
- * three that every home makes takes the same statements however many are on record, and the part is no second
- * broadcast system and no notification type (MSG-12): nothing in it names a recipient or a message, nothing
- * but the job that keeps the pinned destinations names a transport or the plugins, and no hook names it.
+ * The announcements part's record passes the audit census, the read of the newest three costs the same however
+ * many are on record, and the part is no second broadcast system and no notification type (AUD-9, R51, MSG-12).
  */
 final class AnnouncementsCensusTest extends AnnouncementsTestCase
 {

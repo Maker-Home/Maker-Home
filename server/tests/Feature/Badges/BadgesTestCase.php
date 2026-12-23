@@ -19,9 +19,10 @@ use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * The base of the badges part's tests: the access part's, every step real, with the hooks recorded. A
- * phone is a sodium key pair, enrolled through the badges part's own service, and its codes are signed by
- * that key, of the full production shape.
+ * The base of the badges part's tests, on the access part's, with the hooks recorded.
+ *
+ * A phone is a sodium key pair, enrolled through the badges part's own service, and its codes are signed by that
+ * key, of the full production shape.
  */
 abstract class BadgesTestCase extends AccessTestCase
 {

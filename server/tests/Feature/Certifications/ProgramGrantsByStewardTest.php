@@ -17,11 +17,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a program grants, set by a manager of certifications limited to an area (CERT-1,
- * CERT-3, PRM-5): one newly named, and one dropped, asks the permission to manage that certification;
- * one the program grants already is kept when sent again and asks nothing more, so the program's form,
- * which sends every tick, works for a manager who sees a certification they may not manage. Only what
- * the change chose to clear is cleared.
+ * What a program grants, set by a manager of certifications limited to an area, asks the permission only for a
+ * certification newly named or dropped (CERT-1, CERT-3, PRM-5).
  */
 final class ProgramGrantsByStewardTest extends CertificationsTestCase
 {

@@ -83,16 +83,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * A plan whose first term starts after a program (MEM-24, PAY-5, PAY-7, PAY-33, MEM-2, MEM-7,
- * MEM-9, MEM-11, QUE-3): its first term is paid with no last day, so the member stands pending, a member for
- * classes and events alone, is paid through no day, has no billing day and is billed nothing. The term starts
- * once, on the day the holder completes the program or on the day the limit runs out, whichever comes first, with
- * the correction of the span and the billing day written together and announced once, the membership's start
- * with it; from then on it stands good and renews as any membership does. With no limit set, only the program
- * starts it. A cancel during the wait ends the membership at once and gives the first term's payment back
- * whole, to the method that paid where it can take it and as credit otherwise; a change of plan and a place on
- * another payer's plan are refused until the start. A member started at the limit is a task until they
- * complete the program or the membership ends.
+ * A plan whose first term starts after a program: the member stands pending, paid through no day, until the holder
+ * completes the program or the limit runs out, and then renews as any membership does (MEM-24, PAY-5, PAY-7,
+ * PAY-33, MEM-2, MEM-7, MEM-9, MEM-11, QUE-3).
  */
 final class FirstTermAfterProgramTest extends BillingTestCase
 {
@@ -599,7 +592,7 @@ final class FirstTermAfterProgramTest extends BillingTestCase
     }
 
     /**
-     * That a first term given back whole waits for nothing: its span no longer covers, no list of waiting terms
+     * That a first term given back whole waits for nothing: its span covers nothing, no list of waiting terms
      * holds it, a run of the job past the limit writes nothing, and nothing falls due for it.
      *
      * @param  Membership  $membership  The membership.

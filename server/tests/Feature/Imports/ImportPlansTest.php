@@ -28,13 +28,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * A source's plans, in a membership system its levels, become plans here where no map entry and no link
- * names them (MIG-2, MIG-3, MIG-22, ACC-16): made from the level's own fields, not offered
- * to the public, with no grace, granting every area at every hour, linked, and the memberships on them
- * placed in the same run, once. A level a plan cannot hold makes none and its memberships are listed with
- * the reason; a hand entry wins over the link; a level that now differs is a difference line; and a run
- * that made any plan or certification tells each holder of the Membership role once, which a dry run and
- * a run that made nothing do not.
+ * A source's plans become plans here where no map entry and no link names them, and a run that made any tells each
+ * holder of the Membership role (MIG-2, MIG-3, MIG-22, ACC-16).
  */
 final class ImportPlansTest extends ImportsTestCase
 {

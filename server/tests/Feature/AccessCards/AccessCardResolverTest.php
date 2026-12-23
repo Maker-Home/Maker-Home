@@ -12,11 +12,8 @@ use App\Support\Access\ResolvedCredential;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The resolver of the access card (ACC-6, SEC-10, LOG-3, P5): a number of a card assigned
- * at the moment asked about resolves to its person, and every other text to nobody, each by the same one
- * read, so the answer and its cost tell them apart by nothing; using a card writes nothing. It is in the
- * registry of credentials, and a card is read for its person only where the caller reads cards: a key
- * made for no hardware reads none, so there a card's number is answered as for a code nobody holds.
+ * The resolver of the access card answers a card's person by the same one read as it answers nobody, and only
+ * where the caller reads cards (ACC-6, SEC-10, LOG-3, P5).
  */
 final class AccessCardResolverTest extends AccessCardsTestCase
 {

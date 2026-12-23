@@ -32,14 +32,8 @@ use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\StaticSettings;
 
 /**
- * The door of the webhook queue against a caller who proves nothing (SEC-26, OPS-13, INT-9,
- * API-3): what it keeps of a refused call, how large a call it takes, what it tells the caller when the
- * plugin cannot tell, the arrival lock that numbers a record's calls in the order they commit, a call
- * never stored for a plugin switched off around it, the plugin's lock on storing calls that a call and a
- * change of the plugin's state each take, the headers a plugin keeps, and the daily purge of the calls that are done with.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The door of the webhook queue against a caller who proves nothing: what it keeps, how large a call it takes, its
+ * locks, and the daily purge (SEC-26, OPS-13, INT-9, API-3).
  */
 final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 {

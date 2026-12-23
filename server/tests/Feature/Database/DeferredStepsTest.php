@@ -26,10 +26,8 @@ use Tests\Support\RecordingStepScheduler;
 use Tests\TestCase;
 
 /**
- * Deferred migration steps through the real commands against the run's own database: recorded when the
- * migration applies, run in order, refused by the disk guard and run again once there is room, the
- * cleanup held back until every step has succeeded, harmless when run again, and run by one process at
- * a time. Each case applies a migration of its own from `migrations/`, which exists only for the tests.
+ * Deferred migration steps through the real commands against the run's own database, each case applying a
+ * migration of its own from `migrations/`, which exists only for the tests (OPS-11).
  */
 final class DeferredStepsTest extends TestCase
 {

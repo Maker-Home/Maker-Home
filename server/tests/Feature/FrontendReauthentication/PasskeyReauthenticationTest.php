@@ -8,12 +8,10 @@ use App\Enums\SignIn\SignInFactor;
 use App\Support\SecondFactorPages\SecondPress;
 
 /**
- * A reauthentication given with a passkey in a first-party frontend's dialog (SEC-59, R274,
- * API-13): a passkey of the frontend's address is offered with a challenge for that address, kept in the
- * browser's session that began it for its one answer; the answer gives the reauthentication; a challenge is answered
- * once, only in the browser that began it, and beginning again replaces it. A person whose passkeys all
- * belong to the server's address is told so and offered none. The passkey is a software authenticator
- * that signs each challenge anew, so nothing recorded is replayed.
+ * A reauthentication given with a passkey in a first-party frontend's dialog: a challenge for the frontend's
+ * address, answered once in the browser that began it (SEC-59, R274, API-13).
+ *
+ * The passkey is a software authenticator that signs each challenge anew, so nothing recorded is replayed.
  */
 final class PasskeyReauthenticationTest extends FrontendReauthenticationTestCase
 {

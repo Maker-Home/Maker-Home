@@ -28,10 +28,8 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 use Tests\Support\SecondFactor\StoredValueSearch;
 
 /**
- * The base of the integration tests of the tag `frontendPasskeys`: its operations through the whole
- * kernel, called through a first-party frontend of the test's own with a marked key, the person's token and
- * the browser's handle, as the frontend calls them. Reauthentications are given unless a test takes them back,
- * hooks are recorded and the log is kept in memory.
+ * The base of the integration tests of the tag `frontendPasskeys`: its operations through the whole kernel, called
+ * through a first-party frontend of the test's own with a marked key, the person's token and the browser's handle.
  */
 abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
 {

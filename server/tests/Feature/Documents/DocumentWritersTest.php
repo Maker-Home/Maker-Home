@@ -24,18 +24,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who writes a document (CNT-7, AGR-1, PRM-2, PRM-11, PRM-15): a document that must be signed is
- * written by whoever manages agreements, and by nobody else, and any other document by whoever manages
- * documents. Each of the five writes of a document, and setting and clearing its signing, is called by each
- * type of caller on a document that must be signed and on one that need not: the starting role that manages the
- * members area and so agreements, the one that manages the messages area and so documents, a role that holds
- * both, a global admin, a member with no role, a holder of both whose powers have lapsed, a key given each
- * permission and both, and a personal token of each person. Each cell holds the status, the code and the
- * permission named. Whether each caller is told they may change each document, and what an agreement manager who
- * manages no documents reads and may make, follow.
- *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Who writes a document: whoever manages agreements for one that must be signed, and whoever manages documents for
+ * any other, each type of caller called on each write (CNT-7, AGR-1, PRM-2, PRM-11, PRM-15).
  */
 #[Group('slow')]
 final class DocumentWritersTest extends SignedDocumentsTestCase

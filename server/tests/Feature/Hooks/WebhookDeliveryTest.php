@@ -32,9 +32,8 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
 
 /**
- * Deliveries to outgoing webhooks (INT-8, SEC-65): each one signed over the time and the
- * body with its subscription's secret, carrying ids and no personal values unless the subscription is
- * marked so, tried with growing delays and then failed, a state a person sees and can replay.
+ * Deliveries to outgoing webhooks, each signed with its subscription's secret, tried with growing delays and then
+ * failed (INT-8, SEC-65).
  */
 final class WebhookDeliveryTest extends HooksTestCase
 {
@@ -331,8 +330,8 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($row);
         $written = json_decode((string) DB::table('hook_deliveries')->where('id', $row->id)->value('body'), true);
         $this->assertIsArray($written);
-        // The shape the code writes, under a hook and an id the code no longer knows, as a body kept from before a
-        // rename of its hook holds; the rename's own test stores one as the code before it wrote it.
+        // The shape the code writes, under a hook name the code does not know, as the kept body of a renamed hook
+        // holds.
         $old = json_encode(['id' => $hookId, 'name' => 'outsideSystem.changed', 'version' => 1, 'happenedAt' => $written['happenedAt'], 'ids' => ['outsideSystemId' => $pluginId], 'changedFields' => ['state'], 'details' => ['capability' => 'messageTransport', 'state' => 'off', 'installed' => false, 'keysChanged' => false]], JSON_THROW_ON_ERROR);
         $this->app->make(WorkingStore::class)->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $row->id)->update(['body' => $old]));
 

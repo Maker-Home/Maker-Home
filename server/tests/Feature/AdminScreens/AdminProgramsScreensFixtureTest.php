@@ -10,11 +10,7 @@ use App\Services\SignInPages\Passwords;
 use Database\Fixtures\AdminProgramsScreensFixture;
 use Tests\Feature\Programs\ProgramsTestCase;
 
-/**
- * The fixture the browser specs of the admin screens for programs build with: its admin signs in with the
- * password and an authenticator app and may manage programs through the real API, its viewer may see them
- * and change none, and its two programs are today's two shapes, as readProgram answers them.
- */
+/** The fixture the browser specs of the admin screens for programs build with (docs/codingStandards.md, Tests). */
 final class AdminProgramsScreensFixtureTest extends ProgramsTestCase
 {
     private const string PASSWORD = 'a sample password long enough';

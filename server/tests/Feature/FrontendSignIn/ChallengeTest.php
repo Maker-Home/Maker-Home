@@ -11,13 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Challenges\ChallengeOn;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 
-/**
- * The challenge on a first-party frontend's sign-in (SEC-15, API-13): while a challenge
- * plugin is on, the frontend reads a challenge for the form `signIn` through its key, and a password is
- * refused `challengeNeeded` without a passing answer, unchecked and uncounted; an answer drawn on a
- * checkout does not pass; one that cannot be judged refuses the sign-in `unavailable` and is written as a
- * security event of its own type. With no challenge plugin on, nothing is asked and no challenge is read.
- */
+/** The challenge on a first-party frontend's sign-in, while a challenge plugin is on (SEC-15, API-13). */
 final class ChallengeTest extends FrontendSignInTestCase
 {
     use ChallengeOn;

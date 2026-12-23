@@ -22,15 +22,8 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\BillingSwitch\ConcurrentSwitch;
 
 /**
- * A switch beside another write of the same payer or membership (MIG-14, PAY-16, PAY-33),
- * each other write in this process and each switch in a process of its own. A billing run of the payer
- * holds their billing lock: a hand-back waits for it and then sees the run's invoice, unpaid, and is
- * refused; a switch to here waits for it, and the membership's first term here is billed by the next run,
- * never by the one under way. The billing lock alone, held past the wait, answers unavailable. Two switches
- * of one membership at once make one switch, and the other answers it as it now stands. A switch while an
- * import writes a span waits for it, and counts the billing day from the span written.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * A switch beside another write of the same payer or membership waits for the billing lock, and two switches of
+ * one membership make one (MIG-14, PAY-16, PAY-33).
  */
 #[Group('races')]
 final class BillerSwitchRacesTest extends BillingSwitchTestCase

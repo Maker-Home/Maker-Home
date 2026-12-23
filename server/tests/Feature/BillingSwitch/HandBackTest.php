@@ -13,12 +13,7 @@ use App\Support\Billing\BillingDay;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Billing\MembershipTermDays;
 
-/**
- * Handing a membership billed here back to the import source (MIG-14, MIG-16), with the
- * clock stopped: it needs a reason, its link to the source, nothing invoiced here unpaid, a refresh in the
- * last 15 minutes and the source's last paid day on or after the last day paid here, each refused with
- * its words and nothing changed; once handed back, the schedule bills it no more.
- */
+/** Handing a membership billed here back to the import source, with the clock stopped (MIG-14, MIG-16). */
 final class HandBackTest extends BillingSwitchTestCase
 {
     private const string REASON = 'The member asked to stay with the old system for now.';

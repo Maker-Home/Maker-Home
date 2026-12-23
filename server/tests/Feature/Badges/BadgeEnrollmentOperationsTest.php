@@ -21,14 +21,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * The operations of the badge's enrollments (ACC-5, ACC-18, ACC-26, ACC-28, POR-5, NTF-9,
- * AUD-3, SEC-10, PRM-14): a member enrolls their own phone from a sign-in session, with no
- * reauthentication, and is told on every channel; a repeat with the same idempotency key answers the
- * first; a key enrolled once and a person past the limit are refused; nobody else enrolls for them, and no
- * role, key, personal token, link or hand-over reaches enrolling. A person lists their own phones, the
- * newest first and never a key, and an admin lists anyone's; a person revokes their own, and an admin
- * revokes another's behind a recent reauthentication. A person the caller may not see is answered as an id
- * that names nobody.
+ * The operations of the badge's enrollments (ACC-5, ACC-18, ACC-26, ACC-28, POR-5, NTF-9, AUD-3, SEC-10, PRM-14).
  */
 final class BadgeEnrollmentOperationsTest extends BadgesTestCase
 {

@@ -20,13 +20,8 @@ use App\Support\Billing\BillingDay;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A renewal's charge dropped unsent because its method ended or a line owes less is ordered again once,
- * at once, for what still owes, on the payer's saved method now (PAY-8, PAY-16, PAY-22):
- * the payer who replaced the card pays once on the new one; after an admin recorded part, the second
- * charge is for the rest; a payer who removed the card has a case opened for each thing. A charge ordered
- * again is never ordered a third time. The order made again spends the payer's credit first (PAY-32): credit
- * that came in meanwhile pays part and the card the rest, or pays it all, and then nothing is charged and no
- * case opens.
+ * A renewal's charge dropped unsent is ordered again once, for what still owes, on the payer's saved method now,
+ * their credit spent first (PAY-8, PAY-16, PAY-22, PAY-32).
  */
 final class DroppedRenewalTest extends BillingTestCase
 {

@@ -11,15 +11,7 @@ use App\Models\Requirements\Requirement;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Who may read and write an area's list of requirements (ACC-30, PRM-5, API-22): the read gives
- * it to a holder of the view permission and to an area's steward for their area and every area inside it, and
- * answers another area as one that does not exist; a person with neither is refused the permission. The write
- * asks the manage permission, a recent reauthentication and the tag the caller read: a role holder and a steward
- * within their area write it, a steward is refused outside it as for an area of none, and each missing part is refused with
- * its code, writing nothing. An integration key holding the permission writes it, and a personal token writes
- * it as its person. The clock stands still.
- */
+/** Who may read and write an area's list of requirements (ACC-30, PRM-5, API-22). */
 final class AreaRequirementPermissionsTest extends AreasTestCase
 {
     /** The list each write sends. */

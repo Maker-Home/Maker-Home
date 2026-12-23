@@ -11,9 +11,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The checkouts part's records pass the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts; a checkout charges
- * something or saves a method, and a redirect's addresses and its state are given together.
+ * The checkouts part's records pass the audit census, a checkout charges something or saves a method, and a
+ * redirect's addresses and its state are given together (AUD-9, R51).
  */
 final class CheckoutsCensusTest extends TestCase
 {

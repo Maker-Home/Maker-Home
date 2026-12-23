@@ -11,13 +11,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * The operation confirmSignInAddressFromLink (MEM-21, SEC-32, API-13, R96): the press of
- * a link that confirms a new sign-in address, opened on the frontend, makes the change, signs nobody in
- * and answers 204; a second press moments later is answered as the first; a person's own change confirmed
- * here sends the undo's link to land on this frontend; a press naming an opening replaced since, a browser
- * with a link of another type open, and a key without the mark are each refused, with nothing changed.
- */
+/** The operation confirmSignInAddressFromLink (MEM-21, SEC-32, API-13, R96). */
 final class ConfirmSignInAddressFromLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_press_makes_the_change_signs_nobody_in_and_a_second_press_is_answered_as_the_first(): void

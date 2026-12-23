@@ -9,11 +9,8 @@ use App\Services\DirectorySyncs\ChatChannelListing;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * The pages of the channels the chat plugins can keep (SLK-4, API-5): where every chat
- * service's list ends within the calls one request may make, the list is read whole and then cut, so
- * every page but the last is full and the transports come in order, each whole; past that, the list is the
- * pages those calls read, and its total says the chat service holds more. A chat service that cannot be
- * asked leaves the others listed, and the page after them says it is down.
+ * The pages of the channels the chat plugins can keep, read whole and cut while the lists end within the calls one
+ * request may make (SLK-4, API-5).
  */
 final class ChatChannelPagesTest extends DirectorySyncsTestCase
 {

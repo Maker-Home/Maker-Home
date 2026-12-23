@@ -23,12 +23,8 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\ConcurrentStateRead;
 
 /**
- * Two reads of one reader's own state at the same moment, each in a process of its own, released together
- * from a gate (EVT-39, ACC-13, HW-7): both answer the door unlocked until the same moment,
- * and the access record holds one entry for it, since the second read waits on the key's lock and finds
- * the first's entry once it commits.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Two reads of one reader's own state at the same moment, each in a process of its own, answer the same moment and
+ * leave one entry, since the second waits on the key's lock (EVT-39, ACC-13, HW-7).
  */
 #[Group('races')]
 final class TwoStateReadsAtOnceTest extends AreasTestCase

@@ -18,10 +18,8 @@ use App\Support\Audit\Actor;
 use Illuminate\Support\Facades\DB;
 
 /**
- * `mh access card-clashes` (ACC-4, ACC-6): it lists, in pairs by their ids, the cards
- * assigned now whose numbers are one number once leading zeros and the case of letters are ignored, each
- * beside the card of that number assigned first, whether or not their digests are in the one form yet; a
- * card unassigned is no clash. It writes nothing and never prints a number, a digest or whose a card is.
+ * `mh access card-clashes` lists, in pairs by their ids, the cards assigned now whose numbers are one number in
+ * the one form, and prints nothing secret (ACC-4, ACC-6).
  */
 final class CardClashesCommandTest extends AccessCardsTestCase
 {

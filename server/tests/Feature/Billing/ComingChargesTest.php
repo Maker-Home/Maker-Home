@@ -31,15 +31,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * What is told ahead of a renewal (PAY-20, MSG-2, NTF-4): a yearly renewal coming, and a
- * saved card that expires before a renewal, each once for that renewal however often the job runs, each
- * with its reason checked when it is sent; a monthly renewal is not told; and a saved card that has run
- * out, once, where something would still be charged to it and its plugin can still charge it, and never
- * for a renewal by invoice. And the billing part's two jobs
- * are schedulable, on their schedules.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * What is told ahead of a renewal, each notice once for that renewal however often the job runs, and the billing
+ * part's two jobs on their schedules (PAY-20, MSG-2, NTF-4).
  */
 final class ComingChargesTest extends BillingTestCase
 {

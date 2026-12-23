@@ -22,11 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * A new version of an agreement that requires everyone to sign again (AGR-3, AGR-8, P6):
- * its publisher sets a day after today, the version keeps it and answers it, and from that day, in the
- * organization's days, a signature of an earlier version no longer counts, whoever gave it and however
- * it was recorded. Signing that version or a later one makes the person current again. Who is current
- * stays derived, in the statements it took before.
+ * A new version of an agreement that requires everyone to sign again by a day: from that day a signature of an
+ * earlier version stops counting, and who is current stays derived (AGR-3, AGR-8, P6).
  */
 final class SignAgainTest extends AgreementsTestCase
 {
@@ -355,7 +352,7 @@ final class SignAgainTest extends AgreementsTestCase
      *
      * @param  Document  $agreement  The agreement.
      * @param  Person  $person  Whom it is for.
-     * @param  AgreementSigningPlace  $place  Where it was given.
+     * @param  AgreementSigningPlace  $place  The place it was given at.
      */
     private function signAt(Document $agreement, Person $person, AgreementSigningPlace $place): void
     {

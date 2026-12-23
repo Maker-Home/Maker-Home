@@ -10,15 +10,7 @@ use App\Models\People\Person;
 use App\Services\Feedback\FeedbackFiles;
 use App\Services\Files\StoredFiles;
 
-/**
- * Sending a feedback report and reading it (ADM-19): any signed-in person sends one, with its
- * screenshot and recording, and the server stamps the sender and the time and keeps the rest as the page's
- * claim, held to the protocol's caps. The id the page gave a report is stored once for each sender. A report
- * the protocol refuses names the field at fault, a file of a type or a size a report does not take stores
- * nothing, and a person stores at most ten an hour. An admin who may view reports lists them newest first,
- * by type, status, page and sender, and reads one with its files: the permission to view reports gives each
- * report whole, its sender's name and id included, with nothing else asked of the sender.
- */
+/** Sending a feedback report with its files, and listing and reading reports (ADM-19). */
 final class FeedbackReportsTest extends FeedbackTestCase
 {
     public function test_a_signed_in_person_sends_a_report_with_its_files_and_an_admin_reads_it_whole(): void

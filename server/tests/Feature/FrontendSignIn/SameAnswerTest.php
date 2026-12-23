@@ -8,10 +8,8 @@ use App\Services\SignInPages\SignInFlows;
 use Illuminate\Support\Str;
 
 /**
- * No telling who is on file through a first-party frontend (SEC-16): a wrong password for
- * an address on file, an address nobody has, and a person with no password are answered with the same
- * status, the same body and the same headers that a person reads, after the same work, one check of a
- * hash; and nothing is signed in.
+ * No telling who is on file through a first-party frontend: a wrong password, an address nobody has and a person
+ * with no password are answered alike after the same work (SEC-16).
  */
 final class SameAnswerTest extends FrontendSignInTestCase
 {

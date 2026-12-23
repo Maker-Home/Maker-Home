@@ -20,14 +20,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A guardian's tie to a child holds while the child is under 18 as the one place that decides it reads
- * them (AGE-7, AGE-8, AGR-8, PRM-15): by the date of birth, else the age saved on them,
- * else the band a plan added them as. While it holds, the guardian is among the child's guardians, the
- * child among the guardian's children, the guardian reads the child's record and signs the guardian's part
- * in the portal, and is taken on paper as the guardian on record, and the child holds the child's side,
- * one record or a list at a time. It ends at 18 by the date of birth, when
- * the saved age is cleared or set to adult, and when the plan's place ends. The full set, since it decides
- * permissions and who is current, with the clock stopped.
+ * A guardian's tie to a child holds while the child is under 18 as the one place that decides it reads them, by
+ * the date of birth, else the age saved, else the band a plan added them as (AGE-7, AGE-8, AGR-8, PRM-15).
  */
 final class GuardianTieByAgeTest extends AgreementsTestCase
 {

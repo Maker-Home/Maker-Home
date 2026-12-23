@@ -21,13 +21,9 @@ use Tests\Support\BillingSwitch\EveryClassAuthorizer;
 use Tests\Support\FakeActorContext;
 
 /**
- * The list of the move off the import source (MIG-16, MIG-17, R129), with the clock
- * stopped: a row for each membership the source bills or once billed, kept to each filter; ready and its
- * reasons as the switch decides them, the first charge here once the first run has raised it, and a
- * payment the source still took after the switch; a row whose payer the caller may not see left out; and
- * the same number of statements however many rows there are, rows read beside another membership running
- * here included. Each test looks only at its own rows, since
- * the run's tables keep what every earlier test made.
+ * The list of the move off the import source, with the clock stopped (MIG-16, MIG-17, R129).
+ *
+ * Each test looks only at its own rows, since the run's tables keep what every earlier test made.
  */
 final class BillerSwitchListTest extends BillingSwitchTestCase
 {

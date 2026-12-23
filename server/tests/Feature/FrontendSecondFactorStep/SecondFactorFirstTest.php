@@ -11,10 +11,8 @@ use App\Support\SignIn\IssuedSignInCode;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Nothing is issued before the second factor is given (SEC-2, API-13, API-14): after a
- * right password the browser's session holds only a sign-in in progress, and every way round the step
- * leaves the browser with no sign-in session and no one-time code. Only the right answer, to the step of
- * the sign-in, in the browser that gave the password, through the key it was opened through, issues one.
+ * Nothing is issued before the second factor is given: after a right password the browser's session holds only a
+ * sign-in in progress (SEC-2, API-13, API-14).
  */
 final class SecondFactorFirstTest extends FrontendSecondFactorStepTestCase
 {

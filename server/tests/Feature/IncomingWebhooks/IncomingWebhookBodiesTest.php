@@ -18,8 +18,8 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What is kept of incoming calls is encrypted again under a new master key (SEC-64,
- * PAY-1): the call is still worked from what was kept, and the retired key is no longer needed to read it.
+ * What is kept of incoming calls is encrypted again under a new master key, and the call is still worked from what
+ * was kept (SEC-64, PAY-1).
  */
 final class IncomingWebhookBodiesTest extends IncomingWebhooksTestCase
 {

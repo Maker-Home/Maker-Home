@@ -17,11 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\MarkedFrontend;
 
 /**
- * `mh oneoff people-through-key` (SEC-29, SEC-19): everyone who signed in or set a
- * password through one frontend's key since a moment, found in the audit trail by the key that vouched,
- * for the written response to a frontend's host that was read. A person who signed in through another
- * frontend, or only before the moment, is not listed; a key not on file and a moment that does not read
- * are refused; and the command writes nothing.
+ * `mh oneoff people-through-key` lists everyone who signed in or set a password through one frontend's key since a
+ * moment, and writes nothing (SEC-29, SEC-19).
  */
 final class PeopleThroughKeyTest extends FrontendSignInTestCase
 {

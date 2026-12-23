@@ -22,9 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Hardware\HardwareTestCase;
 
 /**
- * The base of the tools and areas part's operation tests, on the hardware part's base: a system admin who
- * manages access everywhere, an area's steward whose role is limited to one area, and helpers that make
- * tools, areas and readers through the operations.
+ * The base of the tools and areas part's operation tests, on the hardware part's base: a system admin who manages
+ * access everywhere, an area's steward, and the makers of tools, areas and readers through the operations.
  */
 abstract class AreasTestCase extends HardwareTestCase
 {

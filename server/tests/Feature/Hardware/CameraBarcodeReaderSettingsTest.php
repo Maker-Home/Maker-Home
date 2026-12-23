@@ -21,11 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\TableText;
 
 /**
- * A camera barcode reader's settings (HW-17, HW-18), and the two general types of setting it brings:
- * a secret, kept encrypted, never in the audit trail, answered as its text only to the piece's own key on
- * its own read and as true to everyone else, kept where it is left out and cleared by null; and a hardware
- * setting, which names hardware on record, not retired, that holds a lock. The camera barcode reader's rules across
- * its settings, and who may set them.
+ * A camera barcode reader's settings, and the two general types of setting it brings, a secret and a hardware
+ * setting (HW-17, HW-18).
  */
 final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
 {

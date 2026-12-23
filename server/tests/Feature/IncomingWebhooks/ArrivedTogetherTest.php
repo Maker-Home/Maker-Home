@@ -11,12 +11,8 @@ use Tests\Support\IncomingWebhooks\ConcurrentDoor;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * One call its sender sends twice at once (R205, OPS-13): the first arrival is stored and
- * not yet committed, holding its record's arrival lock, when the second reaches the door in a process of
- * its own. The second waits for the lock, finds the first stored once it commits, and is answered as
- * taken, so one row and one job stand, and nobody is answered with an error.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * One call its sender sends twice at once: the second waits for the record's arrival lock, finds the first stored
+ * and is answered as taken (R205, OPS-13).
  */
 #[Group('races')]
 final class ArrivedTogetherTest extends IncomingWebhooksTestCase

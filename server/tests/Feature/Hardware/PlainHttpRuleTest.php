@@ -13,14 +13,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
- * Over plain HTTP the server takes three calls and nothing else (SEC-68): every operation and
- * every sign-in page the server serves, sent with no TLS on the listener of legacy hardware by a working
- * legacy key while the setting is on, is refused `httpsRequired`, but the access check, the read of who is
- * calling and the health report, which are taken. The routes are read from the server's own, so a route
- * added is sent here too. The two OAuth addresses say the same refusal in OAuth's own terms.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * Over plain HTTP the server takes three calls and nothing else, every other route refused `httpsRequired`
+ * (SEC-68).
  */
 #[Group('rules')]
 final class PlainHttpRuleTest extends HardwareTestCase

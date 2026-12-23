@@ -27,14 +27,8 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * A tool session as hardware, a merge and a person's activity see it (ACC-9, HW-7, MEM-14,
- * ADM-2), the clock stopped. The hardware's `session`: the open session its key opened, naming nobody, in
- * its read, in a row of its list and in its key's read of its own state; none for a key with no open
- * session; read at the same cost for a page however many are in session, and not at all where no piece has a working key. A reader
- * revoked or retired ends its open session as stopped, at that moment. A merge moves a person's sessions
- * to the person kept. A person's activity has a line for each session, open or ended, kept to the caller's
- * reach and held back without a recent reauthentication, and the holder's scan off reads among their scans
- * as a session ended, with its tool and how long it ran, and not as refused.
+ * A tool session as hardware, a merge and a person's activity see it, with the clock stopped (ACC-9, HW-7, MEM-14,
+ * ADM-2).
  */
 final class ToolSessionHardwareTest extends ToolSessionsTestCase
 {

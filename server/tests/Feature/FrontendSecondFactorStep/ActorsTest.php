@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Who the audit trail says signed a browser in at the step (AUD-1, AUD-4, API-13, 4.2 of
- * the plan): the system, with no credential, for the cause of a first-party sign-in, at the address the
- * frontend stated, vouched for by the frontend's key, under the operation that did it.
+ * Who the audit trail says signed a browser in at the step: the system, with no credential, for the cause of a
+ * first-party sign-in, vouched for by the frontend's key (AUD-1, AUD-4, API-13).
  */
 final class ActorsTest extends FrontendSecondFactorStepTestCase
 {

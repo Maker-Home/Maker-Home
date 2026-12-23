@@ -24,11 +24,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * A program's channel (SLK-12, EVT-10): a directory sync that follows the people who
- * completed one program adds each from the submission of the attendance that made their completion take
- * effect, and removes nobody, since the set only grows; its answer says so. An admin who clears a mark after
- * the attendance was submitted takes the person off the set, unless another session of the program marks them
- * completed, and the channel still removes nobody.
+ * A program's channel follows the people who completed the program from the submission of the attendance, and
+ * removes nobody, since the set only grows (SLK-12, EVT-10).
  */
 final class ProgramDirectorySyncTest extends DirectorySyncsTestCase
 {

@@ -9,12 +9,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use Database\Fixtures\AdminScreensFixture;
 use Tests\Feature\Tasks\TasksTestCase;
 
-/**
- * The fixture the admin screens' browser specs build with: its admin has an authenticator app and may do what the screens offer
- * through the real API, sees the young person it makes in the guardian missing task list, and finds the two
- * lookalikes as each other's possible duplicates; and the class of instructor pay it makes leaves a line of
- * each of its two instructors waiting for approval.
- */
+/** The fixture the admin screens' browser specs build with (docs/codingStandards.md, Tests). */
 final class AdminScreensFixtureTest extends TasksTestCase
 {
     public function test_its_admin_works_the_screens_people_through_the_api(): void

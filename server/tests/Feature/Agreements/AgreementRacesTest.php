@@ -14,18 +14,9 @@ use Tests\Support\Agreements\ConcurrentAgreementCall;
 use Tests\Support\Agreements\ConcurrentAgreementWrite;
 
 /**
- * Writes about agreements sent together (AGR-1, AGR-2, MEM-14): each runs in a process of its
- * own, released together from a gate, so they truly meet. A signature that meets a merge of its signer
- * either lands before it and is moved to the person kept, or finds its signer merged and records
- * nothing, so no signature is left on a record that is nobody. A signature of the version an agreement
- * stood at, sent with a new version published, is either recorded before the new version took effect, or
- * refused because a newer version is current: never recorded after it. A signature sent with signing cleared
- * either lands first, and the clear is refused, or finds the document no longer one to sign and writes nothing. A version published twice at once
- * with one idempotency key and one body is done once: each answer that is not the first's is that answer
- * again, or `idempotencyKeyInFlight` while the first is still being done. Two versions published at once from
- * one tag are one published and one refused `changedSinceRead`, never two (API-26).
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Writes about agreements sent together, each in a process of its own: a signature beside a merge, a new version
+ * or a clear of signing lands or is refused cleanly, and a version published twice at once is done once (AGR-1,
+ * AGR-2, MEM-14, API-26).
  */
 #[Group('races')]
 final class AgreementRacesTest extends AgreementsTestCase

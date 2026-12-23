@@ -10,13 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
-/**
- * Nobody sets up or removes another person's passkeys through the frontend (SEC-10, PRM-15,
- * R129): whatever the caller's relationship to the person the path names, with every reauthentication given,
- * each of the tag's operations is refused as not permitted, as an id that names nobody is, and the other
- * person's passkeys are as they were. One of another person's passkeys named under the caller's own path is
- * not found: the caller reaches the path's person, and the passkey is not theirs.
- */
+/** Nobody sets up or removes another person's passkeys through the frontend (SEC-10, PRM-15, R129). */
 final class AnotherPersonTest extends FrontendPasskeysTestCase
 {
     public function test_each_operation_on_another_persons_passkeys_is_refused_whatever_the_relationship(): void

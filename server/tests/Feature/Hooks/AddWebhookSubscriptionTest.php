@@ -13,11 +13,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
 
-/**
- * The operation addWebhookSubscription (INT-8, REP-7, SEC-65, SEC-4, LOG-3): a
- * subscription is made, audited, and its signing secret shown in that answer and in nothing else; an
- * address the server may not call, and personal data without the permission to export it, are refused.
- */
+/** The operation addWebhookSubscription (INT-8, REP-7, SEC-65, SEC-4, LOG-3). */
 final class AddWebhookSubscriptionTest extends HooksTestCase
 {
     public function test_a_subscription_is_made_and_audited_and_its_secret_is_shown_once_and_in_nothing_else(): void

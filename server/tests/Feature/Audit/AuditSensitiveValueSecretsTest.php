@@ -37,11 +37,8 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The audit trail's kept-apart values are encrypted again under a new master key (SEC-64,
- * AUD-6, AUD-9): each keeps its id, its entry, its record and its field, the entry and its fingerprint
- * are not touched, and the value reads the same under the new key alone; the store takes the lock on the
- * record's kept-apart values before it reads the value for update, so a removal of the record's values at
- * the same moment removes the value as it is put back.
+ * The audit trail's kept-apart values are encrypted again under a new master key, under the lock on the record's
+ * values (SEC-64, AUD-6, AUD-9).
  */
 final class AuditSensitiveValueSecretsTest extends TestCase
 {

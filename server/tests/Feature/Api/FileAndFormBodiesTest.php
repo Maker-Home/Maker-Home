@@ -55,16 +55,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * A file as an operation's body and as its answer, and a form as its body with one field in the query,
- * through the whole API layer (SEC-17, SEC-62, API-1; decisions 47 and 51 of the plan),
- * on sample operations that keep a person's picture through the stored files and read it back.
- *
- * A file sent with a person's token is kept as that person's doing; another person's id is answered not
- * found and keeps nothing; the file that leaves the layer is the file's bytes as an attachment, never
- * stored along the way, not to be sniffed and in a sandbox. A form is read as a form, its secret from the
- * query, and each field sent in the wrong place, or as JSON, is refused. A person's file is given only to
- * a caller who may see the class its purpose declares of that person, and a key's download of one is
- * recorded as an export of one person.
+ * A file as an operation's body and as its answer, and a form as its body with one field in the query, through the
+ * whole API layer on sample operations (SEC-17, SEC-62, API-1).
  */
 final class FileAndFormBodiesTest extends ApiTestCase
 {

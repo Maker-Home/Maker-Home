@@ -44,15 +44,9 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A membership an admin assigns to be paid (MEM-11, D309, PAY-13, R639): it is opened
- * pending, with one ordinary invoice for its first term from today at the plan's price, due today, the
- * payer's credit spent on it and nothing charged, even to a saved card, and the payer is told of it once.
- * Paid by cash an admin records, or through a checkout, it stands good from its first day, which is its
- * billing day, and renews as any membership billed here. Ended, canceled, or unpaid past the plan's grace
- * from its first day, its bill is refused `termEnded` and voided by the nightly void, and the membership
- * stays pending; it is refused an extension of grace, and a row of one from an earlier state gives its bill nothing (PAY-26). Assigning refuses a person a membership already covers, and the input that does not fit
- * the sort, and writes nothing then. A person who has never signed in is sent the link that sets up their
- * sign-in. Two calls with one key assign once.
+ * A membership an admin assigns to be paid is opened pending with one invoice for its first term, stands good once
+ * that is paid, and is voided by the nightly void once its term has ended unpaid (MEM-11, D309, PAY-13, R639,
+ * PAY-26).
  */
 final class AssignedToBePaidTest extends CheckoutsTestCase
 {

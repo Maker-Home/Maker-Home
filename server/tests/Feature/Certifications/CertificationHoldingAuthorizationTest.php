@@ -9,15 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Models\Certifications\CertificationHolding;
 
-/**
- * Who reaches a holding of a certification (PRM-5, D142, SEC-10, CERT-10): an area's
- * steward grants, revokes and lists the holdings of the certifications managed from their area and every
- * area inside it, and is answered for any other as for one that does not exist; an instructor for one
- * program does the same for what the program grants or refreshes; a person reads their own, with a personal
- * token too, and an adult of a household those of its people, and anyone else's id is answered as an id
- * that names nobody. The list of holdings keeps to a certification and to a state, worked out as the
- * holding's own read works it out.
- */
+/** Who reaches a holding of a certification (PRM-5, D142, SEC-10, CERT-10). */
 final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
 {
     public function test_a_steward_grants_revokes_and_lists_their_own_areas_certifications_alone(): void

@@ -14,10 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/**
- * A record's version tag reads nothing (API-26): the answer writer hashes what it has just
- * written, so a read and a page of a list cost no statement for their tags, one row or fifty.
- */
+/** A record's version tag reads nothing: the answer writer hashes what it has just written (API-26). */
 final class RecordTagStatementsTest extends TestCase
 {
     public function test_the_tags_of_a_read_and_of_a_page_cost_no_statement_however_many_rows(): void

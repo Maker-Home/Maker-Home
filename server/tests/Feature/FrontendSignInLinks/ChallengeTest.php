@@ -9,11 +9,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Tests\ApiTestCase;
 use Tests\Support\Challenges\ChallengeOn;
 
-/**
- * The challenge on a first-party frontend's emailed links (SEC-15, API-13): while a
- * challenge plugin is on, a request for a link and a new password from a link are refused
- * `challengeNeeded` without a passing answer, with nothing asked or changed, and go on with one.
- */
+/** The challenge on a first-party frontend's emailed links, while a challenge plugin is on (SEC-15, API-13). */
 final class ChallengeTest extends FrontendSignInLinksTestCase
 {
     use ChallengeOn;

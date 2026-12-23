@@ -10,14 +10,8 @@ use App\Models\Certifications\Certification;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations of the certifications as admins define them (CERT-1, CERT-6, CERT-7,
- * CERT-12, PRM-5, SEC-10, SEC-17): an admin defines one with the figures it takes by default, reads it,
- * changes it and deletes it, and the trail says who; a new validity period takes effect today; a deleted
- * one is kept and takes no change. An area's steward defines and keeps those managed from their own area
- * and every area inside it, and is answered for any other as for one that does not exist; one managed from
- * no area is a system admin's. An instructor for one program sees those the program grants or refreshes. A
- * field the operation does not declare, a blank name and a program that does not exist are refused, and a
- * repeat with the same idempotency key defines one.
+ * The operations of the certifications as admins define them (CERT-1, CERT-6, CERT-7, CERT-12, PRM-5, SEC-10,
+ * SEC-17).
  */
 final class CertificationOperationsTest extends CertificationsTestCase
 {

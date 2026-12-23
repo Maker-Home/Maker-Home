@@ -14,9 +14,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who assigned an access card (ACC-18, MEM-22): assigning keeps the caller, and a card
- * answers `assignedBy`, null for a card assigned before it was kept and named to every reader of the card; a merge names the person kept; while the column is pending a card is assigned as before
- * and names nobody.
+ * Who assigned an access card is kept and answered as `assignedBy`, a merge naming the person kept (ACC-18,
+ * MEM-22).
  */
 final class AccessCardAssignedByTest extends AccessCardsTestCase
 {

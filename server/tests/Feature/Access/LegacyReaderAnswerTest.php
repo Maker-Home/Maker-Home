@@ -16,10 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * The bare answer (ACC-8, ACC-21, SEC-68): a key tied to a legacy reader is answered whether
- * it was allowed and nothing else, every other field present and empty, for a start allowed, a start
- * refused and an ask, wherever it calls from; the access record keeps the whole decision, the person and
- * the reason, as for any check.
+ * The bare answer: a key tied to a legacy reader is answered whether it was allowed and nothing else, while the
+ * access record keeps the whole decision (ACC-8, ACC-21, SEC-68).
  */
 final class LegacyReaderAnswerTest extends AreasTestCase
 {

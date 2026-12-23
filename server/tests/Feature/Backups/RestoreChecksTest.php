@@ -30,17 +30,7 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorDetails;
 
-/**
- * What the restore test checks in the restored database and at the destination (OPS-30,
- * OPS-35, AUD-6): the restored trail is the one backed up, not the live one, and ends where the copy made
- * with it ends; every copy of the trail the destination keeps is compared with the trail; a value the
- * keyring encrypted opens with the master key; after the trail is emptied the next backup is the first, and
- * a copy made before is refused until it is removed; and keys given by hand, typed or from a file, are the ones
- * proven.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- */
+/** What the restore test checks in the restored database and at the destination (OPS-30, OPS-35, AUD-6). */
 final class RestoreChecksTest extends BackupsTestCase
 {
     #[\Override]

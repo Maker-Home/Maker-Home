@@ -10,11 +10,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FrontendSecondFactorAgain\ThrowingSecondFactorChecks;
 
 /**
- * What a person types to give their second factor again on a first-party frontend is kept nowhere
- * (LOG-3, SEC-19, SEC-62): a code or a recovery code, right or wrong, is in no log line,
- * no exception as reported with its trace, no audit entry, no security event, no kept idempotency answer,
- * no job's payload, no browser's session and no answer, also when a collaborator fails with the code in
- * hand and when the server runs with debug on.
+ * What a person types to give their second factor again on a first-party frontend is kept nowhere (LOG-3, SEC-19,
+ * SEC-62).
  */
 final class NothingSecretKeptTest extends AgainTestCase
 {

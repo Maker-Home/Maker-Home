@@ -15,9 +15,8 @@ use Tests\Feature\Certifications\CertificationsTestCase;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * Who is let in once an area is retired with what is inside it moved (ACC-29, ACC-2 step
- * 7, CERT-2, HW-5): the one decider is asked as before, and a reader at an area inside, or at a tool, that
- * moved now asks what the area that took it requires, and no longer what the retired area required.
+ * Once an area is retired with what is inside it moved, a reader at what moved asks what the area that took it
+ * requires (ACC-29, ACC-2 step 7, CERT-2, HW-5).
  */
 final class RetireAreaAccessTest extends CertificationsTestCase
 {

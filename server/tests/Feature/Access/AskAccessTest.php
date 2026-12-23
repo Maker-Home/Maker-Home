@@ -27,17 +27,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * Asking the access check without acting (ACC-14, ACC-8, ACC-13, ACC-9, SEC-10): an ask by a
- * code and an ask about a person at the same place answer what a start there answers, for each standing,
- * allowed with and without the grace notice, and for a code not known, run out, a place out of service and a
- * tool in use, with no session in the answer. An ask writes its one record,
- * marked as an ask, and its log line, at the same statements however many people are on record, and nothing else: no session, no
- * claim of a code, no hook. A code asked about still opens at the reader. A code not known is a failure of
- * the key. The person's own session is asked about as free. Who is in the building, a person's scans and
- * the access record's list read the asks as their own rules say. Both forms at once, neither, a person or a
- * place with start, a place named by hardware, and a person the caller may not see are each refused: a
- * person is answered only to a caller who sees both their account and their age, the classes an answer
- * tells. A new phone's notice is left to the start that follows an ask, and so is the hook.
+ * Asking the access check without acting answers what a start answers, writes its one record marked as an ask, and
+ * acts on nothing (ACC-14, ACC-8, ACC-13, ACC-9, SEC-10).
  */
 final class AskAccessTest extends ToolSessionsTestCase
 {

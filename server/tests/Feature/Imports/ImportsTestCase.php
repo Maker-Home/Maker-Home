@@ -64,12 +64,11 @@ use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the imports part's integration and operation tests: a person acting, every setting at its
- * default as values a test can change, callers named by bearer token, the part's own permission fake, and
- * the real actor context with a person acting, and an import source of each test's own, placed as a plugin folder and reached through the registry, that
- * reads what the test holds for it. The hook announcer is the real one, so a test sees what an import
- * would announce. Sources and people are named for each test, since the run's tables keep what every
- * earlier test made.
+ * The base of the imports part's integration and operation tests, with an import source of each test's own, placed
+ * as a plugin folder and reached through the registry, that reads what the test holds for it.
+ *
+ * The hook announcer is the real one, so a test sees what an import would announce. Sources and people are named
+ * for each test, since the run's tables keep what every earlier test made.
  */
 abstract class ImportsTestCase extends ApiTestCase
 {

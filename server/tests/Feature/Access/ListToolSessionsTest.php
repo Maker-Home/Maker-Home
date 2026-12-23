@@ -6,20 +6,11 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
-use App\Models\People\Person;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\ScriptedReauthentications;
 
-/**
- * Listing the tool sessions, `GET /toolSessions` (ACC-9, ACC-13, SEC-59), the clock
- * stopped: newest first by the start, with what each names and where it stands; each filter keeps its own
- * sessions; an area's steward is given their area's tools' sessions alone; a tool filter for a tool the
- * caller may not see is refused naming the permission that shows it, and one for a tool that is not there
- * answers an empty page; a person whose name the caller may not see answers an empty page; it asks a
- * recent reauthentication; and each reading is recorded as a sensitive read on each person it names but
- * the caller.
- */
+/** Listing the tool sessions, `GET /toolSessions`, with the clock stopped (ACC-9, ACC-13, SEC-59). */
 final class ListToolSessionsTest extends ToolSessionsTestCase
 {
     public function test_an_admin_lists_every_session_newest_first_with_what_it_names_and_where_it_stands(): void

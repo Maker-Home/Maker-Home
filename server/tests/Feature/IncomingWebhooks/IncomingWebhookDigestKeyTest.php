@@ -16,10 +16,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The key the record of an incoming call is digested under (INT-9, R352, SEC-64): its
- * first value is the key the digests were made under before, so no stored digest changed; and across a
- * replacement of the master key, once the store is encrypted again and the retired key has left, two
- * calls about one record keep one digest, so a failed one still holds the later one.
+ * The key the record of an incoming call is digested under keeps every stored digest across a replacement of the
+ * master key (INT-9, R352, SEC-64).
  */
 final class IncomingWebhookDigestKeyTest extends IncomingWebhooksTestCase
 {

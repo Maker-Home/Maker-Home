@@ -8,14 +8,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The operation undoSignInAddressFromLink (MEM-21, SEC-32, API-13, R95, R96): the press of
- * the undo's link, opened on the frontend, puts the old address back, ends every sign-in session of the
- * person and answers 204; a second press moments later is answered as the first; a link whose person may
- * no longer sign in opens, naming nobody, and is refused at the press; a press naming an opening replaced
- * since, a browser with a link of another type open, and a key without the mark are each refused, with
- * nothing changed.
- */
+/** The operation undoSignInAddressFromLink (MEM-21, SEC-32, API-13, R95, R96). */
 final class UndoSignInAddressFromLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_press_puts_the_old_address_back_and_a_second_press_is_answered_as_the_first(): void

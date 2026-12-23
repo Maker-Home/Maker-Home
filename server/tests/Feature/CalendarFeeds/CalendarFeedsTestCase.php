@@ -12,9 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * The base of the calendar feeds' tests, on the registrations part's base: sessions, registrations and
- * people made through their own parts, real callers and the real permission function, and every setting at
- * its default as a value a test can change.
+ * The base of the calendar feeds' tests, on the registrations part's base, with every setting at its default as a
+ * value a test can change.
  */
 abstract class CalendarFeedsTestCase extends RegistrationsTestCase
 {

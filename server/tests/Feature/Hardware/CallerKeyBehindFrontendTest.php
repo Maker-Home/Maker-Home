@@ -18,17 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * A key a frontend carries for a browser (HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a
- * frontend sends a wall display's key, its screen showing who's here, in `MH-Caller-Key` beside its own.
- * With an address it states inside the building's network the call is the screen's, stamped as seen, with
- * the software its own program stated left as it was (INT-14, HW-15); with
- * one outside, or none, it is refused and counted against the key; the frontend's own key, where its
- * networks are set, is held to its own connection, and the screen's to the address stated for it. Any
- * working key may be carried: a general key is taken as the caller, held to its own networks against the
- * stated address. Beside a general key, beside a person's token, alone, or holding a revoked key, it is
- * refused as no credential and counted; `MH-Hardware-Key` is not read. The screen's key holds the roster's
- * permission and nothing else, whatever it was given, and reads its own state; a frontend's key gives it
- * nothing more.
+ * A key a frontend carries for a browser in `MH-Caller-Key` beside its own is the caller, held to its own networks
+ * against the address the frontend states (HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17, INT-14, HW-15).
  */
 final class CallerKeyBehindFrontendTest extends HardwareTestCase
 {

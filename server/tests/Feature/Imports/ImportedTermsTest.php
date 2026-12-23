@@ -29,16 +29,10 @@ use App\Support\System\SystemSettings;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * A membership's past terms rebuilt by the import (R494, MIG-2, MEM-17): from the source's
- * paid membership invoices, each a term of the plan, the newest ending on the record's last paid day and
- * each earlier one on the day before the next where the source dated it ahead of its term; an invoice dated
- * far earlier runs one term from its own day and the days between are claimed by nobody; an invoice that is
- * unpaid, of another amount or inside a term placed already gives none and is listed by its payer; a later
- * run derives the same days and writes nothing, and corrects, never edits, a term that no longer begins
- * where the source says; the newest term meets the span the import saw itself; and a legacy subscriber's
- * terms come from the payment company's record of their subscription's payments, read through the payment
- * plugin, which lists the subscription where it cannot be read. The records are shaped as the account
- * gives them: a last paid day and no first day of the present term.
+ * A membership's past terms rebuilt by the import from the source's paid membership invoices, and a legacy
+ * subscriber's from the payment company's record (R494, MIG-2, MEM-17).
+ *
+ * The records are shaped as the account gives them: a last paid day and no first day of the present term.
  */
 final class ImportedTermsTest extends ImportsTestCase
 {

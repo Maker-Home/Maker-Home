@@ -37,12 +37,12 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\SecondFactor\ClockedAppCodes;
 
 /**
- * The base of the tests of the tag `frontendAuthenticators`: each operation called through the whole
- * kernel by a first-party frontend of the test's own, with its marked key and the person's token, for a
- * browser signed in to the token's sign-in session through that key. Reauthentications are given unless a test
- * takes them back, the log is kept in memory, and each test states a caller's address of its own, so one
- * test's calls are never counted against another's. The test's time stands still unless the test moves
- * it, and an app's codes are made and checked by that clock, so a code is never stale when it arrives.
+ * The base of the tests of the tag `frontendAuthenticators`: each operation called through the whole kernel by a
+ * first-party frontend of the test's own, for a browser signed in to the token's sign-in session through its key.
+ *
+ * Each test states a caller's address of its own, so one test's calls are never counted against another's. The
+ * test's time stands still unless the test moves it, and an app's codes are made and checked by that clock, so a
+ * code is never stale when it arrives.
  */
 abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
 {

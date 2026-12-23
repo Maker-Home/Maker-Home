@@ -15,9 +15,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A check is kept as it was written (MEM-18, MEM-14, P7): it is never changed and never
- * removed; a check a merge leaves as the person's own is no ID check (CERT-15). The person's read gives the
- * first page of their checks as the include `identityChecks`, which the list goes on from.
+ * A check is kept as it was written, never changed and never removed, and the person's read gives the first page
+ * of their checks as the include `identityChecks` (MEM-18, MEM-14, P7, CERT-15).
  */
 final class IdentityChecksKeptTest extends IdentityChecksTestCase
 {

@@ -51,14 +51,14 @@ use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The base of the tests of the second factor's step on a first-party frontend: the tag's two operations
- * through the whole kernel, called through a frontend of the test's own with a marked key, on the browser
- * session a handle names, with the second factor part's real services and the log kept in memory.
+ * The base of the tests of the second factor's step on a first-party frontend: the tag's two operations through
+ * the whole kernel, called through a frontend of the test's own with a marked key, on the browser session a handle
+ * names.
  *
- * The first factor that leads to the step is given by the flow a first-party operation of signing in
- * calls ({@see SignInFlows}), run on the browser's session by the first-party step's own session start
- * ({@see BrowserSessions}) with the request facts that step leaves, as that operation would. So is a link
- * opened, and so is the one-time code asked for a browser ({@see FrontendCodes}).
+ * The first factor that leads to the step is given by the flow a first-party operation of signing in calls ({@see
+ * SignInFlows}), run on the browser's session by the first-party step's own session start ({@see BrowserSessions})
+ * with the request facts that step leaves, as that operation would. So is a link opened, and so is the one-time
+ * code asked for a browser ({@see FrontendCodes}).
  */
 abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
 {

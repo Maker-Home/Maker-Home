@@ -11,11 +11,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentRequirement;
 
 /**
- * A certification deleted and put on a tool's list at the same moment, each in a process of its own,
- * released together from a gate (CERT-2, CERT-1): each takes the certification's row for
- * update, so one goes first and the other is refused, and no tool ever requires a deleted certification.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * A certification deleted and put on a tool's list at the same moment, each in a process of its own: one goes
+ * first and the other is refused (CERT-2, CERT-1).
  */
 #[Group('races')]
 final class RequirementAndDeletionAtOnceTest extends CertificationsTestCase

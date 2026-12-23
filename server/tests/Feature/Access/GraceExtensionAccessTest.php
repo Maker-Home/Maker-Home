@@ -18,9 +18,8 @@ use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 
 /**
- * Access follows standing through an admin's extension of grace (PAY-26, ACC-2, ACC-8,
- * MEM-6): a member in grace whose grace an admin extended is let in past the plan's grace, told that a
- * payment is overdue, through the extension's last day, and refused the day after. The one decider reads it through standing, and nothing of its own.
+ * Access follows standing through an admin's extension of grace, the one decider reading nothing of its own
+ * (PAY-26, ACC-2, ACC-8, MEM-6).
  */
 final class GraceExtensionAccessTest extends AccessTestCase
 {

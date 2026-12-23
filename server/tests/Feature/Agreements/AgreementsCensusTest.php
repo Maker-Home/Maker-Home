@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The agreements part's records pass the audit census (AUD-9, R51), and a published
- * version and a signature are kept as they were written (AGR-1, AGR-2): never changed and never removed.
+ * The agreements part's records pass the audit census, and a published version and a signature are kept as they
+ * were written (AUD-9, R51, AGR-1, AGR-2).
  */
 final class AgreementsCensusTest extends AgreementsTestCase
 {

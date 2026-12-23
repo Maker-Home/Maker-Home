@@ -14,12 +14,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\AdminSessionsScreensFixture;
 use Tests\Feature\Sessions\SessionsTestCase;
 
-/**
- * The fixture the browser specs of the admins' session screens build with (docs/codingStandards.md,
- * Tests): its area, category and program are in use under the names it answers, the program with both
- * prices; its open night is published, nobody registers for it, it meets two days from the clock on the
- * hour in an area of its own, and a visitor finds it on the public calendar.
- */
+/** The fixture the browser specs of the admins' session screens build with (docs/codingStandards.md, Tests). */
 final class AdminSessionsScreensFixtureTest extends SessionsTestCase
 {
     public function test_its_area_category_and_program_are_in_use_under_the_names_it_answers(): void

@@ -29,12 +29,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * What an import source's page holds (MIG-3, MIG-6, R575, SEC-6), read by readPlugin and
- * listPlugins: to a caller who may view imports and not plugins, the lines the imports part says of the
- * source and the section of its runs with the acts the caller may take, and no setting; to one who may
- * view plugins and not imports, the settings alone; to one who may view neither, nothing, as for a plugin
- * that does not exist. How many records the last run left waiting for a person is worked out as it is
- * read, so a record linked by hand leaves the count and the page keeps its tag.
+ * What an import source's page holds, read by readPlugin and listPlugins, to each caller as far as they may view
+ * imports and plugins (MIG-3, MIG-6, R575, SEC-6).
  */
 final class ImportSourcePageTest extends ImportsTestCase
 {

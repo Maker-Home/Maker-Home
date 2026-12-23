@@ -35,12 +35,8 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A term that ended unpaid (PAY-29, MEM-9, D269). An unpaid term of a canceled membership
- * has ended, and has ended for good only once the membership's own standing is ended; a term that starts
- * after the membership's last day has ended; a checkout of an ended term is refused as it starts. The
- * hourly job voids what is left of each term ended for good, once, by a void of its own: the invoice stays
- * and reads void, what was paid of it comes back as credit and no handler runs; a term still running, or
- * one a charge not yet settled pays, is left as it is.
+ * A term that ended unpaid is voided once by the hourly job, by a void of its own, once the membership's own
+ * standing is ended (PAY-29, MEM-9, D269).
  */
 final class EndedTermVoidsTest extends CheckoutsTestCase
 {
@@ -236,8 +232,8 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
     }
 
     /**
-     * Cancel a membership as its payer would. Canceling is built by another part, which writes the same
-     * column through the same audited save.
+     * Cancel a membership as its payer would, through the same audited save of the same column that another
+     * part's canceling writes.
      *
      * @param  Membership  $membership  The membership.
      */

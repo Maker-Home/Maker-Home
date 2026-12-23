@@ -17,12 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
 /**
- * No answer to the step is kept anywhere on the way (LOG-3, SEC-19):
- * a code, a recovery code and a passkey's answer, right and wrong, and a code or a passkey's
- * answer whose check or sign-in fails on a collaborator that throws, with debug off and on, are in no log
- * line, no exception as reported with its trace and every argument kept in it, no stored log line, no
- * audit entry, no security event, no hook, no job, no kept idempotency answer, no browser session's entry
- * as the store would read it, decrypted, and no answer.
+ * No answer to the step is kept anywhere on the way, right, wrong or failing on a collaborator that throws (LOG-3,
+ * SEC-19).
  */
 final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
 {
@@ -129,13 +125,13 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
             public function __construct(private readonly MemoryLogger $kept) {}
 
             /**
-             * Fail where the check writes that an answer's challenge no longer waits, and keep every other line.
+             * Fail where the check writes that an answer's challenge waits no more, and keep every other line.
              *
              * @param  string  $level  The level.
              * @param  string|\Stringable  $message  The message.
              * @param  array<string, mixed>  $context  The context.
              *
-             * @throws \RuntimeException For the line of a challenge that no longer waits.
+             * @throws \RuntimeException For the line of a challenge that waits no more.
              */
             #[\Override]
             public function log(mixed $level, string|\Stringable $message, array $context = []): void

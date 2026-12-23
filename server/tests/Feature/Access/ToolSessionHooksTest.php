@@ -23,15 +23,8 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The hooks of a tool session (ACC-9, `docs/reference/pluginsAndHooks.md`, INT-8), the clock stopped, every check
- * real and every hook read from the outbox the real announcer writes: an allowed check at a tool announces
- * `toolSession.started` with its ids and facts, and an extension announces nothing; a scan off, a reader's end,
- * a key revoked and a tool retired each announce `toolSession.ended` with the reason, and a repeat end nothing;
- * the job run every minute announces a session past its limit once, as time up and not reported, and a
- * reader's late end after it announces nothing, and at its limit and for a minute after the job leaves it to
- * an end heard then; loaded past sessions announce nothing; a subscription that
- * carries no personal data is sent the ids alone; and the job's statements do not grow with the sessions
- * but for each hook's own.
+ * The hooks of a tool session, each read from the outbox the real announcer writes, with the clock stopped (ACC-9,
+ * INT-8, `docs/reference/pluginsAndHooks.md`).
  */
 final class ToolSessionHooksTest extends ToolSessionsTestCase
 {

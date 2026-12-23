@@ -18,16 +18,11 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Which certifications are required to enter, and the list of people kept to whether they hold them all
- * (MEM-22, MEM-5, CERT-2, CERT-6): listCertifications' `requiredToEnter` and listPeople's
- * `holdsCertificationsToEnter`. A certification is required to enter where an area that is not retired and
- * has no area above it marks it as required. A person holds what entering requires where each such holding
- * of theirs counts now as the access decision counts it. Each test reads the lists in a transaction it
- * rolls back, with every mark taken off the areas but its own first, so what other tests of the run marked
- * as required is not required there.
+ * Which certifications are required to enter, and the list of people kept to whether they hold them all (MEM-22,
+ * MEM-5, CERT-2, CERT-6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Each test reads the lists in a transaction it rolls back, with every mark taken off the areas but its own first,
+ * so what other tests of the run marked as required is not required there.
  */
 final class RequiredToEnterTest extends CertificationsTestCase
 {

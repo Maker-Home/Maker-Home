@@ -22,15 +22,8 @@ use Tests\Support\IntegrationKeys\TestCertificates;
 use Tests\Support\TableText;
 
 /**
- * A device is set up by making an integration key tied to it (HW-3, HW-4, API-22, PRM-12):
- * `makeIntegrationKey` with `hardwareId` makes a key tied to the piece, holding what was sent, with its pace,
- * end and networks as sent and nothing filled in, announced as a general key. It asks
- * `access.hardware.manage` for that piece, so a steward sets up hardware in their own area, and a piece
- * outside it is answered as one not on record; a piece not on record or retired is an unknown reference; a piece that holds a working key is
- * refused, and takes a key once that key is revoked or past its end. The key is answered once as text and
- * as a QR code of the key, a space and the server's address, and, where the server's certificate is
- * self-signed, a space and its fingerprint, which the answer carries too, for a key made and for one replaced alike,
- * and is never kept. The key's answer names its hardware, revoked or not, and the hardware's names its key.
+ * A device is set up by making an integration key tied to it, answered once as text and as a QR code (HW-3, HW-4,
+ * API-22, PRM-12).
  */
 final class SetUpByKeyTest extends HardwareTestCase
 {

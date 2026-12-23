@@ -12,15 +12,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use Tests\ApiTestCase;
 
-/**
- * The operations of the hardware (D38, HW-3, HW-4, SEC-10, SEC-59, PRM-14): an admin adds a
- * reader and is answered the piece, not set up; set up with a key tied to it, given the reader's preset,
- * it holds the reader's permission, and a reader's key given more holds what it was given; its key is
- * changed, replaced and revoked by the key operations, keeping its hardware and networks; the set-up
- * code's operations are gone; revoking its key and retiring it stop the key; the list is by name with its
- * filters; the key's summary and who added it are given only to a caller who may see them; and the state
- * read of the key answers its hardware, online.
- */
+/** The operations of the hardware (D38, HW-3, HW-4, SEC-10, SEC-59, PRM-14). */
 final class HardwareOperationsTest extends HardwareTestCase
 {
     public function test_an_admin_adds_a_reader_and_is_answered_the_piece_not_set_up(): void

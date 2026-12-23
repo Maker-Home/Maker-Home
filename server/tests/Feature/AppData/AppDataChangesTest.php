@@ -13,14 +13,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * Changing what an app keeps (API-27, API-26): a change is a JSON Merge Patch of the
- * object, so a property named is set, a null removes it, an object merges inside, and every property not
- * named stays; an object left empty is no row at all. The object once changed is at most
- * {@see ChangeAppDataRequest::MOST_BYTES} bytes of compact JSON, and a change past it is refused and
- * changes nothing. A data field that is missing, null or not an object is refused, and so is text with a
- * null character or a number too large to write, of which nothing is told; a patch with no properties
- * changes nothing. Every change is in the
- * trail with no value. A read and a change cost the same statements whatever is kept.
+ * A change of what an app keeps is a JSON Merge Patch of the object, held to {@see
+ * ChangeAppDataRequest::MOST_BYTES} bytes (API-27, API-26).
  */
 final class AppDataChangesTest extends AppDataTestCase
 {

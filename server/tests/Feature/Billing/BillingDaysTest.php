@@ -37,19 +37,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * Each account's billing day (PAY-33, PAY-29, PAY-44, R186, R245; the plan's decision
- * 29): begun once at the first paid term here, inside that term's transaction, and never moved by
- * another membership of the account; a household's kept by the household through a change of payer; a
- * new one for a member who comes back, after the last day paid for; one carried across with a membership
- * moved between accounts; a source-billed account's read from the mirror by its latest correction, the
- * hand-over writing it from the same day once, from the span's own first day where that is the day the
- * source bills on; and a merge that keeps the day of the record whose membership runs, whatever order the
- * rows were written in, and refuses two that run on different days of the month. Whether a membership
- * has ended is its own standing, its holder's suspension left out: good or in grace it has not,
- * lapsed or ended it has, pinned for another membership of the account and for the membership itself, on
- * both sides of a merge. Every write goes through the audit path. Days are counted from today; a rule
- * that needs a short month or a 31st is in the years written below, and a reviewer's worked case is at
- * its own moment.
+ * Each account's billing day: begun once at the first paid term here, kept through a change of payer, carried with
+ * a membership moved between accounts, read from the mirror for a source-billed account, and kept through a merge
+ * (PAY-33, PAY-29, PAY-44, R186, R245).
+ *
+ * A rule that needs a short month or a 31st is in the years written below, since the days are otherwise counted
+ * from today.
  */
 final class BillingDaysTest extends MembershipsTestCase
 {
@@ -422,8 +415,8 @@ final class BillingDaysTest extends MembershipsTestCase
         $membership = $this->paid($payer, -10, 20);
         $this->begin($membership, $this->fixture->day(-10));
 
-        // The memberships part cannot yet move a membership between accounts (a later package's plan
-        // change does): its record is changed here through its audit path, as that change will.
+        // The record is moved between accounts through its audit path, as the memberships part's own change writes
+        // it.
         $this->moveTo($membership, $household);
         $onHousehold = $this->begin($this->reread($membership), $this->fixture->day(0));
         $this->moveTo($membership, null);
@@ -625,7 +618,7 @@ final class BillingDaysTest extends MembershipsTestCase
 
     public function test_a_suspended_holders_membership_that_ended_long_ago_does_not_refuse_a_merge(): void
     {
-        // The worked case of the review: X paid for six months long ago and its holder suspended now; Y running.
+        // A worked case: X paid for six months long ago and its holder suspended now; Y running.
         $this->travelTo(CarbonImmutable::parse('2026-11-14 12:00', 'UTC'));
         $kept = $this->people->person();
         $merged = $this->people->person();
@@ -654,7 +647,7 @@ final class BillingDaysTest extends MembershipsTestCase
 
     public function test_a_merge_of_two_running_memberships_billed_on_one_day_of_the_month_counted_from_two_months_succeeds(): void
     {
-        // The worked case of the review: counted from two months, both charged on the 15th.
+        // A worked case: counted from two months, both charged on the 15th.
         $this->travelTo(CarbonImmutable::parse('2026-03-20 12:00', 'UTC'));
         $kept = $this->people->person();
         $merged = $this->people->person();
@@ -743,7 +736,7 @@ final class BillingDaysTest extends MembershipsTestCase
 
     public function test_an_accounts_row_written_before_rows_named_a_membership_is_answered_and_named_where_it_can_be_only_one(): void
     {
-        // The worked case of the review: the account's only row is counted from a 31st and names nobody.
+        // A worked case: the account's only row is counted from a 31st and names nobody.
         $payer = $this->people->person();
         $membership = $this->paid($payer, -10, 20);
         $this->unnamedRow($payer, '2026-01-31');

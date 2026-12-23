@@ -42,16 +42,8 @@ use Tests\Support\Lists\OrganizationDays;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * Billing's reads and the notice of a missing method (PAY-20, PAY-32, PAY-33, PAY-49,
- * MIG-27, R129, R173, R669): the renewals expected list a held renewal on its day with its reasons and
- * leave it out of the total, say which renew by invoice and name the payer whole; the account says why a
- * thing's renewal is held; the run of a held day writes the row it always did; the people are filtered by
- * their saved method only with the permission to view it, at a cost that does not grow with the people;
- * and a payer with no saved method that can be charged is told once before a renewal that would be
- * charged, while one billed by invoice, one billed by the import source and one held are told nothing.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Billing's reads, the renewals expected and the account, and the notice of a missing method (PAY-20, PAY-32,
+ * PAY-33, PAY-49, MIG-27, R129, R173, R669).
  */
 final class BillingReadsTest extends BillingTestCase
 {

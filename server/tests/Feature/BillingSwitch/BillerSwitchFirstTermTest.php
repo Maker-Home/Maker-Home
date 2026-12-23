@@ -23,14 +23,8 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * What a row of the list of the move off the import source says a switch would lead to
- * (MIG-14, MIG-17, PAY-8, PAY-13, PAY-33), with the clock stopped: the day its first term here falls due
- * and whether the next run bills it, the billing day the switch then writes, whether that term is billed
- * short into step with another membership running here, and how it is paid, each way the billing
- * schedule decides it; where the run would bill nothing, as for a membership that lapsed, one a
- * subscription holds or one that does not renew, the row says so, and a switch and a run then bill
- * nothing. A row billed here, or one with no last paid day, says none, and the answer of
- * setting the biller carries it.
+ * What a row of the list of the move off the import source says a switch would lead to is what the billing
+ * schedule then does (MIG-14, MIG-17, PAY-8, PAY-13, PAY-33).
  */
 final class BillerSwitchFirstTermTest extends BillingSwitchTestCase
 {

@@ -10,11 +10,8 @@ use App\Models\Memberships\Membership;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A retired document at its public reads (SEC-10, CNT-1, CNT-3): a caller who does not read every
- * document is refused naming `messages.document.view`. A caller who reads every document reads it. Its
- * files are gone with its retirement, so a file of it is not found to everyone, and so is an id that names
- * no document. Who may be given a document is a permission,
- * so this part has its full set.
+ * A retired document at its public reads is refused to a caller who does not read every document, and its files
+ * are gone with its retirement (SEC-10, CNT-1, CNT-3).
  */
 final class RetiredDocumentRefusedTest extends DocumentsTestCase
 {

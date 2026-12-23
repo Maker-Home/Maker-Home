@@ -27,13 +27,8 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
 /**
- * Switching a membership the import source bills to this system (MIG-14, MIG-7, PAY-33),
- * with the clock stopped: it is billed here from the day after the last day the source was paid through
- * and never before, a day already passed is billed by the next run, and a short month keeps the day the
- * source billed on. Each refusal of the one decider stops it, with its words, and nothing is written; a
- * payer with no card is switched where the membership renews by invoice, a legacy subscription holds it,
- * or a reason is given. A household's membership is switched once, on its payer's card. Setting the biller
- * it has writes nothing, and a repeat under the same idempotency key answers the first.
+ * Switching a membership the import source bills to this system, billed here from the day after the last day the
+ * source was paid through (MIG-14, MIG-7, PAY-33).
  */
 final class SwitchToHereTest extends BillingSwitchTestCase
 {

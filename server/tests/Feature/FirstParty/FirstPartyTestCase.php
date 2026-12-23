@@ -15,10 +15,11 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\SecretSearches;
 
 /**
- * The base of the first-party step's integration tests: the sample first-party operations through the
- * whole kernel, called through a frontend of the test's own with a marked key, on the database session
- * store production uses. Each call is a request of its own, as in a new process: the session store and
- * the guards start afresh and find the browser only by the handle the call states.
+ * The base of the first-party step's integration tests: the sample first-party operations through the whole
+ * kernel, called through a frontend of the test's own with a marked key.
+ *
+ * Each call is a request of its own, as in a new process: the session store and the guards start afresh and find
+ * the browser only by the handle the call states.
  */
 abstract class FirstPartyTestCase extends SignInTestCase
 {

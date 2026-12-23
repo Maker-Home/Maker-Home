@@ -39,13 +39,7 @@ use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\StaticSettings;
 
-/**
- * The input is taken only as it was sent, through the whole API layer (SEC-7, SEC-17,
- * API-1, R181): a multipart body or a file is refused, so are fields PHP read from a body that is not
- * JSON on an operation that takes JSON, and a form whose pairs are not all the fields PHP read; a GET or
- * a DELETE that carries a body is refused, naming each field in it; and a target is counted from a
- * form's fields as the input step would read them. No operation runs for a call refused.
- */
+/** The input is taken only as it was sent, through the whole API layer (SEC-7, SEC-17, API-1, R181). */
 final class BodyAsSentTest extends ApiTestCase
 {
     private StaticSettings $settings;

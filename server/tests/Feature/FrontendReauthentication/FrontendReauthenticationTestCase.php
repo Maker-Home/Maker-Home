@@ -22,11 +22,12 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The base of the frontendReauthentication tag's tests: a person signed in, a token a client got for their sign-in
- * session, and a browser's handle opened through a marked key and signed in to that session, so each call
- * goes through the whole kernel as a first-party frontend's dialog makes it. The handle a call is
- * answered with is the one the browser keeps for the next, as the frontend's cookie keeps it. Messages are
- * recorded, not sent, and refused inside a transaction, as the real notifier refuses one.
+ * The base of the frontendReauthentication tag's tests: a person signed in, a token for their sign-in session, and
+ * a browser's handle opened through a marked key and signed in to that session, each call going through the whole
+ * kernel as a first-party frontend's dialog makes it.
+ *
+ * The handle a call is answered with is the one the browser keeps for the next, as the frontend's cookie keeps it.
+ * Messages are recorded, not sent, and refused inside a transaction, as the real notifier refuses one.
  */
 abstract class FrontendReauthenticationTestCase extends FirstPartyTestCase
 {

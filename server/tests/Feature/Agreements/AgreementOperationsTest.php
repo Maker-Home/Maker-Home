@@ -32,15 +32,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Agreements as documents that must be signed (CNT-7, AGR-1, AGR-3, MEM-6, D183): the five
- * operations of agreements themselves are gone, so each, and a repeat of one with a key kept from before,
- * is answered as a path the API does not have; whoever may read an agreement reads every version of it, as
- * any document's; an agreement for a set of people is signed only for the people in it, on every path a
- * signature takes, a guardian's for a child included; a new version of
- * an agreement takes the next number, leaves the earlier as it was and its signers current, and is
- * announced; an agreement required for anything or that an area lists is not retired, and one retired asks
- * nobody while what was signed stays on the record; and once anyone has signed it, a voided signature among
- * them, or while an area lists it, signing is not cleared from it.
+ * Agreements as documents that must be signed: the operations of agreements themselves are gone, and the
+ * documents' own operations carry signing, versions, audiences and retiring (CNT-7, AGR-1, AGR-3, MEM-6, D183).
  */
 final class AgreementOperationsTest extends AgreementsTestCase
 {
@@ -149,7 +142,8 @@ final class AgreementOperationsTest extends AgreementsTestCase
             ['GET', "/api/v1/agreements/{$agreement->public_id}/versions/1", null],
         ];
         $kept = 'kept-'.$this->unknownId()->value;
-        // A kept answer as the code before kept it, written in the window the migrator opens, as no code writes one now.
+        // A kept answer of a removed operation, written in the window the migrator opens, since no code writes
+        // one.
         $this->app->make(MigrationWindow::class)->during(static fn (): bool => DB::table('idempotency_keys')->insert(['caller' => 'person:'.$admin->public_id, 'operation_id' => 'createAgreement', 'key' => $kept, 'request_fingerprint' => str_repeat('d', 64), 'status' => 201, 'body' => '{}', 'created_at' => now()]));
 
         foreach ($calls as [$method, $path, $body]) {

@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * A connection kept open between requests is handed on clean (config/database.php): a transaction a
- * request left open on it is rolled back when the request ends, so the next request on that connection
- * does not run inside it. A connection that is not kept is left as it is.
+ * A connection kept open between requests is handed on clean: a transaction a request left open on it is rolled
+ * back when the request ends (config/database.php).
  */
 final class KeptConnectionsTest extends TestCase
 {

@@ -35,13 +35,12 @@ use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The base of the tests of the second factor given again on a first-party frontend: the tag's two
- * operations through the whole kernel, called through a frontend of the test's own with a marked key, the
- * person's token and a browser's handle signed in to the session that token names. The second factor
- * part's real services run, the log is kept in memory, and an authenticator app's codes are made from its
- * secret for the time step now or one either side, as the server accepts them. The test's time stands
- * still unless the test moves it, and the server's checker reads the same clock, so a code drawn for a
- * step is checked against that step however slowly the run goes.
+ * The base of the tests of the second factor given again on a first-party frontend: the tag's two operations
+ * through the whole kernel, called through a frontend of the test's own with a marked key, the person's token and
+ * a browser's handle signed in to the session that token names.
+ *
+ * The test's time stands still unless the test moves it, and the server's checker reads the same clock, so a code
+ * drawn for a step is checked against that step however slowly the run goes.
  */
 abstract class AgainTestCase extends FirstPartyTestCase
 {

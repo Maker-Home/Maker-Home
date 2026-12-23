@@ -20,13 +20,8 @@ use App\Support\Permissions\RoleDefinition;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * readToolNeighbors (ADM-1, ACC-29, PRM-5): a tool's place in the list of tools under the
- * list's own filters, by name. What every neighbors read shares (the pager's neighbors and the answer) is
- * proven once, elsewhere; this holds what is this read's own: the tools on either side are those the list
- * gives beside it under the same filters, and one a filter keeps out holds its place; a steward whose holding
- * is limited to an area steps through the tools of that area alone, and a tool outside it is refused as
- * reading it is; a caller without the list's permission is refused as the list refuses them, and a key given
- * the permission steps as a person does; and the call takes the list's filters and nothing else.
+ * readToolNeighbors: a tool's place in the list of tools under the list's own filters, what is this read's own
+ * (ADM-1, ACC-29, PRM-5).
  */
 final class ReadToolNeighborsTest extends KeyActsTestCase
 {

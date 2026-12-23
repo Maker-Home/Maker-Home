@@ -9,15 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * readClosureNeighbors (ADM-1, EVT-27): a closure's place in the list of closures, the newest
- * first, as listing the closures gives it. The closures on either side are those beside it on the list's own
- * pages, a lifted one and an ended one among them, with its place and the list's total, each named by its
- * reason; every caller the list answers steps through it, a personal token and an integration key as a
- * person holding the permission does; every caller the list refuses is refused here in the same words and
- * counted the same; and the call is refused for an id that names no closure and for a field, since the list
- * takes no filter.
- */
+/** readClosureNeighbors: a closure's place in the list of closures, with those on either side (ADM-1, EVT-27). */
 final class ReadClosureNeighborsTest extends ClosuresTestCase
 {
     public function test_the_closures_on_either_side_are_those_beside_it_on_the_lists_own_pages_lifted_and_ended_ones_among_them(): void

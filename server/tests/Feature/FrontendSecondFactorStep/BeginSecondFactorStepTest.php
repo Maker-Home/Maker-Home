@@ -10,11 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Beginning the step after the first factor on a first-party frontend (SEC-2, SEC-59,
- * API-13): the ways the person has at the frontend's address, a passkey challenge for that address alone,
- * a person whose passkeys belong elsewhere told so and offered a recovery code, a link that needs no step,
- * and a step that can no longer be passed ended with `signInRanOut`; with nothing counted and nobody
- * signed in, and the answer never stored on the way.
+ * Beginning the step after the first factor on a first-party frontend: the ways the person has at the frontend's
+ * address, with nothing counted and nobody signed in (SEC-2, SEC-59, API-13).
  */
 final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
 {

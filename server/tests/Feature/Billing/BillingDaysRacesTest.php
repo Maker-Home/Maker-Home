@@ -16,14 +16,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Billing\ConcurrentBillingDay;
 
 /**
- * Two begins of one account's billing day sent together (PAY-33; the BillingDays header):
- * each runs in a process of its own, released together from a gate, so they truly meet; the account's
- * lock lets one write and the other read what it wrote, so one row stands and both are answered its day.
- * A begin of a person's membership sent with the merge of that person into another (MEM-14): the merge
- * holds the person's row, so the begin lands on the person kept, or finds the person merged and writes
- * nothing; no row is left naming the person merged away.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Two begins of one account's billing day sent together leave one row, and a begin sent with the merge of its
+ * person lands on the person kept or writes nothing (PAY-33, MEM-14).
  */
 #[Group('races')]
 final class BillingDaysRacesTest extends MembershipsTestCase

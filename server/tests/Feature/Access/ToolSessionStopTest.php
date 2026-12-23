@@ -14,11 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * The acts that end a reader's open tool session as stopped (ACC-9, HW-5, API-22), the clock
- * stopped, since a reader that can no longer speak for its tool cannot end it itself: its key revoked by the
- * keys' own operation; the reader moved to another tool, or taken from its place; the reader set up again
- * while its key, past its end and never revoked, still holds the session; and the tool retired with a
- * session left open at it. Each ends the session at that moment and frees the tool.
+ * The acts that end a reader's open tool session as stopped, since a reader that cannot speak for its tool any
+ * more cannot end it itself (ACC-9, HW-5, API-22).
  */
 final class ToolSessionStopTest extends ToolSessionsTestCase
 {
@@ -75,7 +72,7 @@ final class ToolSessionStopTest extends ToolSessionsTestCase
         $tool = $this->tool();
         $reader = $this->readerAt($tool);
         $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
-        // A session left open with no reader at its tool, which no act leaves now, as a later change might.
+        // A session left open with no reader at its tool, a state no operation reaches.
         $this->outsideTheAuditPath(static fn (): int => DB::table('hardware')->where('public_id', $reader['id'])->update(['tool_id' => null]));
         $this->travel(5)->minutes();
         $this->assertNull($this->storedSession($id)->ended_at);

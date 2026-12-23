@@ -32,20 +32,11 @@ use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 
 /**
- * A merge moves every row of every table that refers to a person to the person kept (MEM-14),
- * proven once over the whole schema and never again on each part. A person column is read from the schema, not
- * from a list: a foreign key to `people`, or a column named `person_id` or ending `_person_id`. Every one is
- * moved, or is one of the few the merger leaves on purpose ({@see self::LEFT}), and the list is held whole: it
- * names only columns that are there, and a column added that a merge does not move fails here.
+ * A merge moves every row of every column of the schema that refers to a person to the person kept, proven once
+ * over the whole schema (MEM-14).
  *
- * On the permission tests' world, the whole sample set with the records it lacks made as an admin makes them,
- * and one person of the census's own given the smallest row in each column the world leaves empty, the people
- * who between them hold a row in every person column are each merged into a new person. After each merge no
- * row of any moved column names the person merged, and every row of a column left on purpose still does. A
- * person column the world holds no row in fails, naming it, so the census is given a row in it.
- *
- * It loads the whole sample set, so it is in the group slow. It holds a rule over the whole schema, so it is in
- * the group rules, which `mh test rules` runs before every change is landed.
+ * The world's sample set and the admin's writes leave some person columns empty, so the census gives a person of
+ * its own the smallest row in each, and a column added that a merge does not move fails here, naming it.
  */
 #[Group('rules')]
 #[Group('slow')]

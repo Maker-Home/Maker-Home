@@ -11,12 +11,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Certifications\ConcurrentGrant;
 
 /**
- * One certification granted to one person twice at the same moment, each in a process of its own,
- * released together from a gate (CERT-4, CERT-6, R228): one grant starts the holding and
- * the other, which waits on the certification's row until the first commits, finds it held and is
- * refused, so the person holds one holding with one grant.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * One certification granted to one person twice at the same moment, each in a process of its own, leaves one
+ * holding with one grant (CERT-4, CERT-6, R228).
  */
 #[Group('races')]
 final class TwoGrantsAtOnceTest extends CertificationsTestCase

@@ -14,11 +14,7 @@ use Tests\Support\Certifications\ConcurrentAgreementRequirement;
 
 /**
  * An agreement retired and named by a certification's list of requirements at the same moment, each in a process
- * of its own, released together from a gate (CERT-15): the list's write reads the agreement under a
- * lock its retirement waits on, so one goes first and the other is refused, and no certification ever requires a
- * retired agreement.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * of its own: one goes first and the other is refused (CERT-15).
  */
 #[Group('races')]
 final class AgreementRetiredWhileRequiredTest extends CertificationsTestCase

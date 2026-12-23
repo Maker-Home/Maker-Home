@@ -17,13 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * A document's text written in Markdown (CNT-7, SEC-19): every new version of a text is kept as
- * `markdown`, exactly as typed, under the same checks of length and characters as before; a version kept with the
- * marks is answered with them still, and a change of the document's files alone keeps them, so nothing published
- * is drawn otherwise than it was. The contract defines Markdown once, on a document's body, and an announcement's
- * body keeps its marks.
- */
+/** A document's text written in Markdown is kept exactly as typed and answered with its marks (CNT-7, SEC-19). */
 final class DocumentMarkdownTest extends DocumentsTestCase
 {
     /** A text that holds what Markdown draws and what it shows as typed, markup and code among it. */
@@ -46,7 +40,7 @@ final class DocumentMarkdownTest extends DocumentsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $document = $this->documents->document();
-        // A version kept with the marks, as one published before a text was written in Markdown, which no operation writes now.
+        // A version kept with the marks, written straight to the versions, since no operation writes one so.
         $versions = $this->app->make(DocumentVersions::class);
         DB::transaction(static fn (): DocumentVersion => $versions->write($document, new DocumentWriting('Older rules', "# Older\n\n- One *mark*\n"), 2, ActedBy::system(), [], null, null, DocumentBodyFormat::Marks));
         $path = '/api/v1/documents/'.$document->public_id;

@@ -9,14 +9,8 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of an outgoing webhook subscription take its tag (API-26, INT-8), the clock
- * stopped: changing it and removing it are each refused without the tag, and from a tag another change moved
- * past, with nothing written and no audit entry, and taken from the current one, a change answering the
- * subscription, beside its new secret where its address changed, with its new tag. When a delivery on it was
- * last taken is worked out at each read, so a delivery leaves its tag.
- *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The writes of an outgoing webhook subscription take its tag, and when a delivery on it was last taken leaves it,
+ * with the clock stopped (API-26, INT-8).
  */
 #[Group('slow')]
 final class WebhookSubscriptionTagsTest extends HooksTestCase

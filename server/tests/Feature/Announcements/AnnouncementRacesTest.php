@@ -12,14 +12,8 @@ use Tests\Support\Announcements\ConcurrentAnnouncementPost;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Two calls of the announcements at once (MSG-12, API-4). One press of Post sent twice at once
- * posts one announcement and orders one send: the two calls carry the form's one key, so one runs and the
- * other answers its result or is told the key is still in flight, and never a second announcement, a second
- * broadcast or a second send. A change of a scheduled one beside the send of the broadcasts due at its start either
- * moves the broadcast, with the new words, to the new start before the send reaches it, or comes after the send
- * started and leaves it whole: never a send canceled half done. A retire beside that send either cancels
- * the broadcast before it starts, so nothing is sent then or after, or comes after the send started and leaves
- * it whole.
+ * Two calls of the announcements at once: one press of Post sent twice posts once, and a change or a retire beside
+ * the send of its broadcast never leaves a send canceled half done (MSG-12, API-4).
  */
 #[Group('races')]
 final class AnnouncementRacesTest extends AnnouncementsTestCase

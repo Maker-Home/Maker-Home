@@ -19,10 +19,11 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The checkout guard refuses where it cannot tell (SEC-12): while its counts, or its
- * pauses, cannot be read, as while their migration is pending, public checkout is paused and a signed-in
- * payer is answered that payments cannot be taken just now. A connection whose tables carry a prefix that
- * names none reads as a pending migration reads: the database answers that the table does not exist.
+ * The checkout guard refuses where it cannot tell: while its counts or its pauses cannot be read, public checkout
+ * is paused and a signed-in payer is answered that payments cannot be taken just now (SEC-12).
+ *
+ * A connection whose tables carry a prefix that names none reads as a pending migration reads: the database
+ * answers that the table does not exist.
  */
 final class CheckoutGuardUnreadableTest extends CheckoutGuardTestCase
 {

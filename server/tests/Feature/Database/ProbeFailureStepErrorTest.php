@@ -15,10 +15,10 @@ use Tests\Support\RecordingStepScheduler;
 use Tests\TestCase;
 
 /**
- * A run of deferred steps refused because the disk probe itself failed (OPS-11, ADM-17):
- * the error stored on each step, which the list of migrations answers, says that the probe failed and its
- * SQLSTATE, and holds no word of the driver's: no path of the data directory and no statement. The probe
- * is made to fail by having `df` asked for a field it does not have, and is put back afterwards.
+ * A run of deferred steps refused because the disk probe itself failed stores an error that says so and holds no
+ * word of the driver's (OPS-11, ADM-17).
+ *
+ * The probe is made to fail by having `df` asked for a field it does not have, and is put back afterwards.
  */
 final class ProbeFailureStepErrorTest extends TestCase
 {

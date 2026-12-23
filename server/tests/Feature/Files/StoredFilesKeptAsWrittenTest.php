@@ -21,10 +21,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Documents\SignedDocumentsTestCase;
 
 /**
- * A record kept as written keeps its files (SEC-5, SEC-17, AGR-1, AGR-2): the PDF of a version of an
- * agreement is removed neither by the files part's removal of one file nor of every file of its version, nor by
- * deleting the version, nor by retiring its document, and its bytes and digest are the same after each; and a
- * signature's scan is not removed either. Bytes are compared by their SHA-256, so a failure prints no bytes.
+ * A record kept as written keeps its files: the PDF of a version of an agreement and a signature's scan are
+ * removed by nothing (SEC-5, SEC-17, AGR-1, AGR-2).
+ *
+ * Bytes are compared by their SHA-256, so a failure prints no bytes.
  */
 final class StoredFilesKeptAsWrittenTest extends SignedDocumentsTestCase
 {

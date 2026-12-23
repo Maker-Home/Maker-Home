@@ -9,11 +9,8 @@ use App\Services\AccessCards\AccessCardNumbers;
 use App\Support\AccessCards\AccessCardNumber;
 
 /**
- * A card's number is brought to one form before it is digested (ACC-4, ACC-6): its leading
- * zeros are dropped, one of zeros alone becoming `0`, and its letters are read as capitals, and nothing
- * else of it changes. So a number that differs from an assigned card's only by its leading zeros or the
- * case of its letters is that card: assigning it to another person, or replacing a card with it, is
- * refused as the card assigned already is. The number kept encrypted stays exactly as it was typed.
+ * A card's number is brought to one form before it is digested, so a number that differs only by its leading zeros
+ * or the case of its letters is the same card (ACC-4, ACC-6).
  */
 final class AccessCardNumberFormTest extends AccessCardsTestCase
 {

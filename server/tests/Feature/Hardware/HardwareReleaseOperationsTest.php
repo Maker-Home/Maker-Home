@@ -39,15 +39,10 @@ use Tests\Support\StaticSettings;
 use Tests\Support\TableText;
 
 /**
- * The operations of the releases hardware takes from the server, end to end (HW-15, INT-14,
- * SEC-59, PRM-5): uploading, listing and deleting a release, ordering a piece to run one, the order in the
- * piece's own state read, and the two reads a piece makes of it with its own key, the statement and the
- * program. Who may call each, as declared; a key's read of anything but its own piece's standing order is
- * not found, alike; a repeat of an upload keeps one release; nothing read by a piece is stored along the way;
- * and no program, signature or key is in a log line or the audit trail.
+ * The operations of the releases hardware takes from the server, end to end (HW-15, INT-14, SEC-59, PRM-5).
  *
- * Each test leaves no release and no release key behind, since the run's database is shared by the tests
- * after it, and makes its releases at versions of its own.
+ * Each test leaves no release and no release key behind, since the run's database is shared by the tests after it,
+ * and makes its releases at versions of its own.
  */
 final class HardwareReleaseOperationsTest extends HardwareTestCase
 {

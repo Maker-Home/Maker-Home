@@ -13,13 +13,7 @@ use App\Support\Areas\AreaRequirement;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
-/**
- * What each of some places asks, read by its chain (ACC-30): the function the grant and the access
- * decision call. A chain with areas asks what each of its areas lists, the nearest first; an empty chain, a place
- * in no area, asks what every area at the top that is not retired lists, and nothing of a retired one or of an
- * area inside. Each agreement and the ID check is asked once, from the nearest area that lists it. However many
- * chains, and whether an empty one is among them, it is read in the same statements. The clock stands still.
- */
+/** What each of some places asks, read by its chain in the same statements however many chains (ACC-30). */
 final class AreaRequirementsOfChainsTest extends AreasTestCase
 {
     #[\Override]

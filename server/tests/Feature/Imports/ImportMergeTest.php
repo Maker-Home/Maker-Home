@@ -18,9 +18,8 @@ use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
 
 /**
- * After a merge the source keeps bringing the person kept up to date through the link it moved
- * (MEM-14, MIG-3), and where both people came from one source, the older link alone brings
- * their details.
+ * After a merge the source keeps bringing the person kept up to date through the link it moved, the older link
+ * alone where both people came from one source (MEM-14, MIG-3).
  */
 final class ImportMergeTest extends ImportsTestCase
 {

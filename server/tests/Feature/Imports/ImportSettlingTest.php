@@ -23,12 +23,8 @@ use App\Support\Settings\SettingChecks;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * Settling what a run could not place (MIG-3, MEM-14, R90, W-71, rulings 8 of the gap
- * rulings): a record of a person not placed is linked to a person by hand, through the whole API layer,
- * with a reauthentication each time, and the run's answer then says it is settled; a person made who looks
- * like someone on record, a membership whose standing differs, and a record the source no longer gives
- * are each listed by the person here they are about, and the last ends nothing; and the source's plan id
- * is named for a plan no plan here is mapped to, whose entry the setting refuses.
+ * Settling what a run could not place: a record linked to a person by hand through the whole API layer, and what
+ * is listed by the person here it is about (MIG-3, MEM-14, R90, W-71).
  */
 final class ImportSettlingTest extends ImportsTestCase
 {

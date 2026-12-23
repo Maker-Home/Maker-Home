@@ -16,15 +16,8 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The migration window of the columns that keep a key as who did an act (API-22;
- * docs/codingStandards.md, Code survives a pending migration), proven once for each shape of table that
- * `KeyColumns` tells apart, and never again on each operation: until the migration that adds a column has run,
- * a key's act that would write it is refused 503 `unavailable` and does nothing, and a person's act is taken
- * and writes the person's column alone.
- *
- * The shapes: the key's column of the record the act writes; the other column of the pair a record keeps,
- * which the act does not fill now but which is written with it; and a column of another record the act may
- * write besides its own.
+ * The migration window of the columns that keep a key as who did an act, proven once for each shape of table that
+ * `KeyColumns` tells apart (API-22; docs/codingStandards.md, Code survives a pending migration).
  */
 final class KeyColumnsCensusTest extends KeyActsTestCase
 {

@@ -27,15 +27,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The registrations a source holds for its sessions (MIG-2, MIG-3, MIG-6, EVT-6): each one of
- * a session read in full is brought as a real registration here, given at no charge with its reason,
- * confirmed, and linked; one whose person is not placed is listed and brought by a later run once they are;
- * one the source cancels is canceled here and, given live again, is left with that cause listed; one
- * canceled here is left and counted refused; a session changed here, or whose own change is refused, still
- * has its registrations brought, and one canceled here has none brought and leaves those linked; one whose guests
- * change has them brought up to date, and one the session's list no longer gives is listed as gone and left;
- * a run again with nothing changed writes nothing; a dry run writes no registration; the comparison counts
- * the registrations, those made here and those checked in.
+ * The registrations a source holds for its sessions, each brought as a real registration here, canceled and left
+ * as the source and this system say (MIG-2, MIG-3, MIG-6, EVT-6).
  */
 final class ImportRegistrationsTest extends ImportsTestCase
 {

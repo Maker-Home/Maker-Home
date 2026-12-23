@@ -23,16 +23,8 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Whose app data a call reaches (API-27, PRM-12, PRM-15, API-24, SEC-10): one rule binds
- * every caller. A call reaches the data of the person it acts as, and, where it comes through an app,
- * that app's alone. A person's token through an app reads and changes that app's object, with or without
- * the frontend's key beside it; a personal token, which comes through no app, reaches its person's object
- * of any app, and a narrowed one as its choice allows. No role gives the permission, so an admin with every
- * role, a guardian and any other person are answered as for an id that names nobody, and a key alone, a
- * general one, a hardware's or a frontend's, is refused for the missing permission as every caller without
- * it is. A link's token is outside the operations' scope. An app that is not registered, one removed, the
- * one personal tokens are issued through and another app than the one the call comes through are each
- * refused as not permitted, word for word alike, since nobody holds a person's app data for every record.
+ * Whose app data a call reaches: the data of the person it acts as and, where it comes through an app, that app's
+ * alone (API-27, PRM-12, PRM-15, API-24, SEC-10).
  */
 final class AppDataCallersTest extends AppDataTestCase
 {

@@ -20,10 +20,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A document that is a link (CNT-7): a title and a web address, made and published by whoever
- * manages documents as any document is; the address read as a browser reads it and kept as the browser writes it;
- * a link stays a link in every version, is never signed, holds no file and is never a requirement; its address
- * answered on a summary only to a caller who may read it. No instructor of a program changes the program's documents.
+ * A document that is a link: a title and a web address, which stays a link in every version, is never signed and
+ * holds no file (CNT-7).
  */
 final class LinkDocumentsTest extends AttachedDocumentsTestCase
 {

@@ -49,13 +49,8 @@ use Tests\Support\Integrations\FakeAccountingExporterPlugin;
 use Tests\Support\Integrations\FakeBooks;
 
 /**
- * The accounting export (PAY-15, QBO-5, QBO-8, QBO-10, W-150): each record recorded from the
- * first day is posted once to the plugin the money setting names, by the plain file's accounts; a refusal
- * that may pass is tried again later, one a person must mend waits for Retry, and an object deleted in the
- * books is posted again only by Post again once it is gone; a payment company's sales are posted only where
- * the plugin says so; the plugin is not switched off while a posting waits. A posting that needs a person, one
- * deleted in the books, and one failed until its wait reached its longest are tasks of the treasurer's list
- * Postings, which Retry or Post again removes. A posting answers the customer or vendor it posts to.
+ * The accounting export posts each record once to the plugin the money setting names, and a posting that failed is
+ * retried, mended from the treasurer's task list or posted again (PAY-15, QBO-5, QBO-8, QBO-10, W-150).
  */
 final class AccountingExportTest extends IntegrationsTestCase
 {

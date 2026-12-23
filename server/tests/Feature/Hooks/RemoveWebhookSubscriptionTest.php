@@ -10,10 +10,7 @@ use App\Services\Hooks\WebhookSigningSecrets;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The operation removeWebhookSubscription (INT-8): a subscription ends now, audited and
- * announced, and nothing more is delivered to its address.
- */
+/** The operation removeWebhookSubscription (INT-8). */
 final class RemoveWebhookSubscriptionTest extends HooksTestCase
 {
     public function test_a_removed_subscription_is_audited_is_refused_after_and_cannot_be_removed_twice(): void

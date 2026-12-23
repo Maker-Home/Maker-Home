@@ -10,14 +10,7 @@ use App\Models\People\Person;
 use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The operation confirmMessageAddressFromLink (SEC-14, SEC-32, API-13, R96, R242): the
- * press of the link for an address typed for messages, opened on the frontend, confirms the address,
- * signs nobody in and answers 204; a second press moments later is answered as the first; a link whose
- * person may no longer sign in opens, naming nobody, and is refused at the press; a press naming an
- * opening replaced since, a browser with a link of another type open, and a key without the mark are
- * each refused, with nothing changed.
- */
+/** The operation confirmMessageAddressFromLink (SEC-14, SEC-32, API-13, R96, R242). */
 final class ConfirmMessageAddressFromLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_press_confirms_the_address_and_a_second_press_is_answered_as_the_first(): void

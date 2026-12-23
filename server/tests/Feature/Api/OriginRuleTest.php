@@ -22,11 +22,7 @@ use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 
-/**
- * The origin rule (SEC-49, EVT-16, API-16), on sample operations that exist only in the
- * tests: any origin may read a public operation's answer, its refusals included, and no origin may read
- * the answer of an operation that takes a credential.
- */
+/** The origin rule, on sample operations that exist only in the tests (SEC-49, EVT-16, API-16). */
 final class OriginRuleTest extends ApiTestCase
 {
     private const string OTHER_SITE = 'https://another-site.example.org';

@@ -15,8 +15,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * The actions that change how a person signs in ask a reauthentication each time (SEC-59, R424): a
- * standing reauthentication given in the same browser and sign-in session, inside its hour, never covers one.
+ * The actions that change how a person signs in ask a reauthentication each time, which no standing one covers
+ * (SEC-59, R424).
  */
 final class EachTimeReauthenticationTest extends FrontendSecurityTestCase
 {
@@ -38,9 +38,7 @@ final class EachTimeReauthenticationTest extends FrontendSecurityTestCase
         ];
     }
 
-    /**
-     * @param  ?array<string, mixed>  $body
-     */
+    /** @param  ?array<string, mixed>  $body */
     #[DataProvider('eachTimeActions')]
     public function test_a_standing_reauthentication_never_covers_an_action_that_changes_how_the_person_signs_in(string $method, string $path, ?array $body): void
     {

@@ -15,12 +15,8 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Api\GuardedWrites;
 
 /**
- * The writes of the billing switch take the tag of the record they were drawn from (API-26,
- * MIG-14, MIG-28): switching a membership takes its row's in the list of the move off the import source, as the
- * Billing switch page shows it, and switching storage takes the holding's. Each is refused from a tag a change
- * meanwhile moved past, with nothing written and no audit entry, and taken from the current one, answering its
- * record with the tag a client now finds. Whether a row is ready to switch, why not, and whether its payer has a
- * card saved are worked out at each read from other records, and leave its tag as it is.
+ * The writes of the billing switch take the tag of the record they were drawn from, and what is worked out at each
+ * read leaves it (API-26, MIG-14, MIG-28).
  */
 final class BillingSwitchTagsTest extends StorageSwitchTestCase
 {

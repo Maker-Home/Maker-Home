@@ -19,11 +19,8 @@ use App\Support\Memberships\MembershipDetails;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one-off bring-recurring-items (MIG-28, OPS-15): a CSV file of the count of the racks
- * is brought a row at a time, each a holding billed by the store, paid there through its day, its first
- * term here from the day after. A dry run writes nothing; a write run brings each good row as the command
- * line's doing, for the person named; each type of refused row is reported with its reason and the rest
- * are brought; a second run of the same file brings nothing again.
+ * The one-off bring-recurring-items brings a CSV file of the count of the racks a row at a time, each a holding
+ * billed by the store (MIG-28, OPS-15).
  */
 final class BringRecurringItemsCommandTest extends StorageSwitchTestCase
 {

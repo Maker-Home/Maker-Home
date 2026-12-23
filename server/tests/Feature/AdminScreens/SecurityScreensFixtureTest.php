@@ -16,9 +16,7 @@ use Tests\Feature\SignInPages\SignInPagesTestCase;
 
 /**
  * The fixture the admin screens' browser specs for roles, keys, clients, sessions and limits build with
- * (docs/codingStandards.md, Tests): its admin signs in with the password given, holds the global admin
- * permission and has an authenticator app; its member signs in and holds nothing; its role is held by the
- * person it says; its key holds what it was given; its block refuses its range.
+ * (docs/codingStandards.md, Tests).
  */
 final class SecurityScreensFixtureTest extends SignInPagesTestCase
 {

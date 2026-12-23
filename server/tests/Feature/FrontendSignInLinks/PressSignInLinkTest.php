@@ -11,14 +11,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
 use Tests\ApiTestCase;
 
-/**
- * The operation pressSignInLink (SEC-20, SEC-32, R96): the press signs in the browser that
- * opened the link and presses it, with the emailed link proven, answers `signedIn` with a new handle and
- * uses the link up; a press names the opening its page showed, and one that names an opening replaced by
- * another link opened in the browser since is refused `anotherLinkOpened`, changing nothing; a browser
- * with no sign-in link open, or with a reset link open, is answered `linkNotWorking`; and the operation
- * takes no input but the opening.
- */
+/** The operation pressSignInLink (SEC-20, SEC-32, R96). */
 final class PressSignInLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_press_signs_the_browser_in_with_a_new_handle_and_uses_the_link_up(): void

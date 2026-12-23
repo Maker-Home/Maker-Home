@@ -17,9 +17,7 @@ use Tests\Feature\Programs\StudentsTestCase;
 
 /**
  * An instructor who grants through the program's instructor certification is held to the joined list as an admin
- * is (CERT-15, ACC-30, PRM-5): with the ID check listed on an area alone, which marks the program's
- * certification as required, the grant is refused `requirementsNotMet` naming the ID check, and nothing is
- * written. The clock stands still.
+ * is (CERT-15, ACC-30, PRM-5).
  */
 final class InstructorGrantRequirementsTest extends StudentsTestCase
 {

@@ -15,10 +15,7 @@ use Tests\Support\Api\ListedRow;
 use Tests\Support\Api\ListedRows;
 use Tests\TestCase;
 
-/**
- * A list of sections pages forward and back (API-5): two lists in memory with a query
- * between them, the query a list of values written in the statement.
- */
+/** A list of sections pages forward and back: two lists in memory with a query between them (API-5). */
 final class SectionPagerTest extends TestCase
 {
     /** A moment the query's rows share. */

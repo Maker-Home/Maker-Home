@@ -55,17 +55,8 @@ use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * Step 8 of the access decision at a reader (ACC-2, ACC-3, ACC-13, INT-10, INT-11, P4, P5):
- * the rules of plugins that are on, each the fake access rule plugin in a folder of the test's own, asked
- * by the real check. An allow and no opinion change nothing; a denial refuses a member it would have let
- * in, says so in its two lines, keeps its plugin and code on the record and in the record's answer, and
- * names them with its words in the log; it never lets in a refused person; a throw, a call past its limit,
- * a transaction left open, an answer of failed, a rule whose plugin does not fit and rules past the time
- * they share each refuse as failed, logged; two rules come in the order of their plugins' names; a plugin
- * that is off is not asked; no rule is asked for an unknown credential, a suspension or a pass whose
- * registration is not found; a rule is handed public ids alone, never what was scanned; an ask about a
- * person hands it no type of credential and its denial answers as at a start; a tool's read gives the rule's
- * reason; and a check costs as many statements more for each rule.
+ * Step 8 of the access decision at a reader, the rules of plugins that are on, asked by the real check (ACC-2,
+ * ACC-3, ACC-13, INT-10, INT-11, P4, P5).
  */
 final class AccessRuleCheckTest extends ToolSessionsTestCase
 {

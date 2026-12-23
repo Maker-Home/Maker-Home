@@ -11,12 +11,8 @@ use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\PublicId;
 
 /**
- * The operation refuseIncomingWebhook (OPS-13, INT-15, R213): a failed call an admin gives
- * up is marked refused, holds its record's later calls no more, which then go on, and no longer keeps
- * its plugin from being switched off; a proven one keeps what was kept of it whatever its size, names
- * who gave it up, is kept the days of the setting from when it was given up, and can be replayed, while
- * one never proven keeps nothing and cannot (the job's tests); a call left waiting by a plugin that has no address can be
- * given up too; only those can; another person's call is refused.
+ * The operation refuseIncomingWebhook: a failed call an admin gives up is marked refused and holds nothing back
+ * (OPS-13, INT-15, R213).
  */
 final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
 {

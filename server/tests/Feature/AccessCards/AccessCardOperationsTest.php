@@ -19,16 +19,7 @@ use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AccessCards\ScriptedChildrenPendingSignIn;
 
-/**
- * The operations of the access cards (ACC-6, ACC-18, D195, D273, NTF-9, AUD-3, SEC-10,
- * SEC-59, PRM-3, PRM-14): an admin who holds assigning assigns a card to a person behind a recent
- * reauthentication, and the person is told; a repeat for the same person answers the card as it stands;
- * a card assigned to another person is refused in words that do not say to whom; a card named as replaced
- * is unassigned in the same step; a child who has never signed in is given none. Nobody assigns a card to
- * themselves, and no key or personal token assigns one. A person lists their own cards and unassigns their
- * own, and an admin lists and unassigns anyone's, behind a recent reauthentication. A person or a card the
- * caller may not see is answered as an id that names nobody.
- */
+/** The operations of the access cards (ACC-6, ACC-18, D195, D273, NTF-9, AUD-3, SEC-10, SEC-59, PRM-3, PRM-14). */
 final class AccessCardOperationsTest extends AccessCardsTestCase
 {
     public function test_an_admin_assigns_a_card_and_the_person_is_told_and_the_trail_says_who(): void

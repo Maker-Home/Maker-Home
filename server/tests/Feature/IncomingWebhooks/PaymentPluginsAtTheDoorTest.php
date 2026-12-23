@@ -17,13 +17,8 @@ use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 
 /**
- * The payment plugins' calls nobody has proven, through the real door (SEC-26, OPS-13,
- * INT-9, INT-11, R317, R351): what a stranger sends is counted against the address it came from and is
- * never its plugin's fault. AffiniPay reads an event's id and type alone at the door: an event whose
- * record or amount is not of the gateway's forms is stored to be asked back with its id and type alone,
- * counted as it is stored, and one whose id reads as a card's number is stored refused with no body. A
- * PayPal legacy notice is kept whole and read field by field: one carrying PayPal's receipt id is stored
- * to be asked back, and one with a card's number in another field is stored refused with no body.
+ * The payment plugins' calls nobody has proven, through the real door: what a stranger sends is counted against
+ * its address and is never its plugin's fault (SEC-26, OPS-13, INT-9, INT-11, R317, R351).
  */
 final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
 {

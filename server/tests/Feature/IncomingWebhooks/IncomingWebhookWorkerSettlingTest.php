@@ -31,13 +31,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * How the webhook queue's job settles what it could not finish (OPS-13, INT-9, PAY-54,
- * R354, R355, SEC-20, SEC-64, INT-15): a waiting call whose plugin no longer says that it asks back waits
- * with its body as one whose sender could not be asked; a try is never counted without the job that asks
- * again; a call refused long after it arrived is kept the days from when it was refused; a call whose
- * kept body no key reads is answered, failed alone and given up; a job that fails for good settles the
- * call it was working, and a settling that throws still lets the failed job be recorded; and a count the
- * door made of a call is taken back on a retry only while it can still stand.
+ * How the webhook queue's job settles what it could not finish (OPS-13, INT-9, PAY-54, R354, R355, SEC-20, SEC-64,
+ * INT-15).
  */
 final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
 {

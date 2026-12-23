@@ -19,20 +19,15 @@ use Tests\ApiTestCase;
 use Tests\Support\TableText;
 
 /**
- * The first slice of access joined end to end, on the merged parts and with no stand-in
- * (ACC-1, ACC-3, ACC-4, ACC-8, API-22, INT-14, SEC-10, LOG-3): the bench's samples are checked by their
- * cards with the bench's key and answered as the reader's contract writes each row; a text of the shape a
- * printed code had is nobody's, as any unknown text is; a member's badge is allowed, is nobody's once its
- * person is merged away, and is refused while its person is suspended; every type of credential has its
- * resolver; nothing scanned is kept; a key reads its own state, its words and what it last said of
- * itself; and a role that views access is refused the check.
+ * The first slice of access joined end to end, on the merged parts and with no stand-in (ACC-1, ACC-3, ACC-4,
+ * ACC-8, API-22, INT-14, SEC-10, LOG-3).
  */
 final class AccessSliceJoinedTest extends AccessTestCase
 {
     /** What the bench's reader says of itself. */
     private const string USER_AGENT = 'makerhome-reader/1.4.0';
 
-    /** Each bench person's answer by their key, all seven fields, as section 3.2 of the reader's contract writes them. */
+    /** Each bench person's answer by their key, all seven fields, as the reader's contract writes them. */
     private const array BENCH_ANSWERS = [
         AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ansel Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],
         AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Bruno Sample', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],

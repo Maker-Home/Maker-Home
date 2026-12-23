@@ -8,13 +8,8 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Deleting a directory sync takes its tag (API-26, SLK-6), the clock stopped: it is refused
- * without the tag, and from a tag a rename at the chat service moved past, with nothing removed and no audit
- * entry, and taken from the current one. When its last run finished, and what stopped it, are worked out by
- * its runs, so a run leaves its tag.
- *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Deleting a directory sync takes its tag, and what its runs work out leaves it, with the clock stopped (API-26,
+ * SLK-6).
  */
 #[Group('slow')]
 final class DirectorySyncTagsTest extends DirectorySyncsTestCase

@@ -15,12 +15,8 @@ use Tests\Support\Api\HidingAuthorizer;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * The operations of the imports tag about the person their path names, called by a caller who reaches
- * that person and may not see their name (R129, SEC-10): refreshing them from the import,
- * reading that refresh, linking a record to them and undoing their link. Each answers exactly as for an
- * id that names nobody, before its input and its reauthentication are looked at, and leaves no run, link,
- * job, audit entry or hook behind. A run names the person it brought up to date and the person who
- * started it only to a caller who may see their names.
+ * The operations of the imports tag about the person their path names answer a caller who may not see their name
+ * exactly as for an id that names nobody (R129, SEC-10).
  */
 final class ImportHiddenPersonTest extends ImportsTestCase
 {

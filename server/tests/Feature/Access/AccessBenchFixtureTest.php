@@ -38,20 +38,8 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * The samples a reader on a bench needs (ACC-4, ACC-8, D209), as `mh db load-samples` makes
- * them: a reader named Sample reader, which is hardware with the words it shows, whose key holds the
- * access check, made by the sample admin and not expected to call; one sample person in each standing the
- * check answers for a person, each but the member under 16 with one access card of a known number that
- * resolves to them, and no printed code. Loading them twice makes the set once, each person stays in their
- * standing years on, and the command prints the key and each person with their card, and that anyone who
- * can reach the server can use them, each time. The
- * building's network that lists nothing is set to a development site's, so the bench reader is answered
- * from an address of the containers' network, and a list someone set is kept. A check-in tablet, not set up,
- * waits at the bench's area, and a wall display showing who's here, not set up, at the site. A load after
- * one that gave its people made-up addresses finds each again, by their card or as their guardian's child,
- * makes nobody, assigns no card twice and gives each their sample address. Where an admin revoked the
- * bench reader's key, a revoke being an admin's own act, each later load leaves the reader exactly as it is,
- * makes no key, says so, and ends well.
+ * The samples a reader on a bench needs, as `mh db load-samples` makes them, once however often they are loaded
+ * (ACC-4, ACC-8, D209).
  */
 final class AccessBenchFixtureTest extends MembershipsTestCase
 {

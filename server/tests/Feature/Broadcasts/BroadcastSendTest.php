@@ -26,11 +26,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * Sending a broadcast (MSG-4, MSG-5, MSG-9, D102, D206): who it reaches and who it never reaches,
- * what each message carries, the pace, and that a send is handed over once whatever is repeated or cut off.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Sending a broadcast: who it reaches, what each message carries, the pace, and a send handed over once whatever
+ * is repeated or cut off (MSG-4, MSG-5, MSG-9, D102, D206).
  */
 final class BroadcastSendTest extends BroadcastsTestCase
 {

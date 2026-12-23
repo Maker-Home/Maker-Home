@@ -12,13 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
-/**
- * The operation readSignInSecurity (SEC-20, MEM-21, R99, R241): a person signed in through
- * a first-party frontend reads their sign-in address, whether they have a password, the lengths a new one
- * is held to, and until when a further change of their own address waits, as the server's security page
- * shows them; the answer is not to be stored. Nobody else's is answered, whatever the caller's
- * relationship to them, and a call that does not come through the frontend is refused.
- */
+/** The operation readSignInSecurity (SEC-20, MEM-21, R99, R241). */
 final class ReadSignInSecurityTest extends FrontendSecurityTestCase
 {
     public function test_a_person_reads_their_address_their_password_and_the_lengths_a_new_one_is_held_to(): void

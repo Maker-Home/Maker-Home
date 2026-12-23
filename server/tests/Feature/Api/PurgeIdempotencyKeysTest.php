@@ -17,9 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 /**
- * The kept first answers to idempotency keys are purged daily once no repeat is answered from them
- * (API-4, SEC-64): an answer kept `idempotencyKeyHours` ago goes, a newer one stays and
- * still answers its repeat. An answer whose body cannot be read, a streamed file's, is never kept.
+ * The kept first answers to idempotency keys are purged daily once no repeat is answered from them (API-4,
+ * SEC-64).
  */
 final class PurgeIdempotencyKeysTest extends TestCase
 {

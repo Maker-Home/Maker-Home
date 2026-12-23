@@ -10,13 +10,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Files\ConcurrentFileKeep;
 
 /**
- * A file kept for a person while that person is merged into another, or deleted (SEC-17;
- * decision 51 of the plan; the StoredFiles header): each runs in a process of its own. The keep is held
- * open with its file written, and the merge or the delete is then let go: the keep holds the person's
- * row, so the merge waits and then moves the file to the person kept, and the delete waits and then
- * finds the file and is refused. Either way no file is left on a record that is merged or gone.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * A file kept for a person while that person is merged into another, or deleted, each in a process of its own: the
+ * merge moves the file to the person kept, and the delete is refused (SEC-17).
  */
 #[Group('races')]
 final class StoredFilesRacesTest extends FilesTestCase

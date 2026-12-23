@@ -10,12 +10,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * Two runs of the job that keeps the pinned destinations at once (MSG-12): a run holds a lock
- * on its own database connection while it works, so a second run, by the schedule, a person's row or by
- * hand, finds it held, calls nothing and writes nothing, and the next run once the lock is let go does the
- * work once. The first run is played by another connection that holds the lock, as a run's process does.
+ * Two runs of the job that keeps the pinned destinations at once: the second finds the lock held and does nothing,
+ * and the next run once it is let go does the work once (MSG-12).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * The first run is played by another connection that holds the lock, as a run's process does.
  */
 #[Group('races')]
 final class PinsRacesTest extends AnnouncementsTestCase

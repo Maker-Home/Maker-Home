@@ -9,9 +9,8 @@ use Carbon\CarbonImmutable;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * Signing everyone out revokes a phone enrolled while the server's clock was ahead of where it is now
- * (SEC-29, ACC-28): the command finishes, and the phone's code is refused at the reader
- * afterwards.
+ * Signing everyone out revokes a phone enrolled while the server's clock was ahead of where it is now (SEC-29,
+ * ACC-28).
  */
 final class SignEveryoneOutPhonesTest extends BadgesTestCase
 {

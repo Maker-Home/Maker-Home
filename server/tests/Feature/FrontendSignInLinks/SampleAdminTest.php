@@ -14,10 +14,8 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Database\Fixtures\SampleAdminFixture;
 
 /**
- * The sample admin of a developer's machine, through a frontend's links (OPS-37, D192):
- * exactly as on the server's pages, the short name is a sign-in with a password and never an address a
- * link is sent to, so a link is asked for the sample address in full; and the sample password is too
- * short to be chosen from a reset link, there as anywhere, so it never becomes a password a link set.
+ * The sample admin of a developer's machine, through a frontend's links, exactly as on the server's pages (OPS-37,
+ * D192).
  */
 final class SampleAdminTest extends FrontendSignInLinksTestCase
 {

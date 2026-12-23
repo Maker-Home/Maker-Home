@@ -19,15 +19,7 @@ use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Str;
 use Tests\ApiTestCase;
 
-/**
- * The operation openSignInLink (API-13, SEC-14, SEC-20, SEC-32, MEM-21, R96, R191, R242):
- * every link of the sign-in pages that landed on the frontend is opened and kept for the browser, and the
- * answer says what its page says, as the server's page says it, with nothing used: whose it is, whose
- * sign-in a press replaces, for a set-up or reset link how long the password must be, and for a
- * confirming link the address it names; the undo's link and the link for messages name nobody. A secret
- * that opens nothing, a reauthentication's link and a field the operation does not declare are each
- * refused.
- */
+/** The operation openSignInLink (API-13, SEC-14, SEC-20, SEC-32, MEM-21, R96, R191, R242). */
 final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_sign_in_link_is_opened_and_says_whose_it_is_with_nothing_used(): void

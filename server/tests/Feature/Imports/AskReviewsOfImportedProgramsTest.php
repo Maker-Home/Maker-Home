@@ -18,12 +18,8 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one-off ask-reviews-of-imported-programs (EVT-47, MIG-6): a dry run writes nothing and
- * says what would be turned on; a write has a program the import made that does not ask for reviews ask,
- * through the ordinary change of a program, and lists one that asks already as unchanged.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The one-off ask-reviews-of-imported-programs has a program the import made ask for reviews, through the ordinary
+ * change of a program (EVT-47, MIG-6).
  */
 final class AskReviewsOfImportedProgramsTest extends ImportsTestCase
 {

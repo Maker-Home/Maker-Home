@@ -17,14 +17,7 @@ use Tests\Support\Api\RecordingRefusedPermissions;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
-/**
- * Who reads which announcement (MSG-12, SEC-10, SEC-28): a visitor a current one shown to
- * everyone; anyone signed in, a person or an integration key, every current one; a reader of every broadcast
- * every one, scheduled and ended among them. Any other is refused by the read and left off the list, the
- * scheduled or the ended ones alone are refused as a missing permission and counted as one, the If-Match
- * answer of a change agrees with the read, and the list is ordered by start, each filter agreeing with the
- * status the read gives.
- */
+/** Who reads which announcement (MSG-12, SEC-10, SEC-28). */
 final class AnnouncementReadersTest extends AnnouncementsTestCase
 {
     private RecordingRefusedPermissions $refused;

@@ -25,15 +25,8 @@ use Tests\Feature\Programs\StudentsTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * An instructor reads what a certification requires of a person through the program's instructor certification
- * (CERT-15, PRM-5, CERT-11, MEM-22), as the onboarding tool's guide does. Carrying the permission
- * to grant within the program alone, they read it for the certification their program grants, for a member who
- * has not completed the program and for a registrant of their class, and another program's certification is not
- * found. Carrying a step of the tool that acts on the person, the ID check, without the permission to grant,
- * they read for their students only what the tool grants opened for their program, naming no certification, and
- * are shown whether a requirement is met only where they may act on its step; naming a certification, or another
- * program, is answered as one not there. A person who completed the program is outside their reach either way and
- * does not exist. The clock stands still.
+ * An instructor reads what a certification requires of a person through the program's instructor certification, as
+ * the onboarding tool's guide does, within the program's reach (CERT-15, PRM-5, CERT-11, MEM-22).
  */
 final class InstructorPersonRequirementsTest extends StudentsTestCase
 {

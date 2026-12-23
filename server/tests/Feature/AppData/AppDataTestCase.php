@@ -14,9 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
- * The base of the app data part's tests (API-27): the callers of the key tests' ground, a
- * person signed in through an app of the test's own, and the reads and changes of what an app keeps as a
- * caller makes them. Each test makes its own people and its own apps, so it reads only what it made.
+ * The base of the app data part's tests, on the key tests' ground (API-27).
+ *
+ * Each test makes its own people and its own apps, so it reads only what it made.
  */
 abstract class AppDataTestCase extends KeyActsTestCase
 {

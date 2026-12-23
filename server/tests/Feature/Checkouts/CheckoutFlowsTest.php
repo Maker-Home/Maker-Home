@@ -36,14 +36,9 @@ use Database\Fixtures\CheckoutFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What follows a checkout (PAY-1, PAY-2, PAY-9, PAY-16, PAY-24, D130, SEC-12; decisions 19,
- * 23 and 24 of the plan): the worker completes it at its plugin under its reference, and a completion whose
- * answer was lost is settled by reading it with that completion, charging once; one the payer walked away
- * from past its life is dropped unsent; a method the checkout saves becomes the saved one; each outcome
- * is noted to the checkout guard and a paid one tells its purpose; a checkout begun whose transaction
- * rolls back leaves no row; and a pay link's token pays its own case's invoice and no other of the payer's,
- * the method entered replacing the saved one with no reauthentication and another open case of the payer retried on
- * it, while the guard's pause holds it back and never the signed-in payer.
+ * What follows a checkout: its completion at the plugin, a lost answer settled, a method saved, each outcome noted
+ * to the guard, and a pay link's token paying its own case's invoice (PAY-1, PAY-2, PAY-9, PAY-16, PAY-24, D130,
+ * SEC-12).
  */
 final class CheckoutFlowsTest extends CheckoutsTestCase
 {

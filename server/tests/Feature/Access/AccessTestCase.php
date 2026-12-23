@@ -44,14 +44,14 @@ use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\StaticSettings;
 
 /**
- * The base of the access part's tests: every step real, end to end. A key is made through its operation
- * by an admin whose role gives the access check, and presented in `MH-Integration-Key`; the permission
- * function is the real one. A person's code is a real badge's code, signed by a phone enrolled for them
- * through the badges part, and resolved by its real resolver; each read of the enrollments' table is
- * counted, so a test can say that a call refused before any decision resolved nothing.
- * An agreement of the test's own is named as the agreement, which the people the access check fixture makes sign.
- * The log is recorded in memory, settings are their defaults as values a test may change, reauthentications
- * are given, and each test calls from an address of its own.
+ * The base of the access part's tests: every step real, end to end, with a key made through its operation and
+ * presented in `MH-Integration-Key`, the real permission function, and a person's code a real badge's code
+ * resolved by its real resolver.
+ *
+ * Each read of the enrollments' table is counted, so a test can say that a call refused before any decision
+ * resolved nothing. An agreement of the test's own is named as the agreement, which the people the access check
+ * fixture makes sign. The log is recorded in memory, settings are their defaults as values a test may change,
+ * reauthentications are given, and each test calls from an address of its own.
  */
 abstract class AccessTestCase extends ApiTestCase
 {
@@ -227,8 +227,8 @@ abstract class AccessTestCase extends ApiTestCase
     }
 
     /**
-     * A text of the shape a printed code had, `mhc_` and 43 letters and digits: the printed code is
-     * withdrawn, so it is a text that belongs to nobody, as any other is.
+     * A text of the shape `mhc_` and 43 letters and digits, which no credential has, so it belongs to nobody as
+     * any other text does.
      */
     protected function formerPrintedCode(): string
     {

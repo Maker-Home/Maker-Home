@@ -26,11 +26,8 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * The photos the roster of who is in the building shows (HW-10, HW-14, MEM-13): a wall
- * display showing who's here is given the id of the photo an adult on the roster gave and reads the file
- * by it with its own key; a person under 18, one with no date of birth and one who gave no photo carry
- * none; and a file that is not the shown photo of a person on the roster now, one replaced or one of a
- * person under 18 among them, is not found.
+ * The photos the roster of who is in the building shows: an adult's shown photo, read by a wall display with its
+ * own key, and none for a person under 18 (HW-10, HW-14, MEM-13).
  */
 final class PresencePhotosTest extends AreasTestCase
 {

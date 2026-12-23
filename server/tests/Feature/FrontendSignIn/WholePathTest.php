@@ -11,12 +11,8 @@ use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 
 /**
- * The whole way a first-party frontend signs a person in, with no screen (API-13, SEC-2):
- * a marked key opens a browser's session, the browser is signed in with a password through
- * signInWithPassword, given a one-time code through issueSignInCode, and the code is exchanged at the token
- * address, and the token names the sign-in session the browser was signed in to. Once for the sample admin
- * of a developer's machine, and once for a person whose second factor is due, given through the second
- * factor step's two operations.
+ * The whole way a first-party frontend signs a person in, with no screen, for the sample admin and for a person
+ * whose second factor is due (API-13, SEC-2).
  */
 final class WholePathTest extends FrontendSignInTestCase
 {

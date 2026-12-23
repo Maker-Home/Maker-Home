@@ -18,13 +18,8 @@ use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 
 /**
- * A person under 18 is current in an agreement once both have signed, in any order: a parent or guardian,
- * and the person themselves (AGR-8, AGR-3, AGE-7). The full set, since it decides who is
- * checked in, let in and joined. Either signature alone is not enough; the two may be of different
- * versions, and each stops counting from a day to sign again as any signature does. At 18 neither counts
- * and the person signs as an adult. An adult, and a person with no date of birth on record, sign alone.
- * Who still signs and who signed each are derived, and read by whoever reads the person's agreements. A
- * part signed already for the version is refused.
+ * A person under 18 is current in an agreement once both a parent or guardian and the person themselves have
+ * signed, in any order (AGR-8, AGR-3, AGE-7).
  */
 final class MinorSignsBothTest extends AgreementsTestCase
 {

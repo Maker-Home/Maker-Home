@@ -11,10 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\TableText;
 
 /**
- * A piece of hardware's report of its health, end to end (HW-15, R520): the reader's body as
- * it sends it today, which replaces the piece's last report whole and shows in the hardware's answer, with
- * what the piece says it shows (HW-14); only a key tied to a piece reports, and only for its own piece; a report over the limits is refused; the answer is
- * never stored; and a card number in a fault's words is never kept.
+ * A piece of hardware's report of its health, end to end, replaces the piece's last report whole and is sent only
+ * by its own key (HW-15, HW-14, R520).
  */
 final class HardwareHealthReportTest extends HardwareTestCase
 {

@@ -13,14 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
-/**
- * The operations of directory syncs (SLK-4, D288, SEC-59, API-4, SEC-10, SEC-17): the chat
- * plugins a directory sync can be made at are listed by name, and the channels a chat plugin can keep page
- * by page with whether each is synced, each naming its chat service; a channel is made a directory sync
- * once, for an existing channel the app joins or one it makes, under a recent reauthentication and one
- * idempotency key, and refused in words that name the chat service otherwise; it is read and listed with
- * its set named and how its last run went; and deleting it leaves the channel and its people as they are.
- */
+/** The operations of directory syncs (SLK-4, D288, SEC-59, API-4, SEC-10, SEC-17). */
 final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 {
     public function test_an_existing_channel_is_made_a_directory_sync_once_under_one_key_and_the_app_joins_it(): void

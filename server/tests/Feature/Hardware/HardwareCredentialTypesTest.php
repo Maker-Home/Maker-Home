@@ -28,13 +28,9 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a reader reads (ACC-24, HW-5, SEC-59, API-22, AUD-1): `PUT
- * /hardware/{hardwareId}/credentialTypes` sets the whole list, one to four types each once, behind a recent
- * reauthentication, and the same types in another order write nothing; `addHardware` takes the list or starts
- * from the type's own. A caller without the permission, a steward outside their area, a retired piece and a
- * field out of shape are refused. An integration key given the permission sets it and is the audit entry's
- * actor. Until the migration that keeps the list has run, a piece is added with none chosen and a choice is
- * refused as unavailable.
+ * What a reader reads: `PUT /hardware/{hardwareId}/credentialTypes` sets the whole list behind a recent
+ * reauthentication, and `addHardware` takes the list or starts from the type's own (ACC-24, HW-5, SEC-59, API-22,
+ * AUD-1).
  */
 final class HardwareCredentialTypesTest extends KeyActsTestCase
 {

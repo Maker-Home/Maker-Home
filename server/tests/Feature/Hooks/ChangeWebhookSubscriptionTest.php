@@ -14,10 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
-/**
- * The operation changeWebhookSubscription (INT-8, SEC-65): only the fields sent change,
- * audited, and the signing secret stays; a new address is checked.
- */
+/** The operation changeWebhookSubscription (INT-8, SEC-65). */
 final class ChangeWebhookSubscriptionTest extends HooksTestCase
 {
     public function test_only_the_fields_sent_change_and_the_change_is_audited(): void

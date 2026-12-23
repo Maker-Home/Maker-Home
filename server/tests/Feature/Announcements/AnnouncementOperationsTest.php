@@ -19,9 +19,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The announcements' five operations (MSG-12, API-26, SEC-10): the answer, the permission, the
- * reauthentication and the version tag the writes ask, a holder limited to one list refused, a key posting
- * as an admin does, and the period a post takes. Who reads which is {@see AnnouncementReadersTest}.
+ * The announcements' five operations: their answers, permissions, reauthentications and version tags (MSG-12,
+ * API-26, SEC-10).
  */
 final class AnnouncementOperationsTest extends AnnouncementsTestCase
 {

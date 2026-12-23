@@ -36,14 +36,8 @@ use Tests\Support\Certifications\CarriedPermissions;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A grant by hand sent past the requirements a person does not meet (CERT-15, CERT-4, PRM-5, PRM-7):
- * only a caller whose roles alone give the permission to grant the certification, held everywhere or under a limit
- * the certification is under, a personal token as its person, or a key that holds the permission itself sends it.
- * Anyone else is refused `permissionNotHeld` and nothing is written, a holder of the permission through a
- * certification, an instructor among them, included. Granted so, the grant records what was unmet, as it stood and
- * in the joined list's order, and the answer of the holding's last grant and the list of its grants give it. Sent
- * false or null it is no override. Sent with nothing unmet, on a renewal, or with everything met, nothing is
- * recorded. The full set, since it is permissions and stands in front of access. The clock is stopped.
+ * A grant by hand sent past the requirements a person does not meet is for a caller whose roles alone give the
+ * permission, and records what was unmet (CERT-15, CERT-4, PRM-5, PRM-7).
  */
 final class GrantPastRequirementsTest extends CertificationSourcesTestCase
 {

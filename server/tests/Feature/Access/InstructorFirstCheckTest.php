@@ -52,19 +52,8 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * A place that waits for an instructor of the class, checked at a reader end to end, the clock stopped
- * (EVT-34, EVT-36, EVT-9, ACC-13): an outside door set to wait refuses a pass and a
- * member's registration, a member's whose plan does not cover the door among them,
- * `instructorNotPresent` until an instructor of the class is let in, inside the window, at that door or at
- * an area inside it, and not for an instructor of another class, a scan of theirs refused, an ask, a scan
- * before the window opened, one at another building's door, or one of a person no longer named on the
- * class; a tool set to wait opens once an instructor of the session started a session on it inside the
- * window, ended or not, or checked the person in inside its window, and not for a session on another
- * tool, a check-in made days ahead, a row waiting to sign, or a
- * check-in by a key, by an admin who does not teach the class, or by a person since taken off it; a
- * member's registration asks the address at a door as a pass does, the address's reason before the
- * instructor's; and the statements of the check and of the reader stay the same with one registration that
- * waits at the door and with five.
+ * A place that waits for an instructor of the class, checked at a reader end to end with the clock stopped
+ * (EVT-34, EVT-36, EVT-9, ACC-13).
  */
 final class InstructorFirstCheckTest extends AreasTestCase
 {

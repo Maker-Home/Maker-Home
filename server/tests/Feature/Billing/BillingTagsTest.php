@@ -25,16 +25,8 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The writes of billing take their membership's tag (API-26, MIG-27, PAY-13), the clock
- * stopped: having it renew by invoice, clearing that, and resuming a renewal held. Each is refused without it
- * and from a tag another's change moved past, with nothing written and no audit entry, and taken from the
- * current one, answering the membership with its new tag. A weak tag and `*` are refused as invalidArgument, and a
- * personal token and an integration key are held to it as a person is, and a token its person narrowed is
- * asked it where it reads the membership and not where it does not. What a payer's account shows, worked
- * out at each read, holds still as the clock moves.
- *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The writes of billing take their membership's tag, and what a payer's account shows holds still as the clock
+ * moves (API-26, MIG-27, PAY-13).
  */
 #[Group('slow')]
 final class BillingTagsTest extends BillingTestCase

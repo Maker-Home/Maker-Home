@@ -18,11 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
-/**
- * When the import source last brought a person (MIG-29), as the person's answer carries
- * it: the end of the last run that wrote and read them, a whole run or one for them alone, and never a
- * dry run's or another person's refresh.
- */
+/** When the import source last brought a person, as the person's answer carries it (MIG-29). */
 final class ImportedDetailsChargeTest extends ImportsTestCase
 {
     public function test_the_last_run_that_read_a_person_is_when_they_were_last_brought(): void

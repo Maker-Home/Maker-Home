@@ -10,10 +10,8 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A frontend's key with the mark of a first-party frontend (API-17, API-13): it is a
- * frontend's key, it names the one client it serves, recorded on the audit path by that client's id, and
- * no key is made that holds the mark without a client, names a client without the mark, or holds the mark
- * beside anything but stating the caller's address.
+ * A frontend's key with the mark of a first-party frontend names the one client it serves, and is made no other
+ * way (API-17, API-13).
  */
 final class MarkedKeysTest extends FirstPartyTestCase
 {

@@ -47,12 +47,12 @@ use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 
 /**
- * The base of the billing switch's tests, on the billing schedule's base: real people, memberships,
- * ledger, schedule, charger and worker, a fake payment plugin, and an import source of each test's own,
- * placed as a plugin folder and reached through the registry. A membership the source bills is written as
- * an import run writes it: its span through the memberships part, its link and the source's own record
- * of it through the import part, and a refresh of its holder as a run of the source that finished. The
- * clock is stopped by every test.
+ * The base of the billing switch's tests, on the billing schedule's base, with an import source of each test's own
+ * placed as a plugin folder.
+ *
+ * A membership the source bills is written as an import run writes it: its span through the memberships part, its
+ * link and the source's own record of it through the import part, and a refresh of its holder as a run of the
+ * source that finished. The clock is stopped by every test.
  */
 abstract class BillingSwitchTestCase extends BillingTestCase
 {

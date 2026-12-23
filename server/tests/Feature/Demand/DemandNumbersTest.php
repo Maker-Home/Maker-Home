@@ -19,15 +19,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The numbers of a program's demand (EVT-20, EVT-18, REP-10, CERT-8, P6), each worked out
- * when asked: the people who want it, each once, those who asked and, while no session of it is coming and
- * the setting that counts them is on, the holders due for renewal or expired in a certification it
- * refreshes; the days and the times asked for; the places on the waiting lists of its coming sessiones;
- * its last sessiones that have started, how many began with a place still waiting and when the last began;
- * and the two flags at each setting. The demand of a page of ten programs is read in the same statements
- * however many requests, classes and holders, with the expiring holders counted or not.
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The numbers of a program's demand, each worked out when asked, in the same statements however many requests,
+ * classes and holders (EVT-20, EVT-18, REP-10, CERT-8, P6).
  */
 final class DemandNumbersTest extends DemandTestCase
 {

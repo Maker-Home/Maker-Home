@@ -29,16 +29,10 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A version of an agreement given as a PDF (AGR-1, AGR-2, CNT-7, SEC-17): sent in base64 inside the
- * one publish in place of the body, written as a version of format `pdf` with an empty body and its one stored
- * file, or not at all; refused as invalidArgument where it is not exactly one of the two or not base64, and as a file
- * refused where its bytes are not a PDF or are too many, and undone where no storage plugin can keep it or a
- * write after it fails, leaving no row, no entry and no object at the storage plugin; taken only on an agreement and only by
- * whoever manages agreements, a key among them; the same PDF and title again writing nothing; its bytes carried
- * by nothing but the request and the stored file; answered by every read of a version, in a fixed number of
- * statements; and read itself by exactly who reads the version. An agreement standing at a PDF is not made one
- * that need not be signed. The tests that publish at the size limit, which each take some seconds, are in the
- * group `slow`. Bytes are compared by their SHA-256, so a failure prints no bytes.
+ * A version of an agreement given as a PDF, sent in base64 inside the one publish and written as a version of
+ * format `pdf` with its one stored file, or not at all (AGR-1, AGR-2, CNT-7, SEC-17).
+ *
+ * Bytes are compared by their SHA-256, so a failure prints no bytes.
  */
 final class DocumentVersionPdfTest extends SignedDocumentsTestCase
 {

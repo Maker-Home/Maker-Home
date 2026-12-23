@@ -23,11 +23,10 @@ use Tests\Support\Permissions\GrantsEachKey;
 use Tests\Support\Permissions\GrantsOneKey;
 
 /**
- * The permission each type of thing that moves asks is asked of the area that takes it too
- * (ACC-29, HW-5, PRM-7): a caller who may move a tool or a piece of hardware where it is,
- * and may not where it goes, is refused `permissionMissing` naming it. The permission function is a double
- * that refuses one permission for one record alone, since no role can hold the permission to manage areas
- * without the permissions to edit the tools and the hardware in them.
+ * The permission each type of thing that moves asks is asked of the area that takes it too (ACC-29, HW-5, PRM-7).
+ *
+ * The permission function is a double that refuses one permission for one record alone, since no role can hold the
+ * permission to manage areas without the permissions to edit the tools and the hardware in them.
  */
 final class RetireMovesTargetTest extends AreasTestCase
 {

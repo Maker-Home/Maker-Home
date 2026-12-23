@@ -16,12 +16,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The documents a program and a certification carry (CNT-7): each given when its record is made, and each
- * list set whole by its record's change, in its order, twenty at most, none twice, none retired and none the caller neither reads nor writes;
- * answered by the program and the certification to each reader as far as they may read each, and whole to whoever
- * manages the record; the programs and certifications a document goes with answered by its read; the
- * list of documents kept to what one record carries, in its order; a document carried not retired; and a
- * document made from a certification, added last to it, once for a repeat.
+ * The documents a program and a certification carry, set whole by the record's change and answered to each reader
+ * as far as they may read each (CNT-7).
  */
 final class AttachedDocumentsTest extends AttachedDocumentsTestCase
 {

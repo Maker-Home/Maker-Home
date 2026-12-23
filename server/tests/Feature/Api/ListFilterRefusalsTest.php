@@ -21,22 +21,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Reports\ReportsTestCase;
 
 /**
- * Every filter and every order of a list that the contract says asks a permission is refused to a caller
- * without it (API-5, SEC-10, SEC-28): for each query field of a list, and of a neighbors
- * read, that carries `x-shownWith`, and for each value of `sort` its map names, a key that holds the
- * list's own permission and every other permission the list's filters ask, but not that one, is refused
- * `permissionMissing` naming it; a neighbors read whose path names a record the key may not be given
- * without that permission is answered not found, as it is with no filter at all. The test walks the committed contract, which a test of the default run
- * holds to what the code declares, so a filter declared later is held to it with no line added here. A
- * list that leaves out the rows a caller may not be given before it is paged is let off by name, with
- * its reason. A list whose own permission only a relationship gives, never a role, is called by no key,
- * and is passed over.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * Every filter and every order of a list that the committed contract says asks a permission is refused to a caller
+ * without it (API-5, SEC-10, SEC-28).
  */
 #[Group('rules')]
 final class ListFilterRefusalsTest extends ReportsTestCase

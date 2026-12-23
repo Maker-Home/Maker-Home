@@ -9,10 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the kept answers without the age and signer fields
- * (database/migrations/2026_11_19_507101_forget_the_kept_answers_without_the_age_and_signer_fields.php,
- * AGR-8, MEM-22, EVT-9): the kept answers of the seven operations whose answer gained a
- * field are removed, and every other operation's are kept.
+ * The migration that forgets the kept answers without the age and signer fields removes the kept answers of the
+ * seven operations whose answer gained a field, and keeps every other operation's (AGR-8, MEM-22, EVT-9).
  */
 final class AgeAndSignerKeptAnswersMigrationTest extends TestCase
 {

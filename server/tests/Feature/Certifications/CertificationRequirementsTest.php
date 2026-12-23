@@ -25,15 +25,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * What tools and areas require, and the decider's certification step at a reader (CERT-2,
- * CERT-6, CERT-9, CERT-10, ACC-2 step 7, ACC-3, ACC-29, MEM-5, SEC-59): a tool's list and an area's are
- * set whole behind a recent reauthentication, each certification once and ten at most, one not found or
- * deleted refused; a certification's read names the tools and areas that require it, those the caller may
- * see; a tool's read names what it and the areas above it require and, to a person, what it
- * is to them; a certification still required is not deleted; and at a reader a member without the one the
- * building marks as required is refused as not certified until it is granted, and again once it is
- * revoked, whatever role they hold, the reader naming that certification where its name fits and saying
- * not certified for a tool's own.
+ * What tools and areas require, and the decider's certification step at a reader (CERT-2, CERT-6, CERT-9, CERT-10,
+ * ACC-2 step 7, ACC-3, ACC-29, MEM-5, SEC-59).
  */
 final class CertificationRequirementsTest extends CertificationsTestCase
 {

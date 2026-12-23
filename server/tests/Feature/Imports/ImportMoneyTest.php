@@ -59,11 +59,8 @@ use Tests\Support\Ledger\RecordingPaidLineHandler;
 use Tests\Support\MemoryLogger;
 
 /**
- * Invoices and payments from a source (MIG-2, MIG-3, MIG-22, MIG-23, PAY-1): each written
- * through the ledger's silent writer as the import's, announcing nothing, running no handler of a paid
- * line and moving no date; a second run brings only what changed; the comparison's totals owed and paid
- * match what the source's own rows come to; and a row that holds more of a card than its last four
- * digits is refused, counted and written nowhere.
+ * Invoices and payments from a source, written through the ledger's silent writer as the import's (MIG-2, MIG-3,
+ * MIG-22, MIG-23, PAY-1).
  */
 final class ImportMoneyTest extends ImportsTestCase
 {

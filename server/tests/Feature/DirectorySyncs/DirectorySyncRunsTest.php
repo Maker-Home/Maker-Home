@@ -10,7 +10,6 @@ use App\Enums\DirectorySyncs\DirectorySyncProblem;
 use App\Enums\Integrations\PluginState;
 use App\Jobs\DirectorySyncs\RunDirectorySyncs;
 use App\Jobs\DirectorySyncs\SendDirectorySyncNotice;
-use App\Models\People\Person;
 use App\Services\DirectorySyncs\DirectorySyncMarks;
 use App\Services\Integrations\PluginAdministration;
 use App\Support\DirectorySyncs\DirectorySyncNotices;
@@ -25,15 +24,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
-/**
- * A directory sync kept to its set of people (SLK-4, D96, SLK-9, SLK-11, INT-15): a
- * person who qualifies is added once; one who left by choice is not put back until they stop qualifying
- * and qualify again; one who no longer qualifies is removed and told, whoever was there before; an
- * account tied to nobody, the app's own among them, is left alone; a change the chat service does not
- * allow tells the membership role once; a run removes at most the setting's number; a transport that
- * cannot be asked changes nothing and the next run completes it; and a transport with directory syncs
- * is not switched off.
- */
+/** A directory sync kept to its set of people by its runs (SLK-4, D96, SLK-9, SLK-11, INT-15). */
 final class DirectorySyncRunsTest extends DirectorySyncsTestCase
 {
     public function test_a_qualifying_person_not_in_the_channel_is_added_in_one_call_and_once(): void

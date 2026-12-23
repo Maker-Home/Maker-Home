@@ -39,13 +39,8 @@ use App\Support\Stubs\RenewalHolds;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
- * A paid term whose money all went back is not paid (PAY-7, PAY-10, PAY-42, R567, P6): a
- * renewal paid by card and then voided whole, or given back whole by a void and a refund in either order,
- * loses its span exactly as one refunded whole with the day moved back does, so the paid-through day moves
- * back, the renewal is held as voided, the term is not invoiced again, and a later change of plan is refused
- * as for a term not paid, giving nothing back. A void of part leaves the span, and a change then gives back
- * only the rest. A refund that comes first is taken off what the line stands at once: a void of the same
- * amount after it gives nothing more back.
+ * A paid term whose money all went back is not paid, however the money went back (PAY-7, PAY-10, PAY-42, R567,
+ * P6).
  */
 final class TermGivenBackWholeTest extends BillingTestCase
 {

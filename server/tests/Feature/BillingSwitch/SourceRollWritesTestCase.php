@@ -37,10 +37,9 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Imports\HeldRecords;
 
 /**
- * The base of the tests of the hourly write of the source's roll (MIG-42, OPS-6): the
- * billing switch's base, with the environment the process runs in chosen by each test, an import source
- * of the test's own that declares it writes its roll, and memberships billed here that its records show
- * otherwise. The clock is stopped by every test.
+ * The base of the tests of the hourly write of the source's roll: the billing switch's base, with the environment
+ * the process runs in chosen by each test and an import source of the test's own that declares it writes its roll
+ * (MIG-42, OPS-6).
  */
 abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
 {

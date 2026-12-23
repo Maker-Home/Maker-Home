@@ -20,13 +20,8 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one-off refresh-imported-program-descriptions (MIG-6, MIG-25, EVT-1): a dry run writes
- * nothing and says what would be written; a write gives a program the import made the description its
- * newest session at the source holds now, and leaves a program whose description a person changed as it is;
- * and a read the source refuses as over its limit is read again after a wait, and the run goes on.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The one-off refresh-imported-program-descriptions gives a program the import made the description its newest
+ * session at the source holds now (MIG-6, MIG-25, EVT-1).
  */
 final class RefreshImportedProgramDescriptionsTest extends ImportsTestCase
 {

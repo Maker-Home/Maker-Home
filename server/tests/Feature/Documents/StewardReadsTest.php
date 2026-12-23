@@ -7,10 +7,8 @@ namespace Tests\Feature\Documents;
 use App\Enums\Catalogue\HoldingLimitType;
 
 /**
- * A steward reads what they write (CNT-2, CNT-7, API-26): a document their certification carries,
- * for a set of people they are not in, is read whole by them with its tag, and its versions too, and every write of
- * theirs takes the document's tag as anyone's does: taken with the tag of what they read, refused without one and
- * refused with a tag of a version since replaced. A steward of another area reads it no more than any member.
+ * A steward reads what they write, whole and with its tag, and every write of theirs takes the document's tag as
+ * anyone's does (CNT-2, CNT-7, API-26).
  */
 final class StewardReadsTest extends AttachedDocumentsTestCase
 {

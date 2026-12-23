@@ -9,11 +9,7 @@ use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\RecoveryCode;
 use Illuminate\Support\Facades\DB;
 
-/**
- * removeAuthenticator (SEC-2, SEC-59, NTF-9): a person removes one of their own apps with
- * a reauthentication; it is recorded and announced, and the last one takes the recovery codes with it. Another
- * person's app is not found under the caller's own path, and refused under theirs.
- */
+/** removeAuthenticator (SEC-2, SEC-59, NTF-9). */
 final class RemoveAuthenticatorTest extends FrontendAuthenticatorsTestCase
 {
     public function test_a_person_removes_their_last_app_and_its_recovery_codes_go_with_it(): void

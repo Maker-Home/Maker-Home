@@ -12,12 +12,8 @@ use Tests\Support\Access\ConcurrentAccessCheck;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * The same check sent twice at the same moment, each in a process of its own, released together from a
- * gate (ACC-8, ACC-13): both are answered alike, and each is recorded, so two records are
- * written. The credential is an access card at a reader that reads cards: a check of one takes no lock
- * and keeps nothing to be claimed, so neither waits on the other.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * The same check sent twice at the same moment, each in a process of its own, is answered alike and recorded
+ * twice, since a check of a card takes no lock (ACC-8, ACC-13).
  */
 #[Group('races')]
 final class TwoChecksAtOnceTest extends AccessTestCase

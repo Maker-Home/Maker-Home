@@ -14,11 +14,9 @@ use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Answering the step after the first factor on a first-party frontend (SEC-2, SEC-20,
- * API-13, R97): a right code, recovery code or passkey of the frontend's address signs the browser in
- * with both factors under a new handle; a wrong one is `invalidArgument` naming `answer` and stays counted,
- * since the operation keeps its own transactions; a link's step keeps the factor for the link and signs
- * nobody in; a step that can no longer be passed is `signInRanOut`.
+ * Answering the step after the first factor on a first-party frontend: a right answer signs the browser in with
+ * both factors under a new handle, a wrong one stays counted, and a step past its time is `signInRanOut` (SEC-2,
+ * SEC-20, API-13, R97).
  */
 final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
 {

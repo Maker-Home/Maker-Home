@@ -11,8 +11,8 @@ use App\Support\Documents\MissingDocumentFile;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A document's file is a part of its document (SEC-10, CNT-3): a file of another document is
- * answered as an id of none, so a caller who reached one document learns nothing of another's files.
+ * A document's file is a part of its document, so a file of another document is answered as an id of none (SEC-10,
+ * CNT-3).
  */
 final class DocumentFilePartTest extends DocumentsTestCase
 {

@@ -34,13 +34,12 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FixedHostResolver;
 
 /**
- * The base of the hooks part's integration tests: callers named by bearer token, the part's own
- * permission fake, reauthentications given, queues of each test's own (one for fan-outs and listeners, one for
- * deliveries), so its worker takes only its own jobs, host names resolved as the test says, with `listener.example.org` and `other.example.org`
- * pointing at public addresses, and Laravel's HTTP client faked, so no call leaves the process.
+ * The base of the hooks part's integration tests: callers named by bearer token, the part's own permission fake,
+ * queues of each test's own, host names resolved as the test says, and Laravel's HTTP client faked, so no call
+ * leaves the process.
  *
- * Subscriptions other tests made still hold and still choose their hooks, so a hook a test announces is
- * also delivered to them: each test subscribes addresses of its own and reads only what reached those.
+ * Subscriptions other tests made still hold and still choose their hooks, so a hook a test announces is also
+ * delivered to them: each test subscribes addresses of its own and reads only what reached those.
  */
 abstract class HooksTestCase extends ApiTestCase
 {

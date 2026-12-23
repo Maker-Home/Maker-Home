@@ -14,15 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 use Tests\Support\FixedOperatorDetails;
 
-/**
- * The `mh backup` commands (OPS-14, OPS-31, OPS-35, OPS-36, R84): a restore from the
- * command line names the person it is made for and does nothing without one, and a backup or a restore
- * test names no person and logs the host and the account that ran it;
- * each prints what it did; the status shows the last good backup and the last tested restore, and fails
- * when the backup is stale; a restore goes only into a named empty database that is not the live one, and
- * says what the backup is before it starts; and a decryption writes the backup's contents to standard
- * output and never to a terminal.
- */
+/** The `mh backup` commands (OPS-14, OPS-31, OPS-35, OPS-36, R84). */
 final class BackupCommandsTest extends BackupsTestCase
 {
     public function test_run_restore_test_and_status_print_what_they_did(): void

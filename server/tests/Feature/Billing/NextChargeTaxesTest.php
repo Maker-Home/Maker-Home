@@ -21,12 +21,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The next charge's taxes by name (PAY-32, PAY-68): each line of it names its taxes, in
- * the order the line keeps them, and the charge names each tax of its lines once with its amounts added
- * up. Both are read from the figures the one tax amount of a line and of the charge are, so they add up to
- * them, for a charge with no tax, one and two, and for one tax name at two rates on two lines. They are given to whoever is given the account, the payer
- * and an admin who may view accounts, and to nobody else. The types of line a test puts in a class are
- * put back where they were.
+ * The next charge's taxes by name, on each line and added up for the charge, given to whoever is given the account
+ * (PAY-32, PAY-68).
+ *
+ * The types of line a test puts in a class are put back where they were.
  */
 final class NextChargeTaxesTest extends BillingTestCase
 {

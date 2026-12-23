@@ -12,9 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The base of the categories of session part's tests, on the memberships part's base: a person acting, real
- * callers and the real permission function over real roles. A test makes its own categories, each named
- * with a random tail, so it reads only what it made.
+ * The base of the categories of session part's tests, on the memberships part's base.
+ *
+ * A test makes its own categories, each named with a random tail, so it reads only what it made.
  */
 abstract class CategoriesTestCase extends MembershipsTestCase
 {

@@ -21,14 +21,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * A person's private calendar feed (EVT-14, API-23, EVT-26, SEC-10, SEC-12, PRM-14): the
- * person makes the secret address of their own feed behind a recent reauthentication, and is shown it once;
- * a calendar program reads it with no credential but the secret, and is given the events the person holds
- * a registration for that is not canceled or is named on as an instructor, each once, events for members
- * included, by their titles, times and status alone, with no place and no link, in a number of statements
- * that does not grow with them; a new address stops the one before; a wrong or replaced secret, and a
- * secret sent for another person, are answered as a person who does not exist, written as a refused
- * credential against the caller's address and counted once, as a failure of the class; and nobody else, no key and no personal token makes a person's address.
+ * A person's private calendar feed, made by the person alone and read by its secret alone (EVT-14, API-23, EVT-26,
+ * SEC-10, SEC-12, PRM-14).
  */
 final class PersonCalendarFeedTest extends CalendarFeedsTestCase
 {

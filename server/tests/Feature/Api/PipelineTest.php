@@ -58,8 +58,8 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\MemoryLogger;
 
 /**
- * The API layer's steps, through the whole kernel, on sample operations that exist only in the tests:
- * each step refuses when it should, and in the fixed order.
+ * The API layer's steps, through the whole kernel on sample operations that exist only in the tests, each refusing
+ * when it should and in the fixed order.
  */
 final class PipelineTest extends ApiTestCase
 {

@@ -12,10 +12,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * No telling who is on file (SEC-16): a link asked for an address on file, for one nobody
- * has and for a suspended person's is answered alike, after the same work, a job pushed for each; only the
- * worker tells them apart, and only the address on file is sent one. A link that does not work is answered
- * alike whatever the reason.
+ * No telling who is on file: a link asked for an address on file, for one nobody has and for a suspended person's
+ * is answered alike, after the same work (SEC-16).
  */
 final class SameAnswerTest extends FrontendSignInLinksTestCase
 {

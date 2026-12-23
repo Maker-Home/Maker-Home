@@ -52,28 +52,15 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * Asking each member brought by the import for the agreements not on file and the ID check that the areas
- * at the top list (MIG-24, MEM-18, AGR-8, ACC-30, NTF-3), through the daily job as the
- * schedule runs it. Each test runs in a transaction rolled back at its end, in which every area at the top
- * that other tests and the samples left lists nothing and one area at the top of the test's own lists two
- * agreements and the ID check. An imported member in good standing current in one agreement is told once,
- * in one notice that names the other with a link to sign its current version, and one current in both is
- * told nothing of them; one with no ID check on record is told once; a member made here is told nothing;
- * reminders come the setting's days apart and stop at its count, and a member whose count is spent is told
- * nothing of an agreement listed later; one who signs, whose ID is checked or whose membership lapses is
- * told nothing more; a person under 18 and their guardian each get words of their own; with no ID check
- * listed nobody is told of it, and with nothing listed nothing is sent; a second run on the same day sends
- * nothing; and before the migration the job asks nobody. Every notice of the
- * agreements carries the list whatever wording an admin saved; what a second area at the top lists is asked; a
- * member in grace is asked and a merged person and one whose link ended are not; a person under 18 with no
- * guardian on record is told how a parent or guardian signs, and one with only a guardian's part left is sent
- * nothing, which is not counted. While the setting
- * that turns asking on is off, a run sends and writes nothing, and turned on again the reminders go on from
- * where they were; a notice the transport could not take is sent at the next run and counted once.
+ * Asking each member brought by the import for the agreements not on file and the ID check that the areas at the
+ * top list, through the daily job as the schedule runs it (MIG-24, MEM-18, AGR-8, ACC-30, NTF-3).
+ *
+ * Each test runs in a transaction rolled back at its end, in which every area at the top that other tests and the
+ * samples left lists nothing and one area at the top of the test's own lists two agreements and the ID check.
  */
 final class ImportedMembersAskedTest extends MembershipsTestCase
 {
-    /** The frontend's address the link is built on. */
+    /** The frontend's address the link starts with. */
     private const string FRONTEND = 'https://members.example.org';
 
     /** A day, counted from the start, after the grace of a membership the fixture paid in good standing. */

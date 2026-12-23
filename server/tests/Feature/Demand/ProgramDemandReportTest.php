@@ -21,14 +21,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
-/**
- * The report of the demand for each program over a span of days (REP-10, REP-1, REP-2):
- * for a program, the classes that started in the span, how many were full when they started, the median
- * hours from publishing to full, the places still waiting at the start, the offers that ran out, and the
- * requests made while no class was coming, a class brought in by an import left out of the hours, and whether it had unmet demand at the moment the run is
- * for, by the demand board's rule. A canceled session and one that has not started are not counted, and the
- * report is in the catalogue for a caller who reads every session.
- */
+/** The report of the demand for each program over a span of days (REP-10, REP-1, REP-2). */
 final class ProgramDemandReportTest extends DemandTestCase
 {
     public function test_each_column_counts_the_program_s_classes_that_started_in_the_span(): void

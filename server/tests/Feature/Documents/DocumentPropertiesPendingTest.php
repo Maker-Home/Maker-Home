@@ -20,17 +20,8 @@ use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The documents on a database whose migration that keeps the audience on the document is pending
- * (CNT-7; docs/codingStandards.md, Code survives a pending migration): the columns are put back
- * as they were, on the versions, inside the migration window, and the documents part is asked again, as a
- * server just started would ask. A member of the audience reads the document and one outside it does not; a
- * published version, and a new document's first, carries the audience, so no document becomes readable by
- * everyone; every document not retired answers that it is listed, and the list's filter keeps it so; changing the audience or the listing is refused, naming
- * the field. A file put and a merge of people, in a process that has not asked yet, carry the audience and move
- * a maker. Then the migration runs, and the document is for the same people.
- *
- * Its test takes seconds, so it is in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The documents on a database whose migration that keeps the audience on the document is pending, read from the
+ * versions until it runs (CNT-7; docs/codingStandards.md, Code survives a pending migration).
  */
 final class DocumentPropertiesPendingTest extends DocumentsTestCase
 {

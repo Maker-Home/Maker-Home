@@ -16,14 +16,7 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Integrations\TestPluginFolders;
 
-/**
- * The admins' operations on broadcasts (MSG-4, MSG-5, MSG-7, SEC-10, API-10): a broadcast is made once
- * under one key, read whole and listed in rows, changed only as a draft, removed only while no message of
- * it is on record; previewed as it will arrive and tested on the caller alone; and its send is set only
- * where it can be sent, by a caller who may send to every one of its lists and confirmed it is them.
- * A key alone sends a test to the person it names, once, and only to one it may see; naming another person
- * asks the permission to send broadcasts.
- */
+/** The admins' operations on broadcasts (MSG-4, MSG-5, MSG-7, SEC-10, API-10). */
 final class BroadcastOperationsTest extends BroadcastsTestCase
 {
     public function test_a_broadcast_is_made_once_under_one_key_and_answered_as_declared(): void

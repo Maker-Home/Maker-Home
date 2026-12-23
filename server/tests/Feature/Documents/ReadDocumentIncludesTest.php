@@ -12,10 +12,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The read of a document takes `include=versions` (API-25, R577, CNT-4, AGR-1): the first page of its
- * versions, as listDocumentVersions gives it, which goes on from its cursor. Its list is public and gives a
- * document's versions to whoever may read the document now, so whoever reads the document is given them. A call
- * without `include` carries none of the three fields, and an answer with them is not stored.
+ * The read of a document takes `include=versions`, the first page of its versions as listDocumentVersions gives it
+ * (API-25, R577, CNT-4, AGR-1).
  */
 final class ReadDocumentIncludesTest extends DocumentsTestCase
 {

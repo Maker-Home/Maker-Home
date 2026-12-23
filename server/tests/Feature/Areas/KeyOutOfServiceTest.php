@@ -18,9 +18,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 
 /**
- * An integration key takes a tool and an area out of service (ACC-12, API-22, AUD-1): a key
- * given the permission marks each, the mark names the key and no person, with the key as the audit entry's
- * actor, and putting it back in service clears both.
+ * An integration key takes a tool and an area out of service, and the mark names the key (ACC-12, API-22, AUD-1).
  */
 final class KeyOutOfServiceTest extends KeyActsTestCase
 {

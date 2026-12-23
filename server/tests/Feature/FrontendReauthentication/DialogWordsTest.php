@@ -7,10 +7,8 @@ namespace Tests\Feature\FrontendReauthentication;
 use App\Services\SecondFactor\SecondFactorService;
 
 /**
- * What the dialog of a reauthentication says is about to be done for a person's own security
- * (SEC-59, D200): each action that asks a reauthentication is said as the plain action a person takes, and one of
- * their own apps or passkeys is named by the name they gave it, never by its id. Another person's factor,
- * and an id that names none, are named by the id alike, so the words tell nobody whose a factor is.
+ * What the dialog of a reauthentication says is about to be done, in the plain action a person takes, naming a
+ * factor by the name they gave it (SEC-59, D200).
  */
 final class DialogWordsTest extends FrontendReauthenticationTestCase
 {

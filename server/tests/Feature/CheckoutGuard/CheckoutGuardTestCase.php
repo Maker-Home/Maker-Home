@@ -45,14 +45,13 @@ use Tests\Support\StaticSettings;
 use Tests\Support\System\RecordingAlerts;
 
 /**
- * The base of the checkout guard's tests. The guard's state is global, one for the whole server, so each
- * test begins with no pause holding and in an hour of its own, hours later than any test before it in
- * the run, so no count or claim of another test is in its window, and ends by resuming whatever pause it
- * left, before its clock is put back, so nothing it did holds for what runs next. Each has a challenge plugin of its own,
- * installed and turned on as an admin would and named in the settings, so a caller who is nobody answers
- * its challenge before every checkout ({@see start()}), every setting at its default as a
- * value it can change, alerts recorded, a log in memory, and callers named by bearer token with the
- * permissions the test gives them. Addresses, email addresses and events are its own.
+ * The base of the checkout guard's tests, each with a challenge plugin of its own in use, alerts recorded, a log
+ * in memory, and callers named by bearer token.
+ *
+ * The guard's state is global, one for the whole server, so each test begins with no pause holding and in an hour
+ * of its own, hours later than any test before it in the run, so no count or claim of another test is in its
+ * window, and ends by resuming whatever pause it left, before its clock is put back, so nothing it did holds for
+ * what runs next.
  */
 abstract class CheckoutGuardTestCase extends ApiTestCase
 {

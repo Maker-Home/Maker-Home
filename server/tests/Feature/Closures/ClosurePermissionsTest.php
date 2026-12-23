@@ -13,15 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Who may declare a closure, lift one and read them (EVT-27, PRM-12, SEC-2): the critical
- * test set, since declaring cancels every class of a week and gives its money back. A role holding the
- * declaring and the lifting that may also post an announcement declares and lifts, with a fresh
- * reauthentication and not without one (the second permission is {@see ClosureAnnouncementsTest}'s); a role
- * holding the reading alone, or every other permission of sessions, reads them and declares nothing; a person
- * with no role reads nothing; a personal token is shut out; and a key may hold the reading and never the
- * declaring.
- */
+/** Who may declare a closure, lift one and read them (EVT-27, PRM-12, SEC-2). */
 final class ClosurePermissionsTest extends ClosuresTestCase
 {
     public function test_a_role_holding_the_declaring_and_the_lifting_declares_and_lifts_with_a_fresh_reauthentication(): void

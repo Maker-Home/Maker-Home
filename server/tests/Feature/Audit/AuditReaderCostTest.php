@@ -19,12 +19,7 @@ use Tests\Support\Audit\FixedAuditReadAllowance;
 use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
-/**
- * What one page of a person's history costs does not grow with their records (R583,
- * AUD-7): a page about a person with hundreds of records is read in as many statements as a page about
- * a person with a few, since each search for the records that refer to theirs is one statement however
- * many records it looks for.
- */
+/** What one page of a person's history costs does not grow with their records (R583, AUD-7). */
 final class AuditReaderCostTest extends TestCase
 {
     /** How many memberships the person with many records holds: past what one search once looked for. */

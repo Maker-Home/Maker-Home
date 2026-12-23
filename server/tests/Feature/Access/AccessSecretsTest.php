@@ -11,12 +11,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\TableText;
 
 /**
- * Nothing of a scan is kept (LOG-3, ACC-13, SEC-10): after checks of a member's code, of
- * a code nobody holds and of a credential too long to take, the text sent is in no log line and in no
- * row of any table, the record, the audit trail, the jobs and the kept answers among them, and no answer
- * repeats it. At a tool, after a session opened, scanned off, opened again and ended by its reader, and the
- * sessions listed, the text sent is in no row of the sessions, no log line and no answer of the check, the
- * list or the end (ACC-9).
+ * Nothing of a scan is kept: the text sent is in no log line, no row of any table and no answer, at a door and at
+ * a tool (LOG-3, ACC-13, SEC-10, ACC-9).
  */
 final class AccessSecretsTest extends AccessTestCase
 {

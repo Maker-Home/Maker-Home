@@ -10,13 +10,8 @@ use App\Support\FirstParty\FirstPartyCall;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one-time code of a signed-in browser, through a first-party frontend (API-13,
- * API-14): a browser that is not signed in, or that names no session, is answered `signInNeeded`; the
- * code is for the key's own client only, so another client's return address is refused even where the
- * browser is signed in; a client removed after the first-party step found it, while the call is
- * answered, is refused as a removed client is, and is no failure of the server; a challenge that is not
- * S256 is malformed; nothing is written for a refusal; a
- * code works once; and a token sent beside the key is refused, since the operation takes the key alone.
+ * The one-time code of a signed-in browser, through a first-party frontend, for the key's own client only (API-13,
+ * API-14).
  */
 final class IssueSignInCodeTest extends FrontendSignInTestCase
 {

@@ -36,13 +36,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
- * An incremental import run (MIG-3, MIG-6): it reads what changed at the source since the
- * start of the newest finished run that wrote what it read, less a day, and the payers of the documents made
- * since, as people, as memberships and by every document; it brings a changed person up to date and leaves
- * an unchanged one; it compares nothing, lists nothing as gone and reads no payment company's record; a
- * failed one moves the next one's moment not at all; it is refused before a full run has finished for
- * real; what it could not place can be linked by hand; it rebuilds the past terms only of a payer whose
- * documents it read whole; and it changes no payer of a household it knows.
+ * An incremental import run reads what changed at the source since the newest finished run, less a day, and the
+ * payers of the documents made since (MIG-3, MIG-6).
  */
 final class ImportIncrementalRunTest extends ImportsTestCase
 {

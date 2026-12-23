@@ -17,16 +17,11 @@ use Tests\Support\CheckoutGuard\TestChallengePlugin;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Who is asked the challenge while a challenge plugin is on (SEC-12, SEC-15, API-18,
- * API-22): only a caller who is nobody, from the first checkout. An integration key that holds the permission starts a checkout of
- * another person's invoice with no answer, and so does a personal token whose person may; a checkout the
- * key started and that was declined is tried again by the key with no answer, and by a caller who is
- * nobody only with one. The organization's answer says a challenge is required of the caller who is nobody
- * alone, so a public page reads the challenge only then. The frontend's key that states a visitor's address
- * stands for that visitor and is asked; the same key calling for itself is not. Money moves, so each of these fails without the guard's rule.
+ * Who is asked the challenge while a challenge plugin is on: only a caller who is nobody, from the first checkout
+ * (SEC-12, SEC-15, API-18, API-22).
  *
- * The guard's state is one for the whole server, so the test sets itself in a window of its own, where no
- * other test of the run counts, with a challenge plugin of the test's own, the only one in use.
+ * The guard's state is one for the whole server, so the test sets itself in a window of its own, where no other
+ * test of the run counts, with a challenge plugin of the test's own, the only one in use.
  */
 final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
 {

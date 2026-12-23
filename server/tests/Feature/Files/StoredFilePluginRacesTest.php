@@ -13,17 +13,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\ConcurrentPluginHold;
 
 /**
- * A file kept and Disable of the storage plugin it goes to, sent at one moment (INT-15,
- * SEC-17): once the put is answered the keep reads the plugin's row under a shared lock, before it writes
- * the file's record, and Disable locks it for update before its checks. A Disable that comes first holds
- * the keep until it commits, and the keep is then refused and writes no record; a keep that comes first
- * holds Disable, which then counts the file and is refused. Two writes that hold the plugin at once do not
- * wait on each other. The Disable runs in a process of its own, whose settings name a second store for new
- * files, so the file alone depends on the test's store. Where the keep comes first, the file's record
- * that names the plugin would make Disable wait by itself, so that one test shows the outcome and does not
- * hold the shared lock alone: the refund's and the checkout's races tests do.
+ * A file kept and Disable of the storage plugin it goes to, sent at one moment: whichever comes first holds the
+ * other, which is then refused (INT-15, SEC-17).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * The Disable runs in a process of its own, whose settings name a second store for new files, so the file alone
+ * depends on the test's store. Where the keep comes first, the file's record that names the plugin would make
+ * Disable wait by itself, so that one test shows the outcome and does not hold the shared lock alone: the refund's
+ * and the checkout's races tests do.
  */
 #[Group('races')]
 final class StoredFilePluginRacesTest extends FilesTestCase

@@ -43,20 +43,8 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What some certifications require of a person, and whether they meet each now (CERT-15, PRM-5):
- * the full set, since it is permissions and stands in front of access. Each requirement is met or not as the
- * person's records stand at the read, with nothing kept: an agreement while they are current in it, a minor's
- * two parts included; an ID check while one is on record; an access card while one is assigned; a badge while an
- * enrollment not revoked has been used; either by either. Only a caller who may grant the certification to the
- * person reads it: a role everywhere or within its area, a key by its own permissions, a personal token as its
- * person, a token narrowed to the certifications among them; anyone else is refused, a certification out of
- * reach is not found, a person out of reach is refused as one who does not exist is, and a deleted
- * certification is not there. Naming
- * none, it is the onboarding tool's read: a caller who may act on the person in one of its steps, as a key that
- * may assign an access card, reads what entering requires and nothing else, and a member is refused. The ids are
- * one to ten, each once, and a program is named only where they are not. The read counts the person
- * as their other reads do, a key's read is recorded as a key's read of personal data is, and it costs the same
- * number of statements however many certifications it names. The clock stands still.
+ * What some certifications require of a person, and whether they meet each now, read only by a caller who may
+ * grant the certification to the person, or as the onboarding tool's read where none is named (CERT-15, PRM-5).
  */
 final class PersonRequirementsTest extends CertificationsTestCase
 {

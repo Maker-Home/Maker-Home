@@ -13,9 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * `mh db disk-probe` prints what a database superuser runs, and what it prints, run as one, installs the
- * probe and lets the server's account read the disk. Each case that changes the database does so inside
- * a transaction it rolls back, so the role it makes and the probe it removes are back as they were.
+ * `mh db disk-probe` prints what a database superuser runs, and what it prints, run as one, installs the probe and
+ * lets the server's account read the disk.
  */
 final class DiskProbeCommandTest extends TestCase
 {

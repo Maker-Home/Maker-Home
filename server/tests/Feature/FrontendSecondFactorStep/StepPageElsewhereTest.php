@@ -11,12 +11,7 @@ use Illuminate\Http\Request;
 use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
-/**
- * The server's step page says where a passkey of another address works (SEC-2):
- * a person whose passkeys were all made at a first-party frontend's address is offered a
- * recovery code and told, in one sentence, that their passkey works only on the sign-in pages where it
- * was made; a person with a passkey of the server's own address is not told so.
- */
+/** The server's step page says where a passkey of another address works (SEC-2). */
 final class StepPageElsewhereTest extends SecondFactorPagesTestCase
 {
     /** The address of the frontend the passkey is made at. */

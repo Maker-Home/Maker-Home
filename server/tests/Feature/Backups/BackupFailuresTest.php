@@ -23,13 +23,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FixedRandomSource;
 
-/**
- * What a backup or a restore test leaves when it fails, and what stops one (OPS-3, OPS-11,
- * OPS-35, AUD-6): a backup whose trail lost entries from its end since the last copy fails; a run that
- * fails removes what it had stored; a refused file makes room and is offered again; a run finding other
- * backup work in progress does nothing and says so; a restore test makes no scratch copy the database
- * host has no room for; and what a killed test left is cleared by the next.
- */
+/** What a backup or a restore test leaves when it fails, and what stops one (OPS-3, OPS-11, OPS-35, AUD-6). */
 final class BackupFailuresTest extends BackupsTestCase
 {
     public function test_a_backup_fails_when_the_trail_no_longer_holds_the_last_entry_of_its_last_copy(): void

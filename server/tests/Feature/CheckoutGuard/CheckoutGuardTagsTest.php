@@ -15,11 +15,8 @@ use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An admin's pause and resume of public checkout take the tag of how checkout stands (API-26,
- * SEC-12, SEC-29), a record named by nothing of its own, read at `/api/v1/checkoutState`. Each is refused
- * without it and from a tag another admin's pause or resume moved past, with nothing written and no audit
- * entry, and taken from the current one, answering how checkout stands with its new tag. A weak tag and `*`
- * are refused as invalidArgument, and a personal token and an integration key are held to it as a person is.
+ * An admin's pause and resume of public checkout take the tag of how checkout stands, a record named by nothing of
+ * its own (API-26, SEC-12, SEC-29).
  */
 final class CheckoutGuardTagsTest extends MembershipsTestCase
 {

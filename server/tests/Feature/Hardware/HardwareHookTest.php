@@ -30,17 +30,9 @@ use Tests\Support\Hardware\PlainHttpSetting;
 use Tests\Support\Hooks\FakeBuildingHttp;
 
 /**
- * A piece of hardware's own subscription, by which the server tells it of a change (HW-7,
- * INT-8, SEC-65): made when its key is made, its secret worked out from the key's text, given the secret of a
- * replaced key and removed with its secret when its key is revoked, none of it announced as
- * `webhookSubscription.changed`; read, changed and removed by its id as one that does not exist, and left out
- * of the list; delivered only the hooks that name its piece, while an admin's subscription that chose the
- * hook gets every piece's; its address placed by the piece's report at the address it called from, cleared
- * by a report with no port and refused outside the building; sent through the call into the building, signed
- * with the key's secret, failed unsent with no address or while the piece is not online, tried twice at
- * most, and never an item of the system faults; shown on the hardware's answer, whose subscription id filters
- * the delivery log to the piece's own deliveries. A legacy reader's report
- * over plain HTTP places its address as any straight connection's (SEC-68).
+ * A piece of hardware's own subscription, by which the server tells it of a change: made with its key, placed by
+ * its report, delivered only the hooks that name its piece, and shown on nothing but the hardware's answer (HW-7,
+ * INT-8, SEC-65, SEC-68).
  */
 final class HardwareHookTest extends HardwareTestCase
 {

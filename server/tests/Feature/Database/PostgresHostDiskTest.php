@@ -14,11 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The database host's own report of its free disk, through the probe the migrations installed, and what
- * the probe lets an account that may execute it do: learn the free space and nothing more.
- *
- * Each case that changes the database does so inside a transaction it rolls back, so the role it makes
- * and the probe it removes are back as they were afterwards.
+ * The database host's own report of its free disk, through the probe the migrations installed, lets an account
+ * that may execute it learn the free space and nothing more.
  */
 final class PostgresHostDiskTest extends TestCase
 {

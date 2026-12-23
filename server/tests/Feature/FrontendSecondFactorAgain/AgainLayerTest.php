@@ -10,13 +10,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\RateLimits\RateLimitSettings;
 
-/**
- * What the tag's two operations declare holds through the whole kernel (API-10, API-13,
- * SEC-17, SEC-21, SEC-62): only a frontend's marked key reaches them, and only for a browser signed in to
- * the very session the person's token names, so another person's token or another browser's handle
- * reaches nothing; a field neither declares is refused; and nothing either answers may be stored on the
- * way.
- */
+/** What the tag's two operations declare holds through the whole kernel (API-10, API-13, SEC-17, SEC-21, SEC-62). */
 final class AgainLayerTest extends AgainTestCase
 {
     public function test_a_key_without_the_mark_and_a_call_with_no_key_reach_neither_operation(): void

@@ -8,10 +8,7 @@ use App\Contracts\NamedLock;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/**
- * The named lock on the run's own database, against a second connection standing in for another
- * process.
- */
+/** The named lock on the run's own database, against a second connection standing in for another process. */
 final class PostgresNamedLockTest extends TestCase
 {
     public function test_the_transaction_form_is_held_until_the_transaction_ends(): void

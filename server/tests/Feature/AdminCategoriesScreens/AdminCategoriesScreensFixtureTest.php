@@ -9,11 +9,7 @@ use App\Services\SignInPages\Passwords;
 use Database\Fixtures\AdminCategoriesScreensFixture;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
-/**
- * The fixture the browser specs of the session categories screens build with (docs/codingStandards.md,
- * Tests): its admin signs in with the password given and an authenticator app, and makes and retires a
- * category through the real API; its viewer is refused making one.
- */
+/** The fixture the browser specs of the session categories screens build with (docs/codingStandards.md, Tests). */
 final class AdminCategoriesScreensFixtureTest extends MembershipsTestCase
 {
     private const string PASSWORD = 'a sample password long enough';

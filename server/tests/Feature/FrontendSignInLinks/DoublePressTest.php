@@ -11,13 +11,7 @@ use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
-/**
- * A double press is one press (SEC-20, R96): a second press of a link moments later, with
- * the handle the first answered or with the one the first came with, which names nothing now, is
- * answered as the first, signed in to the session the first started and setting nothing again; a second
- * press that sets a password does so only with the password the first set, and another is counted as a
- * guess, signs nobody in and ends the note; a browser that pressed nothing is signed in by none of it.
- */
+/** A double press of a link is one press, answered as the first (SEC-20, R96). */
 final class DoublePressTest extends FrontendSignInLinksTestCase
 {
     public function test_a_sign_in_link_pressed_again_with_either_handle_is_answered_as_the_first(): void

@@ -32,14 +32,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A document for the holders of a certification is read while the certification can still be renewed
- * (CNT-7, CNT-1, CERT-6, CERT-7): by a holder whose holding is current, due for renewal or
- * expired inside the time to renew, to its last day, and by nobody once it has lapsed or been revoked, nor by
- * one who never held it or holds another. Each is asked through the read, the read of a file, the list and
- * search, with the clock stopped, and its days turn at the organization's midnight. A holding granted again
- * after a lapse reads again, a renewed one reads throughout, and one revoked while expired stops at once. The
- * list costs the same however many such documents there are. The same set on a mailing list keeps current or
- * due for renewal alone.
+ * A document for the holders of a certification is read while the certification can still be renewed, its days
+ * turning at the organization's midnight (CNT-7, CNT-1, CERT-6, CERT-7).
  */
 final class DocumentForCertificationHoldersTest extends DocumentsTestCase
 {

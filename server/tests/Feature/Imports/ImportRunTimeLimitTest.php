@@ -17,11 +17,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
 /**
- * A run and its time limit (MIG-3, R86): a run that comes near its limit stops between
- * pages, before the queue would stop its worker, and records itself failed with a sentence that says it
- * ran out of time, the type it was reading and how many of each it had read; nothing is placed, so a dry
- * run leaves nothing behind and a real run changes nothing. A run its worker did not finish does not
- * hold up the next start, reads as stopped on the source's page, and is failed with a plain reason.
+ * A run and its time limit: a run that comes near its limit stops between pages and records itself failed, and one
+ * its worker did not finish does not hold up the next (MIG-3, R86).
  */
 final class ImportRunTimeLimitTest extends ImportsTestCase
 {

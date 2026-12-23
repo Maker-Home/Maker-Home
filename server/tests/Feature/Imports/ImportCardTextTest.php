@@ -32,12 +32,8 @@ use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\MemoryLogger;
 
 /**
- * Nothing of a card but its last four digits is kept from an import (P4, MIG-13): the
- * text the account writes on a payment by card is read by the plugin for its four digits alone, and a
- * value of any other shape gives none, while the payment itself is brought. The text is then in no
- * record, no note, no line of the comparison or of what was not placed, no audit entry and no log line:
- * every table of the run's database and every line logged are searched for it, and each search is
- * shown to find what is there.
+ * Nothing of a card but its last four digits is kept from an import, and the text the account writes is then
+ * nowhere, each search shown to find what is there (P4, MIG-13).
  */
 final class ImportCardTextTest extends ImportsTestCase
 {

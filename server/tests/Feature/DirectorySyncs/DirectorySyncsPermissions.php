@@ -16,9 +16,8 @@ use Tests\Support\Permissions\GrantsEachKey;
 use Tests\Support\Permissions\GrantsOneKey;
 
 /**
- * The permission function for the channels part's tests: the notifications part's, under which an
- * directory sync is anyone's who passed the operation's permission, as the real function has a record
- * that is no person's.
+ * The permission function for the channels part's tests: the notifications part's, under which a directory sync is
+ * anyone's who passed the operation's permission, as the real function has a record that is no person's.
  */
 final readonly class DirectorySyncsPermissions implements Authorizer, GrantsOneKey
 {

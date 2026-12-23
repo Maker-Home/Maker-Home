@@ -17,19 +17,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Areas\ConcurrentAreaRetire;
 
 /**
- * A tool, a piece of hardware located at the area, or an area inside it, moved to another area while the
- * area it was in is retired, each in a process of its own (ACC-29, HW-5): the retiring locks
- * what it moves as it lists it, and the tree for an area, so the move waits for it, and what was moved ends
- * where the move put it, never pulled back out of an area the retiring did not name. A session put in the
- * area while it is retired takes the area's row before it reads it, so it waits for the retiring and is
- * refused, and is never left in a retired area; so does an access given the area. The retiring waits at
- * a gate once it has listed what moves; the test lets it go once the move is either done or waiting on a
- * lock. A session already in the area, saved through the API while the area is retired through it, takes
- * the session's row and then the area's, the other way round from the retiring: the test holds the area's
- * row until both wait on it, the database ends one of the two for the deadlock, its transaction step runs
- * it again, and both end with the session in the area that takes it.
+ * A move out of an area while the area is retired, each in a process of its own, waits for the retiring and ends
+ * where the move put it, and a session saved into it meanwhile ends in the area that takes it (ACC-29, HW-5).
  *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * The retiring waits at a gate once it has listed what moves, and the test lets it go once the move is either done
+ * or waiting on a lock. The save of a session takes the session's row and then the area's, the other way round
+ * from the retiring, so the test holds the area's row until both wait on it, the database ends one of the two for
+ * the deadlock, and its transaction step runs it again.
  */
 #[Group('races')]
 final class RetireWhileToolMovesTest extends AreasTestCase

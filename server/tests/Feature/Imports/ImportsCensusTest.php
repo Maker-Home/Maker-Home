@@ -9,9 +9,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
 /**
- * The imports part's records pass the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts. A run and its two lists
- * are working state (R88), on the list of working tables and so not records.
+ * The imports part's records pass the audit census, and a run and its two lists are working state (AUD-9, R51,
+ * R88).
  */
 final class ImportsCensusTest extends TestCase
 {

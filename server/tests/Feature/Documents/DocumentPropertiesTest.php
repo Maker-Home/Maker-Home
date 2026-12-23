@@ -14,12 +14,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A document's text and its properties apart (CNT-4, CNT-7): publishing a version writes the next
- * version of the title and the body under the caller, with the document's files carried, and leaves who may
- * read it and whether it is listed as they were; changing the document changes those two and writes no
- * version, so a member outside a new audience no longer reads the document or its file, and a reader in it
- * does. Each is refused to a caller without the permission to manage documents, to a personal token, and on
- * a retired document. Its description, one line, is the document's and changing it writes no version either.
+ * A document's text and its properties apart: publishing writes a version, and changing who may read it or whether
+ * it is listed writes none (CNT-4, CNT-7).
  */
 final class DocumentPropertiesTest extends DocumentsTestCase
 {

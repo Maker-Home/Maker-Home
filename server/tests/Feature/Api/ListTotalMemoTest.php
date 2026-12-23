@@ -12,9 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\People\PeopleOperationsTestCase;
 
 /**
- * What a list's total costs a page (API-5): the count's own statements and no more. The
- * count's time limit is held in a transaction of its own that is rolled back, and that rollback leaves
- * what the request has read, since the count writes nothing; any other rollback still empties it.
+ * What a list's total costs a page is the count's own statements and no more, the count's rollback leaving what
+ * the request has read (API-5).
  */
 final class ListTotalMemoTest extends PeopleOperationsTestCase
 {

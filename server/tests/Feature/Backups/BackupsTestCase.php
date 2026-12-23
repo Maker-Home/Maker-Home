@@ -47,19 +47,15 @@ use Tests\Support\StaticSettings;
 use Tests\TestRun;
 
 /**
- * The base of the backups part's tests: each test has a folder destination of its own, a copy of the
- * folder plugin under a name of its own writing to a folder of its own that holds the operator's
- * marker, turned on and named in the settings; a backup key of its own; a database host with room for a
- * scratch copy; a log in memory; and callers named by bearer token with the part's own permission fake.
+ * The base of the backups part's tests: each test has a folder destination, a backup key and a database host of
+ * its own, a log in memory, and callers named by bearer token with the part's own permission fake.
  *
- * The tests run on a database of the part's own, copied from a template migrated once in the run, and
- * not on the run's: a backup holds every stored file its database records, and the run's database
- * records the files of every other test class, whose plugins are not installed here and some of whose
- * bytes are gone on purpose, so no backup made on it could be whole. The classes that keep no file share
- * one, dropped as the run ends; a class whose tests keep files says so ({@see databaseForEachTest()}) and
- * has one for each test, dropped after it. The database's name has the
- * run's prefix and is locked for as long as it lives, so a run killed before it is dropped leaves it to
- * the next run's reaper. Within a class a test still reads only what its own destination holds.
+ * The tests run on a database of the part's own, copied from a template migrated once in the run, and not on the
+ * run's: a backup holds every stored file its database records, and the run's database records the files of every
+ * other test class, some of whose bytes are gone on purpose, so no backup made on it could be whole. The classes
+ * that keep no file share one, dropped as the run ends; a class whose tests keep files says so ({@see
+ * databaseForEachTest()}) and has one for each test, dropped after it. The database's name has the run's prefix
+ * and is locked for as long as it lives, so a run killed before it is dropped leaves it to the next run's reaper.
  */
 abstract class BackupsTestCase extends ApiTestCase
 {

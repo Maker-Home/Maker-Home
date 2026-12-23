@@ -28,14 +28,11 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Who is a member (MIG-3, MIG-25, and the ruling on who is a member): only a record the
- * source has switched on is a membership in force. One switched off opens nothing and writes no span, and
- * is counted on a line of its own, never listed as not placed. One linked to a membership the source bills
- * ends it at once, so it reads ended and never in grace; switched on again it is placed afresh; a
- * household's membership ends only from its payer's record and only where no other record that leads to
- * it is in force; one this system bills is left and listed. The records here are shaped as the account
- * gives a contact's membership (the check of the account's answers, section 2 and WA-6): a level, a last
- * paid day and no first day of the span, and the switch as a yes or no.
+ * Who is a member: only a record the source has switched on is a membership in force, and one switched off ends
+ * what it is linked to (MIG-3, MIG-25).
+ *
+ * The records here are shaped as the account gives a contact's membership: a level, a last paid day and no first
+ * day of the span, and the switch as a yes or no.
  */
 final class ImportSwitchedOffTest extends ImportsTestCase
 {
@@ -228,9 +225,8 @@ final class ImportSwitchedOffTest extends ImportsTestCase
     }
 
     /**
-     * A membership as the account gives one (the check of the account's answers, WA-6 and WA-7): its
-     * level, its last paid day and no first day of its span, whether it is switched on, the first day the
-     * person ever joined, and whether it renews automatically.
+     * A membership as the account gives one: its level, its last paid day and no first day of its span, whether it
+     * is switched on, the first day the person ever joined, and whether it renews automatically.
      *
      * @param  string  $externalId  The source's id for the record.
      * @param  string  $personRef  The source's id for its person.
@@ -308,7 +304,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
     }
 
     /**
-     * The lines of a comparison about records here the source no longer gives that count any.
+     * The lines of a comparison about records here the source does not give any more that count any.
      *
      * @param  list<array{0: string, 1: int, 2: int}>  $lines  The lines.
      * @return list<array{0: string, 1: int, 2: int}>

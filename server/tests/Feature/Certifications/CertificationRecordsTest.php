@@ -29,13 +29,8 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The certifications part's records (AUD-1, AUD-9, R51, MEM-14, ADM-2, NTF-1, CERT-6): the
- * three models declare every column's audit class and reference, and their tables have no default and no
- * foreign key that acts, and no second holding of one certification not revoked for one person; a merge
- * moves every holding and grant to the person kept, and where both held one, keeps the one that counts
- * longer and revokes the other; a person's activity holds each grant, renewal and revocation, newest
- * first, and goes on after a line, among lines at one moment too, without a skip; and the holder is told of a grant and a revocation, with the
- * certification's name and how long it is valid.
+ * The certifications part's records: the audit census, a merge, a person's activity and the holder's notices
+ * (AUD-1, AUD-9, R51, MEM-14, ADM-2, NTF-1, CERT-6).
  */
 final class CertificationRecordsTest extends CertificationsTestCase
 {

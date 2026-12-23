@@ -19,9 +19,8 @@ use Tests\Support\FixedOperatorDetails;
 use Tests\TestCase;
 
 /**
- * A one-off script's write is recorded as the command line's, for the person named, with the host and
- * the account it was run from, and a dry run writes nothing (OPS-31, AUD-1); the person
- * named is one on file.
+ * A one-off script's write is recorded as the command line's, for the person named, with the host and the account
+ * it was run from (OPS-31, AUD-1).
  */
 final class CommandLineActorTest extends TestCase
 {

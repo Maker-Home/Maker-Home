@@ -13,12 +13,8 @@ use Tests\Support\FirstParty\SecretSearches;
 use Tests\Support\FrontendSignIn\ThrowingHasher;
 
 /**
- * Nothing secret of a sign-in through a first-party frontend is kept or shown (LOG-3,
- * SEC-19, API-13): the password typed, right or wrong, and the one-time code answered are in no log line,
- * no audit entry, no security event, no hook, no job, no browser's session as the store would read it,
- * decrypted, and no idempotency answer; the handles answered are in no log line; and none is in an
- * exception reported when a collaborator fails in the middle of the check, its trace read with every
- * argument kept, nor in the answer to that failure, with the framework's debugging on.
+ * Nothing secret of a sign-in through a first-party frontend is kept or shown, the handles answered in no log line
+ * among it (LOG-3, SEC-19, API-13).
  */
 final class NothingSecretKeptTest extends FrontendSignInTestCase
 {

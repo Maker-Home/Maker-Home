@@ -13,12 +13,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
-/**
- * An integration key adds hardware (HW-3, API-22, AUD-1): a key given the permission to manage
- * hardware adds a piece, once for a repeat with the same idempotency key, and the piece names the key as who
- * added it, and no person, with the key as its audit entry's actor. The key is given only to a reader who may
- * see integration keys.
- */
+/** An integration key adds hardware, and the piece names the key as who added it (HW-3, API-22, AUD-1). */
 final class KeyHardwareTest extends KeyActsTestCase
 {
     public function test_a_key_adds_a_piece_once_and_it_names_the_key_and_no_person(): void

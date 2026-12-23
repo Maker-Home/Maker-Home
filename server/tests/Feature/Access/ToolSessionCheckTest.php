@@ -24,18 +24,8 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 
 /**
- * The access check at a tool with its sessions (ACC-9, ACC-2 step 3, ACC-3, ACC-8), end to
- * end through `POST /access/check`, the clock stopped. Opening: an allowed check from hardware at a tool
- * opens a session in the tool's mode for its time and answers its id and seconds; at an area, from a key
- * with no hardware and from a person's token none opens and the answer is as before; a refused check opens
- * none. A second scan: on and off, the holder at the reader that opened it
- * scans off, asking no decider, so a holder suspended meanwhile still scans off, answered `sessionEnded`
- * and never allowed, recorded with that reason, no failure of the key; on only, the holder
- * extends it by the tool's time as it stands, and a refused extension leaves it as it was; anyone else,
- * and the holder at another reader of the tool, is refused `inUse`; out of service comes before in use; a
- * credential that is nobody's at a tool in use is unknown. The limit: a session past it reads ended by
- * its time, not reported, the tool is free again, and its in use and its hardware's session follow the
- * clock.
+ * The access check at a tool with its sessions: opening, the second scan in each mode, and the limit, end to end
+ * through `POST /access/check` with the clock stopped (ACC-9, ACC-2 step 3, ACC-3, ACC-8).
  */
 final class ToolSessionCheckTest extends ToolSessionsTestCase
 {
@@ -127,7 +117,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
             $this->scan($person, $reader)->assertStatus(200)->assertJsonPath('reason', $reason);
         }
 
-        // Two scans off past a failure limit of one: the key is not held, and the person is let in as before.
+        // Two scans off past a failure limit of one: the key is not held, and the person is still let in.
         $this->scan($person, $reader)->assertStatus(200)->assertJsonPath('allowed', true);
     }
 

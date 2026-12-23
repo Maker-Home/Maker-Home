@@ -38,14 +38,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * A write the database stopped because another was changing the same records at the same moment is run again
- * whole by the transaction step (API-28), through the whole kernel on an operation that exists
- * only in the tests and renames a thing of the audit tests: a deadlock or a serialization failure, thrown out of
- * the operation or inside a nested transaction, runs the try again up to three tries, and each try run again
- * starts as the first did, each model the path holds as it was resolved, and is one warning in the log. A try that
- * called a plugin or wrote what a rollback keeps is never run again; neither is a wait for a lock that ran out. What
- * is not got done is answered `unavailable` with the seconds to wait, and a call is never answered by what an
- * earlier call in the same process left.
+ * A write the database stopped because another was changing the same records at the same moment is run again whole
+ * by the transaction step, up to three tries, and never after a plugin was called or a rollback kept something
+ * (API-28).
  */
 final class WriteRunAgainTest extends ApiTestCase
 {

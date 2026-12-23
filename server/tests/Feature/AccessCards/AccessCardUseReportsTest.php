@@ -37,18 +37,11 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The two reports of how much the access card is still used (ACC-22, ACC-13, REP-4,
- * MEM-6), each derived from the access record at each run: the entries by card and in all at each tool
- * and area over a period, and the members on a day who never entered with the badge, with their last
- * entry by card. Only an allowed check is an entry. Both ask `access.accessRecord.view` beside the run's own
- * permission, and both are refused to a steward who holds it for some areas alone; the second gives a
- * row only of a person the caller may be shown.
+ * The two reports of how much the access card is still used, each derived from the access record at each run
+ * (ACC-22, ACC-13, REP-4, MEM-6).
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- *
- * The clock is stopped at a moment of this test's own, far from where other tests write entries, so a
- * period's totals count this test's entries alone; people are looked for by their own ids.
+ * The clock is stopped at a moment of this test's own, far from where other tests write entries, so a period's
+ * totals count this test's entries alone; people are looked for by their own ids.
  */
 final class AccessCardUseReportsTest extends AreasTestCase
 {

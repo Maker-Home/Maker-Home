@@ -48,20 +48,12 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * Telling and reminding a person asked to sign a new version of an agreement again by a day
- * (AGR-3, AGR-8, NTF-4, P6), in a time zone behind UTC: the hourly job announces
- * `agreement.signAgainDue` once when the version is published and once from the 7th day before the day,
- * or once only where it is first found inside those days, and nothing from the day; the person is told the
- * agreement, the day and a link to sign the current version; one who signs ahead, never signed, signed only
- * what was voided or ran out, is current by the new version, is under 18 with one part alone, or is asked
- * by no day is told nothing; a current person under 18 is told with words of their own where they have an
- * address, and so is each guardian on record, each while their own part is still to sign; the notice
- * checks again at sending; a run's statements do not grow with the people; a merge moves a claim; and
- * before the migration the job finds nobody.
+ * Telling and reminding a person asked to sign a new version of an agreement again by a day, in a time zone behind
+ * UTC (AGR-3, AGR-8, NTF-4, P6).
  */
 final class SignAgainNoticesTest extends AgreementsTestCase
 {
-    /** The frontend's address the link is built on. */
+    /** The frontend's address the link starts with. */
     private const string FRONTEND = 'https://members.example.org';
 
     /** The hook's facts, in the order it announces them. */

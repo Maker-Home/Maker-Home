@@ -17,13 +17,8 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A term is invoiced on the day it falls due, whatever the plan's grace (PAY-6, PAY-7): a
- * plan with no grace is renewed on its due day, though its membership lapsed that morning; and a term not
- * invoiced before its membership lapsed is written to the billing run as left out, once, under the day it
- * fell due, and is never invoiced by a later run.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * A term is invoiced on the day it falls due, whatever the plan's grace, and one not invoiced before its
+ * membership lapsed is written to the run as left out (PAY-6, PAY-7).
  */
 final class NoGraceRenewalTest extends BillingTestCase
 {

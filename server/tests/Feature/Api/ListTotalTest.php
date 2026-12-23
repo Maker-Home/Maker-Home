@@ -24,8 +24,8 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * A list's total (API-5, SEC-48): counted only when asked, cut at the count's ceiling, left
- * out where the database stops the count for its time, and the sum of a list made of sections.
+ * A list's total is counted only when asked, cut at the count's ceiling, left out where the database stops the
+ * count for its time, and summed over a list made of sections (API-5, SEC-48).
  */
 final class ListTotalTest extends TestCase
 {

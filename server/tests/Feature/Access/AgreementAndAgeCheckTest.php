@@ -53,19 +53,9 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
- * Steps 5 and 6 of the one decision, end to end (ACC-2, ACC-3, ACC-8, ACC-14, ACC-30, AGR-3,
- * AGR-4, AGR-8, AGE-1, AGE-2, AGE-4, AGE-5, AGE-10, HW-10): through the decider and through `POST
- * /access/check` with the lines a reader shows, the clock stopped and the organization in a zone far from the
- * server's. Every area at the top the test makes lists its own agreement. The agreements a place requires:
- * current, never signed, a person under 18 with one of their two parts, a signature run out, a sign-again day
- * passed, an agreement two levels up, a shop's own beside its building's, hardware placed nowhere and a tool
- * in no area, an area that lists nothing, and an ID check listed, which no reader asks; each not current in
- * named by the tool's read and by the check. Age: each line at each band's edge, an unknown age, a stricter
- * area two levels up, a tool in no area, the age a place lets people in from, and a certification that
- * lifts nothing. Presence: a guardian's allowed scan inside the window, at its edge and past it, at a tool
- * and an area inside the area, at another area, refused, after the moment, another adult, a tie ended and
- * none on record. The reasons in order, in a reader's answer and in the portal's, and a check's statements
- * the same however deep the place.
+ * Steps 5 and 6 of the one decision, end to end, through the decider and through `POST /access/check`, with the
+ * clock stopped and the organization in a zone far from the server's (ACC-2, ACC-3, ACC-8, ACC-14, ACC-30, AGR-3,
+ * AGR-4, AGR-8, AGE-1, AGE-2, AGE-4, AGE-5, AGE-10, HW-10).
  */
 final class AgreementAndAgeCheckTest extends CertificationsTestCase
 {

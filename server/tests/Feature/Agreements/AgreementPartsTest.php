@@ -15,10 +15,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a person's agreement says of its parts (AGR-3, AGR-8): `signers`, the parts it
- * takes for the person now, whatever is signed, beside `stillToSign`; and on each signature `counts`,
- * whether it counts toward the person being current now, by the one rule of current. Both are derived
- * when read.
+ * What a person's agreement says of its parts, `signers` and each signature's `counts`, both derived when read
+ * (AGR-3, AGR-8).
  */
 final class AgreementPartsTest extends AgreementsTestCase
 {

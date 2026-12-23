@@ -40,22 +40,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * A session an import brought is a live session here (MIG-6, EVT-3, PAY-16): a member
- * registers for it and pays its member's price, copied from the source, as for any session, and the
- * payment confirms the registration. Bringing it charged nobody; the registration is the member's own act.
- * A run that moves it tells each person registered here once, with the notice a move by an admin sends,
- * and announces nothing; a session with no registration here tells nobody, nor does a run that moves
- * nothing.
- *
- * A registration the source holds is brought as a real registration (MIG-6, EVT-6, MIG-23): it tells,
- * charges and grants nothing, is no no-show and shows on its person's page and on the roster; a person
- * registers here beside the brought ones until the seats are gone, and is then refused; more at the source
- * than seats are all brought, the session stands full and nobody's seat is taken; a person registered here and
- * at the source holds the seat here; a run that moves a coming session tells those registered here and not
- * those brought, and one that moves a session that had ended tells nobody; an admin's
- * cancel of one gives nothing back here and frees its seat; only an import brings or cancels one so; and an
- * session that had ended when it was brought is passed over and never due, while one still to come comes due
- * as any.
+ * A session an import brought is a live session here, and a registration the source holds is brought as a real
+ * registration that tells, charges and grants nothing (MIG-6, EVT-3, EVT-6, MIG-23, PAY-16).
  */
 final class ImportedRegistrationTest extends RegistrationsTestCase
 {

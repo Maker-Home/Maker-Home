@@ -14,11 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
-/**
- * readSecondFactors (SEC-2, SEC-21, R274): a person reads their own apps and passkeys by
- * id and name, each passkey with its address and whether it works at the frontend's, how many recovery
- * codes are left, and whether a set-up is due; nobody reads another's, and nothing secret is answered.
- */
+/** readSecondFactors (SEC-2, SEC-21, R274). */
 final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
 {
     public function test_a_person_reads_their_apps_and_passkeys_and_which_work_at_the_frontends_address(): void

@@ -8,11 +8,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
 use Database\Fixtures\AdminHardwareScreensFixture;
 
-/**
- * The fixture the browser spec of the Hardware page builds with (docs/codingStandards.md, Tests): its
- * admin signs in with the password given and an authenticator app, and adds and retires a reader through
- * the real API; its viewer reads the hardware and is refused adding any.
- */
+/** The fixture the browser spec of the Hardware page builds with (docs/codingStandards.md, Tests). */
 final class AdminHardwareScreensFixtureTest extends HardwareTestCase
 {
     private const string PASSWORD = 'a sample password long enough';

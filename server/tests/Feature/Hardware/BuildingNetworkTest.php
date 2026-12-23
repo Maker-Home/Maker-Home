@@ -28,17 +28,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * The building's network for a device's key (SEC-60, HW-3, HW-4): a key made with its
- * hardware type's preset names the building's network, and then works only on a connection straight from
- * it. With an empty list both the read of its own state and the access check answer `addressNotAllowed`;
- * an address inside passes; one outside is refused, and so is an inside address the front states on the
- * connector's listener, and an inside connection there with no address stated; a general key, a
- * frontend's key and a person's token that name no network pass with the list empty, and a device's key
- * made then is refused; each refusal is one counted session, and the piece refused still reads online; a
- * key tied to hardware reads what it has stored and nothing else, so one with none stored is used from
- * anywhere, and the keys' operations set and clear its networks as any key's; a working key that names
- * the building's network keeps the list from being emptied, and one with none stored or a revoked one
- * does not; a list that holds what is not an address or a range is refused.
+ * The building's network for a device's key: a key made with its hardware type's preset works only on a connection
+ * straight from it (SEC-60, HW-3, HW-4).
  */
 final class BuildingNetworkTest extends HardwareTestCase
 {

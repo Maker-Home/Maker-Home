@@ -36,15 +36,11 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\StaticSettings;
 
 /**
- * The API layer reads a JSON body once (SEC-17, SEC-48, API-4): the input check and every
- * later step take the fields Laravel decoded for the request, and the idempotency fingerprint hashes the
- * body where the request keeps it. A body goes through every step of the layer, an idempotency key with
- * it, to an operation that only reads its fields.
+ * The API layer reads a JSON body once (SEC-17, SEC-48, API-4).
  *
- * What the call holds at its peak, above what the process held before it, is bound to a little more than
- * the one decoded copy, so a step that decodes or copies the body again fails here. The body is made
- * before the call, as a server reads it before the layer runs, so the bound counts the layer's own copies
- * alone. That test takes more than two seconds and is in the group `slow`.
+ * What the call holds at its peak, above what the process held before it, is bound to a little more than the one
+ * decoded copy, so a step that decodes or copies the body again fails here. The body is made before the call, as a
+ * server reads it before the layer runs, so the bound counts the layer's own copies alone.
  */
 final class BodyReadOnceTest extends ApiTestCase
 {

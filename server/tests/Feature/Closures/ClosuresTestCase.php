@@ -35,15 +35,13 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The base of the tests of closures (EVT-27, MSG-12): classes for members over the next
- * days, declaring and lifting through the API as an admin at the highest level of events who may post an
- * announcement, with a fresh reauthentication, and the notice to instructors run as the worker runs it. A
- * message transport of the test's own is placed where a test asks, and keeps what it carried in one outbox,
- * so nothing leaves the machine.
+ * The base of the tests of closures: classes for members over the next days, declaring and lifting through the
+ * API, the notice to instructors run as the worker runs it, and a message transport of the test's own that keeps
+ * what it carried (EVT-27, MSG-12).
  *
- * The run's tests share one database and every home lists the newest announcements, so the announcements
- * of each closure a test declared are retired when the test ends, and the send of their broadcasts canceled
- * where it is not finished, so no other test's tick starts it.
+ * The run's tests share one database and every home lists the newest announcements, so the announcements of each
+ * closure a test declared are retired when the test ends, and the send of their broadcasts canceled where it is
+ * not finished, so no other test's tick starts it.
  */
 abstract class ClosuresTestCase extends AttendanceTestCase
 {

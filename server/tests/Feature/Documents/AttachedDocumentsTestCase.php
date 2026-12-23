@@ -35,10 +35,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Certifications\CarriedPermissions;
 
 /**
- * The base of the tests of the documents a program and a certification carry (CNT-7, PRM-5), on
- * the base of the tests of documents that must be signed, the clock stopped: areas and certifications managed from
- * them, a program that grants one, the stewards of each type, and documents tied to certifications and programs past
- * the operations, so each test sets up only what it asks.
+ * The base of the tests of the documents a program and a certification carry, on the base of the tests of
+ * documents that must be signed, with the clock stopped (CNT-7, PRM-5).
  */
 abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
 {

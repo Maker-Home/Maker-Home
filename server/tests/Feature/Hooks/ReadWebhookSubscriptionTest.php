@@ -7,10 +7,7 @@ namespace Tests\Feature\Hooks;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 
-/**
- * The operation readWebhookSubscription (INT-8, SEC-10): one subscription that holds,
- * without its secret; one the caller does not reach is answered exactly as one that does not exist.
- */
+/** The operation readWebhookSubscription (INT-8, SEC-10). */
 final class ReadWebhookSubscriptionTest extends HooksTestCase
 {
     public function test_a_subscription_is_read_without_its_secret(): void

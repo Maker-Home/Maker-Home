@@ -22,11 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\WaitlistTestCase;
 
 /**
- * What the tests of the demand for a program share (EVT-20, REP-10, EVT-17, CERT-8): a
- * program for everyone with its seats, its classes published each in an area of its own, a class filled by a member and
- * a member on its waiting list, asking for a program through the operation, an admin who reads the demand
- * for every program, a person on a program's list of instructors with a second factor live, and a program's
- * demand as the API gives it.
+ * What the tests of the demand for a program share: a program with its classes, a filled class with its waiting
+ * list, the ask for a program, and the callers who read demand (EVT-20, REP-10, EVT-17, CERT-8).
  */
 abstract class DemandTestCase extends WaitlistTestCase
 {

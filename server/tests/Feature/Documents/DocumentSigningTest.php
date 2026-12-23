@@ -14,15 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * Whether a document must be signed (CNT-7, AGR-1, AGR-3, MEM-6): an admin who manages agreements
- * turns it on with its terms and clears it; holding memberships follows an agreement's rule in the organization's
- * days; a document for a set of people, or one that holds files, now or before, is made one as any other, and an
- * agreement's audience and files change as on any document; a version of it may require everyone to sign again by
- * a day after today, which
- * the version keeps; and every caller is told whether a document must be signed, and may list those that must or
- * need not. A manager of agreements is asked a document's tag only where they may read it (API-26), and turns
- * signing on only over a document they may read.
- * Signatures and who is current are not here: no signature names a document yet.
+ * Whether a document must be signed: turned on with its terms and cleared by an admin who manages agreements, over
+ * a document they may read (CNT-7, AGR-1, AGR-3, MEM-6, API-26).
  */
 final class DocumentSigningTest extends SignedDocumentsTestCase
 {

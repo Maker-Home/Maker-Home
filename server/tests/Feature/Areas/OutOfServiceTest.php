@@ -21,13 +21,8 @@ use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
 
 /**
- * Out of service, and what the access record keeps (ACC-12, ACC-13, R598, HW-5, D285): a
- * mark on a tool or an area turns `inService` false on it and in the own read of the hardware located
- * there, with the reason; the access check from that hardware is refused with `outOfService` and both
- * lines, while a code nobody holds is still unknown; hardware located nowhere is untouched; lifting the
- * mark restores all, and asks a recent reauthentication where making it asks none (SEC-59). A mark on an area reads on everything inside it, with the area it is from, and an own
- * mark nearer wins. Each access record keeps where the hardware was located then, and a later move
- * changes no row.
+ * Out of service, read on the place and on everything inside it, and what the access record keeps of where the
+ * hardware was (ACC-12, ACC-13, R598, HW-5, D285, SEC-59).
  */
 final class OutOfServiceTest extends AreasTestCase
 {

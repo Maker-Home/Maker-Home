@@ -19,13 +19,8 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
 
 /**
- * The access check of a badge's code, end to end (ACC-5, ACC-2, ACC-3, ACC-13, ACC-26,
- * ACC-28, SEC-10, LOG-3, P5): the request and the answer are the ones of every credential. The signature
- * is verified first, so a code no enrollment signed, signed by another key, or naming another person is a
- * code not known, recorded with nobody; then a revoked enrollment; then the moment's window, from 15
- * seconds old to 5 ahead; then a code used once; then the one decider, which reads standing at that
- * moment. The first accepted code of a phone says so on the second line. A record says badge and the
- * person wherever the signature verified, and nothing of a code is kept or logged.
+ * The access check of a badge's code, end to end, the signature verified before anything else (ACC-5, ACC-2,
+ * ACC-3, ACC-13, ACC-26, ACC-28, SEC-10, LOG-3, P5).
  */
 final class BadgeCheckTest extends BadgesTestCase
 {

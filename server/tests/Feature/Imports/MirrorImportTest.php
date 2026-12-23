@@ -25,11 +25,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The mirror as a job a person schedules (MIG-6, MIG-29, OPS-12, AUD-4): it declares its
- * source and whether it is a dry run, a dry run unless told otherwise; it starts a run on a schedule,
- * with nobody as its starter, and works it in the tick; what it writes is audited for the person who
- * scheduled it; run twice it changes nothing the second time; while another run of its source is in
- * progress it does nothing; and a source gone or a run that failed fails the tick.
+ * The mirror as a job a person schedules: a run on a schedule, a dry run unless told otherwise, audited for the
+ * person who scheduled it (MIG-6, MIG-29, OPS-12, AUD-4).
  */
 final class MirrorImportTest extends ImportsTestCase
 {

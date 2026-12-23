@@ -9,9 +9,8 @@ use Tests\ApiTestCase;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Who the audit trail says acted (AUD-1, API-13): a passkey registered and removed through
- * a first-party frontend is the person's own doing, with the address the frontend stated and its marked
- * key as what vouched for it, never the system's.
+ * Who the audit trail says acted: a passkey registered and removed through a first-party frontend is the person's
+ * own doing, never the system's (AUD-1, API-13).
  */
 final class ActorsTest extends FrontendPasskeysTestCase
 {

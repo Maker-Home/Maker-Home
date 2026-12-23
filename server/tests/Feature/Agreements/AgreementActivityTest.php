@@ -19,12 +19,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
- * The agreement lines of a person's activity (ADM-2, R525, AGR-3, AGR-8, MEM-14), through
- * the real permission function: each signature for the person, newest first, with the agreement, the
- * version, who signed, where, and whether it was voided; never the name as signed; a guardian's
- * signature reads as the guardian's; two pages neither repeat nor skip; a caller without the permission
- * to see agreements is given no line and the type is not offered; a merged record's signatures are
- * under the person kept; and the lines are read in the same statements, whatever the limit.
+ * The agreement lines of a person's activity, through the real permission function (ADM-2, R525, AGR-3, AGR-8,
+ * MEM-14).
  */
 final class AgreementActivityTest extends AgreementsTestCase
 {

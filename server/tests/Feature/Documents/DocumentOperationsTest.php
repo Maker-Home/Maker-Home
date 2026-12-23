@@ -26,12 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Documents\CountingAuthorizer;
 
-/**
- * The operations on documents (CNT-1 to CNT-4): making a document and publishing its text keeps
- * every version with who made it; a document for a set of people is read by the people in it and refused to anyone else
- * with its audience named, and its files with it; a document for everyone is read by anyone; each answered as it
- * declares, refusing a field it does not declare and an id it does not know, never stored along the way.
- */
+/** The operations on documents (CNT-1 to CNT-4). */
 final class DocumentOperationsTest extends DocumentsTestCase
 {
     public function test_a_document_is_made_as_its_first_version_under_the_admin_audited_and_answered_as_declared(): void

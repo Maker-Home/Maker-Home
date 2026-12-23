@@ -23,14 +23,10 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\ChargeWorker;
 use App\Support\Billing\BillingDay;
 use Carbon\CarbonImmutable;
-use Tests\Feature\Recovery\RefundedRenewalCaseTest;
 
 /**
- * A renewal whose membership's handler throws when its term is paid (PAY-24, PAY-8): the
- * payment is kept whole as a credit awaiting a decision and refunded at once to the card that paid, by
- * nobody, so nothing is held. The invoice still owes. The next run of the schedule bills nothing more for
- * that term, since a term invoiced is due no more, and the charge that succeeded opens no case of its own:
- * the daily job of unpaid invoices follows the term up ({@see RefundedRenewalCaseTest}).
+ * A renewal whose membership's handler throws when its term is paid is refunded at once to the card that paid, and
+ * the invoice still owes (PAY-24, PAY-8).
  */
 final class UnappliedRenewalRefundTest extends BillingTestCase
 {

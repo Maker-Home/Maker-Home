@@ -9,11 +9,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Str;
 
-/**
- * No telling who is on file from the frontend's change of sign-in address (SEC-16): an
- * address another person signs in with, an address nobody has, and an ask past the day's number of a
- * person's own asks, which sends nothing, are all answered alike.
- */
+/** No telling who is on file from the frontend's change of sign-in address (SEC-16). */
 final class SameAnswerTest extends FrontendSecurityTestCase
 {
     public function test_an_address_on_file_one_that_is_not_and_an_ask_past_the_days_number_are_answered_alike(): void

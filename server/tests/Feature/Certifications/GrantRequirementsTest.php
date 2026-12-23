@@ -30,15 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A certification is granted only to a person who meets every requirement of its joined list
- * (CERT-15, ACC-30, CERT-4, CERT-7): its own, and, where an area marks it as required, what that area lists and
- * what every area above it lists, each requirement once. The full set, since it is permissions and stands in front
- * of access. Unmet is refused `requirementsNotMet`, naming each certification and what is missing in each type's
- * words, and nothing is written; met is granted. A certification attached without the mark, or only to a retired
- * area, takes nothing from it. The list is judged at a first grant and at a grant after a lapse or a revocation,
- * never at a renewal and never afterwards. The read of a person's requirements answers the same joined list, with
- * where each comes from and the certification it is of, and `joined()` costs the same however many certifications.
- * The clock stands still but where a test moves it on.
+ * A certification is granted only to a person who meets every requirement of its joined list, its own and what the
+ * areas that mark it as required list, judged at a first grant and after a lapse or a revocation (CERT-15, ACC-30,
+ * CERT-4, CERT-7).
  */
 final class GrantRequirementsTest extends CertificationsTestCase
 {

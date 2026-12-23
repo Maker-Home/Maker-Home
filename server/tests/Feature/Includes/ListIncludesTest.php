@@ -55,15 +55,10 @@ use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The includes of a person's read and of their account's read that are the first page of one of the person's
- * lists (API-25, R577, R578, SEC-48, PAY-32): read for the person of the sample set with the most
- * of that list's records, each include is given to an admin as the list's own first page at the include's size,
- * with the cursor the list goes on from and the list's total, and is read in no more statements than it states.
- * So is each include of a session's, a program's, an item's and a document's read, for the record with the most of its list's
- * records. Every other include of a person's read and of a case's read carries its list's total too.
+ * The includes that are the first page of a record's list carry the page, its cursor and the list's total, and are
+ * read in no more statements than they state (API-25, R577, R578, SEC-48, PAY-32).
  *
- * Its test loads the sample set, which takes seconds, so it is in the group slow, which the default run leaves
- * out and a landing runs: `mh test phpunit integration --group slow`.
+ * The test loads the sample set, which takes seconds, so it is in the group slow.
  */
 #[Group('slow')]
 final class ListIncludesTest extends ApiTestCase

@@ -9,9 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * The migration that forgets the paper form's kept answers (database/migrations/2026_11_19_505101_forget_the_kept_answers_of_the_paper_form.php,
- * AGR-7): the kept answers of recording a paper signature, whose answer changed shape, are
- * removed, and every other operation's are kept.
+ * The migration that forgets the paper form's kept answers removes the kept answers of recording a paper
+ * signature, whose answer changed shape, and keeps every other operation's (AGR-7).
  */
 final class PaperFormKeptAnswersMigrationTest extends TestCase
 {

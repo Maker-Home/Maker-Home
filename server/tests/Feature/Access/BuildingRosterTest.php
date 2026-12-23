@@ -35,14 +35,8 @@ use Tests\Feature\Certifications\CertificationsTestCase;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
- * Who is in the building (HW-10, R592, ACC-29, P6), the clock stopped: an allowed scan at an
- * outside door, at an inner door and at a tool each put the person on the roster under the area at the
- * top; a refused scan does not; a scan older than the setting does not, and one at its edge does; a later
- * scan renews; a person in two areas at the top is listed once, under the later; a person under 18 and a
- * nonmember are rows like any other (a session pass's person is {@see SessionPassCheckTest}); a retired area
- * at the top lists nobody; and the roster's statements do not grow with the people on it. It is the one
- * function of presence, read one way: nothing is stored. Its setting runs from a quarter of an hour to a
- * day, and starts at four hours.
+ * Who is in the building: the one function of presence, read from the allowed scans within the setting's time and
+ * stored nowhere (HW-10, R592, ACC-29, P6).
  */
 final class BuildingRosterTest extends CertificationsTestCase
 {

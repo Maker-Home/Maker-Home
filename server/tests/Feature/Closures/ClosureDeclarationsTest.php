@@ -29,15 +29,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * Declaring a closure (EVT-27, EVT-8, D107): each session marked to cancel is canceled with the
- * closure's reason as an admin's cancel does it, its registrations canceled and refunded; each session whose
- * instructor is asked and each session left out is kept as it is; the closure is kept with who declared it,
- * audited, and announced with its id and period. A paid class it cancels gives the money back once. A
- * repeat with its key declares once and cancels once; a call without a key, or with a key used for another
- * body, is refused. One session that cannot be canceled leaves nothing changed, in the book itself. A period
- * that has wholly passed is refused, and one that began before now is taken. Each refusal names its field
- * and changes nothing.
- * Closures are listed newest first, each with where it stands, worked out.
+ * Declaring a closure cancels each session marked to cancel as an admin's cancel does, keeps the closure audited
+ * and announced, and is one act (EVT-27, EVT-8, D107).
  */
 final class ClosureDeclarationsTest extends ClosuresTestCase
 {

@@ -20,14 +20,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
- * The changes to a person's record in their activity (ADM-2, AUD-1, AUD-7, MEM-14), through
- * the whole API layer with the real source over the real audit trail: a line for the record's making and
- * for each change, naming its fields and who made it and never a value, a timestamp or an id; a write of
- * those alone a change that names no field; a reading of the record gives no
- * line; who made a change is named by id alone to a caller who may not see their name; a key's change
- * names the key; newest first, and two pages neither repeat nor skip; a merged
- * record's lines and the merge itself under the person kept; and a page read in the same statements
- * whatever its limit.
+ * The changes to a person's record in their activity, through the whole API layer over the real audit trail
+ * (ADM-2, AUD-1, AUD-7, MEM-14).
  */
 final class ChangeActivityTest extends MembershipsTestCase
 {

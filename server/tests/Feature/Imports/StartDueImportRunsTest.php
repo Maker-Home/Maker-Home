@@ -24,12 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The built-in job that starts the import run due for each source in use (MIG-6, OPS-12):
- * none for a source that is off; a full run where none has finished, an incremental run once the
- * minutes have passed since the newest run began, and a full run once the days have passed or while the
- * newest full run's comparison counts invoices or payments still to bring; never while a run of the source waits or
- * runs, a mirror's among them, and a run whose worker stopped is failed and the due run started. Each run it
- * starts writes what it reads, is queued to the long worker and has nobody as its starter.
+ * The built-in job that starts the import run due for each source in use, full or incremental, never beside a run
+ * that waits or runs (MIG-6, OPS-12).
  */
 final class StartDueImportRunsTest extends ImportsTestCase
 {

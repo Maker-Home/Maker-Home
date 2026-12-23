@@ -36,17 +36,9 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\TableText;
 
 /**
- * An access card at a reader (ACC-2, ACC-4, ACC-6, ACC-13, ACC-24, SEC-10, LOG-3, P5), end
- * to end with the clock stopped: at a reader whose record says it reads cards, a member's card lets them
- * in and the record says `accessCard`, whatever zeros lead its number and whatever case its letters have,
- * and every refusal is the one decider's own, as for any credential. A number that differs from a card's in
- * any other way is nobody's, as text that is no code is.
- * Everywhere else a card is nobody's, with the answer, the record, the log line and the statements of a
- * text that is no code: at a reader that reads no cards, from a person's token and from a key made for no
- * hardware, and a card never assigned, unassigned, replaced, or asked about before it was assigned. One
- * card resolves to one person. A badge's code where badges are not read is nobody's and is not used up. A
- * card's number is in no record, log line, audit entry, job or answer. Until the migration that keeps what
- * a reader reads has run, every reader reads the codes alone.
+ * An access card at a reader, end to end with the clock stopped: a member's card lets them in where the reader
+ * reads cards, and everywhere else a card is nobody's, answered as text that is no code is (ACC-2, ACC-4, ACC-6,
+ * ACC-13, ACC-24, SEC-10, LOG-3, P5).
  */
 final class CardAtReaderTest extends AccessCardsTestCase
 {

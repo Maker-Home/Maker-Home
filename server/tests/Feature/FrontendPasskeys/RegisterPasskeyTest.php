@@ -14,10 +14,8 @@ use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Registering a passkey through a first-party frontend (SEC-2, SEC-59, R274, API-13): the
- * set-up waiting in the browser, begun with a reauthentication, is the gate; the passkey belongs to the
- * frontend's address and works only there; the person's new recovery codes are answered once; and a
- * registration with no set-up waiting, a second press among them, stores nothing.
+ * Registering a passkey through a first-party frontend: the set-up waiting in the browser is the gate, and the
+ * passkey belongs to the frontend's address (SEC-2, SEC-59, R274, API-13).
  */
 final class RegisterPasskeyTest extends FrontendPasskeysTestCase
 {

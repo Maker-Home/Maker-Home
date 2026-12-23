@@ -13,12 +13,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A payer's second press under another idempotency key (PAY-2, PAY-24, API-4): a browser
- * that never got the first answer, or a page drawn again with a fresh key, sends the same act again under
- * a key the server has not seen, so the server holds what is paid to one charge by itself. A checkout
- * completed again answers as it stands; a retry sent again is refused, its checkout open already; and a
- * pay link pressed again begins a second checkout of the same invoice, whose completion is refused while
- * the first's charge is under way and once the invoice owes nothing. The company is charged once.
+ * A payer's second press under another idempotency key is held to one charge by the server itself (PAY-2, PAY-24,
+ * API-4).
  */
 final class RepeatedPressTest extends CheckoutsTestCase
 {

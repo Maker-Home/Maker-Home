@@ -12,12 +12,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\AppData\ConcurrentAppDataChange;
 
 /**
- * Two changes of what an app keeps about a person sent at once (API-27, API-26): each
- * runs in a process of its own, released together from a gate, so they truly meet, the first of them
- * before anything is kept. Each names its own property, and both land: the object holds both, in one row.
- * A change sent with the app's removal leaves nothing kept for the app, whichever wins.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Two changes of what an app keeps about a person sent at once, each in a process of its own, both land in one row
+ * (API-27, API-26).
  */
 #[Group('races')]
 final class AppDataRacesTest extends AppDataTestCase

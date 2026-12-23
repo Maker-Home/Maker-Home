@@ -17,13 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A certification's list of requirements (CERT-15): what a person must have before it is granted
- * to them, taken whole by both writes and answered by every answer of the certification, in order, each type with
- * its own fields. Left out of a change it is unchanged, and empty clears it; each row is audited as a change of
- * the certification. A deleted certification takes no change. Each rule of the list is refused once with its code
- * and field, and making one keeps them as a change does. Who may write it is who may write the certification. An
- * agreement a certification not deleted requires is neither retired nor cleared of its signing. The clock stands
- * still.
+ * A certification's list of requirements, taken whole by both writes and answered by every answer of the
+ * certification, with the clock stopped (CERT-15).
  */
 final class CertificationRequirementListTest extends CertificationsTestCase
 {

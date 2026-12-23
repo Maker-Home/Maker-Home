@@ -14,9 +14,8 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The entry a database migration writes for what it renamed (OPS-11, AUD-1): the audit
- * path records it only while a migration runs and only as the system's doing, so no caller can write an
- * entry that says names were changed.
+ * The entry a database migration writes for what it renamed is recorded only while a migration runs and only as
+ * the system's doing (OPS-11, AUD-1).
  */
 final class RecordRenameTest extends TestCase
 {
@@ -32,7 +31,7 @@ final class RecordRenameTest extends TestCase
      * Ask for the entry as one actor, in a transaction that is rolled back.
      *
      * @param  Actor  $actor  Who is acting.
-     * @return bool Whether an entry was held; false where it was refused.
+     * @return bool Whether an entry was held; false for a refusal.
      */
     private function recorded(Actor $actor): bool
     {

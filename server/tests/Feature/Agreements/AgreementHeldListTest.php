@@ -17,10 +17,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The lists kept to one standing as an agreement holds it (MEM-6, API-5): a member whose
- * paid cover an agreement holds at pending is in the list of people pending and not in the list of those
- * in good standing, and their membership likewise, since both lists ask the one function that decides
- * standing before their pages.
+ * The lists kept to one standing list a member whose cover an agreement holds at pending as pending, since both
+ * ask the one function that decides standing (MEM-6, API-5).
  */
 final class AgreementHeldListTest extends AgreementsTestCase
 {

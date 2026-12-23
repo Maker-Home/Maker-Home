@@ -7,13 +7,7 @@ namespace Tests\Feature\Access;
 use App\Enums\Access\ToolSessionMode;
 use Carbon\CarbonImmutable;
 
-/**
- * How a tool's sessions run, set by `createTool` and `changeTool` (ACC-9, ACC-29): a new
- * tool left without them runs on and off for four hours; each is set by either write and read back on the
- * tool, in its read and in every row of its list; a time outside 60 to 86400 seconds and a mode not in the
- * list are malformed, at each edge; and a change while a session is open changes neither its mode nor its
- * limit.
- */
+/** How a tool's sessions run, set by `createTool` and `changeTool` (ACC-9, ACC-29). */
 final class ToolSessionToolFieldsTest extends ToolSessionsTestCase
 {
     public function test_a_new_tool_runs_on_and_off_for_four_hours_and_each_write_sets_both(): void

@@ -23,12 +23,9 @@ use Tests\TestRun;
 /**
  * The `mh db` commands' own answers, through artisan against the run's own database.
  *
- * A command commits what it writes, since it runs outside any transaction of the test's. So a test whose
- * command writes rows, as loading the samples does, runs in a database of its own that it makes and drops,
- * and the run's database is left as the test found it.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * A command commits what it writes, since it runs outside any transaction of the test's, so a test whose command
+ * writes rows runs in a database of its own that it makes and drops, and the run's database is left as the test
+ * found it.
  */
 final class DatabaseCommandsTest extends TestCase
 {

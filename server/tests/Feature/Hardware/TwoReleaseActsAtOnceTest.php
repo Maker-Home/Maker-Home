@@ -24,14 +24,8 @@ use Tests\Support\HardwareReleases\ReleaseFixture;
 use Tests\Support\StaticSettings;
 
 /**
- * Two acts on a release, or on the order for one, at the same moment, each in a process of its own,
- * released together from a gate (HW-15, API-28). An order and the removal of its release at
- * once end with the release gone and the piece ordered to run nothing, whichever came first: the order
- * done and then ended, or refused as naming no release. Two uploads of one version keep one release: two
- * programs, one is refused; one program sent twice, both are answered with the one release. Two orders for
- * one piece at once are each made, one after the other, and the piece keeps the later.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Two acts on a release, or on the order for one, at the same moment, each in a process of its own, leave one
+ * release and one order (HW-15, API-28).
  */
 #[Group('races')]
 final class TwoReleaseActsAtOnceTest extends HardwareTestCase

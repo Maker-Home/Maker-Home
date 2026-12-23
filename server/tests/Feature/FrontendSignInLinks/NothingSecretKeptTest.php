@@ -12,13 +12,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
-/**
- * Never logged or kept (LOG-3, SEC-20, SEC-32): a link's secret and a password passed on
- * through a frontend, right and wrong, are in no log line, no audit entry, no security event, no stored
- * log, no job, no answer and no browser's session; and where a collaborator fails with debug on and the
- * arguments of calls kept in traces, the password is in neither the answer nor the exception as it was
- * reported, nor its trace.
- */
+/** A link's secret and a password passed on through a frontend are never logged or kept (LOG-3, SEC-20, SEC-32). */
 final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
 {
     public function test_secrets_passed_on_right_and_wrong_are_kept_nowhere(): void

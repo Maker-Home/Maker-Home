@@ -12,10 +12,8 @@ use App\Support\Backups\BackupSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The watch on stale backups (OPS-36): a last good backup older than the setting allows
- * is reported once, at error, where the system faults task list reads it; a fresh one is not reported; a
- * newer good backup that goes stale in its turn is a new report; and a report the stored log no longer
- * holds is made again. The watch makes no backup itself.
+ * The watch on stale backups reports a last good backup older than the setting allows once, and makes no backup
+ * itself (OPS-36).
  */
 final class BackupWatchTest extends BackupsTestCase
 {

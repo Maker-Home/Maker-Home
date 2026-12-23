@@ -27,14 +27,11 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TableText;
 
 /**
- * An announcement is kept in the pinned destinations it ticked from its start to its end
- * (MSG-12): posting takes the destinations a plugin lists with the most each holds; the job each minute works out
- * what each destination should hold, writes only when that changes and only after a read answers what the plugin
- * last answered, puts back what the destination held before at the last end and closes its holding; a write
- * whose answer was lost is kept, not written again; a person's change leaves the destination alone until every
- * announcement there has ended; a plugin that is off is waited for; and the read answers where each stands
- * at each destination. Each test keeps a place of its own at a plugin of its own, so the run's shared database
- * holds no other test's destination to it.
+ * An announcement is kept in the pinned destinations it ticked from its start to its end, by the job each minute
+ * (MSG-12).
+ *
+ * Each test keeps a place of its own at a plugin of its own, so the run's shared database holds no other test's
+ * destination to it.
  */
 final class PinsTest extends AnnouncementsTestCase
 {

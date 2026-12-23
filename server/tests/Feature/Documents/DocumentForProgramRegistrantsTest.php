@@ -36,16 +36,8 @@ use Tests\Feature\Registrations\RegistrationsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A document for the people registered for a session of its program (CNT-1, CNT-7, EVT-11, AGE-8):
- * for a document that goes with two programs, read by a person whose registration for a class of either is
- * confirmed, before the class, on its day and after it, whether or not they came, a draft session's among them, by
- * the instructors of each program's classes and by the guardian of a registrant under 18 until the registrant is 18
- * or the tie is removed; and by nobody whose registration was canceled or whose purchase is not completed, nobody
- * of a canceled session, nobody of a program that stops carrying it, nobody not signed in, nor an instructor or a
- * registrant of another program. Each is asked through the read, the read of a file, the list and search, the clock
- * stopped, and the question for one person agrees with the listing of the set's people. A personal token reads as
- * its person does, within what its maker narrowed it to. A document for the set that goes with no program is read by
- * nobody but a caller who reads every document.
+ * A document for the people registered for a session of its program, read by its registrants, its instructors and
+ * a registrant's guardian, and by nobody else (CNT-1, CNT-7, EVT-11, AGE-8).
  */
 final class DocumentForProgramRegistrantsTest extends RegistrationsTestCase
 {

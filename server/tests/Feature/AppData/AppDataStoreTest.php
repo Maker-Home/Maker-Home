@@ -12,10 +12,8 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where what apps keep goes (API-27, MEM-14, AUD-9, R51): the table passes the audit
- * census, with no default and no reference that acts by itself. Removing an app removes every object it
- * kept, through the audit path, and leaves another app's alone. A merge keeps, for each app, the kept
- * person's object, and moves the merged person's only where the kept person has none.
+ * The table of what apps keep passes the audit census, and an app's removal and a merge of people treat it
+ * (API-27, MEM-14, AUD-9, R51).
  */
 final class AppDataStoreTest extends AppDataTestCase
 {

@@ -23,12 +23,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The access check (ACC-1, ACC-2, ACC-3, ACC-8, ACC-13, MEM-6, PAY-23, SEC-10): each
- * state a person can be in is answered with its two lines word for word, in all six fields, always 200;
- * the display name is shown, cut to fit, and never the legal name; nobody's credential is one answer,
- * whichever way it is nobody's, a text of the shape a printed code had among them; every check is one
- * record, a second scan included; and one check makes the same statements however many people are on
- * record.
+ * The access check answers each state a person can be in with its two lines word for word, and makes the same
+ * statements however many people are on record (ACC-1, ACC-2, ACC-3, ACC-8, ACC-13, MEM-6, PAY-23, SEC-10).
  */
 final class CheckAccessTest extends AccessTestCase
 {

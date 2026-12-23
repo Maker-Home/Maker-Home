@@ -47,16 +47,8 @@ use Tests\Support\Integrations\FakeImportSourcePlugin;
 use Tests\Support\Settings\HeldByAnotherRunLock;
 
 /**
- * The hourly write of the import source's roll in production (MIG-42, MIG-29, QUE-2),
- * through the registry and the guard to the fake source, with the clock stopped: each item of the task list
- * Out of step with the source is written as the roll says, its person linked where they had no link and
- * refreshed at once, and it leaves the task list; what is left for the membership role is not written; a
- * refused write is the plugin's fault and the next is written; a source that cannot be reached, or has no
- * key to write, stops the hour and says so once; a run of the source at work stops the job; while
- * writing is off nothing is sent and each item says what would be written; a person linked to two
- * records there is left; what was done for each person is kept once for each state, for the item; writing turned off while
- * the job is at work stops it at its next write; and a record found by the email address that another
- * person here is linked to is not written.
+ * The hourly write of the import source's roll in production, through the registry and the guard to the fake
+ * source (MIG-42, MIG-29, QUE-2).
  */
 final class WriteSourceRollTest extends SourceRollWritesTestCase
 {

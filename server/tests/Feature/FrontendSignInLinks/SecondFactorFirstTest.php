@@ -11,11 +11,8 @@ use App\Services\SignInPages\SignInLinks;
 use Tests\ApiTestCase;
 
 /**
- * The second factor before anything is given (SEC-2, R141): a sign-in link pressed by a
- * person who has a second factor leaves the browser part way through a sign-in, with no sign-in session
- * started, and a reset link of such a person says so when opened and changes nothing until the factor is
- * given for it in the same browser, a factor set up while the password is being set included: whether
- * one stands is read again under the person's lock, in the press's transaction.
+ * The second factor before anything is given: a link pressed by a person who has a second factor leaves the
+ * browser part way through a sign-in (SEC-2, R141).
  */
 final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
 {

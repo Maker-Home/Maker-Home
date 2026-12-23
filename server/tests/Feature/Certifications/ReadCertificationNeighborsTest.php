@@ -13,14 +13,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readCertificationNeighbors (ADM-1, CERT-1, PRM-5, SEC-28): a certification's place in the list
- * of certifications under the list's own search and filters, by name. The certifications on either side are
- * those beside it on the list's own pages, each named by its name as the list's row names it; every type of
- * caller the list answers steps through it, across a page; one the filters keep out holds its place; a caller
- * whose role is limited to an area, or to a program, steps through the certifications the list gives them
- * alone; every caller the list refuses is refused in the same words and counted the same; the path's
- * certification is refused as reading it refuses it, and an unknown one is answered as reading it is; and the
- * call takes the list's search and filters and nothing else.
+ * readCertificationNeighbors: a certification's place in the list of certifications under the list's own search
+ * and filters, with those on either side (ADM-1, CERT-1, PRM-5, SEC-28).
  */
 final class ReadCertificationNeighborsTest extends CertificationsTestCase
 {

@@ -18,15 +18,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * What a holding presents of its certification's documents (CNT-7, CERT-6): the documents the
- * certification carries that the caller may read, the holder's to keep while the holding is current, due for
- * renewal, or expired and still renewable, and none once it has lapsed or been revoked; given to the holder and to
- * whoever reads the holding, each of them what they may read. A holding names the area its certification belongs to,
- * or none for the organization's as a whole (CERT-1). A page of holdings costs the same statements
- * however many holdings and documents it holds.
- *
- * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
- * landing runs: `mh test phpunit integration --group slow`.
+ * What a holding presents of its certification's documents: those the caller may read, while the holding is
+ * current, due or still renewable (CNT-7, CERT-6, CERT-1).
  */
 final class PresentedHoldingDocumentsTest extends AttachedDocumentsTestCase
 {

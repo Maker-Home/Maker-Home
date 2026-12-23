@@ -71,32 +71,9 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Assert;
 
 /**
- * The import of a source's events (MIG-6, MIG-22, MIG-23, EVT-1, EVT-6, EVT-28, EVT-29): each
- * session is made a live event of type Event, a place elsewhere with the source's words, its start and end, its seat
- * limit, its two prices and its categories, published, or a draft where the source shows it to its admins
- * alone; a tag finds its category by name in any case or makes one, and a retired category's brings none;
- * a session with no tag, no place or no end is listed not placed; a second run with nothing changed changes
- * nothing, a change at the source changes the session and a move gives its reason, and a change refused is a
- * difference; a session gone is listed and left; an ended session is read once after its end, and again when
- * its end moves; a run past its share leaves sessions to bring that the next brings, the sessions not brought yet
- * before the linked ones, and those a run could not place after them; a run that changes who can come keeps the age lines set here; a dry run writes nothing;
- * nothing is announced, told, listed or charged; a session made here is never touched; only the import
- * brings a session; and while a link cannot name a session, no session is read. The sessions of these tests carry
- * a tag that marks an event of type Event, but where a test says otherwise.
- *
- * An event that carries no tag marking an event of type Event, whose whole title matches one program, in any case
- * and punctuation, is made a published session of it, taught by its hosts on the program's list, with nothing
- * of its own, a class over published as any class of the past, one the source shows to its admins alone a
- * draft, and each price and seat limit that differs from the program's listed; one that matches more than one
- * program a person made, or whose title only holds a program's name, is an event of type Event, listed with the
- * programs and counted on every run but once changed here, and stays one when a later run finds a match; one
- * that carries a tag marking an event of type Event is one whatever its title, counted by the tag, and one with no
- * tag is in the category the setting names, counted too; a host not linked is listed; an event changed or canceled here, even while the run reads it, is left and
- * counted refused, an instructor merged here is no change and one removed here is, while a
- * run after nothing changed here writes it as before; a session's host reads its roster and is given nothing
- * else, and nobody is told; a class a run publishes tells each person waiting on its program once, as a class
- * published here does, with the request's own hook, several classes of it in one run once, a dry run nobody, a later run of it nobody again, and a class over or a draft nobody; and while the
- * digest cannot be kept, a run brings every linked session up to date.
+ * The import of a source's events: each a live event of type Event where its tag marks one, and a published
+ * session of the program its whole title matches where none does (MIG-6, MIG-22, MIG-23, EVT-1, EVT-6, EVT-28,
+ * EVT-29).
  */
 final class ImportSessionsTest extends ImportsTestCase
 {

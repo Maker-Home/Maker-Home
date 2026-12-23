@@ -15,12 +15,8 @@ use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A paper form of a person under 18, recorded by an admin (AGR-7, AGR-8): it holds two
- * parts, the person's own name as signed and a parent or guardian's, the guardian on record named or one
- * not on record by the name alone. Either part may be left out, both given are recorded in one
- * transaction, each a signature of its own, and the person is current only once both count. A part that
- * counts already is refused. An adult's paper is their own signature, as it always was, and a guardian's
- * part is refused for them.
+ * A paper form of a person under 18, recorded by an admin, holds the person's part and a parent or guardian's,
+ * each a signature of its own (AGR-7, AGR-8).
  */
 final class MinorPaperSignatureTest extends AgreementsTestCase
 {

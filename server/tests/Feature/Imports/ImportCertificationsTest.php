@@ -38,16 +38,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Certifications\CarriedPermissions;
 
 /**
- * The groups a source's people are in bring the certifications the certification map says each stands
- * for (CERT-12, CERT-13, MIG-21, MIG-22): a person placed here who never held one is granted
- * it by the method `import`, from the group's day or the run's, and nothing is announced. A group the map
- * does not name gets a certification made, managed from the area its name holds, linked and granted in the
- * same run, and made once; an empty entry makes none, a hand entry wins over the link, and a made one an
- * admin deleted grants nothing and is not made again. A holding on record, revoked or not, is left as it is, a second run changes
- * nothing, a dry run grants nothing and counts the same, and the import revokes nothing from a person who
- * left a group, and brings one that requires an ID check without it (CERT-15). It grants none that carries
- * permissions, since no person stands behind it, and lists the person for an admin to grant it by hand
- * (PRM-7). Each group is a line of the comparison, in counts alone.
+ * The groups a source's people are in bring the certifications the certification map says each stands for, granted
+ * by the method `import`, a group the map does not name getting a certification made (CERT-12, CERT-13, MIG-21,
+ * MIG-22, CERT-15, PRM-7).
  */
 final class ImportCertificationsTest extends ImportsTestCase
 {

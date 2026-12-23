@@ -15,12 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
-/**
- * What an app keeps is shown nowhere else (API-27, SEC-3, AUD-9, LOG-3): it registers with
- * nothing that gathers what is known of a person, so a marker an app keeps is in none of the person's read
- * with every include, the list of people as its export runs it, the person's search document, the audit
- * entries of the write, and the log lines of the calls that wrote and read it.
- */
+/** What an app keeps is shown nowhere else that gathers what is known of a person (API-27, SEC-3, AUD-9, LOG-3). */
 final class AppDataNeverShownTest extends AppDataTestCase
 {
     public function test_a_marker_an_app_keeps_is_in_no_read_export_search_document_audit_entry_or_log_line(): void

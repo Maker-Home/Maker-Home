@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignIn;
 
 /**
- * Signing a browser out through a first-party frontend (SEC-21, API-15): the sign-in
- * session ends and the token issued under it with it, the browser's session starts afresh under a new
- * handle and gives no code, the person's other sign-ins go on, and a browser that was not signed in is
- * answered the same; a field the operation does not declare is refused.
+ * Signing a browser out through a first-party frontend ends the sign-in session and its token, and starts the
+ * browser's session afresh (SEC-21, API-15).
  */
 final class SignOutFrontendBrowserTest extends FrontendSignInTestCase
 {

@@ -32,16 +32,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StaticSettings;
 
 /**
- * The age lines of tools and areas (AGE-2, AGE-4, PRM-9, PRM-13, SEC-59), the clock
- * stopped: a tool's lines and an area's are set whole behind a recent reauthentication by whoever may
- * manage it, a steward for their own area and everything inside it, and a key whose permissions allow it;
- * a band left out reads alone; an age that starts no band, a band given twice, more than twenty lines and
- * an unknown line are refused; a retired tool or area takes none. The read gives every band as the bands
- * are set now, with the line in force, the strictest of the place's own and of each area above it, the
- * nearest of two equal ones, in the same statements however deep; the lists give none. Each change is in
- * the audit trail with its actor, and while the migration is pending every band reads alone. The lines are set
- * from the place's tag (API-26): from one another save moved past they are refused, a line in force moved by an
- * area above leaves the tag, and so does a change of what the caller is not shown, whose value the save keeps.
+ * The age lines of tools and areas, set whole behind a recent reauthentication from the place's tag, and read with
+ * the line in force from the areas above (AGE-2, AGE-4, PRM-9, PRM-13, SEC-59, API-26).
  */
 final class AgeLinesTest extends AreasTestCase
 {

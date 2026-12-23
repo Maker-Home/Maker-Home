@@ -26,16 +26,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Retiring an area that has something inside it (ACC-29, HW-5): with the area that takes
- * what is inside, its areas, its tools and the hardware located at it move there in the same act, each
- * audited as a move made by hand, the hardware's key untouched, the retired ones left where they are,
- * and the area retired; without one it is refused as still in use. An area to take them that is not
- * found, retired, the area itself, inside it, or outside a steward's reach is refused as not found alike,
- * and a move the tree does not allow, or one that would put a ninth piece at one place, moves nothing
- * and retires nothing. A repeat answers the retired area and moves nothing. An integration key does all
- * of it as its permissions allow. The list of areas, asked for those the caller may manage, gives those
- * alone, which the dialog offers to take what is inside: a role limited to chosen areas is given those,
- * by a session, a personal token or a token beside a key alike, and a key that manages every area every one.
+ * Retiring an area that has something inside it moves its areas, tools and hardware to the area that takes them in
+ * the same act, or is refused as still in use (ACC-29, HW-5).
  */
 final class RetireAreaMovesTest extends AreasTestCase
 {

@@ -17,15 +17,9 @@ use Tests\Support\Broadcasts\ConcurrentBroadcastAct;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Acts on one broadcast's send at the same moment (MSG-4, MSG-8): each runs in a process of its
- * own, released together from a gate, so they truly meet. Two runs of the pace at once start the send once
- * and reach each recipient once; a cancel beside the start leaves either a draft that sent nothing or a
- * canceled send whose messages are never handed over. A change of a broadcast that lands just after a send
- * read it, before its permission and its checks are asked, is judged with the send, so a holder limited to
- * one list never sets a send beyond it. A sender who may not view broadcasts drew no version and is asked no tag, and the
- * send's own check under the broadcast's lock still refuses a send the change left without what it needs.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * Acts on one broadcast's send at the same moment, each in a process of its own: the pace starts the send once, a
+ * cancel beside the start leaves nothing half sent, and a change that lands just after a send read the broadcast
+ * is judged with the send (MSG-4, MSG-8).
  */
 #[Group('races')]
 final class BroadcastRacesTest extends BroadcastsTestCase
@@ -85,7 +79,7 @@ final class BroadcastRacesTest extends BroadcastsTestCase
         $broadcast = $this->broadcasts->draft([$this->lists->subscribed()]);
         $this->changedAfterRead(new BroadcastChange(changesLongVersion: true, longVersion: null));
 
-        // The send was asked from the version read before the change, so its tag no longer holds.
+        // The send was asked from the version read before the change, so its tag is stale.
         $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
 
         $this->assertNull(DB::table('broadcasts')->where('id', $broadcast->id)->value('send_at'), 'No email is set to go without its long version.');

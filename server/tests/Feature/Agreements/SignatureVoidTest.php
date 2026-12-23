@@ -17,9 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
- * A merge voids a signature typed while registering by the record whose sign-in is not kept
- * (AGR-2, MEM-14, D214): it was typed before anyone proved the address, so the person kept is never current
- * by it, and it stays on record, shown as voided.
+ * A merge voids a signature typed while registering by the record whose sign-in is not kept, since it was typed
+ * before anyone proved the address (AGR-2, MEM-14, D214).
  */
 final class SignatureVoidTest extends AgreementsTestCase
 {
@@ -93,7 +92,7 @@ final class SignatureVoidTest extends AgreementsTestCase
      *
      * @param  Document  $agreement  The agreement.
      * @param  Person  $person  Whom it is for.
-     * @param  AgreementSigningPlace  $place  Where it was given.
+     * @param  AgreementSigningPlace  $place  The place it was given at.
      * @param  ?Person  $guardian  The guardian who signs; null where the person does.
      */
     private function signAt(Document $agreement, Person $person, AgreementSigningPlace $place, ?Person $guardian = null): AgreementSignature

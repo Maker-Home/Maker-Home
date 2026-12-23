@@ -41,19 +41,12 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * Telling a person ahead that their signature of an agreement expires (AGR-10, AGR-8,
- * NTF-4, P6), with the clock stopped, in a time zone behind UTC: while the setting is off, as it starts, a
- * run reads nobody and sends nothing; on, each person whose signature expires within the days ahead is
- * announced `agreement.signatureExpiring` once, and told with a link to sign it again; one outside the days
- * is told once inside them; an agreement whose signatures never expire tells nobody; a person under 18 and
- * each guardian on record are told by their own notices, only for the part that expires; a day to sign
- * again by that comes first is left to its own notice; the notice checks again at sending, so one who
- * signed again since, or a setting turned off since, sends nothing; the days ahead take 1 to 90; and the
- * reading of who is due does not grow with the people.
+ * Telling a person ahead that their signature of an agreement expires, with the clock stopped, in a time zone
+ * behind UTC (AGR-10, AGR-8, NTF-4, P6).
  */
 final class ExpiringSignatureNoticesTest extends AgreementsTestCase
 {
-    /** The frontend's address the link is built on. */
+    /** The frontend's address the link starts with. */
     private const string FRONTEND = 'https://members.example.org';
 
     /** How long a signature of the agreements here counts, in days. */

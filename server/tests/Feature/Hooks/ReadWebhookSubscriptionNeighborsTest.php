@@ -11,13 +11,8 @@ use App\Support\Hooks\AddedSubscription;
 use Illuminate\Support\Facades\DB;
 
 /**
- * readWebhookSubscriptionNeighbors (ADM-1, INT-8): a subscription's place in the list of
- * outgoing webhook subscriptions, the newest first, as listing them gives it. The subscriptions on either
- * side are those beside it on the list's own pages, with its place and the list's total, each named by its
- * URL and by nothing of its signing secret; every caller the list answers steps through it, a personal
- * token and an integration key as a person holding the permission does; every caller the list refuses is
- * refused here in the same words and counted the same; and the call is refused for a removed subscription and
- * an id that names none, as reading one is, and for any field.
+ * readWebhookSubscriptionNeighbors: a subscription's place in the list of outgoing webhook subscriptions, with
+ * those on either side (ADM-1, INT-8).
  */
 final class ReadWebhookSubscriptionNeighborsTest extends HookListsTestCase
 {

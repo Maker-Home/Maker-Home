@@ -37,14 +37,7 @@ use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 
-/**
- * A term is paid only while what it is for has not ended (PAY-6, PAY-29): a lapsed
- * member's old invoice is refused by the saved method, at a checkout as it starts and as cash recorded
- * by an admin, each as `termEnded`, and nothing is charged; an invoice with an ended line and a live one
- * is charged for the live one, the ended one left to its void; a checkout begun before the membership lapsed
- * is refused as it completes after; a charge ordered before the lapse and sent after it is dropped unsent; credit the treasurer releases
- * leaves a lapsed membership's line, and a line another system bills, owing; and a membership in good standing, or pending its first term, still pays.
- */
+/** A term is paid only while what it is for has not ended (PAY-6, PAY-29). */
 final class EndedTermPaymentsTest extends CheckoutsTestCase
 {
     #[\Override]

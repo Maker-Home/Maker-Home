@@ -11,13 +11,7 @@ use App\Services\Categories\Categories;
 use Illuminate\Testing\TestResponse;
 use Tests\ApiTestCase;
 
-/**
- * The operations on categories of session (EVT-29, OPS-9): anyone lists those not retired,
- * by name, each its id and name and nothing else, and every caller is answered the same; an admin who
- * manages them makes one, once for one idempotency key, renames it, retired or not, and retires it, a
- * second time answering as the first. A retired category is on no list and is still found by the parts of
- * sessions, by its id and by its row. Each operation refuses a field it does not declare.
- */
+/** The operations on categories of session (EVT-29, OPS-9). */
 final class CategoryOperationsTest extends CategoriesTestCase
 {
     public function test_a_category_is_refused_without_a_key_without_a_name_and_with_a_field_it_does_not_take(): void

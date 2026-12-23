@@ -9,11 +9,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
-/**
- * The operation listWebhookSubscriptions (INT-8, ADM-5, PRM-8): the subscriptions that
- * hold, the newest first, paged, each with when a delivery on it was last taken, and only those that do,
- * or do not, carry personal data when asked.
- */
+/** The operation listWebhookSubscriptions (INT-8, ADM-5, PRM-8). */
 final class ListWebhookSubscriptionsTest extends HooksTestCase
 {
     public function test_the_subscriptions_that_hold_are_listed_newest_first_in_pages_with_their_last_delivery(): void

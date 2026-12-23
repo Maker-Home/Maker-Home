@@ -18,13 +18,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Documents\CrossingDocumentLocks;
 
-/**
- * Where a steward's reach over the documents of their area's certifications ends (CNT-7, PRM-5,
- * PRM-11): a document a program carries as well is the admins' alone, so a steward never changes what a program's
- * registrants are handed, and reads it only as their own audience may; a certification moved to another area takes
- * its documents to that area's steward; a steward whose role has ended writes nothing; and a document put in the
- * menu after the write's path was read is refused under the write's lock.
- */
+/** Where a steward's reach over the documents of their area's certifications ends (CNT-7, PRM-5, PRM-11). */
 final class StewardAuthorizationTest extends AttachedDocumentsTestCase
 {
     /** The writes a steward makes of a document they write, each by its status when taken. */

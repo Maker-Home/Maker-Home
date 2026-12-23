@@ -12,23 +12,10 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Every mention in every answer is the standard reference, given by the record that mentions it
- * (API-1, SEC-10), walked over every read of the contract through the real stack.
+ * Every mention in every answer is the standard reference, given by the record that mentions it and never held
+ * back by the permission to read what it names, walked over every read of the contract (API-1, SEC-10).
  *
- * A caller signed in: every read whose answer holds a reference is asked by a caller who holds every permission a
- * role can be given, and again, for each type of record it mentions, by a caller who holds all of them but those
- * that read that type, its own read operation's permission and that permission's mine twin. Where the second is
- * answered the read, each reference of that type the first was given is given to it too: a mention is never held
- * back by the permission to read what it names, in a resource or in an operation's own code.
- *
- * A caller not signed in: every public read is asked with no credential, and its answer names no person and no
- * integration key, as before references were one shape.
- *
- * A read a walk cannot ask fails it, unless the table of reads the world cannot ask names it with why ({@see self::NOT_ASKED}); a caller refused a read whole is
- * a fault, unless the permission it lacks is the one that reads the type, which the read itself asks.
- *
- * It loads the whole sample set and asks every read a few times, so it is in the group slow. It holds a rule over
- * the whole contract, so it is in the group rules, which `mh test rules` runs before every change is landed.
+ * A read a walk cannot ask fails it, unless {@see self::NOT_ASKED} names it with why.
  */
 #[Group('rules')]
 #[Group('slow')]

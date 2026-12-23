@@ -21,16 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
-/**
- * The writes of tools and areas take the place's tag (API-26, ACC-29, ACC-12, CERT-2), the
- * clock stopped: changing one, retiring it, taking it out of service, returning it to service and setting
- * what it requires are each refused without the tag, and from a tag another admin's change moved past, with
- * nothing written and no audit entry, and taken from the current one, answering the place with its new tag. A
- * weak tag and `*` are refused as invalidArgument.
- *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- */
+/** The writes of tools and areas take the place's tag, with the clock stopped (API-26, ACC-29, ACC-12, CERT-2). */
 #[Group('slow')]
 final class PlaceTagsTest extends KeyActsTestCase
 {

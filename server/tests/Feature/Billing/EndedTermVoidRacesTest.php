@@ -26,12 +26,8 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\Billing\ConcurrentEndedTermVoid;
 
 /**
- * A payment of an ended term and the job that voids ended terms, sent together (PAY-29,
- * R645): each runs in a process of its own, released together from a gate, so they truly meet. The job
- * decides under the locks of the line's payers, which the payment takes too, so they leave either a paid
- * term or a voided unpaid one, and never a paid line voided.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * A payment of an ended term and the job that voids ended terms, sent together, leave either a paid term or a
+ * voided unpaid one, and never a paid line voided (PAY-29, R645).
  */
 #[Group('races')]
 final class EndedTermVoidRacesTest extends CheckoutsTestCase

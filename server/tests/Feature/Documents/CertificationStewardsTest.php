@@ -19,21 +19,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who writes a document a certification carries (CNT-7, PRM-5, PRM-11): a document that goes with
- * certifications, need not be signed and is not in the menu is written by whoever manages every one of those
- * certifications, as well as by the admins who manage documents; only they put it in the menu or retire it, and
- * only an admin who manages agreements makes it one. Each write is called by each type of caller on four
- * documents: one the steward's certification carries, one in the menu, one that must be signed, and one that goes
- * with no certification, and on one that goes with certifications of two areas. The callers are a steward of the
- * certification's area, a steward limited to the program that grants it, a holder of a certification that carries
- * the permission within that program, a steward of another area, a steward whose powers have lapsed, an admin who
- * manages documents, a member, a key with each permission and a personal token of the area's steward. The
- * permission to manage a certification may be limited to an area alone, so a holding limited to a program, a
- * role's or a certification's, gives it nowhere and writes nothing. Each cell holds the status, the code and the
- * permission named.
- *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Who writes a document a certification carries: whoever manages every one of those certifications, as well as the
+ * admins who manage documents, each type of caller called on each write (CNT-7, PRM-5, PRM-11).
  */
 #[Group('slow')]
 final class CertificationStewardsTest extends AttachedDocumentsTestCase

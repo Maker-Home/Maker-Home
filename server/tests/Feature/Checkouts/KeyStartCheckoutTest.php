@@ -17,13 +17,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key starts a checkout of an invoice (PAY-2, PAY-24, API-22, AUD-1): a key
- * given the permission starts a checkout of any invoice as an admin does, and the checkout names the key and
- * no person as who started it, with the key as its audit entry's actor; once the payer's entry completes it,
- * the charge it orders names the key too. A repeat under the same key begins one checkout. A key without the
- * permission is refused. A person's checkout is unchanged and names the person, and so does one by a personal
- * token and one by the frontend's key beside a person's token. Until the migration that keeps the key has
- * run, a key is refused and a person's checkout is begun. Money moves, so each protection has its test.
+ * An integration key starts a checkout of an invoice, and the checkout and the charge it orders name the key
+ * (PAY-2, PAY-24, API-22, AUD-1).
  */
 final class KeyStartCheckoutTest extends CheckoutsTestCase
 {

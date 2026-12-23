@@ -11,12 +11,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentAccessCheck;
 
 /**
- * Two calls at one tool at the same moment, each in a process of its own, released together from a gate
- * (ACC-9, P5): two people's scans at a free tool open one session, and the other is refused
- * `inUse`, since each takes the tool's row in turn; and a scan off and a reader's end of one session at once
- * end it once.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Two calls at one tool at the same moment, each in a process of its own: two scans open one session, and a scan
+ * off and a reader's end end it once (ACC-9, P5).
  */
 #[Group('races')]
 final class TwoScansAtOneToolTest extends ToolSessionsTestCase

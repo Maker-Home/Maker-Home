@@ -10,7 +10,6 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Memberships\Membership;
-use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleGrantService;
@@ -25,26 +24,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readDocumentNeighbors (ADM-1, CNT-1, CNT-2, CNT-7): a document's place in the list of documents
- * under the list's own filters, as listing the documents gives it to the caller. The documents on either side are
- * those beside it on the list's own pages, two of one title told apart by when each was made; for every type of
- * caller they are the rows a walk of the list gives that caller, so the two cannot drift. Each filter keeps its
- * own list, and a document the filter no longer keeps holds its place by its title; a program's or a
- * certification's list is in its order, and a document it does not carry has nothing beside it. A caller with no
- * credential steps through the documents for everyone alone, a member through those and their sets', a caller who
- * reads every document through every one; a personal token as its person, a key by its permissions, and a caller
- * whose powers are not live as the list gives them then. The document the path names is refused as reading it is,
- * counted the same; a steward who writes a document the list does not give them reads its place outside the list.
- * An unknown document is not found, and a field the list does not take as a filter is refused.
- *
- * Each test's documents are titled to come first in the list, before every document on record, those this class's
- * other tests left among them, so a walk from its start reaches them at once and passes nothing else, whatever
- * the shared database holds. The walk of the list for every type of caller takes seconds, so it is
- * in the group slow, which the default run leaves out and a landing runs.
+ * readDocumentNeighbors: a document's place in the list of documents under the list's own filters, as listing the
+ * documents gives it to each type of caller (ADM-1, CNT-1, CNT-2, CNT-7).
  */
 final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
 {
-    /** The start of the titles of this test's own documents: it sorts before any title the other sessiones leave. */
+    /** The start of the titles of this test's own documents: it sorts before any title the other tests leave. */
     private const string FIRST = '00000000000000000000000000000000';
 
     /** A number past every moment in microseconds, which a prefix counts down from, so a later prefix sorts first. */

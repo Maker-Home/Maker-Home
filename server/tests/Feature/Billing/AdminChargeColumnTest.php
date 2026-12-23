@@ -11,10 +11,9 @@ use App\Support\Payments\PaymentsSettings;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * Billing an account now asks the payment settings' column of what an admin may charge to
- * (PAY-4, PAY-46): an admin, or an integration key, charges the payer's saved method only at a payment company
- * that column allows, and is refused in words that say so, with nothing charged; the system's own renewal is
- * charged where the method is saved, whatever any column says. Money moves, so each rule has its test.
+ * Billing an account now charges the payer's saved method only at a payment company the payment settings' column
+ * of what an admin may charge to allows, while the system's own renewal is charged where the method is saved
+ * (PAY-4, PAY-46).
  */
 final class AdminChargeColumnTest extends BillingTestCase
 {

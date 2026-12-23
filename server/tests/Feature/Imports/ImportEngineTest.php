@@ -43,14 +43,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * The import engine against an import source of the test's own (MIG-2, MIG-3, MIG-6,
- * MIG-14, MIG-22, MIG-25): it makes, changes and leaves records as the links and the matching rules say,
- * a second identical run changes nothing, nothing is announced, a dry run writes nothing, what it cannot
- * destination is listed and nothing is guessed, a membership this system bills is left alone, and one run of a
- * source at a time.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The import engine against an import source of the test's own: records made, changed and left as the links and
+ * the matching rules say (MIG-2, MIG-3, MIG-6, MIG-14, MIG-22, MIG-25).
  */
 final class ImportEngineTest extends ImportsTestCase
 {

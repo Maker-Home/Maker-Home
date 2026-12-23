@@ -11,13 +11,8 @@ use Tests\Support\Integrations\ConcurrentPluginWork;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
- * A proven call and the switch-off of its plugin released together (INT-15, OPS-13, R213):
- * each runs in a process of its own, released from one gate, so the door's lock on storing calls and the
- * change of state's meet. Whichever goes first, no call is left waiting for a plugin that is off: the call
- * stored first holds the switch-off back, and a switch-off first leaves the call nowhere to be stored.
- * Neither is answered with a database error.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * A proven call and the switch-off of its plugin released together, each in a process of its own, leave no call
+ * waiting for a plugin that is off (INT-15, OPS-13, R213).
  */
 #[Group('races')]
 final class CallAndSwitchOffTogetherTest extends IncomingWebhooksTestCase

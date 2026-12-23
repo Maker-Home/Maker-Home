@@ -24,11 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
- * Signing in with a passkey alone through a first-party frontend (SEC-70, SEC-2, SEC-16,
- * SEC-20, P12): the challenge names nobody and requires user verification; a right answer from a passkey
- * made at the frontend's address, registered discoverable and with user verification, signs the browser
- * in whole, with the passkey as the way and no second factor asked; and every other answer is refused in
- * the one way a wrong password is, counted by its source and held past the free tries.
+ * Signing in with a passkey alone through a first-party frontend, every other answer refused in the one way a
+ * wrong password is (SEC-70, SEC-2, SEC-16, SEC-20, P12).
  */
 final class SignInWithPasskeyTest extends FrontendSignInTestCase
 {

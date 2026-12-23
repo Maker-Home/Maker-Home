@@ -65,73 +65,12 @@ use Tests\Support\Search\FakeSearchEngine;
 use Tests\Support\Search\FakeSearchEngineState;
 
 /**
- * Every filter a list offers, and every cut of a list to its caller, is applied before its page is cut
- * (API-5): nothing is filtered, dropped or cut after a page is read. Every paged list pages
- * through one of four shared pagers, {@see CursorPager::page()}, {@see CursorPager::slice()},
- * {@see SectionPager} and {@see MergedPager}, which lint's standards rules hold every list to; what is a
- * list's own is its query and its order. So the shared code is proven once for each pager and each list's
- * own once for each list. The test loads the sample set and, as the sample admin, calls every paged list of
- * the contract.
+ * Every filter a list offers, and every cut of a list to its caller, is applied before its page is cut, and a list
+ * reads each fact of its rows once for the page, walked over every paged list of the contract (API-5, P6).
  *
- * Each list's first page is read at the largest page, asked for the list's total: it says the total, gives
- * no item twice, and is full where it answers a `nextCursor`, or holds as many items as the total says where
- * it answers none (API-5); a list past the most a total counts says that most and that it holds more. Then
- * each list steps across the end of its first page at `limit` 2 and back, each page asked for the total:
- * the first page is full and answers no `previousCursor`; the page after it holds none of its items and
- * answers one; the two together are the list's first items as the page at the largest size gave them; and
- * the page before the second is the first again, in order. An order that does not break a tie lets the
- * cursor of a page's last item skip, or give again, the items tied with it: the step finds it where a tie
- * stands at the end of the first page. The list is not read to its end, since how a cursor goes forward
- * and back to the end is the pager's, which is shared, and the walk of each pager's list proves it.
-
- * The one list each pager is proven on ({@see PAGERS}) is walked whole at `limit` 2 in place of the step,
- * to its end by its `nextCursor` and back to its first page by each page's `previousCursor`: every page
- * but the last holds exactly two items, no item is given twice, the walk ends, every page says the total
- * and the walk is given exactly that many, the first page answers no `previousCursor` and every later page
- * one, and each page reached going back holds the items of the page before it going forward, in order,
- * and the first reached going back answers no `previousCursor`.
- *
- * The walk's own reads add to two lists as it goes, the audit trail's recorded readings and the system log
- * ({@see GROWING}): their total may grow from page to page and never fall, a last page at the largest
- * size holds at most the total it says, the two pages of the step are a run of the list read again after
- * them, and the first page reached going back still holds the items it held and may answer a
- * `previousCursor` to the lines added since. Every other list's total is the same on every page.
- *
- * A list whose path names a record is tried first for the records the database ranks highest by how many
- * of what the list shows each holds ({@see RANKED}), then for the sample admin where it is a person's list,
- * and then for the first 25 records of the list at the path before it, in that list's order, until one
- * holds three records or more, and tried for that one, so `/people/{personId}/payments` is tried for the
- * people of `/people`. A person's list the admin is refused is called as that person. The admin is given
- * three each of what the samples make none or few of, by the fixtures the tests already have: personal
- * tokens, sign-ins, access cards and recurring items of their own, and blocked addresses and webhook
- * subscriptions; and three each of what only the scheduler, a failure or a person signed in makes, by the
- * parts that record them: a scheduled job's runs, a plugin's faults, and schedules of a report. A
- * required filter is given a value the samples answer: the sample family's name for a search, and four
- * weeks either side of today for a span of days, which a list that asks a span or a preset in its place is
- * given too. The admin has just proven who they are again, as a list of sensitive records asks. The search
- * engine is the fake in memory, written from the samples.
- *
- * It loads the whole sample set a development site loads, with the development plugins listed, as the
- * permission tests do: the small set a test run's load gives leaves the lists of payments, disputes, cases
- * and most people's records with too few to cross a page.
- *
- * A list the samples leave with fewer than three records, or that the sample admin is not answered, proves
- * nothing of its pages. Each is named by the last test, which is skipped with their names, so the run's
- * output says how many lists were not walked. A pager's own list that is not walked fails the first test.
- *
- * A list reads each fact of its rows once for the page (API-5, P6): its statements stay level as its rows
- * grow. Each list tried is read again at `limit` 1 and at as many of its records as it holds, at most
- * {@see MOST_MEASURED}, each called once before it is counted, and the statements of each call are counted
- * by their shape and the class that asked them. A list asks again for its rows where its larger page costs
- * more than {@see ALLOWANCE} statement beyond its page of one and a shape is asked at least twice more, and
- * once more for every two rows added; the second test fails it, naming each such shape, unless it is in
- * {@see NOT_LEVEL}, the findings not mended yet, which fails a list it names that is level now.
- *
- * It takes more than two seconds, so it is in the group slow, which the default run leaves out and a landing runs. The
- * variable of the environment {@see ONLY} names the only lists to walk, so one list can be tried alone.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * The test loads the whole sample set a development site loads, with the development plugins listed, since the
+ * small set a test run's load gives leaves most lists with too few records to cross a page; a list left with fewer
+ * than three records proves nothing of its pages and is named by the last test, which is skipped with their names.
  */
 #[Group('rules')]
 #[Group('slow')]
@@ -144,9 +83,9 @@ final class EveryListTest extends ApiTestCase
 
     /**
      * The lists that read again for each row they give, by their operation, each with the statements it was
-     * measured to add for each row: each is a finding to mend by reading the fact once for the page. A list
-     * not named here that reads again for its rows fails the test, and one named here that no longer does
-     * fails it until it is taken out, so the list only shrinks.
+     * measured to add for each row: each is a finding to mend by reading the fact once for the page. A list not
+     * named here that reads again for its rows fails the test, and one named here that reads once fails it until
+     * it is taken out, so the list only shrinks.
      *
      * @var array<string, int>
      */

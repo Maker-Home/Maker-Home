@@ -16,15 +16,10 @@ use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The completion of a checkout that saves a method and Disable of its plugin, sent at one moment
- * (INT-15, PAY-9): the completion reads the plugin's row under a shared lock first, and
- * Disable locks it for update before its checks. A Disable that comes first holds the completion until it
- * commits, and the completion is then refused; a completion that comes first holds Disable, which then
- * counts the saving not yet settled and is refused. Two writes that hold the plugin at once do not wait on
- * each other. The Disable runs in a process of its own. Each plugin is the test's own, taken out of the
- * payment settings, so the checkout alone depends on it.
+ * The completion of a checkout that saves a method and Disable of its plugin, sent at one moment: whichever comes
+ * first holds the other, which is then refused (INT-15, PAY-9).
  *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Each plugin is the test's own, taken out of the payment settings, so the checkout alone depends on it.
  */
 #[Group('races')]
 final class MethodCheckoutPluginRacesTest extends CheckoutsTestCase

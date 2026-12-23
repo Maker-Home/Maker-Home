@@ -23,14 +23,7 @@ use Tests\ApiTestCase;
 use Tests\Support\FirstParty\FirstPartySampleOperations;
 use Tests\Support\FirstParty\WithholdingAuthorizer;
 
-/**
- * The first-party step (API-13, API-17, SEC-54), each row of what it refuses: a call with
- * no key, with a key that does not hold the mark, or whose client is removed, is answered
- * `permissionMissing` naming the mark before a browser's session is opened or anything is counted; a
- * call that states no address of the person, or an address of the frontend that is not its key's own
- * client's, is `invalidArgument` naming the header; a token sent with an operation that takes the key alone
- * is `invalidArgument`; and a call that passes is the system's doing, vouched for by the key.
- */
+/** The first-party step, each row of what it refuses and the call that passes (API-13, API-17, SEC-54). */
 final class FirstPartyDoorTest extends FirstPartyTestCase
 {
     public function test_a_marked_key_stating_both_addresses_passes_as_the_systems_doing_vouched_for_by_the_key(): void

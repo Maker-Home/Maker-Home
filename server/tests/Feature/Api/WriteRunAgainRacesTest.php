@@ -17,13 +17,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\TestClock;
 
 /**
- * A deadlock made on purpose (API-28): two writes, each in a process of its own through the whole
- * HTTP kernel, released together from a gate, take two rows in opposite order, each holding its first until the
- * other holds its own. The database ends one of them; the transaction step runs it again, and both succeed, each
- * written once with one audit entry and one kept answer. Held inside a nested transaction, the deadlock reaches the
- * step through Laravel's own deadlock exception and is run again the same way.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * A deadlock made on purpose between two writes, each in a process of its own, is run again by the transaction
+ * step, inside a nested transaction too (API-28).
  */
 #[Group('races')]
 final class WriteRunAgainRacesTest extends ApiTestCase

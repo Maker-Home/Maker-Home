@@ -26,10 +26,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * How the billing part is joined to the rest (PAY-33, MEM-14): it is the source of the
- * membership's terms, the handler of a paid one and the follow-up of a renewal's charge, as the part registers them
- * when it boots; a term that does not start on its account's billing day is billed up to that
- * day, so it falls into step; and a merge moves the merged person's rows of the runs to the person kept.
+ * How the billing part is joined to the rest: the source of the membership's terms, the handler of a paid one, the
+ * follow-up of a renewal's charge, and the rows a merge moves (PAY-33, MEM-14).
  */
 final class BillingPartsTest extends MembershipsTestCase
 {

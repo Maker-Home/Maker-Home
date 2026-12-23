@@ -41,17 +41,8 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
 
 /**
- * A path that names no record gives a relationship nothing to reach (SEC-10, PRM-15): the
- * API layer asks the permission function whether the caller holds the permission for every record, and
- * refuses as not permitted otherwise; an operation on the caller's own records alone declares so and is
- * not asked, for a permission that `own`, `taskListRole`, `audience` or `scopeSubject` gives, and its own code
- * asks the permission function of each record it answers: each list of them is called with a function
- * that refuses every record, and answers none. A permission a holding may be limited for is asked for
- * every record as well, unless the operation's own code asks each record. Every operation built is held
- * to the rule, with no list of them kept here, so an operation added edits nothing.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * A path that names no record gives a relationship nothing to reach, so the API layer asks the permission function
+ * for every record, or the operation's own code asks it of each record it answers (SEC-10, PRM-15).
  */
 #[Group('rules')]
 final class EveryRecordTest extends ApiTestCase
@@ -101,7 +92,8 @@ final class EveryRecordTest extends ApiTestCase
             }
             $declared = $operations->read($route);
             if ($declared->operationId === 'listPeople') {
-                // A caller who reaches nobody through the relationship student is refused the list of people, as before; whom an instructor is given is held by the programs part's own tests.
+                // A caller who reaches nobody through the relationship student is refused the list of people; whom
+                // an instructor is given is held by the programs part's own tests.
                 continue;
             }
             if (! in_array(TokenScope::Everything, $declared->scopes, true)) {

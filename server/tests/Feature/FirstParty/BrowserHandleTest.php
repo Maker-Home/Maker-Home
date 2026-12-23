@@ -24,15 +24,8 @@ use Tests\Support\FirstParty\LockProbingSessions;
 use Tests\Support\MemoryLogger;
 
 /**
- * The browser's handle (API-16, SEC-21, R96, R128): a call with no handle opens a
- * session through its key and is answered its handle; the handle names that session on the next call,
- * and nothing else does: a handle stated under another key, one with no row, and a session born at the
- * server's pages are each replaced by a new session, the old fingerprint kept for a second press. No
- * cookie is read or set. A new session is kept only where its call left something in it and did not
- * fail. One browser's calls are answered one at a time, from before the session is read until after it
- * is written. The browsers one key keeps in a minute are counted, and refused past the number only from
- * an address the key is not established at. A handle a sign-in replaced is dead, and the rows past
- * their life are purged by the store's lottery.
+ * The browser's handle names a browser's session across calls through a frontend's key, and nothing else does
+ * (API-16, SEC-21, R96, R128).
  */
 final class BrowserHandleTest extends FirstPartyTestCase
 {

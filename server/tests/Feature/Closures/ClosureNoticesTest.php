@@ -9,12 +9,7 @@ use App\Models\Sessions\Session;
 use App\Services\Closures\ClosureNotices;
 use Tests\Support\FakeActorContext;
 
-/**
- * Who a closure tells itself (EVT-27, D107): the instructors of each session the board asked,
- * and no other instructor; run twice, the notice is handed over for the same cause, so nobody is told
- * twice. A closure whose period has passed is lifted, and no session is restored. Members are told by its
- * announcement, as {@see ClosureAnnouncementsTest} shows.
- */
+/** A closure tells the instructors of each session the board asked, once (EVT-27, D107). */
 final class ClosureNoticesTest extends ClosuresTestCase
 {
     public function test_a_closure_whose_period_passed_is_lifted_and_no_event_is_restored(): void

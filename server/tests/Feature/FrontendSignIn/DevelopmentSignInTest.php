@@ -13,12 +13,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The development sign-in through a first-party frontend (OPS-37, SEC-21), as on the
- * server's page: on a development machine the token the frontend gets for a sign-in by password has the
- * role's powers live at once, with no second factor asked and none recorded, for a sample admin and for
- * anyone else, with a second factor set up or none, and no one is led to set one up; in a test run as it
- * normally is and in production the sample password is refused as too short, and a sample password stays
- * too short for anyone but a sample admin there too.
+ * The development sign-in through a first-party frontend, as on the server's page: the role's powers live at once
+ * on a development machine, and the sample password refused as too short anywhere else (OPS-37, SEC-21).
  */
 final class DevelopmentSignInTest extends FrontendSignInTestCase
 {

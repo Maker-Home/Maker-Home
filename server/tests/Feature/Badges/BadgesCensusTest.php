@@ -10,11 +10,7 @@ use App\Support\Audit\RecordWriteRefused;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
-/**
- * The badges part's tables obey the audit path (AUD-1, AUD-9, R51, D154): the enrollment
- * model declares every column's audit class and its reference, its table has no default and no foreign
- * key that acts, and the uses of an enrollment are working state, on the list and no record table.
- */
+/** The badges part's tables obey the audit path (AUD-1, AUD-9, R51, D154). */
 final class BadgesCensusTest extends BadgesTestCase
 {
     public function test_the_enrollment_model_declares_every_column_and_reference(): void

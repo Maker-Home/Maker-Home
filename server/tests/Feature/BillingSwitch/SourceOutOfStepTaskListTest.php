@@ -47,15 +47,8 @@ use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 
 /**
- * The task list Out of step with the source (MIG-42, QUE-2, QUE-3), with the clock stopped:
- * each person a membership billed here covers is an item where their record at the import source, as its
- * last run brought it, shows them otherwise than it should: not in force while they stand good or in
- * grace, in force once the membership lapsed or ended, or they are suspended or held at pending, paid
- * through a day before the last day paid here or on it while in grace, and with no record at all for a
- * person who joined here. A household's people are judged one by one, each by their own record, or by
- * the payer's where the source keeps one for the whole household, and the item says which. It leaves once a run brings the record
- * as it should be. A membership the source bills is never an item, and nothing is while no source that
- * reads memberships is in use.
+ * The task list Out of step with the source: each person a membership billed here covers whose record at the
+ * import source shows them otherwise than it should (MIG-42, QUE-2, QUE-3).
  */
 final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
 {

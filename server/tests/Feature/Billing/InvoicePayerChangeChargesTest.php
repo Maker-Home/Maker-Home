@@ -21,12 +21,8 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Payments\PaymentsSettings;
 
 /**
- * A charge of a household's invoice under way when the household's payer changes (MEM-2,
- * PAY-16, PAY-19, PAY-22), with the clock stopped: one not yet sent is dropped with the reason
- * `payerChanged` and ordered again on the new payer's saved method, or a case opened for the new payer
- * where they hold none, and the former payer's method is never charged for it; one already sent and taken
- * is recorded for the former payer, whose money paid the invoice, which then stays theirs, even after the
- * payer changed twice; one already sent that failed leaves the invoice owing, the new payer's.
+ * A charge of a household's invoice under way when the household's payer changes, with the clock stopped (MEM-2,
+ * PAY-16, PAY-19, PAY-22).
  */
 final class InvoicePayerChangeChargesTest extends BillingTestCase
 {

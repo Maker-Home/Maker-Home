@@ -15,13 +15,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Documents\CrossingDocumentLocks;
 
 /**
- * A document that changed between what a caller saw and what they write (CNT-7, AGR-1, PRM-11,
- * API-26): signing is turned on only over the version the agreement manager read, by the document's tag, so a
- * version published meanwhile by someone who manages documents alone is never the one people sign; and a write that
- * passed the operation's step while the document need not be signed is refused, under the document's lock, where it
- * was made one that must be signed meanwhile, as the step would refuse it. The second is made by a change that
- * crosses: it runs once, just before the write takes the document's lock for its caller, after the check of the tag,
- * as the roles' lock is crossed in its own tests.
+ * A document that changed between what a caller saw and what they write: signing is turned on only over the
+ * version read, and a write is refused under the document's lock once it is made one that must be signed
+ * meanwhile (CNT-7, AGR-1, PRM-11, API-26).
+ *
+ * The crossing change runs once, just before the write takes the document's lock for its caller, after the check
+ * of the tag, as the roles' lock is crossed in its own tests.
  */
 final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
 {

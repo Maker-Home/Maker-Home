@@ -21,12 +21,8 @@ use Tests\Feature\Badges\BadgesTestCase;
 use Tests\Support\Access\FakeCredentialResolver;
 
 /**
- * The scan of a credential by itself, with no decider and no record (ACC-4, ACC-5,
- * SEC-10): a text that is nobody's, a text of the shape a printed code had and a credential of a person
- * merged away each answer nobody; a badge's code too old answers its reason and is not used; a code that works is used
- * once and answers its person, its type and what using it told, whatever the person's standing; the
- * second use of one code answers that it was used. Each answer takes the same reads, whatever the text.
- * The scan writes no access record and logs nothing.
+ * The scan of a credential by itself, with no decider and no record, takes the same reads whatever the text
+ * (ACC-4, ACC-5, SEC-10).
  */
 final class CredentialScanTest extends BadgesTestCase
 {

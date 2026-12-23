@@ -15,14 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Integrations\PluginListsTestCase;
 
 /**
- * readImportRunNeighbors (ADM-1, MIG-3): a run's place in the list of import runs, the newest
- * first, under the list's own filters: one source's runs, as its plugin's page lists them, or one state's. The
- * runs on either side are those beside it on the list's own pages, each named by when it started, or as not
- * started yet, and by nothing of the people it names; a run the filters leave out has no place and keeps its
- * neighbors by its own order; every caller the
- * list answers steps through it, a personal token and an integration key as a person holding the permission does;
- * every caller the list refuses is refused here in the same words and counted the same; and an id that names no
- * run is not found, as reading the run is not.
+ * readImportRunNeighbors: a run's place in the list of import runs under the list's own filters, with those on
+ * either side (ADM-1, MIG-3).
  */
 final class ReadImportRunNeighborsTest extends PluginListsTestCase
 {

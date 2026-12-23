@@ -17,12 +17,8 @@ use Tests\Feature\SignIn\SignInTestCase;
 use Tests\Support\FixedOperatorDetails;
 
 /**
- * A marked key names a client the first-party step can match (API-17): a return address
- * on a host in brackets, with an underscore or in letters other than a to z is one the rule for return
- * addresses takes and the step gives no origin for, so every call through a marked key for a client with
- * only such addresses would be refused. Making one is refused when the key is made, with the reason, by
- * the one rule both the API and the command line ask, and by the command that registers a client and its
- * marked key in one step.
+ * A marked key names a client the first-party step can match: a client with only return addresses the step gives
+ * no origin for is refused as the key is made (API-17).
  */
 final class MarkedKeyClientTest extends SignInTestCase
 {

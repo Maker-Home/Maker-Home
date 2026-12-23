@@ -12,13 +12,7 @@ use App\Support\SignInPages\KeyAttemptSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * The numbers a first-party frontend's sign-in is held to (SEC-7, SEC-28, SEC-63), one test
- * for each: the sign-in class's calls a minute from one stated source; the key's password checks a minute
- * for browsers not known to the address typed, past which a known browser goes on; and the browsers one
- * key opens a minute, past which a call with no handle is refused. Each past its number is `overLimit`
- * with the seconds to wait, and checks no password.
- */
+/** The numbers a first-party frontend's sign-in is held to, one test for each (SEC-7, SEC-28, SEC-63). */
 final class KeyLimitsTest extends FrontendSignInTestCase
 {
     public function test_past_the_sign_in_class_number_one_stated_source_is_refused_and_another_goes_on(): void

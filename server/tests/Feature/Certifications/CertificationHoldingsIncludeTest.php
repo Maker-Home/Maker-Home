@@ -7,9 +7,8 @@ namespace Tests\Feature\Certifications;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Who holds a certification comes with its read (API-25, R577, CERT-6): the include `holdings` is
- * the first page of the list of holdings kept to the certification, as that list answers it, under the list's
- * permission, and is left out of everything for a caller without it.
+ * Who holds a certification comes with its read as the include `holdings`, the first page of the list of holdings
+ * (API-25, R577, CERT-6).
  */
 final class CertificationHoldingsIncludeTest extends CertificationsTestCase
 {

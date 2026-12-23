@@ -18,9 +18,8 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
 
 /**
- * The daily purge of the hooks part (INT-7, INT-8, D154): a delivery that is not waiting
- * goes once it has not changed for the days a setting gives, a hook fanned out goes once no delivery
- * names it, and a waiting delivery and a hook not yet fanned out stay however old they are.
+ * The daily purge of the hooks part: a delivery that is not waiting goes after the setting's days, a hook once no
+ * delivery names it (INT-7, INT-8, D154).
  */
 final class PurgeHookLogTest extends HooksTestCase
 {

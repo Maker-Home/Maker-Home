@@ -6,11 +6,7 @@ namespace Tests\Feature\FrontendAuthenticators;
 
 use App\Models\SecondFactor\RecoveryCode;
 
-/**
- * makeRecoveryCodes (SEC-2, SEC-59): a person with a second factor makes a new set of
- * recovery codes with a reauthentication, answered once, and the set they had stops working; a person with no
- * second factor is refused and nothing is made.
- */
+/** makeRecoveryCodes (SEC-2, SEC-59). */
 final class MakeRecoveryCodesTest extends FrontendAuthenticatorsTestCase
 {
     public function test_a_new_set_is_answered_once_and_the_old_set_stops_working(): void

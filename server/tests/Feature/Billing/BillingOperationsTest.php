@@ -16,16 +16,8 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The billing tag's operations through the whole API layer (PAY-6, PAY-32, PAY-33, MIG-27,
- * D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): a payer reads their own account and nobody else's; the renewals expected and the runs name a
- * payer only to a caller who may be given them; an admin bills an account now with a recent reauthentication, under
- * their own name, once for a key; a key alone given the permission to charge bills it under the key's
- * name, once for a key, and one without it is refused; while the key's column is pending a key is refused
- * and an admin is not; a membership is set to renew by invoice and back; an undeclared
- * field is refused; and no answer may be stored.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The billing tag's operations through the whole API layer (PAY-6, PAY-32, PAY-33, MIG-27, D197, SEC-10, SEC-59,
+ * SEC-62, PRM-14, API-4).
  */
 final class BillingOperationsTest extends BillingTestCase
 {

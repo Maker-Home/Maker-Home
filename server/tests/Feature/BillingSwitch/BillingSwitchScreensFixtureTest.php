@@ -13,12 +13,7 @@ use App\Support\Refusal;
 use Database\Fixtures\BillingSwitchScreensFixture;
 use Psr\Log\LoggerInterface;
 
-/**
- * The fixture the browser spec of the Billing switch page builds on (docs/codingStandards.md, Tests): its
- * first member is ready to switch to billing here with nothing run, and its second is refused only because
- * the source still renews it. The import source is this test's own, in use; the development payment plugin
- * is read as the browser stage reads it.
- */
+/** The fixture the browser spec of the Billing switch page builds on (docs/codingStandards.md, Tests). */
 final class BillingSwitchScreensFixtureTest extends BillingSwitchTestCase
 {
     public function test_its_member_is_ready_and_the_other_is_refused_as_the_source_still_renews_it(): void

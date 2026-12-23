@@ -5,12 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 /**
- * An area's steward, whose role is limited to one area (D126, D284, D285, ACC-29, PRM-5):
- * the holding reaches the area and everything inside it, two levels down among them; each list holds those
- * alone; a sibling, the area above and a record in no area are refused as an id of none is; the area above is still named as
- * the parent; making one elsewhere is refused as an unknown reference, and making one at the top or in no
- * area as a missing permission. The steward changes, marks and retires their own area, makes no area at the
- * top and never moves their own area, since every area they reach is inside it.
+ * An area's steward, whose role is limited to one area, reaches the area and everything inside it and nothing
+ * beside (D126, D284, D285, ACC-29, PRM-5).
  */
 final class AreaStewardTest extends AreasTestCase
 {

@@ -31,19 +31,18 @@ use Illuminate\Support\Once;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Feature\FirstParty\FirstPartyTestCase;
 use Tests\Feature\SecondFactorPages\SecondFactorPagesTestCase;
 use Tests\Support\FirstParty\MarkedFrontend;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The base of the integration tests of the tag frontendSignInLinks: its operations through the whole
- * kernel, called through a frontend of the test's own with a marked key, as {@see FirstPartyTestCase}
- * calls them, beside the sign-in pages' notices, queue and recorded log, so a link asked through the
- * frontend is sent by a worker and taken from the notice it went in, and the server's own pages can be
- * driven in the same test. Each call is a request of its own, as in a new process, and finds the
- * browser only by the handle it states. Each test states a browser's address of its own, with the
- * sign-in class's number a source may call a minute raised, so the run's other tests spend none of it.
+ * The base of the integration tests of the tag frontendSignInLinks: its operations through the whole kernel,
+ * called through a frontend of the test's own with a marked key, beside the sign-in pages' notices, queue and
+ * recorded log, so a link asked through the frontend is sent by a worker and taken from the notice it went in.
+ *
+ * Each call is a request of its own, as in a new process, and finds the browser only by the handle it states. Each
+ * test states a browser's address of its own, with the sign-in class's number a source may call a minute raised,
+ * so the run's other tests spend none of it.
  */
 abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
 {

@@ -12,11 +12,8 @@ use Database\Fixtures\SessionFixture;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The public calendar feed (EVT-14, EVT-2, EVT-26, D216): an iCalendar file anyone reads,
- * with no credential, of the published sessions from 30 days back to 366 ahead, one entry a session, named by
- * the session's id; each with its title, times in UTC, status, place and the address
- * of its page, an online one with no link, a session for members among them, to anyone; a canceled session marked cancelled until it is over; no draft and no private session; filtered
- * by category where asked, and named for it; and an undeclared field refused.
+ * The public calendar feed, an iCalendar file anyone reads of the published sessions from 30 days back to 366
+ * ahead (EVT-14, EVT-2, EVT-26, D216).
  */
 final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 {

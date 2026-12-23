@@ -28,12 +28,8 @@ use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
- * The guard around a receiver (INT-11, SEC-26, PAY-1, R313, R317): of a payment plugin, a
- * proof whose reason is not plain words, or whose sender's id reads as a card's number, is nonsense, since
- * both are written to the call's row; and of a call nobody has proven, what its plugin keeps that reads
- * as a card's number, or a keep that throws, is the caller's refused credential and no fault of the
- * plugin's, so the door stores the call refused with no body and counts it against its address, while of
- * a proven call it stays the plugin's fault.
+ * The guard around a receiver: what of an unproven call is the caller's refused credential and no fault of the
+ * plugin's, and what of a proven one stays the plugin's fault (INT-11, SEC-26, PAY-1, R313, R317).
  */
 final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
 {

@@ -13,13 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readBroadcastNeighbors (ADM-1, MSG-4): a broadcast's place in the list of broadcasts, the
- * newest first, as listing the broadcasts gives it. The broadcasts on either side are those beside it on the
- * list's own pages, under the list's status filter, with its place and the list's total, each named by its
- * name, and one the filter does not keep holds its place outside the list. Every caller the list answers steps
- * through it; every caller the list refuses is refused here in the same words and counted the same, a role
- * held under a limit to a mailing list among them, since viewing broadcasts is never held under a limit; and the
- * call takes no field of a page.
+ * readBroadcastNeighbors: a broadcast's place in the list of broadcasts under the list's status filter, with those
+ * on either side (ADM-1, MSG-4).
  */
 final class ReadBroadcastNeighborsTest extends BroadcastsTestCase
 {

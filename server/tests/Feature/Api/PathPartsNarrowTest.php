@@ -7,14 +7,11 @@ namespace Tests\Feature\Api;
 use App\Support\Api\PathRecords;
 use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\PersonFixture;
-use Tests\Feature\Documents\DocumentFilePartTest;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
- * A parameter that declares itself a part of the record before it narrows to that record
- * (SEC-10): another parent's record is answered as an id of none, so a caller who reached one parent learns
- * nothing of another's parts. Each part with a record at hand is resolved under its own parent and another; a
- * document's files are held to it beside the documents' other tests ({@see DocumentFilePartTest}).
+ * A parameter that declares itself a part of the record before it narrows to that record, so another parent's
+ * record is answered as an id of none (SEC-10).
  */
 final class PathPartsNarrowTest extends IntegrationKeysTestCase
 {

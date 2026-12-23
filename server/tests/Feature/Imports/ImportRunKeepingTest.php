@@ -13,13 +13,7 @@ use App\Support\JobQueue\LongQueue;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
-/**
- * How runs are kept and how long one may take (MIG-3, R86, R88): runs and their lists
- * are purged past the setting's age but for each source's latest finished run and any run in progress;
- * a queued run carries its own time limit from the setting, is tried twice, so a second try after its
- * worker was killed finds the run settled and leaves it, and the queue never hands a run still within its
- * limit to a second worker.
- */
+/** How runs are kept and how long one may take (MIG-3, R86, R88). */
 final class ImportRunKeepingTest extends ImportsTestCase
 {
     public function test_old_runs_are_purged_with_their_lists_but_each_sources_latest_finished_run(): void

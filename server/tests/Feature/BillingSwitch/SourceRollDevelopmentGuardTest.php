@@ -38,13 +38,8 @@ use Tests\Support\Imports\RecordedSources;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
- * A development site and a test run never write the source's roll (OPS-6, MIG-42): with
- * the plugin's real class behind the registry and the guard, both of its keys set, writing turned on,
- * and an item out of step, neither the hourly job nor a direct call sends anything unless
- * `MH_ENVIRONMENT` is exactly `production`: unset, empty, `local`, `testing`, an unknown name or a
- * misspelling never writes; each is refused with `realSystemInDevelopment` before the plugin is asked, and a transport
- * that keeps every request it is given holds none. Read as `production`, the same reaches the account,
- * faked. The clock is stopped.
+ * A development site and a test run never write the source's roll: nothing is sent unless `MH_ENVIRONMENT` is
+ * exactly `production` (OPS-6, MIG-42).
  */
 final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
 {

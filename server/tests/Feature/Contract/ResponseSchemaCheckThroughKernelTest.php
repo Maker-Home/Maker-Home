@@ -15,7 +15,6 @@ use App\Services\Contract\ResponseSchemaCheck;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
-use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -28,11 +27,7 @@ use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 
-/**
- * The check `ApiTestCase` applies to every answer, on answers that came through the whole kernel: what
- * the API layer writes for an operation is what the operation's contract says, and a refusal the
- * operation does not declare is caught.
- */
+/** The check `ApiTestCase` applies to every answer holds on answers that came through the whole kernel. */
 final class ResponseSchemaCheckThroughKernelTest extends ApiTestCase
 {
     private ScriptedAuthorizer $permissions;

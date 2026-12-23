@@ -17,11 +17,10 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 
 /**
- * Who of the starting roles grants a certification by hand (PRM-3, MEM-22, CERT-4,
- * CERT-15, SEC-59): a holder of the membership role grants one behind a recent reauthentication, and is
- * refused without one; one that requires an ID check is still refused for a person whose check is not on
- * record; and a holder of the employee's role is refused the grant. Each holder is given a role made as
- * the starting table defines it, so the run's own starting roles are left as they are.
+ * Who of the starting roles grants a certification by hand (PRM-3, MEM-22, CERT-4, CERT-15, SEC-59).
+ *
+ * Each holder is given a role made as the starting table defines it, so the run's own starting roles are left as
+ * they are.
  */
 final class StartingRoleGrantTest extends CertificationsTestCase
 {

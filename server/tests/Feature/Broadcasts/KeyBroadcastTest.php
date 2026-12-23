@@ -14,11 +14,8 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key makes a broadcast and orders its send (MSG-4, MSG-7, API-22, AUD-1): a
- * key given the permissions makes a broadcast and orders its send as an admin does, and the broadcast names
- * the key and no person as who made it and who ordered the send, with the key as its audit entries' actor. A
- * repeat makes one broadcast and sets the same send. Who ordered it is given as the key only to a reader who
- * may see integration keys, and a canceled send clears both columns of who ordered it.
+ * An integration key makes a broadcast and orders its send, and the broadcast names the key (MSG-4, MSG-7, API-22,
+ * AUD-1).
  */
 final class KeyBroadcastTest extends BroadcastsTestCase
 {

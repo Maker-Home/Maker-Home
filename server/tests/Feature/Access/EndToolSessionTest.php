@@ -12,13 +12,8 @@ use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * A reader's end of a tool session it opened, `POST /toolSessions/{toolSessionId}/end`
- * (ACC-8, ACC-9, ACC-24, SEC-7), the clock stopped: the opener ends it for each reason and for `done` where
- * none is sent, answered 204 with no body; a repeat changes nothing and is answered the same; another
- * key's call, a person's token and an id that names nothing are each not found, alike, and each counts
- * towards the key's failure limit, past which the key is answered `overLimit`; a moment from the reader is
- * brought between the start and the earlier of now and the limit; a scan off and a moment that is not one
- * are malformed; and an end heard after the limit is taken and reported, at the limit.
+ * A reader's end of a tool session it opened, `POST /toolSessions/{toolSessionId}/end`, with the clock stopped
+ * (ACC-8, ACC-9, ACC-24, SEC-7).
  */
 final class EndToolSessionTest extends ToolSessionsTestCase
 {

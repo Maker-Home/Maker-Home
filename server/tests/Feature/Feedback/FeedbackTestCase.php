@@ -16,9 +16,10 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * What the tests of feedback share (ADM-19): a report as the Feedback widget writes it, a
- * picture and a recording of the types a report takes, sending through the operation, and an admin who reads,
- * closes, reopens and deletes reports. Each test keeps files through a copy of the local disk plugin of its own.
+ * What the tests of feedback share: a report as the Feedback widget writes it, its files, and the callers who send
+ * and work reports (ADM-19).
+ *
+ * Each test keeps files through a copy of the local disk plugin of its own.
  */
 abstract class FeedbackTestCase extends MembershipsTestCase
 {

@@ -28,23 +28,8 @@ use Tests\Support\Api\ClockWalk\ClockWalkTable;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * A record's version tag leaves out every field worked out at each read (API-26, P6): the
- * walk loads the sample set and reads, as the sample admin, who sees every field, every read of the
- * contract whose path it can fill, collects every record that carries a tag, moves the clock a minute, a
- * day and a year, reads each again, and fails a record whose tag moved, naming its schema and the fields
- * that differ.
- *
- * A path with no parameter is read at once; a parameter is filled with up to three ids, or keys, from the
- * rows of the list at the path before it, so `/people` fills `{personId}`. No read sends `include`.
- *
- * The schemas not checked yet are a table, one file per folder of resources ({@see ClockWalkTable}): the
- * walk skips a schema listed there, and fails a listed schema that now holds still, so the table only
- * shrinks.
- *
- * It takes seconds, so it is in the group slow, which the default run leaves out and a landing runs.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * A record's version tag leaves out every field worked out at each read, walked over every read of the contract
+ * with the clock moved a minute, a day and a year (API-26, P6).
  */
 #[Group('rules')]
 #[Group('slow')]

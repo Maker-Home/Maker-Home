@@ -30,11 +30,12 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The base of the frontendSecurity tag's tests: a person signed in through a first-party frontend of the
- * test's own, so each call carries the frontend's marked key, the address it states, its own address, the
- * browser's handle and the person's token, as the frontend's security pages will send them. A reauthentication
- * is asked as that frontend asks it, with no address to come back to, and given either by the sign-in
- * part's own record of it or through the reauthentication flow the frontend's dialog calls.
+ * The base of the frontendSecurity tag's tests: a person signed in through a first-party frontend of the test's
+ * own, so each call carries the frontend's marked key, the address it states, its own address, the browser's
+ * handle and the person's token.
+ *
+ * A reauthentication is asked as that frontend asks it, with no address to come back to, and given either by the
+ * sign-in part's own record of it or through the reauthentication flow the frontend's dialog calls.
  */
 abstract class FrontendSecurityTestCase extends FirstPartyTestCase
 {

@@ -10,14 +10,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
 use Tests\ApiTestCase;
 
-/**
- * The operation setPasswordFromLink (SEC-20, SEC-21, R141): the reset link a browser
- * opened sets the password chosen, ends the person's other browsers' sign-ins and signs this browser in
- * with a new handle; a password the account does not take is `invalidArgument` naming `password`, with nothing
- * changed and the link still unused; a password sent for an opening replaced by another link opened in
- * the browser since is refused `anotherLinkOpened`, with nothing changed; a browser with no reset link
- * open is `linkNotWorking`; and a field the operation does not declare is refused.
- */
+/** The operation setPasswordFromLink (SEC-20, SEC-21, R141). */
 final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_password_is_set_the_other_sign_ins_end_and_the_browser_is_signed_in(): void

@@ -80,17 +80,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The session pass checked at a reader, end to end (EVT-33 to EVT-37, ACC-2, ACC-4, ACC-13,
- * SEC-10, SEC-36): a pass opens the area and the tool its class names inside the window, and reads "Not
- * valid here" elsewhere and "Not valid yet" with when the window opens before it; each check is recorded
- * with the pass, and the session's access record lists them with their registration; a moved session moves
- * the window, and a canceled seat or class stops the pass with nothing revoked; a registration refunded
- * whole on its payments stops its pass and its member's badge, while a part refund stops neither, and
- * its seat stays; an outside door is the way
- * into the outermost area with a reader; a door waits for a proven address, which no admin's act gives;
- * the session's record shows no more than its registrations and asks a recent reauthentication; a member
- * registered for the class comes in by their own badge; the pass's text is in no record, log or answer; an ask by
- * the pass answers what a start answers and stays off the session's record; and any text costs the same work.
+ * The session pass checked at a reader, end to end: it opens the area and the tool its class names inside the
+ * window, and nothing elsewhere or before (EVT-33 to EVT-37, ACC-2, ACC-4, ACC-13, SEC-10, SEC-36).
  */
 final class SessionPassCheckTest extends AreasTestCase
 {

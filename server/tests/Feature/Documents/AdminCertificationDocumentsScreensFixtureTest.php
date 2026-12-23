@@ -12,9 +12,7 @@ use Illuminate\Testing\TestResponse;
 
 /**
  * The fixture the browser spec of a steward writing their certification's documents builds with
- * (docs/codingStandards.md, Tests): its steward signs in with the password and an authenticator app, and
- * their role, limited to their own area, makes a document from a certification made there and is told
- * nothing of one made in another steward's area; two calls make two stewards who never meet.
+ * (docs/codingStandards.md, Tests).
  */
 final class AdminCertificationDocumentsScreensFixtureTest extends AttachedDocumentsTestCase
 {

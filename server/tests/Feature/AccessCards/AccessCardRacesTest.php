@@ -9,14 +9,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\AccessCards\ConcurrentAccessCardWrite;
 
-/**
- * Writes about access cards sent together (ACC-6, ACC-18): each runs in a process of its
- * own, released together from a gate, so they truly meet. One card assigned to two people at once is
- * assigned to one, and the other is told it is taken, whichever goes first. A replacement sent beside an
- * unassign of the card it replaces unassigns that card once, and the new card is assigned.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
- */
+/** Writes about access cards sent together, each in a process of its own, land once (ACC-6, ACC-18). */
 #[Group('races')]
 final class AccessCardRacesTest extends AccessCardsTestCase
 {

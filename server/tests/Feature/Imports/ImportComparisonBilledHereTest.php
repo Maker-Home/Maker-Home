@@ -21,11 +21,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
-/**
- * A run's comparison for memberships this system bills (MIG-42, MIG-3, R493): the billing
- * switch's roll decides. A record the source keeps switched off is a difference only where the roll
- * wants it in force there, and a record in force only where the roll wants it not in force there.
- */
+/** A run's comparison for memberships this system bills follows the billing switch's roll (MIG-42, MIG-3, R493). */
 final class ImportComparisonBilledHereTest extends ImportsTestCase
 {
     /** What a record in force here differs by, where the roll wants it not in force there. */

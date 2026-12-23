@@ -15,10 +15,8 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 
 /**
- * What a request that only reads has kept is forgotten the moment a record is written (P6, AUD-1): every
- * record is written by saving or deleting its model, and each save or delete empties the memo, so no fact
- * is answered from before a change, whoever made it; and the moment a transaction is rolled back, since
- * what was read inside it may not stand.
+ * What a request that only reads has kept is forgotten the moment a record is written or a transaction is rolled
+ * back (P6, AUD-1).
  */
 final class RequestMemoRecordWriteTest extends ApiTestCase
 {

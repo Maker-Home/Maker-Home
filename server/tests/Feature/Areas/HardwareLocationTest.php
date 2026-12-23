@@ -13,11 +13,8 @@ use App\Services\Hardware\HardwareService;
 use App\Support\Refusal;
 
 /**
- * Locating hardware (HW-5, SEC-59): a piece is located at a tool or an area, moved and
- * cleared, its key unchanged, behind a recent reauthentication; at most eight pieces are located at one place; a
- * retired place is not found; and a tool's read carries the pieces located there while a row of the list
- * does not, and leaves them out for a caller who may not see hardware. The area a piece belongs to is
- * worked out from where it is, each time (P6).
+ * Locating hardware at a tool or an area, at most eight pieces at one place, the area a piece belongs to worked
+ * out from where it is (HW-5, SEC-59, P6).
  */
 final class HardwareLocationTest extends AreasTestCase
 {

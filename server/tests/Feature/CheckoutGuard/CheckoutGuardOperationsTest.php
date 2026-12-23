@@ -17,12 +17,8 @@ use Tests\ApiTestCase;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 
 /**
- * The operations of the checkout guard (SEC-12, SEC-15, SEC-29, SEC-55, API-1): anyone
- * reads how checkout stands, with the challenge to show to a caller who is nobody while a challenge
- * plugin is on; an admin pauses and resumes it in one step, audited; and the counts the guard alerts on
- * are listed, an email address and a card by type alone and a signed-in payer by name only to a caller
- * who may see it.
- * None of them names a record in its path, so none can be called with another person's id.
+ * The operations of the checkout guard: how checkout stands, the pause and the resume, and the counts the guard
+ * alerts on (SEC-12, SEC-15, SEC-29, SEC-55, API-1).
  */
 final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
 {

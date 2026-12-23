@@ -13,19 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
-/**
- * Who reads the demand for a program (EVT-20, PRM-15, SEC-2): an admin who holds the
- * permission for every program reads it on every program, by the list and by the id; a person on a program's
- * list of instructors reads it on that program and no other, and only with a second factor live; a member
- * who reads the program, and a key without the permission, are given none. The three filters on demand are
- * taken only from a caller who holds the permission for every program, and refused to anyone else as a
- * missing permission is, and counted so; they are in the query, so the pages stay whole. A page of
- * programs costs the same statements whether its caller teaches one of them or ten. A person taken off a
- * program's list reads no demand of it from their next request.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- */
+/** Who reads the demand for a program, and who may filter on it (EVT-20, PRM-15, SEC-2). */
 final class DemandReadersTest extends DemandTestCase
 {
     public function test_an_admin_reads_every_program_s_demand_and_a_teacher_only_their_own_s(): void

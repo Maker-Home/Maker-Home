@@ -10,10 +10,8 @@ use App\Services\IntegrationKeys\KeyHealth;
 use Carbon\CarbonImmutable;
 
 /**
- * Where a piece of hardware stands, and when it was last seen (D38, HW-3, R589): each of
- * the five states under a held clock, offline once its key's own pace and ten seconds pass unseen, in its
- * read and in the list's filter alike, never offline where its key has no pace, hardware that reads itself
- * read online however long it was silent, and a key's calls stamped at most once every ten seconds.
+ * Where a piece of hardware stands, and when it was last seen, each of the five states under a held clock (D38,
+ * HW-3, R589).
  */
 final class HardwareStateTest extends HardwareTestCase
 {

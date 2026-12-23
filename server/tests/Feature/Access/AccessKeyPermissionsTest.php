@@ -8,10 +8,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
-/**
- * What a key may be given of the area access (PRM-12, PRM-14, ACC-8, ACC-13): an admin who
- * holds every permission of the area gives a key the check, with no end.
- */
+/** What a key may be given of the area access (PRM-12, PRM-14, ACC-8, ACC-13). */
 final class AccessKeyPermissionsTest extends IntegrationKeysTestCase
 {
     public function test_a_key_may_be_given_the_check_with_no_end(): void

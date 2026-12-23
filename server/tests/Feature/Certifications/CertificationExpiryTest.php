@@ -30,13 +30,8 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\StaticSettings;
 
 /**
- * The warning before a certification expires (CERT-8, D150, MIG-23, P6): the daily job
- * announces `certification.expiring` when renewal opens and again 14 days before the end, and
- * `certification.expired` the day after the end, each once for a period however often it runs; a run after
- * missed days announces the moment then current; a renewal starts a period with moments of its own; a
- * revoked holding, one that never expires and one brought in with its moments passed tell nobody; and the
- * holder is told the certification's days and its refresher program with the next session, or that none is
- * scheduled. A holding's answer names its refresher and that class.
+ * The warning before a certification expires: the daily job announces each moment of a period once however often
+ * it runs (CERT-8, D150, MIG-23, P6).
  */
 final class CertificationExpiryTest extends CertificationsTestCase
 {

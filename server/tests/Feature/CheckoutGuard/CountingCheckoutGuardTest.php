@@ -30,11 +30,8 @@ use Tests\Support\CheckoutGuard\TestChallengePlugin;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The checkout guard (SEC-12, SEC-15, SEC-55, SEC-63, W-69): one source's own count holds
- * that source alone, a signed-in payer included, and only the count of every public form together puts
- * the pause on everybody, with one alert that names no value; while a challenge plugin is on, a caller
- * who is nobody answers the challenge before every checkout. Each case is worked by hand from the numbers
- * it sets, beside an honest payer who must not pay for it.
+ * The checkout guard: one source's own count holds that source alone, and only the count of every public form
+ * together puts the pause on everybody (SEC-12, SEC-15, SEC-55, SEC-63, W-69).
  */
 final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
 {

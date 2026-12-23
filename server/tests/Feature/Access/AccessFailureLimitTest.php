@@ -37,15 +37,8 @@ use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
 
 /**
- * The access check's failure limit (SEC-7, SEC-28, SEC-63, ACC-8, ACC-13), the clock
- * stopped: a check whose credential belongs to nobody is a failure of the calling key, in every way it
- * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code,
- * a place out of service, a certification missing or a session pass outside its window never is. Forty failures in a minute from one reader hold that reader alone: every check
- * from it, a member's good code included, is answered `overLimit` with the seconds to the minute's end and
- * recorded nowhere, while another reader is answered as ever; a known code between unknown ones clears
- * nothing; the reader is free when the minute ends and held one minute again on reaching the number
- * again; thirty-nine leave a member let in; sixty checks a minute is the reader's number of calls; and
- * reaching the number writes one security event naming the class and the key, and nothing of a code.
+ * The access check's failure limit: a credential that belongs to nobody is a failure of the calling key, and forty
+ * in a minute hold that reader alone (SEC-7, SEC-28, SEC-63, ACC-8, ACC-13).
  */
 final class AccessFailureLimitTest extends AccessTestCase
 {
@@ -143,7 +136,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         }
         $this->assertFalse(TableText::anyHolds([WorkingTable::SecurityEvents->value], 'Sample Member One'));
 
-        // Two minutes on, so the reader's calls of the first minute no longer count toward its calls a minute.
+        // Two minutes on, so the reader's calls of the first minute count no more toward its calls a minute.
         $this->travelTo(CarbonImmutable::now()->addMinutes(2)->startOfMinute());
         $this->check($this->codeOf($person), $front['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
         foreach (range(1, 40) as $scan) {

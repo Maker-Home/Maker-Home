@@ -28,17 +28,10 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * The import brings the first and the second access card each person's record names
- * (MIG-2, ACC-6, ACC-18), through the access cards part, by the system, with the record's link kept on the
- * card: a card assigned here to another person, one unassigned from this person here, and a child who has
- * never signed in are each listed, and nothing is taken from anyone or given back. The import unassigns
- * nothing. A card's number is a secret: it is in no log line, no list or comparison of a run, no audit
- * entry, no hook and no answer, and nor is its digest outside the card's own row.
+ * The import brings the first and the second access card each person's record names, through the access cards
+ * part, taking nothing from anyone, and a card's number is a secret (MIG-2, ACC-6, ACC-18).
  *
  * Every number here is made up: it holds letters, which no card of the organization carries.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
  */
 final class ImportAccessCardsTest extends ImportsTestCase
 {

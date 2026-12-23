@@ -17,12 +17,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Sessions\SetUpForSessions;
 
 /**
- * Changing a directory sync, and stepping through the list of them (SLK-4, ADM-1, API-4,
- * SEC-59): the set of people a directory sync follows is the one thing of it that changes, under a version tag,
- * a recent reauthentication and the permission to edit directory syncs; the answer is the record as read, whether
- * it removes people worked out for the new set; and the next run adds the new set's people and removes and tells
- * those in the channel who are not in it, unless the new set only grows. A directory sync's page steps through
- * the list by the channel's name.
+ * Changing a directory sync, the set of people it follows, and stepping through the list of them (SLK-4, ADM-1,
+ * API-4, SEC-59).
  */
 final class DirectorySyncChangeTest extends DirectorySyncsTestCase
 {

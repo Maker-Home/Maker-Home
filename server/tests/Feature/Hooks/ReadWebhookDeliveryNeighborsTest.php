@@ -8,14 +8,8 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 
 /**
- * readWebhookDeliveryNeighbors (ADM-1, INT-8, ADM-5): a delivery's place in the delivery log of
- * outgoing webhooks, the newest first, as reading the log gives it under the same filters, whole or kept to one
- * subscription. The deliveries on either side are those beside it on the log's own pages, with its place and
- * the log's total, each named by its hook and by nothing of what was sent; one the filters leave out keeps its
- * place between those they keep and is not in the list; every caller the log answers steps through it, a
- * personal token and an integration key as a person holding the permission does; every caller the log refuses,
- * one without a recent reauthentication among them, is refused here in the same words and counted the same;
- * and the call is refused for an id that names no delivery, as reading one is, and for a field of a page.
+ * readWebhookDeliveryNeighbors: a delivery's place in the delivery log of outgoing webhooks under the same
+ * filters, with those on either side (ADM-1, INT-8, ADM-5).
  */
 final class ReadWebhookDeliveryNeighborsTest extends HookListsTestCase
 {

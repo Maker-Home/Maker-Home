@@ -16,13 +16,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The job that works the webhook queue (OPS-13, INT-9, PAY-54, D164): the calls about one
- * record are processed in the order they arrived, and a failed one holds the later ones until it is
- * replayed; calls about two records do not wait for each other; a call proven only by asking back is
- * proven by the job first, and one its sender does not confirm is refused and holds nothing; and a second
- * arrival of an event proven by asking back is named by its sender's id, as the door names one, and is
- * taken without being worked again; one proven by asking back that names no sender's id is its plugin's
- * fault, and waits unworked.
+ * The job that works the webhook queue: the calls about one record in the order they arrived, a failed one holding
+ * the later ones, and a call proven by asking back (OPS-13, INT-9, PAY-54, D164).
  */
 final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 {

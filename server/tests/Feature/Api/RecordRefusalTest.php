@@ -28,10 +28,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
- * Not permitted is refused whether or not the record exists, and not found is answered only to a caller
- * permitted to be told it (SEC-10, PRM-8): a record the caller does not reach and an id that
- * names nothing are refused with the same body, naming the same key, never one the caller holds; a part of a
- * record is looked for only under a parent the caller reached.
+ * Not permitted is refused whether or not the record exists, and not found is answered only to a caller permitted
+ * to be told it (SEC-10, PRM-8).
  */
 final class RecordRefusalTest extends IntegrationKeysTestCase
 {

@@ -23,16 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\People\ChargedPeople;
 
 /**
- * The lock on a legal name (MEM-13, MEM-18, AUD-1, MIG-25). A person's legal name is
- * locked while a check of a government ID made by somebody else is on record, derived each time: a
- * check of a proof of address alone does not lock it, nor a check a person made of themselves, and a
- * merge that moves a check moves the lock. The person and a guardian change it by changePerson until
- * then, and are refused after, the display name still theirs. An admin who may correct names changes a
- * locked one by setPersonLegalName with a reason, which the trail keeps with the change, never their
- * own. Whoever records an ID check sends the name as the ID shows it, only with a government ID, even
- * while the import source is in charge of the details, and never over a name an earlier check
- * accepted. While the column that keeps the reason is pending, a locked name is not changed by an
- * admin, and an unlocked one is. A page of six people reads the lock in the statements of two.
+ * The lock on a legal name while a check of a government ID made by somebody else is on record, derived each time
+ * (MEM-13, MEM-18, AUD-1, MIG-25).
  */
 final class LegalNameLockTest extends IdentityChecksTestCase
 {

@@ -12,14 +12,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FirstParty\OnlyFrontends;
 
-/**
- * The operation requestSignInLink (SEC-16, SEC-20, R271): a link is asked for an address
- * typed and answered 202 with no body, not to be stored; the link a worker sends lands on the frontend
- * that asked, at its page for links on its own origin, while that is still a first-party frontend's when
- * it is sent, and else on the frontend on file; an address that is not one, a type that is not
- * one and a field the operation does not declare are refused before anything is pushed; and a key
- * without the mark asks for nothing.
- */
+/** The operation requestSignInLink (SEC-16, SEC-20, R271). */
 final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
 {
     public function test_a_sign_in_link_is_asked_answered_as_declared_and_lands_on_the_frontend(): void

@@ -23,11 +23,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
- * The lists a broadcast's or an announcement's form draws its choices from (MSG-4, MSG-12,
- * INT-13): the message transports that are on and fit, by name, with the channels each carries now, which
- * asks no transport anything; and the destinations a post may go to at one transport, which asks it now,
- * through the plugin guard, so a transport that fails is answered unavailable. Both are for a holder of
- * the permission to write a broadcast.
+ * The lists a broadcast's or an announcement's form draws its choices from: the message transports that are on and
+ * fit, and the destinations a post may go to at one transport (MSG-4, MSG-12, INT-13).
  */
 final class MessageTransportListsTest extends BroadcastsTestCase
 {

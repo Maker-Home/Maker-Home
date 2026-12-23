@@ -24,10 +24,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * The base of the certifications part's operation tests, on the tools and areas part's base, every step
- * real and the hooks recorded as that base records them: an admin who defines, grants and revokes certifications everywhere, an
- * area's steward and an instructor for one program whose roles are limited, and helpers that make
- * certifications and grant them through the operations.
+ * The base of the certifications part's operation tests, on the tools and areas part's base: an admin who keeps
+ * certifications everywhere, an area's steward, an instructor for one program, and the makers of certifications
+ * and grants through the operations.
  */
 abstract class CertificationsTestCase extends AreasTestCase
 {

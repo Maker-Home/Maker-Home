@@ -18,11 +18,7 @@ use Tests\Support\Api\SampleRecord;
 use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 
-/**
- * A token of any scope may call a public operation (API-24; decision 39 of the plan): the
- * scope step consults no scope there, since a token can always do what the public can. The same token is
- * refused an operation whose scopes do not include its own.
- */
+/** A token of any scope may call a public operation, since a token can always do what the public can (API-24). */
 final class PublicOperationScopesTest extends ApiTestCase
 {
     public function test_a_link_scoped_token_reaches_a_public_operation_and_no_other(): void

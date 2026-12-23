@@ -16,13 +16,8 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A person's certifications as the include `certificationHoldings` of their read (API-25,
- * R577, CERT-6, MEM-22): the first page of listPersonCertificationHoldings at its default size, whose
- * cursor that list goes on from, given to a caller who holds the list's permission for the person and
- * left out and not offered to one who does not; read in a fixed number of statements.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * A person's certifications as the include `certificationHoldings` of their read, read in a fixed number of
+ * statements (API-25, R577, CERT-6, MEM-22).
  */
 final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCase
 {

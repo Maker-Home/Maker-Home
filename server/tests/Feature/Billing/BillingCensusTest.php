@@ -11,11 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
-/**
- * The billing part's record passes the audit census (AUD-9, R51): every column and every
- * reference declared, no column the database fills, no foreign key that acts; and a row names exactly
- * one account.
- */
+/** The billing part's record passes the audit census, and a row names exactly one account (AUD-9, R51). */
 final class BillingCensusTest extends TestCase
 {
     /** The part's record tables. */

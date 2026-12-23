@@ -10,13 +10,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\People\ConcurrentLegalNameWrite;
 
 /**
- * A change of a legal name sent while an ID check of the person is being recorded (MEM-13,
- * MEM-18): each runs in a process of its own. The check holds the person's row first, with a name or
- * without, and stays open at a gate the test holds; the change then waits on the row, and once the check
- * commits it reads the lock, so it is refused. A person's own change is refused as locked, and an admin's
- * correction of their own name, sent with a reason, is refused as their own record.
- *
- * Races, so out of the default run: `mh test phpunit integration --group races`.
+ * A change of a legal name sent while an ID check of the person is being recorded waits on the person's row and is
+ * refused once the check commits (MEM-13, MEM-18).
  */
 #[Group('races')]
 final class LegalNameRacesTest extends IdentityChecksTestCase

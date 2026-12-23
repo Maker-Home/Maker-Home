@@ -8,11 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Reauthentication;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
-/**
- * Removing a passkey through a first-party frontend (SEC-2, SEC-59, R274): one of any
- * address, one that works only elsewhere included, with a reauthentication each time; the last factor takes
- * the recovery codes with it; and another person's passkey is refused under their path and not found under the caller's.
- */
+/** Removing a passkey through a first-party frontend, with a reauthentication each time (SEC-2, SEC-59, R274). */
 final class RemovePasskeyTest extends FrontendPasskeysTestCase
 {
     public function test_a_passkey_of_another_address_is_removed_here_and_the_last_factor_takes_the_codes_with_it(): void

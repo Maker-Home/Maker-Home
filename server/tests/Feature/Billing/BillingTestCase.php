@@ -47,11 +47,12 @@ use Tests\Support\Stubs\FakeRecoveryCaseRepository;
 use Tests\Support\Stubs\SampleDueItemSource;
 
 /**
- * The base of the billing schedule's tests, on the payments part's base: real people, memberships, ledger,
- * charger and worker, a fake payment plugin, the price quote's fake, and the cases of failed payments'
- * fake, since the recovery part is built beside this one. The ledger's base sets every part's handler of a
- * paid line aside; this one puts the membership's back, the one under test. The jobs that bill each
- * account are worked here as the worker would, each as a job, and only those of this test's payers.
+ * The base of the billing schedule's tests, on the payments part's base, with a fake payment plugin, the price
+ * quote's fake and the fake of the cases of failed payments.
+ *
+ * The ledger's base sets every part's handler of a paid line aside; this one puts the membership's back, the one
+ * under test. The jobs that bill each account are worked here as the worker would, each as a job, and only those
+ * of this test's payers.
  */
 abstract class BillingTestCase extends PaymentsTestCase
 {

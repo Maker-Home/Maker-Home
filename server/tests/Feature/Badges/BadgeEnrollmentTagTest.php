@@ -7,8 +7,8 @@ namespace Tests\Feature\Badges;
 use App\Services\Badges\BadgeEnrollments;
 
 /**
- * When a phone was last used, worked out at each read from the uses its checks keep (API-26,
- * ACC-5), leaves the tag of its enrollment, so a use at a reader never moves it.
+ * When a phone was last used is worked out at each read and leaves the tag of its enrollment, so a use at a reader
+ * never moves it (API-26, ACC-5).
  */
 final class BadgeEnrollmentTagTest extends BadgesTestCase
 {

@@ -12,14 +12,8 @@ use Tests\Support\Api\RecordingRefusedPermissions;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * readAnnouncementNeighbors (ADM-1, MSG-12): an announcement's place in the list of announcements,
- * the newest start first, as listing them gives the caller it. The announcements on either side are those beside
- * it on the caller's own list, under its status filter, with its place and the list's total, each named by its
- * title, and one the filter does not keep holds its place outside the list. Each caller steps through what its
- * list gives it: a reader of every broadcast every one, anyone signed in the current ones, a visitor the current
- * ones shown to everyone. An announcement the caller may not read is refused as reading it refuses it, the
- * scheduled or the ended ones alone as the list refuses them, each counted the same; and the call takes no field
- * of a page.
+ * readAnnouncementNeighbors: an announcement's place in the caller's own list of announcements, with those on
+ * either side (ADM-1, MSG-12).
  */
 final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
 {

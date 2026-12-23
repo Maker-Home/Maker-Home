@@ -7,11 +7,7 @@ namespace Tests\Feature\IncomingWebhooks;
 use App\Enums\Catalogue\Permission;
 use Tests\Support\Integrations\ScriptedPlugin;
 
-/**
- * The operation listIncomingWebhooks (INT-9, OPS-13): every stored call, the newest first,
- * by plugin and by state, without the bodies; a call that was not proven is listed as refused, with why; it asks for a recent
- * reauthentication.
- */
+/** The operation listIncomingWebhooks (INT-9, OPS-13). */
 final class ListIncomingWebhooksTest extends IncomingWebhooksTestCase
 {
     public function test_every_call_of_a_plugin_is_listed_the_newest_first_without_its_body(): void

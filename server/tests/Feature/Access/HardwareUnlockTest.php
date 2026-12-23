@@ -28,15 +28,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
 
 /**
- * Unlocking hardware by hand, and locking it (HW-16, ACC-1, ACC-13, HW-5, HW-6, HW-7,
- * SEC-59, PRM-5): unlockHardware keeps the unlock on the piece's record with who made it, and the one
- * decider answers it to the piece's own read at a door and at a tool, where its first read writes the
- * access record's entry naming who unlocked it, which its list answers, a person to a caller who may see
- * their name and a key to a caller who may see integration keys; lockHardware ends it and nothing else, so a session that
- * holds the place still does; a piece that cannot be unlocked is refused with its reason, and the answer
- * says the same reason; moving, revoking and retiring end it; each change is announced as
- * `hardware.changed`; the operations ask their permissions, unlock a reauthentication and lock none, a
- * steward only in their area, and another person's id is answered as one that does not exist.
+ * Unlocking hardware by hand, and locking it: the unlock kept on the piece's record and answered by the one
+ * decider to the piece's own read (HW-16, ACC-1, ACC-13, HW-5, HW-6, HW-7, SEC-59, PRM-5).
  *
  * Every moment is from a clock stopped at the start of a minute.
  */

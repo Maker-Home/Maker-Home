@@ -9,14 +9,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * readFeedbackReportNeighbors (ADM-1, ADM-19): a feedback report's place in the list of
- * feedback reports, the newest first, as listing the reports gives it under the same filters. The reports on
- * either side are those beside it on the list's own pages, with its place and the list's total, each named
- * by the start of its message; a report the filters do not keep is answered as not in the list, and a
- * sender's id that names nobody lists nothing. Every caller the list answers steps through it, a personal
- * token and an integration key as a person holding the permission does; every caller the list refuses is
- * refused here in the same words and counted the same; and the call is refused for an id that names no
- * report and for a field of a page.
+ * readFeedbackReportNeighbors: a feedback report's place in the list of reports under the same filters, with those
+ * on either side (ADM-1, ADM-19).
  */
 final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
 {

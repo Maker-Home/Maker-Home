@@ -41,12 +41,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
 
 /**
- * What an admin settles by hand of what a run left (MIG-3, MIG-25, MIG-29, R90, R117,
- * R229, R242, R251 to R253), through the whole API layer: a record that matched nobody is linked, through
- * the real permission function, after another person was refused; what the link then does on the next
- * runs, to a person who signs in and to one who does not; a link undone; a record the source no longer
- * gives settled, with a membership's spans ended; a person's own refresh read back; and that an address a
- * person typed and confirmed matches nobody.
+ * What an admin settles by hand of what a run left, through the whole API layer (MIG-3, MIG-25, MIG-29, R90, R117,
+ * R229, R242, R251 to R253).
  */
 final class ImportHandSettlementsTest extends ImportsTestCase
 {
@@ -584,7 +580,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
     }
 
     /**
-     * The lines of a run listing what the source no longer gives.
+     * The lines of a run listing what the source does not give any more.
      *
      * @param  ImportRunRecord  $run  The run.
      * @return list<array{0: string, 1: string, 2: string}> Type, reference and reason.

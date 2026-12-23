@@ -34,14 +34,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Agreements hold a membership at pending until they are signed (MEM-6, MIG-24, MIG-25,
- * AGR-8, the plan's decision 44): only for a cover that began on or after the day agreements took effect
- * here, a household's cover dated from the person's place in it, only until each agreement required on
- * the day it began is signed once, and as of the day asked. A hold switched on today holds from tomorrow,
- * the day agreements took effect is never moved to today or earlier, and a membership the import source
- * bills is never held. Only a document for everyone holds a cover (AGR-4): one for a set holds nobody, and made
- * for everyone again it holds from the next day, so nothing returns to pending. Nothing later returns a member to pending, and a membership's own standing, which
- * billing reads, is never held. The condition is asked once for a page.
+ * Agreements hold a membership at pending until they are signed, only for a cover that began on or after the day
+ * agreements took effect, and only a document for everyone holds a cover (MEM-6, MIG-24, MIG-25, AGR-8, AGR-4).
  */
 final class AgreementStandingTest extends AgreementsTestCase
 {

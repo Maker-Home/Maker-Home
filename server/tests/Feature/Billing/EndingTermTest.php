@@ -11,11 +11,7 @@ use App\Support\Billing\BillingDay;
 use App\Support\Memberships\NewMembership;
 use Carbon\CarbonImmutable;
 
-/**
- * A term that its membership's end falls inside is billed up to that end, by the day
- * (PAY-6, PAY-33, MEM-9): the line runs from the term's first day to the membership's last, and its amount
- * is that many of the term's days at the plan's price, rounded down.
- */
+/** A term that its membership's end falls inside is billed up to that end, by the day (PAY-6, PAY-33, MEM-9). */
 final class EndingTermTest extends BillingTestCase
 {
     public function test_a_term_its_membership_ends_inside_is_billed_up_to_the_end(): void

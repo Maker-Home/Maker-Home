@@ -30,13 +30,8 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 
 /**
- * The id of a person's chat account that a source keeps is tied to the person by the import, through the
- * notifications part, as a tie made by an import (SLK-2, MIG-2, D193), at the chat
- * transport the setting names for the source, or, where it names none, at the one chat transport in use
- * that carries chat; with two in use and none named, nothing is tied and the comparison says so. A chat
- * account belongs to one person: an id another person
- * here holds, or one in place of an account tied here by hand, is listed with the record and nothing is
- * tied.
+ * The id of a person's chat account that a source keeps is tied to the person by the import, at the chat transport
+ * the setting names or the one in use, and belongs to one person (SLK-2, MIG-2, D193).
  */
 final class ImportChatAccountsTest extends ImportsTestCase
 {

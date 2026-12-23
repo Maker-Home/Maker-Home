@@ -15,11 +15,8 @@ use Tests\ApiTestCase;
 use Tests\Support\TableText;
 
 /**
- * An access card's number is a secret (ACC-6, LOG-3, AUD-9, SEC-4): once assigned, it is
- * in no answer, no column of any table, no audit entry, no hook, no job and no log line. The card's row
- * keeps it twice: as a digest keyed under a key of its own, which is not the number's plain hash, and
- * encrypted under the keyring, which reads back as the number. The audit trail records that both were set
- * and holds neither.
+ * An access card's number is a secret, kept only as a keyed digest and encrypted under the keyring (ACC-6, LOG-3,
+ * AUD-9, SEC-4).
  */
 final class AccessCardSecretsTest extends AccessCardsTestCase
 {

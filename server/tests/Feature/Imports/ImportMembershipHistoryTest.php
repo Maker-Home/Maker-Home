@@ -21,15 +21,11 @@ use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A membership's history (MIG-2, MIG-23, R208, and the rulings on a membership's history
- * and automatic renewal): a source that gives the last paid day and no first day of the present term is
- * brought as what the import itself saw, from the day of the run that first brings it, never from the
- * first day the person ever joined, so no paid day before the first run is claimed and no lapse is filled
- * in. A record that gives no first day still ends the membership its person moved away from, on the day
- * before the run. What the source says of each record, the first day joined and automatic renewal
- * included, is kept, placed or not, and acted on by nothing. The records are shaped as the account gives
- * a contact's membership (the check of the account's answers, WA-7): a last paid day and the first day
- * ever joined, which is years before it.
+ * A membership's history is brought as what the import itself saw, from the day of the run that first brings it,
+ * and what the source says of each record is kept and acted on by nothing (MIG-2, MIG-23, R208).
+ *
+ * The records are shaped as the account gives a contact's membership: a last paid day and the first day ever
+ * joined, which is years before it.
  */
 final class ImportMembershipHistoryTest extends ImportsTestCase
 {

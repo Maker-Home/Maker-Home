@@ -10,10 +10,8 @@ use App\Support\Files\FilesSettings;
 use App\Support\Files\OpenedFile;
 
 /**
- * The file store asks which storage plugin the setting names at each call (SEC-17,
- * INT-2): a store made before an admin put another storage plugin in use and named it in the setting,
- * in another process, as a worker's is, keeps the next file with the plugin named now, and a file kept
- * with the first is still opened at the plugin that keeps it.
+ * The file store asks which storage plugin the setting names at each call, so a store made in another process
+ * keeps the next file with the plugin named now (SEC-17, INT-2).
  */
 final class StoredFilesPluginChangeTest extends FilesTestCase
 {

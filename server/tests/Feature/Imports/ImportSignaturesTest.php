@@ -23,13 +23,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * The signatures a source holds for its people are recorded here (MIG-2, AGR-2, MIG-22):
- * each agreement a person's record names, by its id here as the source's settings map it, is signed for
- * them at the place `imported`, on the day the source gives, else the first day it says they became a
- * member, else the run's day, of the version in force that day, the newest made by then, else the first.
- * A person who has a signature of it on record is left as they are, so a second run records nothing
- * again and a signature given here stands; an id that names no agreement is listed once; nothing is
- * announced.
+ * The signatures a source holds for its people are recorded here at the place `imported`, of the version in force
+ * that day (MIG-2, AGR-2, MIG-22).
  */
 final class ImportSignaturesTest extends ImportsTestCase
 {

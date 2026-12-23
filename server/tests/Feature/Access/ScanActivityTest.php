@@ -37,16 +37,8 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
- * The scans in a person's activity (ADM-2, ACC-13, SEC-8, SEC-59, MEM-14), through
- * the whole API layer with the real source over real checks, the clock stopped: an allowed and a refused
- * line with their facts, a line at a tool and one at an area with their place and key, newest first; a
- * tool or an area the caller may not see left out; the scans held back without a reauthentication and
- * shown with one; a caller without the access record's permission given none; one sensitive read on the
- * person for each call that asked the source, none where it was held back and none for the caller's own;
- * nothing scanned in any line; two pages that neither repeat nor skip; a merged person's scans under the
- * person kept; a page read in the same number of statements whatever its limit; the key that asked named
- * only to a caller who may see integration keys; a caller limited to an area given its scans alone; and
- * an integration key that holds the permissions reading them.
+ * The scans in a person's activity, through the whole API layer with the real source over real checks, with the
+ * clock stopped (ADM-2, ACC-13, SEC-8, SEC-59, MEM-14).
  */
 final class ScanActivityTest extends AreasTestCase
 {

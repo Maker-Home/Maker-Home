@@ -13,13 +13,8 @@ use Tests\Support\Checkouts\ConcurrentCompletion;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 
 /**
- * Two presses that complete at one moment (PAY-2, PAY-24, API-4), each in a process of its
- * own, released together from a gate, so they truly meet: two completions of one checkout, as a double
- * press sends them, order one charge, the checkout's lock holding the second until the first is done;
- * and completions of two checkouts of one invoice, as a pay link pressed twice begins them, order one
- * charge, the payer's lock holding the second, which is then refused as being paid already.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * Two presses that complete at one moment, each in a process of its own, order one charge, whether they complete
+ * one checkout or two checkouts of one invoice (PAY-2, PAY-24, API-4).
  */
 #[Group('races')]
 final class RepeatedPressRacesTest extends CheckoutsTestCase

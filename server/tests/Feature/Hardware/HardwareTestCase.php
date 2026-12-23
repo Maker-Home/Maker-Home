@@ -30,10 +30,8 @@ use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * The base of the hardware part's integration and operation tests, on the integration keys part's base:
- * a person acting, reauthentications the test gives, real callers and the real permission function over real
- * roles, and each call a request of its own. A hardware's key works from the address the test
- * calls from.
+ * The base of the hardware part's integration and operation tests, on the integration keys part's base, each call
+ * a request of its own and a hardware's key working from the address the test calls from.
  */
 abstract class HardwareTestCase extends IntegrationKeysTestCase
 {

@@ -28,17 +28,8 @@ use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\MemoryLogger;
 
 /**
- * The webhook queue's job when things go wrong (OPS-13, PAY-54, PAY-55, SEC-26, INT-2,
- * INT-11): a call whose sender cannot be asked is asked again once each delay has passed and never
- * sooner, waits with its body for as long as it takes, and raises one error for its plugin; an admin
- * may give it up, and a replay starts its delays again; a plugin placed after the worker started is
- * found; calls wait while their plugin cannot be handed out and go on once an admin accepts it; one job
- * works a bounded share of a record within a time limit; a job that fails for good settles only the call
- * it began, and a busy record costs a job no try; a plugin that throws while processing fails its call
- * and is recorded; and a call refused at the door keeps nothing, so it is not replayed.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The webhook queue's job when things go wrong: a sender that cannot be asked, a plugin that cannot be handed out
+ * or throws, and a job that fails for good (OPS-13, PAY-54, PAY-55, SEC-26, INT-2, INT-11).
  */
 final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
 {

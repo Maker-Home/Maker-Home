@@ -36,12 +36,11 @@ use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
- * The base of the files part's tests: each test has a local disk store of its own, a copy of the local
- * disk plugin under a name of its own writing to a folder of its own, turned on and named in the
- * settings; two purposes of its own, a person's pictures kept as they are and a person's papers kept
- * encrypted; a queue of its own for the part's jobs; a person acting; hooks recorded; and a log in
- * memory. The run's database keeps what every earlier test made, so a test reads only what its own
- * records and its own folder hold.
+ * The base of the files part's tests: each test has a local disk store, two purposes and a queue of its own, a
+ * person acting, hooks recorded and a log in memory.
+ *
+ * The run's database keeps what every earlier test made, so a test reads only what its own records and its own
+ * folder hold.
  */
 abstract class FilesTestCase extends TestCase
 {

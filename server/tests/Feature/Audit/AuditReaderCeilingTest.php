@@ -21,12 +21,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
-/**
- * What one read of a person's history costs is bounded (AUD-7, SEC-48): once more of
- * their records are found than the ceiling, the records that refer to them are not searched, and a
- * warning names the person, and the page says how many records were not followed; under the ceiling
- * every step is followed.
- */
+/** What one read of a person's history costs is bounded by a ceiling on the records followed (AUD-7, SEC-48). */
 final class AuditReaderCeilingTest extends TestCase
 {
     public function test_past_the_ceiling_the_deeper_records_are_left_out_and_a_warning_names_the_person(): void

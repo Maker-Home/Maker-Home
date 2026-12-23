@@ -10,10 +10,8 @@ use Tests\Feature\SignInPages\SignInPagesTestCase;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * A browser's session opened through a frontend's key is of no use at the server's pages or at the
- * authorization address (API-16, SEC-21): a handle sent there as the pages' cookie,
- * though its session is signed in, is answered as a cookie the pages never gave, with a new session, and
- * the session it named is left as it was. A session the pages gave is kept, as it always was.
+ * A browser's session opened through a frontend's key is of no use at the server's pages or at the authorization
+ * address (API-16, SEC-21).
  */
 final class PagesRefuseAHandleTest extends SignInPagesTestCase
 {

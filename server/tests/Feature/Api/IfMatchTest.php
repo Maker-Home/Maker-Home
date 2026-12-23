@@ -12,15 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Documents\SignedDocumentsTestCase;
 
 /**
- * A save is made from the version it was drawn from (API-26), the clock stopped, driven on a
- * document's changes as every caller drives them. A write that takes its record's tag is refused
- * `ifMatchNeeded` without `If-Match`, before anything is done and with no failure counted, and `invalidArgument`
- * for a header that is no one tag as a record carries it. With the tag the read gave it is made, and answers
- * the record with its new tag, which saves again with no read between; with a tag another caller's save has
- * moved past it is refused `changedSinceRead` in the server's words, and nothing is written, the audit trail
- * included. A list's row tag is taken as a read's is. A personal token and an integration key are held to it
- * exactly as a person's browser, and a repeat with a kept idempotency key is answered with its kept answer
- * though its tag has gone stale since.
+ * A save is made from the version it was drawn from, driven on a document's changes as every caller drives them,
+ * with the clock stopped (API-26).
  */
 final class IfMatchTest extends SignedDocumentsTestCase
 {

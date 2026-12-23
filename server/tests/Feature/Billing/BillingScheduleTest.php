@@ -25,7 +25,6 @@ use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
-use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Payments\Charge;
 use App\Services\Billing\BillingSchedule;
@@ -51,18 +50,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
- * The billing schedule through the whole of its run (PAY-6, PAY-7, PAY-8, PAY-13, PAY-33,
- * PAY-41, MEM-11, MIG-14, MIG-27; decisions 30 and 31 of the plan), with the clock moved and never waited
- * for: a year of monthly renewals on the right days, the 31st included; dues and a tote in one charge
- * and one receipt; a yearly member's tote charged alone in the other eleven months; a day the job missed
- * billed once by the next run; a saved method at a plugin with every column of the payment settings at No
- * charged by the run and its membership renewed; the same run made twice moving money once; a membership the import source
- * bills, one assigned without charge and one whose last term is unpaid never invoiced; one held and one
- * renewing by invoice; credit spent before the payment company is asked; and a refused price leaving no
- * invoice, no job and no hook.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The billing schedule through the whole of its run, with the clock moved and never waited for (PAY-6, PAY-7,
+ * PAY-8, PAY-13, PAY-33, PAY-41, MEM-11, MIG-14, MIG-27).
  */
 final class BillingScheduleTest extends BillingTestCase
 {

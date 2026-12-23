@@ -23,10 +23,7 @@ use Tests\Feature\Access\AccessTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedReauthentications;
 
-/**
- * The base of the access cards part's tests: the access part's, every step real, with the hooks recorded.
- * A card is assigned through the part's own service or its operation, with a number of the test's own.
- */
+/** The base of the access cards part's tests, on the access part's, with the hooks recorded. */
 abstract class AccessCardsTestCase extends AccessTestCase
 {
     protected RecordingHookAnnouncer $hooks;

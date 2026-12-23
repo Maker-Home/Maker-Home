@@ -12,14 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
-/**
- * The operation setHardwareScreen (R519, INT-14, AUD-1, D38): what a reader is told to
- * show while it waits is set whole, in the order given, by an admin who may manage hardware; every shape it
- * refuses is a 400 naming the field and changes nothing; a change is one audit entry under the admin, the
- * same words twice write once, and an empty layout with no lines clears it; a retired reader and an
- * id that names no hardware are not found; the words are in no log line; the reader's own read, the
- * admins' read and the list answer the same.
- */
+/** The operation setHardwareScreen sets whole what a reader shows while it waits (R519, INT-14, AUD-1, D38). */
 final class ScreenOperationsTest extends HardwareTestCase
 {
     /** The words the bench's samples give a key. */

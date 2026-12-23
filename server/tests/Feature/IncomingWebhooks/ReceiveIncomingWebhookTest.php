@@ -32,15 +32,8 @@ use Tests\Support\StaticSettings;
 use Tests\Support\TableText;
 
 /**
- * The operation receiveIncomingWebhook (INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
- * proven by its plugin, stored as it arrived, answered at once, and a job that names its record is
- * pushed, and a second arrival of a call its sender names is answered as taken and is neither stored nor
- * worked again; an unproven call is refused, stored as refused and counted as a refused credential is, a
- * failure of the incoming notification class against its address, and past the class's failure number it
- * leaves nothing, while a proven call is stored and processed whatever the count; an unsigned
- * call to be asked back is counted as it is stored, its count taken back once it is proven, held to a
- * size of its own, and not taken while its plugin has as many unproven calls waiting as it may; a plugin that is off, receives no calls or
- * does not fit has no address at all; the body never reaches the log.
+ * The operation receiveIncomingWebhook: a proven call stored and queued, an unproven one refused and counted, and
+ * a second arrival taken without being worked again (INT-9, SEC-26, OPS-13, D164, LOG-3).
  */
 final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 {

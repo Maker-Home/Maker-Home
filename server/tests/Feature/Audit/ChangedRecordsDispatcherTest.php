@@ -18,11 +18,8 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The audit path's one listener point (AUD-1): just before a transaction commits it hands the types
- * and the ids of the records it changed, each once and never a value, to every registered listener, a
- * record written with no entry, as a touch is, among them; it hands nothing for a change rolled back, a
- * savepoint rolled back or a transaction that changed nothing; what a listener writes commits with the change; and a listener that throws is logged as an error, what
- * it wrote is rolled back, the next listener still hears, and the change commits.
+ * The audit path's one listener point hands the records a transaction changed to every listener just before it
+ * commits (AUD-1).
  */
 final class ChangedRecordsDispatcherTest extends TestCase
 {

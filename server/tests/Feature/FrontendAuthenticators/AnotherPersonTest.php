@@ -10,11 +10,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Nobody reads or changes another person's authenticator apps or recovery codes through the frontend
- * (SEC-10, PRM-15, R129): whatever the caller's relationship to the person the path names,
- * with every reauthentication given, each of the tag's operations is refused as not permitted, as an id that
- * names nobody is, and the other person's factors are as they were. One of another person's apps named under
- * the caller's own path is not found: the caller reaches the path's person, and the app is not theirs.
+ * Nobody reads or changes another person's authenticator apps or recovery codes through the frontend (SEC-10,
+ * PRM-15, R129).
  */
 final class AnotherPersonTest extends FrontendAuthenticatorsTestCase
 {

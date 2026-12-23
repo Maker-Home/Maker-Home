@@ -44,10 +44,10 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the documents part's integration and operation tests, on the memberships part's base: a person
- * acting, every setting at its default as values a test can change, real callers and the real permission
- * function over real roles, standing and sets of people. Each test keeps files through a copy of the local
- * disk plugin of its own, writing to a folder of its own, turned on and named in the settings.
+ * The base of the documents part's integration and operation tests, on the memberships part's base.
+ *
+ * Each test keeps files through a copy of the local disk plugin of its own, writing to a folder of its own, turned
+ * on and named in the settings.
  */
 abstract class DocumentsTestCase extends MembershipsTestCase
 {

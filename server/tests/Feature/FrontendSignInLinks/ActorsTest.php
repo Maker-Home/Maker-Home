@@ -12,10 +12,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who the audit trail says acted, for a link pressed and a password set through a frontend
- * (AUD-1, AUD-4, API-13): the system, with no credential of its own, for the cause of a sign-in a frontend
- * passed on, by the operation called, from the browser's address the frontend stated, vouched for by the
- * frontend's key.
+ * Who the audit trail says acted, for a link pressed and a password set through a frontend: the system, for the
+ * cause of a sign-in a frontend passed on (AUD-1, AUD-4, API-13).
  */
 final class ActorsTest extends FrontendSignInLinksTestCase
 {

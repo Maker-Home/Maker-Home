@@ -19,8 +19,8 @@ use Tests\Support\Api\ListedRows;
 use Tests\TestCase;
 
 /**
- * Paging a real query by sealed cursor, forward and back, over Laravel's own record of migrations, which
- * every run's database has, and over lists of values written in the statement.
+ * Paging a real query by sealed cursor, forward and back, over Laravel's own record of migrations and over lists
+ * of values written in the statement.
  */
 final class CursorPagerPagingTest extends TestCase
 {

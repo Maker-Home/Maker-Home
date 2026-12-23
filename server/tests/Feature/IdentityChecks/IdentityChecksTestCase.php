@@ -21,11 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PeopleOperationsTestCase;
 
 /**
- * The base of the identity checks part's tests, on the people operations' base: every step of the API
- * layer real, the real permission function, callers named by bearer token, every setting at its default.
- * A check made for setup is recorded through the part's own service. An admin of the members area
- * carries the identity check permissions by name as each starting role at that level does: recording and
- * reading at edit and above, reading at view.
+ * The base of the identity checks part's tests, on the people operations' base, with a check for setup recorded
+ * through the part's own service.
  */
 abstract class IdentityChecksTestCase extends PeopleOperationsTestCase
 {

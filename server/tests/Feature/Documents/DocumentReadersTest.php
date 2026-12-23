@@ -29,20 +29,8 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Who may read a document (CNT-1, CNT-2, CNT-3, API-18, API-25): the one list, the one read and
- * the one read of a file, each asked of every caller against every audience. A document for everyone is read by
- * every caller. A document for members, a role or a plan is read by the people in the set and by a caller who
- * reads every document; a personal token is refused that its scope excludes it, and anyone else, a caller with
- * no credential and a key included, that it is for the set, with nothing of the document in the answer. A
- * retired document is read by a caller who reads every document alone, anyone else being refused it, and its
- * file by nobody. Whether an
- * audience can still be chosen is given only to a caller who reads every document, and the caller may change
- * a document where they manage documents and it is not retired. The list keeps to the menu as its filter
- * asks, is by title and then by when each was made across its cursor, and costs the same however many
- * documents it holds; the read costs the same however many files a document holds.
- *
- * Its tests of every caller against every document take seconds, so they are in the group slow, which the
- * default run leaves out and a landing runs: `mh test phpunit integration --group slow`.
+ * Who may read a document: the one list, the one read and the one read of a file, each asked of every caller
+ * against every audience (CNT-1, CNT-2, CNT-3, API-18, API-25).
  */
 final class DocumentReadersTest extends DocumentsTestCase
 {
@@ -68,7 +56,7 @@ final class DocumentReadersTest extends DocumentsTestCase
         'personalToken' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'refused'],
         'linkToken' => ['everyone' => 'read', 'members' => 'scope', 'role' => 'scope', 'plan' => 'scope', 'retired' => 'refused'],
         'lapsedAdmin' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'refused'],
-        // A suspended person's token no longer works at all, and says nothing of any document.
+        // A suspended person's token is refused outright, and says nothing of any document.
         'suspended' => ['everyone' => 'credential', 'members' => 'credential', 'role' => 'credential', 'plan' => 'credential', 'retired' => 'credential'],
         // A member merged into another person is that person now, who holds the membership the merge moved.
         'merged' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'refused'],

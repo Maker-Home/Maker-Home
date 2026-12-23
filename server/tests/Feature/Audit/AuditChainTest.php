@@ -18,12 +18,12 @@ use Tests\Support\FakeActorContext;
 use Tests\TestCase;
 
 /**
- * The trail is one chain, each entry carrying the fingerprint of the one before, and a walk of it finds
- * a changed or a missing entry (AUD-6).
+ * The trail is one chain, each entry carrying the fingerprint of the one before, and a walk of it finds a changed
+ * or a missing entry (AUD-6).
  *
- * The tampering here is done the way only someone with the database's own access could: on the
- * connection's raw handle, with the refusing triggers switched off, inside a transaction that is rolled
- * back, so the run's trail is whole again afterwards.
+ * The tampering is done the way only someone with the database's own access could: on the connection's raw handle,
+ * with the refusing triggers switched off, inside a transaction that is rolled back, so the run's trail is whole
+ * again afterwards.
  */
 final class AuditChainTest extends TestCase
 {

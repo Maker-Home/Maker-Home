@@ -29,15 +29,12 @@ use Tests\Support\FirstParty\MarkedFrontend;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * The base of the frontendSignIn tag's integration tests: its operations through the whole kernel, called
- * as a first-party frontend calls them, with a marked key of the test's own that names a client of its
- * own, on the database session store production uses. Each call is a request of its own, as in a new
- * process: the session store and the guards start afresh and find the browser only by the handle the call
- * states. The browser's address is the one the frontend states for it.
+ * The base of the frontendSignIn tag's integration tests: its operations through the whole kernel, called as a
+ * first-party frontend calls them, with a marked key of the test's own that names a client of its own, on the
+ * database session store production uses.
  *
- * It stands on the sign-in pages' test case for the person with a password, the second factor and the
- * search for a secret, and makes its frontend as the first-party step's own test support does, keeping
- * the client's secret as well, which the exchange at the token address asks for.
+ * Each call is a request of its own, as in a new process: the session store and the guards start afresh and find
+ * the browser only by the handle the call states.
  */
 abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
 {

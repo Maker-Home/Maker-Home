@@ -23,11 +23,8 @@ use Plugins\LocalDisk\LocalDiskStorage;
 use Tests\Support\Files\WatchingStoragePlugin;
 
 /**
- * Where a file is kept and put back (SEC-17, INT-15, OPS-3): a file is never kept for a
- * record deleted or merged before its change, a record holding a file is not deleted however quietly,
- * what the file passes through on its way to the plugin has no name a killed process could leave
- * behind, a copy a killed put left at the plugin is named by the comparison with the records, and a
- * plugin that is on and keeps files, though new files go elsewhere, is given them back by a restore.
+ * Where a file is kept and put back: never for a record deleted or merged, through no path a killed process could
+ * leave a name on, and given back by a restore to a plugin that is on (SEC-17, INT-15, OPS-3).
  */
 final class StoredFilesKeepingTest extends FilesTestCase
 {

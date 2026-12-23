@@ -32,17 +32,9 @@ use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
- * Plain HTTP for legacy hardware (SEC-68, SEC-54, SEC-60, SEC-28, HW-2, P6). Not secure,
- * known, and kept only until the legacy hardware is removed.
- *
- * A request with no TLS on a listener not named `direct`, or on none, is held to the rule: only the access
- * check, the read of who is calling and the health report are taken, each exactly as written, and only from
- * a working key of legacy hardware, alone, from the building's network, while the setting is on. Anything
- * else is refused `httpsRequired` before its input is read, and a working key refused so is counted and
- * alerts, the key kept. Over HTTPS, and on a `direct` listener, a legacy key is a key like any other, and
- * holds the access check alone. The setting is refused on while no legacy hardware is left, and turns itself
- * off in the change that revokes or retires the last. The type is placed at an area alone, reads access
- * cards alone, takes no release and no screen, and is unlocked as any piece.
+ * Plain HTTP for legacy hardware, not secure and kept only until the legacy hardware is removed: three calls alone
+ * are taken, from a working legacy key, from the building's network, while the setting is on (SEC-68, SEC-54,
+ * SEC-60, SEC-28, HW-2, P6).
  */
 final class LegacyPlainHttpTest extends AreasTestCase
 {

@@ -12,10 +12,8 @@ use Illuminate\Routing\Router;
 use Tests\ApiTestCase;
 
 /**
- * The reauthentication for a change of a person's own password or sign-in address also asks the password in use
- * (SEC-59): a signed-in browser and one recovery code never move a person's sign-in
- * address, and each change the list in {@see Reauthenticating} names is an operation that asks a reauthentication each
- * time, so a name dropped from the list or an operation renamed is found here.
+ * The reauthentication for a change of a person's own password or sign-in address also asks the password in use,
+ * and each such change is an operation that asks a reauthentication each time (SEC-59).
  */
 final class PasswordInUseTest extends FrontendReauthenticationTestCase
 {

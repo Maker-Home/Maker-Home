@@ -29,15 +29,9 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
 
 /**
- * A source that gives outlines of its invoices and payments (MIG-2, MIG-3, MIG-6, P7): a
- * run reads every outline and only the payers placed here who have a document new here or changed at the
- * source in full, each payer whole and those in force first, for a share of its time; the first bring of a
- * source too large for one run is carried over several, each placing whole payers, bringing no document
- * twice and rewriting no row of the ledger; a run that finds nothing new reads no document in full; a
- * voided invoice is handled from its outline and the documents of a person not placed are listed from
- * theirs; the comparison's figures of the source are the outlines', with what is still to bring counted;
- * a dry run reads the same and writes nothing, and holds no transaction while it reads; a page refused as
- * unavailable is asked again; and a source that gives no outline is never asked for one.
+ * A source that gives outlines of its invoices and payments: a run reads every outline and only the payers with a
+ * document new or changed in full, each payer whole, over several runs where one is not enough (MIG-2, MIG-3,
+ * MIG-6, P7).
  */
 final class ImportOutlinesTest extends ImportsTestCase
 {

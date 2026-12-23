@@ -10,13 +10,8 @@ use Tests\TestCase;
 use Tests\TestRun;
 
 /**
- * A Feature test runs in a world of its own: the run's database, migrated, and the run's temp directory.
- * And a run's world goes when it ends: a run that ends removes its own, a run that was killed has its
- * own removed by the next run to start, a live run's is left alone, and a kept run's stays.
- *
- * The runs whose ends are watched are child processes, each a TestRun started in a folder inside this
- * run's temp directory, with its published log there too, so nothing they do reaches this run's world
- * or the checkout; the kept run's directory goes with this run's, and its database is dropped here.
+ * A Feature test run has a world of its own, the run's database and temp directory, which goes when the run ends
+ * or, where the run was killed, with the next run to start, and stays where the run was kept.
  */
 final class TestRunTest extends TestCase
 {

@@ -16,15 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FirstParty\MarkedFrontend;
 
 /**
- * The key's own number of link requests an hour, through the operation (SEC-28, SEC-63,
- * R296). Every browser of a site comes through its one key, so from the frontend's own server, where the
- * key is established, a stranger who spends the key's hour stops nobody: the key's total past its number
- * writes one error line for the key and the link goes. From a connection address new to the key, the key
- * used from somewhere else, a browser not known to the address typed is refused `overLimit` with
- * `Retry-After` past the number, but for each address's one link an interval, the last way in. A browser
- * that signed in with the address goes on; another key has a number of its own. A request is counted
- * before the link is asked, outside any transaction, so calls sent together are each counted before any
- * goes on; and a refused one gives its place back.
+ * The key's own number of link requests an hour, through the operation: from where the key is established it stops
+ * nobody, and from a connection address new to the key a browser not known to the address typed is refused past
+ * the number (SEC-28, SEC-63, R296).
  */
 final class KeyLimitsTest extends FrontendSignInLinksTestCase
 {

@@ -7,12 +7,7 @@ namespace Tests\Feature\FrontendSignIn;
 use App\Enums\Catalogue\HookName;
 use App\Support\FirstParty\FirstPartyCall;
 
-/**
- * A sign-in from a new device through a first-party frontend is told (MSG-2, SEC-21): the
- * sign-in session records the device the frontend stated for the browser, a browser that had not signed in
- * with the address announces `signIn.newDevice` for the person, and the same browser signing in again does
- * not.
- */
+/** A sign-in from a new device through a first-party frontend is told, once for the browser (MSG-2, SEC-21). */
 final class NewDeviceTest extends FrontendSignInTestCase
 {
     public function test_a_new_browser_is_announced_once_and_its_session_records_the_stated_device(): void

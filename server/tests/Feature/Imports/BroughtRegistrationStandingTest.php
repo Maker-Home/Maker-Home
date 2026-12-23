@@ -19,12 +19,8 @@ use App\Support\Refusal;
 use Tests\Feature\Registrations\OnItsWayTestCase;
 
 /**
- * What a registration an import brought stands for here (MIG-23, CERT-5, EVT-31): one in a
- * class passed over for attendance is never a certification on its way, so its person is refused a later
- * class that requires it as anyone without it is, while one brought to a class still to come is on its way
- * as any registration; being brought ends its person's place on the session's waitlist, so a seat that frees
- * later goes to the next in line; and once attendance is submitted for a passed-over event, a brought
- * registration not checked in is no no-show, while one made here follows the rule every registration has.
+ * What a registration an import brought stands for here: no certification on its way for a class passed over, no
+ * no-show, and the end of its person's place on the waitlist (MIG-23, CERT-5, EVT-31).
  */
 final class BroughtRegistrationStandingTest extends OnItsWayTestCase
 {

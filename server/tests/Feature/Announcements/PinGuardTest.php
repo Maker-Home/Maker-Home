@@ -19,11 +19,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
- * The calls that keep an announcement in a pinned destination, as the core is handed them
- * (INT-11, INT-12, MSG-12): a plugin that declares the ability and does not implement its calls does not
- * fit; a call to a transport that does not declare it is the core's fault and throws; a transport that
- * throws is a fault answered as unavailable; and a destination listed with a most by a transport that does not
- * declare the ability is nonsense.
+ * The calls that keep an announcement in a pinned destination, as the core is handed them (INT-11, INT-12,
+ * MSG-12).
  */
 final class PinGuardTest extends DirectorySyncsTestCase
 {

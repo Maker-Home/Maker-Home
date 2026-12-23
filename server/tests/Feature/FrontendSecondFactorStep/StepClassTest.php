@@ -12,11 +12,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The calls of a sign-in on a first-party frontend that check nothing typed are counted in a class of
- * their own (SEC-7, SEC-63): beginning the step after the first factor, opening an emailed
- * link and asking the one-time code are counted by source in the class `signInStep`, by its own number,
- * and spend none of the sign-in class's, which holds the calls that check a guess. So a sign-in with a
- * second factor spends of the sign-in class what the server's pages spend, and the steps are still held.
+ * The calls of a sign-in on a first-party frontend that check nothing typed are counted in the class `signInStep`,
+ * and spend none of the sign-in class's (SEC-7, SEC-63).
  */
 final class StepClassTest extends FrontendSecondFactorStepTestCase
 {

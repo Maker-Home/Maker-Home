@@ -37,19 +37,9 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * A door kept unlocked by itself for a session, end to end (EVT-39, ACC-1, ACC-12, ACC-13,
- * HW-7, HW-9): a reader at the door learns until when from the read of its own state, the read of the
- * hardware and the list answer it too, and the first read in a span writes the access record's one entry,
- * a later read none and a grown span one more; a wall display's key writes none; a mark on the door or
- * above it, a draft and a canceled session keep it locked, a private session unlocks it, a
- * moved session is read at its new time, a lowered limit cuts it and a time switched off locks it; a reader
- * at a tool, at another area, at an area inside the door or nowhere is never unlocked; the access check
- * takes no unlock; both lists answer the entry, its session only to a caller who may read the session.
- *
- * A read never waits on the key's lock: where another read holds it, it answers as decided at its own
- * moment and writes nothing, and a read that finds its entry takes no lock. A key that may not
- * make the access check is told nothing. One entry is written for each reader, area, session and end, and a
- * read run again after a rollback writes it once.
+ * A door kept unlocked by itself for a session, end to end: the reader at the door learns until when from the read
+ * of its own state, and the first read in a span writes the access record's one entry (EVT-39, ACC-1, ACC-12,
+ * ACC-13, HW-7, HW-9).
  *
  * Every moment is a minute from now, the clock stopped, and the limit lowered is put back. A lock held from
  * another connection, and the trigger one test puts on the access record, are let go of whatever the outcome.

@@ -14,12 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Notifications\RecordingTransport;
 
-/**
- * The calls that keep a channel's members, as the core is handed them (INT-11, INT-12,
- * INT-15, SLK-1): a plugin that declares the ability and does not implement its calls does not fit; a
- * call to a transport that does not declare it is the core's fault and throws; and a transport that
- * throws is a fault answered as unavailable.
- */
+/** The calls that keep a channel's members, as the core is handed them (INT-11, INT-12, INT-15, SLK-1). */
 final class ChannelGuardTest extends DirectorySyncsTestCase
 {
     public function test_a_plugin_that_says_it_keeps_channels_members_and_cannot_does_not_fit(): void

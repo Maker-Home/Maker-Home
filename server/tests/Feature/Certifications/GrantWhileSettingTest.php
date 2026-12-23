@@ -12,12 +12,8 @@ use Tests\Feature\Permissions\CertificationSourcesTestCase;
 use Tests\Support\Certifications\GrantWhileSetting;
 
 /**
- * A grant by hand sent while what the certification carries is being set, in a process of its own
- * (PRM-7, CERT-4): the grant takes the certification's row for share, so it waits until the
- * set commits and is judged by what it carries then. A set that makes it carry a permission the granter
- * holds by no role refuses the grant, so nobody becomes a holder the guard never vetted.
- *
- * A race, so out of the default run: `mh test phpunit integration --group races`.
+ * A grant by hand sent while what the certification carries is being set waits until the set commits and is judged
+ * by what it carries then (PRM-7, CERT-4).
  */
 #[Group('races')]
 final class GrantWhileSettingTest extends CertificationSourcesTestCase

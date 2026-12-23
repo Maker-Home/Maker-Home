@@ -11,10 +11,7 @@ use App\Models\Memberships\Membership;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * Whether the caller is in a document's audience (CNT-2), as the list and the read answer it in
- * `yours.inAudience`: by the audience alone, whatever else the caller may read. An admin who reads every
- * document and is outside its set is told false, a member in the set true, and anyone true of a document for
- * everyone.
+ * Whether the caller is in a document's audience, as `yours.inAudience` answers it, by the audience alone (CNT-2).
  */
 final class DocumentInAudienceTest extends DocumentsTestCase
 {

@@ -11,12 +11,7 @@ use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
-/**
- * Who may switch a membership's biller (MIG-14, API-22, AUD-1, SEC-59), with the clock
- * stopped: an integration key given the permission switches as an admin does and the trail names the key;
- * a key without it, and a person without it, are refused and nothing changes; a personal token switches as
- * its person, and the trail names the person; a switch asks a recent reauthentication.
- */
+/** Who may switch a membership's biller, with the clock stopped (MIG-14, API-22, AUD-1, SEC-59). */
 final class BillerSwitchCallersTest extends BillingSwitchTestCase
 {
     public function test_a_key_given_the_permission_switches_and_the_trail_names_the_key(): void

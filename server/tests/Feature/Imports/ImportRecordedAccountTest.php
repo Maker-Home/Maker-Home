@@ -53,16 +53,8 @@ use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
- * The account's plugin and the core's import together (MIG-2, MIG-3, MIG-25): the core's
- * engine runs the real plugin over a recorded account, through the registry and its guard, with the
- * declared abilities of the plugin's own manifest. The field map the account is to be set with is read
- * whole, and nothing it gives is refused by the plugin or by the core; who is a member follows the switch
- * the account keeps on each membership; and a first bring larger than one run is carried over several,
- * each placing whole payers, after which a run with nothing new asks the account for its lists alone; and
- * an event whose title is a program's is brought as its class, its host its instructor, with a registration.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The account's plugin and the core's import together: the core's engine runs the real plugin over a recorded
+ * account, through the registry and its guard (MIG-2, MIG-3, MIG-25).
  */
 final class ImportRecordedAccountTest extends ImportsTestCase
 {

@@ -21,13 +21,8 @@ use App\Support\Refusal;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a checkout offers, by the matrix of the payment settings (PAY-4, ADM-18): each
- * customer column keeps its order, a plugin it does not name is not offered and an empty one offers none;
- * the column a checkout asks follows what it pays and who pays it, an admin's person and an integration key
- * the admin's column, the payer, a personal token of theirs among them, a customer's; each start and a retry
- * are refused at a plugin with no yes, in the customer's words or the admin's, and while nothing is
- * offered a customer is told online payment is not set up; a checkout records the column it asked, which a
- * retry asks again, an admin's and a key's alike; and a checkout begun completes after its yes is taken away. Money moves, so each rule has its test.
+ * What a checkout offers, by the matrix of the payment settings: the column a checkout asks follows what it pays
+ * and who pays it (PAY-4, ADM-18).
  */
 final class CheckoutPluginUsesTest extends CheckoutsTestCase
 {

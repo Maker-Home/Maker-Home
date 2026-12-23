@@ -29,11 +29,7 @@ use Tests\Support\Includes\SampleIncludedObject;
 use Tests\Support\Includes\SampleRecordInclude;
 use Tests\Support\MemoryLogger;
 
-/**
- * The reader of includes, with sample includes (API-25, R578, R579): each outcome of its
- * steps, in the order of the enum: the permission for the record, the token's scope, whether it was
- * named, the reauthentication it asks, and what it gives, read under a savepoint that is rolled back.
- */
+/** The reader of includes, each outcome of its steps over sample includes (API-25, R578, R579). */
 final class IncludeReaderTest extends PeopleOperationsTestCase
 {
     private RecordPermissionsByKey $held;

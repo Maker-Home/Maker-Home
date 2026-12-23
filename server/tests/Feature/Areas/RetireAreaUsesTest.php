@@ -32,18 +32,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Certifications\CertificationsTestCase;
 
 /**
- * Retiring an area moves what uses it besides what is inside it (ACC-29, EVT-25, EVT-34,
- * EVT-39, CERT-1, AGE-4), the clock stopped: every coming session held in it is held in the area that takes
- * it, its times kept, one under way included, a published one announced with its reason; every
- * coming session and every program whose access opens it opens that area once, the retired area's door kept
- * unlocked turned off and nothing of it carried to the taker's doors; every
- * certification managed from it is managed from there; and that area takes, band by band, the stricter
- * age line. All of it moves in one act with the areas, tools and hardware, each audited as the retiring's,
- * and a past session, a canceled one, a retired program and a retired certification stay where they were.
- * Without an area to take them, each of these is still a use, and age lines alone are not. A double
- * booking at the area that takes a session moves nothing until it is allowed. Each type asks what its
- * move by hand asks, and nothing moves without it: a certification that carries permissions within its
- * area moves only for a global admin. The preview names what would move.
+ * Retiring an area moves what uses it besides what is inside it, sessions, access, certifications and age lines,
+ * in one act, with the clock stopped (ACC-29, EVT-25, EVT-34, EVT-39, CERT-1, AGE-4).
  */
 final class RetireAreaUsesTest extends CertificationsTestCase
 {

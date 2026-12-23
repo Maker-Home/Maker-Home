@@ -46,15 +46,8 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\StaticSettings;
 
 /**
- * A limit an operation declares to be counted by what the call is aimed at, through the whole API layer
- * (SEC-7, SEC-10, SEC-14, SEC-63, API-10, R47, R181): a field's value, read as sent before
- * the input is checked, or the record a path names, over its number is refused while another target from
- * the same caller and address is not; a typed address declared as a target adds to the one count that
- * every class and every code that mails that address keeps. The target is counted only once the caller
- * is known to be allowed, so a call with no credential, with no permission or about a record the caller
- * may not reach moves no count and is answered as it would be with none; a field left out is counted as
- * the value it is taken to be; a key alone is counted by the key; and a target is kept by a digest of
- * its value, never the value.
+ * A limit an operation declares to be counted by what the call is aimed at, through the whole API layer, counted
+ * only once the caller is known to be allowed (SEC-7, SEC-10, SEC-14, SEC-63, API-10, R47, R181).
  */
 final class RateLimitTargetTest extends ApiTestCase
 {

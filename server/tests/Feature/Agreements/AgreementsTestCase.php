@@ -32,10 +32,10 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * The base of the agreements part's integration and operation tests, on the memberships part's base: a
- * person acting, every setting at its default as values a test can change, real callers and the real
- * permission function. Hooks go through the real outbox, so a test reads what was announced from the rows
- * a commit kept and a rollback took away.
+ * The base of the agreements part's integration and operation tests, on the memberships part's base.
+ *
+ * Hooks go through the real outbox, so a test reads what was announced from the rows a commit kept and a rollback
+ * took away.
  */
 abstract class AgreementsTestCase extends MembershipsTestCase
 {

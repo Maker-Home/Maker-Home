@@ -15,13 +15,8 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What the documents a program and a certification carry cost a list (CNT-7, CNT-2, API-25): a
- * steward's list of documents, each written by them through a certification of an area inside theirs, and the
- * lists of programs and of certifications that carry documents for two audiences, cost the same statements for 3
- * records as for 30.
- *
- * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The documents a program and a certification carry cost a list the same statements for 3 records as for 30
+ * (CNT-7, CNT-2, API-25).
  */
 #[Group('slow')]
 final class CarriedDocumentCostsTest extends AttachedDocumentsTestCase

@@ -20,13 +20,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
- * The billing day a hand-over from the import source would write, read without writing it
- * (MIG-14, MIG-17, PAY-33): for each case of the rule, what is read before the hand-over
- * is what the hand-over then writes or answers for the same membership. With no paid span with a last day
- * none is read and the hand-over is refused; with no row on the account, or a row standing for nothing
- * running, the day after the paid-through day; handed over already, the account's day; beside another
- * membership running here, or on an account already on that day, the account's day. Reading writes
- * nothing.
+ * The billing day a hand-over from the import source would write is read without writing it, and is what the
+ * hand-over then writes or answers (MIG-14, MIG-17, PAY-33).
  */
 final class TakeOverDaysTest extends MembershipsTestCase
 {

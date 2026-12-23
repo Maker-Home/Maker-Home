@@ -17,11 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\People\PeopleOperationsTestCase;
 
 /**
- * The read of a payer's account takes `include` (API-25, R577, R579, PAY-32): the payer's saved
- * methods, invoices and payments, each the first page of its list under the payer, which goes on from its
- * cursor; each given to the callers its permission reaches for the payer and left out of everything for the
- * others; a caller who reads the account by a relationship is given all three by it, so none waits on their
- * roles; a call without `include` carries none of the three fields; and an answer with them is not stored.
+ * The read of a payer's account takes `include`: the payer's saved methods, invoices and payments, each the first
+ * page of its list (API-25, R577, R579, PAY-32).
  */
 final class ReadAccountIncludesTest extends PeopleOperationsTestCase
 {

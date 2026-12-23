@@ -37,17 +37,8 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * What a page costs of five lists whose rows each name facts kept elsewhere (PAY-3, PAY-11,
- * PAY-13, REP-6, EVT-31, API-5): the charges, the disputes, the cases of money to recover, the schedules of
- * reports and a session's waitlist each read each fact of their rows once for the page, so a larger page
- * costs what a page of two does, within {@see ALLOWANCE}, and gives each row as it is given alone; the
- * cases are those of memberships, so a page of two holds the rows whose standing reads the most. And what
- * a caller who sees the money and the name of only some payers is given of the charges, the disputes and
- * the cases of every payer, though they hold those lists' permissions: nothing, refused as missing the
- * permission, as an admin who sees every payer is given them.
- *
- * Its tests load the sample set, which takes seconds, so they are in the group slow, which the default run
- * leaves out and a landing runs: `mh test phpunit integration --group slow`.
+ * Five lists whose rows each name facts kept elsewhere read each fact once for the page, and are refused whole to
+ * a caller who sees only some payers (PAY-3, PAY-11, PAY-13, REP-6, EVT-31, API-5).
  */
 #[Group('slow')]
 final class RowFactsListStatementsTest extends ApiTestCase

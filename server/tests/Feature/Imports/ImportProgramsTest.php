@@ -68,18 +68,8 @@ use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The programs the import makes from a source's events (MIG-2, MIG-6, CERT-3, CERT-11): an
- * event with a tag, none of which marks an event of type Event, whose whole title names no program gets a program made
- * from it, linked to the title as compared, and is a session of it in the same run; its hosts here are the
- * program's instructors, holding its certification for teachers, which carries no permissions; later events
- * of the title are classes of it and nothing is made twice or added to its list; a person's program of the
- * name wins over the made one, and two leave the event general; a title holding a program's name makes none;
- * the program certification map names what it grants, else the one certification of the same words, else
- * nothing, listed; a dry run makes nothing and lists what a real run would; completing a session of it grants
- * its certification, and one held already is refused and the completion stands; a made program is for 18 and over; a class none of whose hosts
- * can teach it is brought as a draft and published by the run that first finds one; and the Membership role
- * is told how many programs a run made; and the certification of a made class's teachers starts in the area the
- * category area map names for the first of its categories it names one for.
+ * The programs the import makes from a source's events whose title names no program, with their instructors and
+ * certifications (MIG-2, MIG-6, CERT-3, CERT-11).
  */
 final class ImportProgramsTest extends ImportsTestCase
 {

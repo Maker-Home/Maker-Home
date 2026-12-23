@@ -20,15 +20,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\ScriptedPlugin;
 
-/**
- * The operation replayIncomingWebhook (OPS-13, INT-9): a stored call waits again and the
- * job for its record is pushed; a refused call is given a record of its own and proven again, and stays
- * refused where its plugin cannot ask back; a call whose plugin is off is not played again, and a replay
- * holds the plugin's lock on storing calls; another person's call is refused.
- *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
- */
+/** The operation replayIncomingWebhook (OPS-13, INT-9). */
 final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
 {
     public function test_a_processed_call_replayed_waits_again_and_processing_it_again_has_no_further_effect(): void

@@ -46,18 +46,10 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\FixedRandomSource;
 
 /**
- * The stored files go with every backup (OPS-3, OPS-30, OPS-35, SEC-17): a backup sends the
- * bytes of every file its database records, sealed with the backups' key, so neither a picture kept as it
- * is nor a paper kept encrypted can be read at the destination; the restore test proves the backup holds,
- * whole, every file the restored database records, and fails naming those it does not; a backup of the
- * files that could not read every file is a failure of the files alone, which never costs the night's
- * backup of the database and never rotates out the last whole one; after a lost disk a restore puts each
- * file back at the plugin its record names, what stands at a file's location in its place included, so it
- * opens as it was kept, and holds every record to its size and SHA-256; a restore is refused on a
- * database that is not the backup's; the restore test and putting files back each stop on a database
- * short of a migration this code has, saying an earlier version made it; and a removal waits while backup
- * work runs. Each test has a
- * database of its own, since several leave records whose bytes are gone.
+ * The stored files go with every backup, sealed with the backups' key, and a restore puts each file back at the
+ * plugin its record names (OPS-3, OPS-30, OPS-35, SEC-17).
+ *
+ * Each test has a database of its own, since several leave records whose bytes are gone.
  */
 final class StoredFilesInBackupsTest extends BackupsTestCase
 {
