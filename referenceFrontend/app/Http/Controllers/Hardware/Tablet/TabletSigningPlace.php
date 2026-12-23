@@ -17,27 +17,21 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * The tablet as a place a document is signed (HW-11, AGR-6, AGR-8): the frontend's one
- * signing page, read with the code the tablet keeps for it alone ({@see TabletSigning}), at
- * /hardware/sign/{signatureRequestId}, drawn in the tablet's own frame (hardware.tablet.signing) with
- * Cancel, the mark its script sends when the page becomes hidden, and the line that it goes back by
- * itself. Every call the page makes is the tablet's: the
- * request's read and its Sign carry the tablet's key with the code's secret ({@see TabletSigning}), and
- * the organization's name and time zone are read on the tablet's client, never on a person's. A link in
- * the document's text is drawn as its text alone, so no touch leaves the kiosk, and the name is drawn
- * with `autocomplete="off"`, so the next person is offered no name typed before. A request made by a scan
- * to sign, with no check-in, says the page closes by itself, not that it goes back to check-in, and
- * where it no longer works says to scan again, not to ask an instructor. The page goes back to
- * where the request was made: the class's screen for a check-in's request, that class's "Sign an
- * agreement" for a scan to sign at a pointed tablet, and the tablet's own page otherwise, which a request
- * the tablet keeps nothing for, or keeps no longer, leads to as well.
+ * The tablet as a place a document is signed: the frontend's one signing page, read with the code the tablet
+ * keeps for it alone and drawn in the tablet's own frame, with Cancel, the mark its script sends when the page
+ * becomes hidden, and the line that it goes back by itself (HW-11, AGR-6, AGR-8).
  *
- * Once the last part of a check-in's request is signed, the class's screen says "Signed. You are checked
- * in." where the class asks nothing more of the person, and otherwise names the next document left and
- * offers Sign {title}, as a scan does. Once the last part of a request made by a scan to sign is signed
- * (its `place` answered), the screen says "Signed. Thank you." where the place asks nothing more, and
- * otherwise "Signed. Scan again to sign {title}.", naming the next agreement left: each agreement takes a
- * scan of its own, and no code is kept past the end of a request.
+ * Every call the page makes is the tablet's: the request's read and its Sign carry the tablet's key with the
+ * code's secret, and the organization's name and time zone are read on the tablet's client, never on a
+ * person's. A link in the document's text is drawn as its text alone, so no touch leaves the kiosk, and the
+ * name is drawn with autocomplete off, so the next person is offered no name typed before. The page goes back
+ * to where the request was made: the session's screen for a check-in's request, that session's Sign an
+ * agreement for a scan to sign at a pointed tablet, and the tablet's own page otherwise, which a request the
+ * tablet keeps nothing for leads to as well. Once the last part of a check-in's request is signed, the
+ * session's screen says the person is checked in where the session asks nothing more, and otherwise names the
+ * next document left and offers to sign it; once the last part of a request made by a scan to sign is signed,
+ * the screen says so where the place asks nothing more, and otherwise names the next agreement left, since
+ * each agreement takes a scan of its own and no code is kept past the end of a request.
  */
 final readonly class TabletSigningPlace
 {
@@ -64,7 +58,6 @@ final readonly class TabletSigningPlace
     public const int READ_AGAIN_SECONDS = 15;
 
     /**
-     * @param  TabletSigning  $signing  The code the tablet keeps.
      * @param  TabletAnswers  $answers  The answer the screen shows once it is signed.
      * @param  UrlGenerator  $urls  The signing page's addresses and the screens it goes back to.
      */
@@ -76,9 +69,6 @@ final readonly class TabletSigningPlace
 
     /**
      * The place, for one request.
-     *
-     * @param  string  $signatureRequestId  The request.
-     * @param  ApiClient  $api  The tablet's own client.
      */
     public function for(string $signatureRequestId, ApiClient $api): SigningPlace
     {
@@ -127,10 +117,8 @@ final readonly class TabletSigningPlace
 
     /**
      * Where the signing page goes back to: the class's screen where the code was made for a check-in;
-     * that class's "Sign an agreement" where it was made by a scan at a tablet pointed at the class; and
+     * that class's "Sign an agreement" for one made by a scan at a tablet pointed at the class; and
      * the tablet's own page where neither is kept, which leads on to the class it is pointed at.
-     *
-     * @param  string  $signatureRequestId  The request.
      */
     public function back(string $signatureRequestId): string
     {

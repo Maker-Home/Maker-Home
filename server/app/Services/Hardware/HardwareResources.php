@@ -43,45 +43,21 @@ use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answers for hardware (D38, INT-14, SEC-10, R129): the one place a piece's answer is
- * put together for a caller, each fact read once for all the pieces of an answer, so a page of them costs
- * the same few statements as one, its location and the areas above it among them, however deep they sit. What its keys say of it is {@see HardwareService::getDetails()}'s.
+ * The answers for hardware (HW-1, HW-7, INT-14, SEC-10): the one place a piece's answer is put together
+ * for a caller, each fact read once for all the pieces of an answer, so a page of them costs the same few
+ * statements as one, however deep their areas sit.
  *
- * The class a check-in tablet reaches now is worked out at each answer ({@see PointedSessions}), and costs
- * no statement for a page of pieces none of which is pointed at one. The tablet's own read of itself
- * ({@see self::own()}) is also given the session's start and end and when check-in opens and closes, which its
- * screen checks people in by, a private class's included, since that class is the
- * one its key reaches; no other answer is given them.
- *
- * The open tool session each piece's working key opened is read for every piece of an answer in one
- * statement, and in none where no piece has a working key, naming nobody (ACC-9, HW-7): by its own read a
- * reader that restarted learns the session it holds.
- *
- * Whether the door or the tool each piece is located at is kept unlocked by itself now, for a session or by
- * an admin's unlock of the piece, and until when, is the one decider's second question, asked once for
- * every piece of an answer at the answer's moment ({@see AccessDecision::unlockedAmong()}), so a page costs
- * two statements more; a piece located nowhere is answered locked. The session named is given to a caller who
- * may read it. An admin's unlock that holds is given with who made it, under the rule of who added the
- * piece. Each piece's own subscription is given with when it last had a delivery taken, in two statements
- * for the page, while the piece holds a working key. The piece's own read is given the answer its state read worked out,
- * which wrote the access record's entry, and does not ask again, so the answer and the entry agree. A key
- * that does not hold the access check, which writes no entry, is told of no unlock of the piece it is tied
- * to, on its own read and on its read of the hardware alike, so only a key that writes the entry is ever
- * told to hold a latch; a person's read, and a key's read of another piece, still show it.
- *
- * The release each piece is ordered to run is read for every piece of an answer in one statement, and in
- * none where no piece keeps an order; whether that order stands, or ended not taken, is
- * {@see ReleaseOrder}'s one rule, asked with the version the piece last stated (HW-15). An order not taken
- * is given with the last fault of the update kept with it. What each piece last reported of its health is
- * read for every piece of an answer in one statement ({@see HardwareHealth::of()}).
- *
- * Two fields name another record, and each is given only to a caller who may be given that record,
- * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
- * it, to a caller who may see that piece of hardware and that person's name, whole or not at all. So the hardware
- * reading itself is given neither.
- *
- * A piece's secret settings are given as their text on its own read with its own key alone ({@see self::own()}),
- * and as true where set to every other caller, the key's read of its own piece by readHardware included (HW-17).
+ * What is given depends on who asks. A field that names another record is given only to a caller who may
+ * be given that record, and is otherwise null, as for none: the key, to a caller who may see integration
+ * keys; who added the piece and who unlocked it, to a caller who may see that piece and that person's name.
+ * The session a place is kept unlocked for is given to a caller who may read that session. A key that does
+ * not hold the access check, which writes no unlock entry, is told of no unlock of the piece it is tied to,
+ * on its own read and on its read of the hardware alike, so only a key that writes the entry is ever told to
+ * hold a latch; and the piece's own read is given the unlock its state read worked out, which wrote the
+ * access record's entry, and does not ask again, so the answer and the entry agree. The piece's own read
+ * alone is given its secret settings as text (HW-17), and, for a tablet, the start and end of the session it
+ * reaches and when check-in opens and closes (HW-11); every other caller is given true for a secret that is
+ * set and the session's id and title.
  */
 final readonly class HardwareResources
 {
@@ -122,24 +98,17 @@ final readonly class HardwareResources
         private HardwareSecretSettings $secrets,
     ) {}
 
-    /**
-     * The answer for one piece.
-     *
-     * @param  Hardware  $hardware  The piece, saved.
-     * @param  Caller  $caller  Who is asking.
-     */
+    /** The answer for one saved piece, for the caller. */
     public function one(Hardware $hardware, Caller $caller): HardwareResource
     {
         return $this->of([$hardware], $caller)[0];
     }
 
     /**
-     * The answer for a piece as it reads itself with its own key: as {@see self::one()} gives it, and, while
-     * it reaches a class, with that session's start and end and when check-in opens and closes; and with whether its door is kept unlocked as its state read worked it out, not asked again.
+     * The answer for a piece as it reads itself with its own key.
      *
-     * @param  Hardware  $hardware  The piece the calling key stands for, saved.
      * @param  Caller  $caller  The piece's own key.
-     * @param  ?AccessUnlock  $unlock  Until when its door is kept unlocked, as the state read worked it out; null while it is locked.
+     * @param  ?AccessUnlock  $unlock  Until when its place is kept unlocked, as the state read worked it out; null while it is locked.
      */
     public function own(Hardware $hardware, Caller $caller, ?AccessUnlock $unlock): HardwareResource
     {
@@ -147,12 +116,11 @@ final readonly class HardwareResources
     }
 
     /**
-     * The answers for some pieces, in their order.
+     * The answers for some saved pieces, in their order.
      *
-     * @param  list<Hardware>  $hardware  The pieces, saved.
-     * @param  Caller  $caller  Who is asking.
+     * @param  list<Hardware>  $hardware
      * @param  bool  $own  Whether it is the one piece reading itself with its own key.
-     * @param  ?AccessUnlock  $ownUnlock  For the piece reading itself, until when its door is kept unlocked, as its state read worked it out; null while it is locked, and for any other answer.
+     * @param  ?AccessUnlock  $ownUnlock  For the piece reading itself, until when its place is kept unlocked, as its state read worked it out; null while it is locked, and for any other answer.
      * @return list<HardwareResource>
      */
     public function of(array $hardware, Caller $caller, bool $own = false, ?AccessUnlock $ownUnlock = null): array
@@ -254,12 +222,11 @@ final readonly class HardwareResources
 
     /**
      * The unlocks of some pieces, less that of the piece the calling key is tied to where that key does not
-     * hold the access check, so a key that writes no unlock entry is never told to hold a latch. Read only
-     * where some piece is unlocked and the caller is a key.
+     * hold the access check, so a key that writes no unlock entry is never told to hold a latch. The key is
+     * read only where some piece is unlocked and the caller is a key.
      *
      * @param  array<int, ?AccessUnlock>  $unlocks  By the piece's place in the list; null while it is locked.
-     * @param  list<Hardware>  $hardware  The pieces.
-     * @param  Caller  $caller  Who is asking.
+     * @param  list<Hardware>  $hardware
      * @return array<int, ?AccessUnlock> The same, by the piece's place in the list.
      */
     private function withoutOwnUnlock(array $unlocks, array $hardware, Caller $caller): array
@@ -281,13 +248,12 @@ final readonly class HardwareResources
     }
 
     /**
-     * Whether the door or the tool each piece is located at is kept unlocked by itself at a moment, for an
-     * session or by an admin's unlock of that piece, asked of the one decider once for all of them; a piece
-     * located nowhere is not asked about and is locked.
+     * Whether the place each piece is located at is kept unlocked by itself at a moment, for a session or by
+     * an admin's unlock of that piece, asked of the one decider once for all of them (ACC-1); a piece located
+     * nowhere is not asked about and is locked.
      *
      * @param  list<Hardware>  $hardware  The pieces, their tools and areas read.
      * @param  array<int, AreaChain>  $chains  Each piece's area and every area above it, by its row key.
-     * @param  \DateTimeInterface  $now  The answer's moment.
      * @return array<int, ?AccessUnlock> By the piece's place in the list; null while it is locked.
      */
     private function unlocksOf(array $hardware, array $chains, \DateTimeInterface $now): array
@@ -319,8 +285,6 @@ final readonly class HardwareResources
     /**
      * The answer for an admin's unlock of a piece that holds now; null for none.
      *
-     * @param  Hardware  $piece  The piece.
-     * @param  \DateTimeInterface  $now  The answer's moment.
      * @param  ?Person  $starter  Who made it, where the caller may see who; null otherwise.
      * @param  \Closure(Person): bool  $shown  Whether the caller is given a mention of a person.
      * @param  ?Reference  $starterKey  The key that made it, where the caller may see who; null otherwise.
@@ -338,7 +302,6 @@ final readonly class HardwareResources
     /**
      * The answer for a piece's own subscription; null for none.
      *
-     * @param  ?WebhookSubscription  $subscription  The subscription, where the piece holds a working key.
      * @param  array<int, \DateTimeImmutable>  $delivered  When each subscription last had a delivery taken, by row key.
      */
     private static function subscription(?WebhookSubscription $subscription, array $delivered): ?HardwareWebhookSubscription
@@ -346,33 +309,23 @@ final readonly class HardwareResources
         return $subscription === null ? null : new HardwareWebhookSubscription($subscription->publicId(), $subscription->url, $delivered[$subscription->id] ?? null);
     }
 
-    /**
-     * The answer for the order a piece keeps; null where it keeps none.
-     *
-     * @param  Hardware  $piece  The piece.
-     * @param  ?HardwareRelease  $release  The release its order names.
-     */
+    /** The answer for the order a piece keeps, given the release it names; null where it keeps none. */
     private static function order(Hardware $piece, ?HardwareRelease $release): ?HardwareReleaseOrder
     {
         return $release === null || $piece->release_ordered_at === null ? null : new HardwareReleaseOrder($release->version, $piece->release_ordered_at);
     }
 
-    /**
-     * The answer for the open tool session a piece's working key opened, naming nobody; null for none.
-     *
-     * @param  ?ToolSession  $session  The session; null for none.
-     */
+    /** The answer for the open tool session a piece's working key opened, naming nobody; null for none. */
     private static function session(?ToolSession $session): ?HardwareSession
     {
         return $session === null ? null : new HardwareSession($session->publicId(), $session->started_at, $session->ends_by);
     }
 
     /**
-     * The answer for the class a tablet reaches: its id and title, and for the tablet's own read its start
+     * The answer for the session a tablet reaches: its id and title, and for the tablet's own read its start
      * and end and when check-in opens and closes.
      *
-     * @param  Session  $session  The class it reaches now.
-     * @param  string  $title  Its title as people read it.
+     * @param  string  $title  The session's title as people read it.
      * @param  bool  $own  Whether the tablet reads itself.
      */
     private function pointedAt(Session $session, string $title, bool $own): HardwarePointedAt

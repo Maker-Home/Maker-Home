@@ -1,6 +1,5 @@
-// The member's badge on the phone (docs/design.md section 10.3, ACC-5, ACC-26, ACC-28, POR-4, POR-5, D99;
-// docs/codingStandards.md, JavaScript). A plain file with no build step, loaded from the frontend's own
-// origin by every signed-in page of the portal and by the badge page.
+// The member's badge on the phone: a plain file with no build step, loaded from the frontend's own origin by
+// every signed-in page of the portal and by the badge page (ACC-5, ACC-26, ACC-28, POR-4, POR-5).
 //
 // What the phone keeps. One record in the browser's own database (IndexedDB `mhBadge`, store `badge`,
 // key `phone`): the Ed25519 private key, made by the browser's own cryptography as not extractable, so no

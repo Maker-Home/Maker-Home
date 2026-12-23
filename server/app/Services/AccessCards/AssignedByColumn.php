@@ -8,10 +8,11 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether an access card keeps who assigned it yet (ACC-18, MEM-22), and
- * keeps the answer once it is yes: a migration is never taken back, so the column stays. Until the
- * migration that adds it has run, a card is assigned as it was before, every card answers that nobody is
- * recorded as its assigner, and a merge moves the person a card is assigned to alone.
+ * Whether the database keeps who assigned an access card (ACC-18, MEM-22): asks once whether the column is
+ * there and keeps a yes, since a migration is never taken back.
+ *
+ * Where it is absent, every card answers that nobody is recorded as its assigner, and a merge moves the
+ * person a card is assigned to alone.
  */
 final class AssignedByColumn
 {

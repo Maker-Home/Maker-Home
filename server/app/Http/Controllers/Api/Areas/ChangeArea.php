@@ -16,11 +16,11 @@ use App\Support\Areas\AreaChange;
 use App\Support\Refusal;
 
 /**
- * Change an area (ACC-29, D284, D285): any of its name, the area it is inside and its own
- * address. An admin presses Edit on the Areas page. A new parent is asked for as well as the area, so an
- * area's steward moves an area only within their own, and never their own area itself, since every area
- * they reach is inside it; moving an area to the top is a system admin's alone. A retired area takes no
- * change.
+ * Change an area (ACC-29): any of its name, the area it is inside and its own address.
+ *
+ * A new parent is asked for as well as the area, so an area's steward moves an area only within their own
+ * and never their own area itself, and moving an area to the top is a system admin's alone. A retired area
+ * takes no change.
  */
 final readonly class ChangeArea
 {
@@ -36,10 +36,6 @@ final readonly class ChangeArea
     ) {}
 
     /**
-     * Change it.
-     *
-     * @param  ChangeAreaRequest  $request  What changes.
-     * @param  AreaRecord  $areaId  The area the path named.
      * @return AccessArea|Refusal A refusal with code `unknownReference` for a parent not found,
      *                            `parentNotAllowed` for a parent the tree does not allow,
      *                            `permissionMissing` for the top from a caller who may change areas only

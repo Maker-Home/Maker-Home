@@ -1,13 +1,11 @@
 {{--
-    The fields of the card Settings (App\Support\Admin\HardwareSettingFields), on a piece's page
-    (admin.hardware.show) and, for each type that states settings, on the new hardware's page
-    (admin.hardware.new): each setting of $settings, drawn with $settingValues, or what was sent where $typed,
-    and the server's refusal of its field from $refused. A setting used only with some choices of another
-    stands in a fieldset (<x-fits>), drawn disabled while that other holds another choice, with words in its
-    hint that say when it is used; disabled, it is not sent, and the server takes it as left out. A hardware
-    setting chooses among $hardwareChoices, a secret says whether one is set ($secretsSet, by name) and is
-    never drawn back. The group is drawn disabled with the kit's sentence where $settingsOpen is false, on a
-    piece that is not $retired. $idPrefix starts each field's id and test id.
+    The fields of the card Settings on a piece's page and on the new hardware's page: each setting of
+    $settings, drawn with $settingValues, or what was sent where $typed, and the server's refusal of its
+    field from $refused (HW-17). A setting used only with some choices of another is drawn disabled while
+    that other holds another choice, and is then not sent; a hardware setting chooses among
+    $hardwareChoices; a secret says whether one is set ($secretsSet) and is never drawn back. The group is
+    drawn disabled with the kit's sentence where $settingsOpen is false, on a piece that is not $retired;
+    $idPrefix starts each field's id.
 --}}
 @use('App\Support\Admin\HardwareSettingFields')
 @use('App\Support\Admin\HardwareWords')

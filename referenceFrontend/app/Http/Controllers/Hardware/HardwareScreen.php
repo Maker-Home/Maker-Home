@@ -10,8 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * The screen a browser that is hardware shows for its type (HW-13): one class for each
- * type that has one, named by the type's value in {@see ShowHardware::screens()}, each with its own view.
+ * The screen a browser that is hardware shows for its type: one class for each type that has one, named by the
+ * type's value, each with its own view (HW-13).
+ *
  * It reads what it draws through the hardware's own client, and decides nothing about the type.
  */
 interface HardwareScreen

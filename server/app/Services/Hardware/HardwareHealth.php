@@ -25,23 +25,18 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What each piece of hardware last reported of its health (HW-15, R520): its faults, each a
- * code, a part and one line of text, and when. A piece reports with its own key, and a report replaces the
- * last one whole, in a working table with no audit entry ({@see WorkingTable::HardwareHealth}).
+ * The one writer and reader of what each piece of hardware last reported of its health (HW-15, HW-7): its
+ * faults, what it shows and where it takes hooks.
  *
- * The text is the hardware's own: it is kept and shown as text, never as markup, and held to the check for
- * card numbers, in its reading for text that is not a payer's entry, before any of it is kept. A part or a
- * text that holds what could be a card number is kept as {@see WITHHELD_PART} or {@see WITHHELD_TEXT} in its
- * place, so the fault still shows and the number is written nowhere. A fault of the update is also kept with
- * the piece's order to run a release while it stands ({@see HardwareReleaseOrders::keepFault()}). What the piece
- * says it shows, an address and since when, is kept with the report (HW-14), and left out where its address
- * holds what could be a card number. Nothing of a report is logged.
- *
- * A report also places where the piece takes hooks (HW-7): the port it reports, at the address its call came
- * from straight, never an address it reports, so a key's hooks go only to where that key called from. The
- * address is checked as every hook to it is ({@see BuildingHttp}), and refused whole, nothing of the report
- * kept, where it may not be called. A report with no port clears it. A piece that is a browser reports none.
- * A changed address is written to the piece's subscription, with the key as its actor, and is not announced.
+ * A piece reports with its own key, and a report replaces the last one whole, in a working table with no
+ * audit entry. The text is the hardware's own, kept and shown as text, never as markup, and held to the
+ * check for card numbers before any of it is kept: a part or a text that could hold one is kept as a
+ * withheld mark in its place, so the fault still shows and the number is written nowhere, and what the piece
+ * shows is left out where its address could hold one. Nothing of a report is logged. The port a piece
+ * reports places its hooks at the address its call came from straight, never an address it reports, so a
+ * key's hooks go only to where that key called from; an address the server may not call refuses the report
+ * whole, with nothing kept, and a changed address is written to the piece's subscription with the key as its
+ * actor and is not announced.
  */
 final readonly class HardwareHealth
 {
@@ -71,9 +66,9 @@ final readonly class HardwareHealth
     ) {}
 
     /**
-     * Replace the last report of the piece the calling key is tied to.
+     * Replace the last report of the piece the calling key is tied to. A fault of the update is also kept with
+     * the piece's order to run a release while one stands.
      *
-     * @param  Caller  $caller  Who is calling.
      * @param  list<ReportedFault>  $faults  Every fault it has now, in the order sent; none where it is well.
      * @param  ?int  $hookPort  The port it takes hooks on; null for none.
      * @param  ?string  $from  The address the call came from straight; null where it came through the connector or carried by a frontend.
@@ -126,7 +121,7 @@ final readonly class HardwareHealth
      * The last report of each piece, read in one statement, by the piece's row key; a piece that never
      * reported is left out.
      *
-     * @param  list<Hardware>  $hardware  The pieces.
+     * @param  list<Hardware>  $hardware
      * @return array<int, HealthReport>
      *
      * @throws \JsonException When a row holds what no report writes.
@@ -151,11 +146,7 @@ final readonly class HardwareHealth
         return $reports;
     }
 
-    /**
-     * A fault as it is kept: its part and its text, each in place of what held what could be a card number.
-     *
-     * @param  ReportedFault  $fault  The fault as reported.
-     */
+    /** A fault as it is kept: its part and its text each withheld where it could hold a card number. */
     private static function withoutCardNumbers(ReportedFault $fault): ReportedFault
     {
         $check = PaymentCardDigits::otherText();

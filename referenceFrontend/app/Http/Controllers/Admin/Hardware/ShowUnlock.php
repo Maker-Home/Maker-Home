@@ -16,12 +16,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/unlock`: the Unlock form (HW-16), a form's own page that the admin
- * home's shortcut and a piece's More open in a modal. Opened from a piece's page it names that piece
- * (`hardwareId`) and offers it alone; from the home it offers every piece the person may see, each by the
- * name of the door or tool it is located at, with the piece's name beside it where a place holds more than
- * one, and a piece located nowhere by its own name. A piece the server says cannot be unlocked now is drawn
- * disabled, with its few words. The time is hours and minutes, an hour to start.
+ * `GET /admin/hardware/unlock`: the Unlock form, a form's own page that the admin home's shortcut and a
+ * piece's More open in a modal (HW-16).
+ *
+ * Opened from a piece's page it names that piece and offers it alone; from the home it offers every piece the
+ * person may see, each by the name of the door or tool it is located at, with the piece's name beside it where
+ * a place holds more than one, and a piece located nowhere by its own name. A piece the server says cannot be
+ * unlocked now is drawn disabled, with its few words. The time is hours and minutes, an hour to start.
  */
 final readonly class ShowUnlock
 {
@@ -29,10 +30,7 @@ final readonly class ShowUnlock
     private const int MOST_PIECES = 400;
 
     /**
-     * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

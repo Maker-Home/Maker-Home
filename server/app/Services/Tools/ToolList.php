@@ -19,13 +19,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The list of tools as a caller is given it (ACC-29, ACC-12, PRM-5, ADM-1): one page of it,
- * and a tool's place in it, both read from one query ({@see query()}), which holds the list's sight and its
- * filters and nowhere else. A caller who holds `access.tool.view` for every record, as good standing gives
- * it, is given every tool, those not retired unless the retired ones alone are asked; a caller whose holding is limited to areas is given the
- * tools of their areas and of every area inside them alone, and nothing where their roles' powers are not
- * live. Each filter narrows that reach and never widens it, and a filter that names an area that does not
- * exist keeps nothing.
+ * The list of tools as a caller is given it (ACC-29, ACC-12, PRM-5, ADM-1): one page of it, and a tool's
+ * place in it, both from one query that holds the list's sight and its filters.
+ *
+ * A caller who holds the permission to see tools for every record, as good standing gives it, is given
+ * every tool; a caller whose holding is limited to areas is given the tools of their areas and of every area
+ * inside them alone, and nothing where their roles' powers are not live. Each filter narrows that reach and
+ * never widens it, and a filter that names an area that does not exist keeps nothing.
  */
 final readonly class ToolList
 {
@@ -45,9 +45,6 @@ final readonly class ToolList
     /**
      * One page of the list as the caller is given it.
      *
-     * @param  PageRequest  $page  The page.
-     * @param  ToolListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
      * @return Page<Tool>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ToolListFilters $filters, Caller $caller): Page|Refusal
@@ -60,13 +57,10 @@ final readonly class ToolList
     }
 
     /**
-     * A tool's place in the list as {@see Page()} gives it to the caller, from the same query: the tools on
-     * either side, its place and the total. One the filters do not keep, or the caller's reach does not hold,
-     * keeps its place by its name and is not in the list.
+     * A tool's place in the list as the caller is given it: the tools on either side, its place and the
+     * total. One the filters do not keep, or the caller's reach does not hold, keeps its place by its name
+     * and is not in the list.
      *
-     * @param  ToolListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
-     * @param  Tool  $tool  The tool.
      * @return Neighbors<Tool>
      */
     public function neighbors(ToolListFilters $filters, Caller $caller, Tool $tool): Neighbors
@@ -79,11 +73,8 @@ final readonly class ToolList
     }
 
     /**
-     * The list as the caller is given it: the tools their reach holds, under the filters, by name and then by
-     * row key.
+     * The tools the caller's reach holds, under the filters, by name and then by row key.
      *
-     * @param  ToolListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
      * @return Builder<Tool>
      */
     private function query(ToolListFilters $filters, Caller $caller): Builder

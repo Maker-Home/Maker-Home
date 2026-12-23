@@ -161,7 +161,7 @@ type stream struct {
 	err error
 }
 
-// read reads whole frames from ffmpeg until it ends, keeping only the newest one not yet taken.
+// read reads whole frames from ffmpeg until it ends, keeping only the newest one that is untaken.
 func (s *stream) read(out io.Reader, command *exec.Cmd, said *tail) {
 	defer close(s.done)
 	for {

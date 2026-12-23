@@ -12,16 +12,15 @@ use App\Services\Tools\ToolList;
 use App\Support\Api\Caller;
 
 /**
- * Read where a tool stands in the list of tools (ADM-1, ACC-29, PRM-5): the tools before and
- * after it under the list's own filters, by name, its place and the total, so that a tool's page can step
- * through the list it was opened from. Each neighbor is named by its name, as the list's row names it. The
- * list is worked out afresh and nothing is kept.
+ * Read where a tool stands in the list of tools (ADM-1, ACC-29, PRM-5): the tools before and after it under
+ * the list's own filters, by name, its place and the total, so that a caller can step through the list a
+ * tool was opened from.
  *
- * It is read as the list is, under the list's permission, from the one query both call
- * ({@see ToolList::neighbors()}), which holds the list's sight: a tool outside the areas a steward's holding
- * is limited to is never a neighbor and never counted. The tool the path names is refused as reading it
- * refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do
- * not keep now holds its place.
+ * Each neighbor is named by its name, as the list's row names it, and the list is worked out afresh. It is
+ * read as the list is, under the list's permission, from the one query both call, which holds the list's
+ * sight: a tool outside the areas a steward's holding is limited to is never a neighbor and never counted.
+ * The tool the path names is refused as reading it refuses it, before anything of the list is read, and as
+ * an id that names nothing is. One the filters do not keep now holds its place.
  */
 final readonly class ReadToolNeighbors
 {
@@ -33,10 +32,7 @@ final readonly class ReadToolNeighbors
     ) {}
 
     /**
-     * The tool's place.
-     *
-     * @param  ReadToolNeighborsRequest  $request  The list's filters.
-     * @param  Tool  $toolId  The tool the path named.
+     * The tool's place in the list.
      */
     public function __invoke(ReadToolNeighborsRequest $request, Tool $toolId): ListNeighbors
     {

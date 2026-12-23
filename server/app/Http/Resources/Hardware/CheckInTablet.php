@@ -10,7 +10,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A check-in tablet, as a session's page lists it for pointing (HW-11): its name, whether it
+ * A check-in tablet, as offered for pointing at a session (HW-11): its name, whether it
  * reaches this session now and whether it is idle, and, to a caller who may see hardware, where it is
  * located and where it stands. It says nothing of another session a tablet reaches, only that it is not
  * idle.
@@ -21,7 +21,7 @@ final readonly class CheckInTablet
      * @param  PublicId  $hardwareId  The tablet's id, as the hardware's.
      * @param  string  $name  What it is called.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere. Left out for a caller who may not see hardware.
-     * @param  ?HardwareState  $status  Where it stands, as the Hardware page reads it. Derived. Left out for a caller who may not see hardware.
+     * @param  ?HardwareState  $status  Where it stands. Derived. Left out for a caller who may not see hardware.
      * @param  bool  $pointedHere  Whether it reaches this session now. Derived.
      * @param  bool  $available  Whether it is idle, reaching no session now, so it can be pointed here. Derived.
      */

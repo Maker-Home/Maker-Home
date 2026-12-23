@@ -23,8 +23,6 @@ final readonly class BadgeEnrollmentReferenceHolder implements PersonReferenceHo
 
     /**
      * Nothing of the enrollments stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -34,8 +32,6 @@ final readonly class BadgeEnrollmentReferenceHolder implements PersonReferenceHo
 
     /**
      * Revoke the merged person's enrollments and move them to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

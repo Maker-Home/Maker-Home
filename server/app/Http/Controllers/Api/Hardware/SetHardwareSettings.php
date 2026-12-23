@@ -13,12 +13,11 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set a piece of hardware's settings (HW-17): the values its type states, sent whole, which
- * replace what it had. An admin saves the Settings section of the hardware's page. The piece reads them with
- * readCurrentIntegrationKey, and hears of a change by its hook. It asks the permission for the piece and no
- * reauthentication, as setting its screen does. A piece of a type that states no settings, and one that is
- * retired, are answered as not found. It is open to an integration key given the permission: the audit
- * trail records the key, as for every change to a piece.
+ * Set a piece of hardware's settings (HW-17): the values its type states, sent whole, which replace what it
+ * had, and which the piece reads in its own state and hears of by its hook. It asks the permission for the
+ * piece and no reauthentication. A piece of a type that states no settings, and one that is retired, are
+ * answered as not found. An integration key given the permission sets them too, and the audit trail
+ * records the key, as for every change to a piece.
  */
 final readonly class SetHardwareSettings
 {
@@ -32,10 +31,6 @@ final readonly class SetHardwareSettings
     ) {}
 
     /**
-     * Set them.
-     *
-     * @param  SetHardwareSettingsRequest  $request  The settings.
-     * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `notFound` for a piece that is retired, or of a type that
      *                          states no settings.
      */

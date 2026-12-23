@@ -1,13 +1,9 @@
 {{--
-    Install all updates, the form that orders a release onto every piece it fits
-    (App\Http\Controllers\Admin\Hardware\ShowUpdateAllHardware, HW-15): "Install updates on all readers", and one
-    choice, Version, of $releases, each a release some piece states it runs, the highest version first and
-    chosen. It carries, for each of $pieces, the pieces Install all updates may order as one read of the list gave
-    them, its version tag (App\Support\Admin\RecordTags, under its id) and the version it states, which
-    its order is held to. It says which pieces are ordered: those seen in the last $hours hours, but one that runs a
-    higher version, which goes back on its own Install update. What came of an order refused, and where none was
-    ordered, is drawn in the form, which stays open. Ordering asks a recent reauthentication. It is a form's
-    own page (<x-modal-page>): the Hardware page opens it in a modal.
+    The form Install all updates, which orders a release onto every piece it fits: one choice of $releases,
+    each a release some piece states it runs, the highest first and chosen, carrying for each of $pieces its
+    version tag and the version it states (HW-15). It says which pieces are ordered, those seen in the last
+    $hours hours but one that runs a higher version, and what came of an order refused is drawn in the form,
+    which stays open.
 --}}
 @use('App\Http\Controllers\Admin\Hardware\UpdateAllHardware')
 @use('App\Http\Controllers\Admin\Hardware\UpdateHardware')

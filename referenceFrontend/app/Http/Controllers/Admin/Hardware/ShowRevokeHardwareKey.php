@@ -14,18 +14,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/{hardwareId}/keys/{integrationKeyId}/revoke`: the box that revokes a set-up
- * piece's key (HW-4, API-22), a form's own page that a piece's page opens in a modal. It
- * reads the key (`readIntegrationKey`) for its version tag, which the form sends back, and asks "Revoke"
- * the piece's key, saying it stops working at once.
+ * `GET /admin/hardware/{hardwareId}/keys/{integrationKeyId}/revoke`: the box that revokes a set-up piece's
+ * key, a form's own page that the piece's page opens in a modal (HW-6, API-22).
+ *
+ * It reads the key for its version tag, which the form sends back, and says that the piece stops working at
+ * once.
  */
 final readonly class ShowRevokeHardwareKey
 {
     /**
-     * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -38,8 +36,6 @@ final readonly class ShowRevokeHardwareKey
      * The box.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $hardwareId  The piece's id.
-     * @param  string  $integrationKeyId  Its key's id.
      */
     public function __invoke(Request $request, string $hardwareId, string $integrationKeyId): Response
     {

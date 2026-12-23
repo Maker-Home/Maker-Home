@@ -106,8 +106,6 @@ final class ListToolSessionsRequest extends ApiRequest
 
     /**
      * Started at or after this moment, as sent or as the preset resolves now; null for no bound.
-     *
-     * @param  DayRanges  $ranges  Resolves a preset.
      */
     public function startedAtFrom(DayRanges $ranges): ?\DateTimeImmutable
     {
@@ -116,8 +114,6 @@ final class ListToolSessionsRequest extends ApiRequest
 
     /**
      * Started before this moment, as sent or as the preset resolves now; null for no bound.
-     *
-     * @param  DayRanges  $ranges  Resolves a preset.
      */
     public function startedAtBefore(DayRanges $ranges): ?\DateTimeImmutable
     {

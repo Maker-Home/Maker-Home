@@ -22,16 +22,13 @@ use App\Support\Sessions\SessionPlaceInput;
 use App\Support\Sessions\SessionSchedule;
 
 /**
- * The moves of retiring an area that are other parts' records (ACC-29, EVT-25, EVT-34,
- * EVT-39, CERT-1, AGE-4), each through the code that moves one by hand, so each is audited, announced and
- * told as that move is: every coming session held in the area retired is held in the area that takes it, its
- * times kept, each of its rows that names the area retired naming the area that takes it, parts kept, as
- * changing a session's areas moves it, one move for each session, a published one with the reason that says
- * why; every coming session and every program whose access opens it opens that area in its place, once,
- * the retired area's door kept unlocked turned off, nothing else of the access changed;
- * every certification that belongs to it belongs to that area; and that area is given its stricter age
- * lines whole. {@see Areas::retire()} calls it inside its transaction, after the areas, tools and hardware
- * inside have moved. It is apart from the areas part's own class since the events, the programs and the
+ * The moves of retiring an area that are other parts' records (ACC-29, EVT-25, EVT-34, EVT-39, CERT-1,
+ * AGE-4): the coming sessions held there, the access of sessions and programs that opens it, its
+ * certifications and the stricter age lines, each moved through the code that moves one by hand, so each is
+ * audited, announced and told as that move is.
+ *
+ * It runs inside the retire's transaction, after the areas, tools and hardware inside have moved, and stops
+ * at the first refusal. It is apart from the areas' own class because the sessions, the programs and the
  * certifications ask the permission function, which reads the areas.
  */
 final readonly class RetireUseMoves
@@ -50,7 +47,7 @@ final readonly class RetireUseMoves
     ) {}
 
     /**
-     * The moves, as {@see Areas::retire()} asks them.
+     * The moves, for the retire to run inside its transaction.
      *
      * @param  bool  $allowDoubleBooking  Whether a session moved is saved although the area that takes it is held then.
      * @param  ?ActedBy  $by  Who retires it, as a change of a certification asks; null for the system.
@@ -64,11 +61,8 @@ final readonly class RetireUseMoves
     }
 
     /**
-     * Move each, stopping at the first refusal.
+     * Move each, stopping at the first refusal; null where all moved.
      *
-     * @param  Area  $retired  The area retired, locked.
-     * @param  Area  $moveTo  The area that takes it, locked.
-     * @param  AreaRetirement  $contents  What moves, each locked.
      * @param  bool  $allowDoubleBooking  Whether a session moved is saved although the area is held then.
      * @param  ?ActedBy  $by  Who retires it; null for the system.
      */
@@ -124,11 +118,9 @@ final readonly class RetireUseMoves
 
     /**
      * An access that opens the area retired, opening the area that takes it in its place, once where it
-     * opened both. The retired area's door kept unlocked is turned off, and nothing of it is carried to
-     * the area that takes it, whose own time stays where the access named one (EVT-39): an admin or the
-     * instructor turns it on again by an edit. Nothing else of it changes.
+     * opened both. The retired area's door kept unlocked is turned off and carried to no door (EVT-39): an
+     * admin or the instructor turns it on again by an edit. Nothing else of the access changes.
      *
-     * @param  SessionAccess  $access  The access as it stands.
      * @param  int  $retiredKey  The row key of the area retired.
      * @param  int  $moveToKey  The row key of the area that takes it.
      */

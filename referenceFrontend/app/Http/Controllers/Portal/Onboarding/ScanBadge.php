@@ -20,16 +20,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/onboarding/{personId}/badge-scans`: Scan badge, on the step of a credential that accepts a QR
- * badge (MEM-22, CERT-15, ACC-28): the member's badge read with the camera, as the first page's
- * scan reads one (`identifyPerson`), which uses the code once and so puts a use of the badge on record, the
- * use the requirement asks. Where the badge is this person's, the step's panel says so and the step reads as
- * done; where it is another person's, "That badge is someone else's."; a code the server refuses, in the
- * server's words. Each answer is kept for the person's page under {@see ShowOnboardingPerson::BADGE_SCANNED},
- * in the tone of the kit's scan panel; a refusal that asks for the second factor, a reauthentication or a new
- * sign-in goes back as every form's does ({@see FormOutcome}). The code is a credential: it is passed on in
- * the call's body and kept nowhere, never flashed back as old input (App\Support\SecretFields), and never sent
- * again, since the server uses it once.
+ * `POST /portal/onboarding/{personId}/badge-scans`: Scan badge on the step of a credential requirement that
+ * accepts a badge, which reads the member's badge with the camera and uses the code once, so a use of the
+ * badge goes on record, the use the requirement asks (MEM-22, CERT-15, ACC-5).
+ *
+ * Where the badge is this person's, the step reads as done; where it is another person's, the panel says so; a
+ * code the server refuses is said in the server's words. Each answer is kept for the person's page in the tone
+ * of the kit's scan panel, and a refusal that asks for the second factor, a reauthentication or a new sign-in
+ * goes back as every form's does. The code is a credential: it is passed on in the call's body, kept nowhere,
+ * never flashed back as old input, and never sent again, since the server uses it once.
  */
 final readonly class ScanBadge
 {
@@ -37,10 +36,8 @@ final readonly class ScanBadge
     private const array LEADING = [RefusalCode::SecondFactorNeeded, RefusalCode::ReauthenticationNeeded, RefusalCode::SignInNeeded];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, with the dialog where one is needed.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it, the developer's message logged.
-     * @param  UrlGenerator  $urls  The person's page.
      */
     public function __construct(
         private ApiClient $api,

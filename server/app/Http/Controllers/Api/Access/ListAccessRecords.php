@@ -23,22 +23,17 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the access record (ACC-13, SEC-8, R608): every access check made with start,
- * allowed or refused, newest first, each with the moment, the answer, the reason, whether it let in a member the
- * agreements were not asked of (MIG-24), the type of credential, and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to
- * answer why someone was refused, and an area's steward to see what happened at their own area: a caller
- * whose holding is limited to an area is given the entries of that area, of every area inside it and of
- * the tools there, and no other, by the list's reach (`RowsAuthorization`), cut in the query. A filter by id only
- * narrows the rows the caller reads: a filter on nobody, or on a tool, an area or a piece of hardware that is
- * not there or that the caller's holdings do not reach, keeps none, each alike. A filter on a tool, an area or
- * a piece of hardware shows which entries were at it, and an entry gives that record only to a caller who may
- * see it, so the filter is taken only from a caller who may view such records somewhere, as the list of people
- * refuses a filter on a field the caller may not see: from anyone else it is refused, whatever it names,
- * naming the permission that shows it, and counted as a
- * security event. An entry that a door was kept unlocked
- * by itself for a session (EVT-39) is listed among the checks, naming no person, with until when and the
- * session, given only to a caller who may read that session. The admin's access record
- * page reads it when it opens, and again with each filter.
+ * List the access record (ACC-13, SEC-8): every access check made with start, allowed or refused, newest
+ * first, each with the moment, the answer, the reason, whether it let in a member the agreements were not
+ * asked of (MIG-24), the type of credential, and the person, tool, area and hardware it names, and never
+ * what was scanned. A caller whose holding is limited to an area is given the entries of that area, of every
+ * area inside it and of the tools there, and no other. A filter by id only narrows the rows the caller reads:
+ * a filter on nobody, or on a tool, an area or a piece of hardware that is not there or that the caller's
+ * holdings do not reach, keeps none, each alike. A filter on a tool, an area or a piece of hardware is taken
+ * only from a caller who may view such records somewhere; from anyone else it is refused, whatever it names,
+ * naming the permission that shows it, and counted as a security event. An entry that a door was kept
+ * unlocked by itself for a session (EVT-39) is listed among the checks, naming no person, with until when and
+ * the session, given only to a caller who may read that session.
  */
 final readonly class ListAccessRecords
 {
@@ -66,9 +61,6 @@ final readonly class ListAccessRecords
     ) {}
 
     /**
-     * One page of the access record.
-     *
-     * @param  ListAccessRecordsRequest  $request  The filters and the page.
      * @return AccessRecordList|Refusal A refusal with code `permissionMissing` for a filter on a tool, an
      *                                  area or a piece of hardware from a caller who may view none, naming the
      *                                  permission that shows it, `secondFactorNeeded` where only their
@@ -117,11 +109,8 @@ final readonly class ListAccessRecords
     }
 
     /**
-     * The refusal of a filter from a caller who may view no record of its type: the permission function's own
-     * answer, counted as a security event once the operation's transaction has ended.
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Refusal  $refusal  The permission function's answer for the permission that shows the record.
+     * The refusal of a filter from a caller who may view no record of its type, counted as a security event
+     * once the operation's transaction has ended.
      */
     private function refused(Caller $caller, Refusal $refusal): Refusal
     {

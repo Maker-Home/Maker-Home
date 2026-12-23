@@ -14,12 +14,12 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make an area (ACC-29, D284, D285): its name, the area it goes inside if wanted, and its
- * own address if wanted. An admin presses Add area on the Areas page. An area's steward makes areas
- * inside their own area alone: an area they may not reach is refused exactly as one that does not exist is refused them, and an
- * area at the top, a building or a site, is a system admin's to make. A repeat with the same idempotency
- * key is answered with the first answer and makes nothing. The new area starts with each age band's
- * default line, the setting ageBandDefaultLines.
+ * Make an area (ACC-29): its name, the area it goes inside if wanted, and its own address if wanted.
+ *
+ * An area's steward makes areas inside their own area alone: an area they may not reach is refused exactly
+ * as one that does not exist is refused them, and an area at the top, a building or a site, is a system
+ * admin's to make. A repeat with the same idempotency key is answered with the first answer and makes
+ * nothing. The new area starts with each age band's default line (AGE-3).
  */
 final readonly class CreateArea
 {
@@ -35,9 +35,6 @@ final readonly class CreateArea
     ) {}
 
     /**
-     * Make it.
-     *
-     * @param  CreateAreaRequest  $request  Its name, the area it goes inside and its address.
      * @return AccessArea|Refusal A refusal with code `unknownReference` for a parent not found,
      *                            `parentNotAllowed` for a parent on the last level, or `permissionMissing`
      *                            for the top, from a caller who may make areas only inside some.

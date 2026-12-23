@@ -10,11 +10,12 @@ use App\Services\Hardware\HardwareChanges;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * What the access part does when a session's unlocks change at some places (HW-7, EVT-39): it
- * announces `hardware.changed` at once to the hardware there, in the change's own transaction, and queues a
- * job that asks the one decider for the moments up to the clock's next window there
- * ({@see UnlockMoments::queuePlaces()}), so none waits for the scheduler. The decider is asked in that job and
- * not here, since the events part that tells this is itself read by the decider.
+ * What the access part does when a session's unlocks change at some places (HW-7, EVT-39): it announces the
+ * change at once to the hardware there, in the change's own transaction, and queues a job that asks the one
+ * decider for the moments up to the clock's next window, so none waits for the scheduler.
+ *
+ * The decider is asked in that job and not here, since the events part that tells this is itself read by
+ * the decider.
  */
 final readonly class UnlockAnnouncements implements UnlockChanges
 {
@@ -31,11 +32,11 @@ final readonly class UnlockAnnouncements implements UnlockChanges
     ) {}
 
     /**
-     * A session's unlocks changed at some places: announce to the hardware there now, and queue the job that
-     * queues their moments. The caller is inside the change's transaction, so the job is written with it.
+     * A session's unlocks changed at some places. The caller is inside the change's transaction, so the job
+     * is written with it.
      *
-     * @param  list<int>  $areaKeys  The areas, by row key.
-     * @param  list<int>  $toolKeys  The tools, by row key.
+     * @param  list<int>  $areaKeys  Row keys.
+     * @param  list<int>  $toolKeys  Row keys.
      */
     #[\Override]
     public function handleChange(array $areaKeys, array $toolKeys): void

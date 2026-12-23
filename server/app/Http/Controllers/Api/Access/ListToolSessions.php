@@ -23,16 +23,14 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the tool sessions (ACC-9, ACC-13): every session an allowed check opened at
- * a tool, open or ended, newest first by its start, each with the tool, the person, the hardware that
- * opened it, how it runs, its start and limit, and where it stands now. An admin reads it to see who used
- * a tool and for how long, and an area's steward to see their own area's tools: a caller whose holding is
- * limited to an area is given the sessions at the tools of that area and of every area inside it, and no
- * other, by the list's reach (`RowsAuthorization`), cut in the query. It reads as the access record's own list does: a
- * filter by id only narrows the rows the caller reads, so a filter on nobody, on a tool that is not there or on a
- * tool the caller's holdings do not reach keeps none, the three alike. A filter on a tool shows which sessions
- * were at it, so it is taken only from a caller who may view tools somewhere: from anyone else it is refused,
- * whatever it names, naming `access.tool.view`, and counted as a security event.
+ * List the tool sessions (ACC-9, ACC-13): every tool session an allowed check opened at a tool, open or
+ * ended, newest first by its start, each with the tool, the person, the hardware that opened it, how it
+ * runs, its start and limit, and where it stands now. A caller whose holding is limited to an area is given
+ * the tool sessions at the tools of that area and of every area inside it, and no other. A filter by id only
+ * narrows the rows the caller reads, so a filter on nobody, on a tool that is not there or on a tool the
+ * caller's holdings do not reach keeps none, the three alike. A filter on a tool is taken only from a caller
+ * who may view tools somewhere; from anyone else it is refused, whatever it names, naming `access.tool.view`,
+ * and counted as a security event.
  */
 final readonly class ListToolSessions
 {
@@ -60,9 +58,6 @@ final readonly class ListToolSessions
     ) {}
 
     /**
-     * One page of the sessions.
-     *
-     * @param  ListToolSessionsRequest  $request  The filters and the page.
      * @return ToolSessionList|Refusal A refusal with code `permissionMissing` for a filter on a tool from a
      *                                 caller who may view no tool, naming `access.tool.view`, `secondFactorNeeded`
      *                                 where only their roles would let them and those powers are not
@@ -102,11 +97,8 @@ final readonly class ListToolSessions
     }
 
     /**
-     * The refusal of a filter on a tool from a caller who may view no tool: the permission function's own
-     * answer, counted as a security event once the operation's transaction has ended.
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Refusal  $refusal  The permission function's answer for `access.tool.view`.
+     * The refusal of a filter on a tool from a caller who may view no tool, counted as a security event once
+     * the operation's transaction has ended.
      */
     private function refused(Caller $caller, Refusal $refusal): Refusal
     {

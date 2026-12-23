@@ -23,7 +23,8 @@ use Illuminate\Database\Eloquent\Model;
  * by, the public key the phone made, the device the client named it for and, once revoked, when it was.
  * The phone keeps the private key, which no script can read; the server keeps the public key alone,
  * which verifies the phone's codes and is no secret. When it was last used is working state, kept apart.
- * A revoked enrollment is never brought back. Written only through {@see BadgeEnrollments}.
+ * A revoked enrollment is never brought back. Written only through {@see BadgeEnrollments}, the one writer
+ * of its table.
  *
  * @property int $id
  * @property string $public_id
@@ -46,9 +47,9 @@ final class BadgeEnrollment extends Model implements AuditedRecord, RecordOfPers
     /**
      * Each column's audit class. The public key is no secret, and nor is the device id, a random id a
      * client chose that reaches only its person's own enrollments; it names no row, so the trail
-     * withholds its value as it does any id of another system's ({@see auditReferences()}). The phone's name says something of its
+     * withholds its value as it does any id of another system's. The phone's name says something of its
      * owner, so it is sensitive (AUD-9); no answer gives it a visibility class, so its values in the
-     * trail are shown to nobody (R159).
+     * trail are shown to nobody (AUD-7).
      *
      * @return array<string, AuditClass>
      */

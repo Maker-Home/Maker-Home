@@ -1,41 +1,12 @@
 {{--
-    The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): over the list stands its bar
-    (<x-list-bar>, $bar), with Deleted alone and its built-in view, the retired pieces left out unless it asks
-    for them alone, and $kept the address's filter. Everything the organization has
-    attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
-    server worked out as the page was loaded, with a dot beside it, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
-    by its name as a link to the key's page, with the networks it may be used from (App\Support\Admin\KeyNetworks), where the piece holds
-    a working key the person may see; its version, the name and version of the software in it, or Unknown; and its screen, a web page by its address shortened to fit with the whole as its title.
-
-    Each piece's name leads to its page (admin.hardware.show), which is its form and holds its acts in More,
-    carrying the list's address ($from), so that page steps through this list; a row holds no act. New
-    hardware leads to the new piece's page (admin.hardware.new), whose Create leads to the piece's page. A
-    piece whose location is out of service says so, with the reason. An area's steward is shown their own
-    area's hardware alone. The card is a part of the page, which a press redraws in place; the list shows
-    each piece as it was when the page was loaded, and the browser's reload shows it as it now is. $more
-    says pieces were left unread. On a phone the table's rows stack.
-
-    Releases (HW-15). A piece's Version says, while an order stands, Update pending with the version and
-    when it was ordered, and after an order not taken, that the update was not taken, with the last fault
-    of the update it reported, until the next order. Its Status shows each fault it reports, a danger badge
-    and the fault's text. A text sent by a device is written escaped, on one line and cut short where it is
-    long, with the whole line as its title (HardwareWords::faultShown()). Install update on one piece is in
-    its page's More. The head of the page is a
-    part (ListHardware::HEAD), which a press that changes the releases redraws, Install all updates beside
-    New hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
-    while $updateAllOffered says no piece states it runs any release on file. The card Releases under the
-    list ($releases, a list of HardwareRelease or the refusal of its read) is a part of its own: Add release
-    in its head opens the form that uploads one (admin.hardware.uploadRelease) in a modal, and under it the
-    table of releases on file, each with Delete behind its "are you sure". An upload and a Delete each
-    redraw the card, the list and the head, and a Delete's refusal is drawn in the card. Add release is
-    drawn disabled with the kit's sentence, and Delete and Install all updates with
-    ListHardware::MANAGE_NOT_GRANTED, where the person may not make the call each makes.
-
-    Plain HTTP for legacy hardware (SEC-68). $plainHttpOn is the setting as read, null where the person may not
-    read settings: while it is true a red banner of words alone stands above the list, outside every part a
-    press redraws, and the head offers Plain HTTP setting, which leads to the setting's page, drawn disabled
-    with the kit's sentence for a person who may not change settings. Each legacy piece's Status carries a red Plain HTTP for everyone who sees it, and where the
-    setting was read and is off, HardwareWords::PLAIN_HTTP_OFF.
+    The Hardware page for an admin: everything the organization has attached or placed, by name, under its
+    list's bar, with the card Releases and the head's Update all (HW-1, HW-2, HW-15, SEC-68, ADM-16). $bar
+    is the bar, $kept the address's filter, $now the moment seen from, $more whether pieces were left
+    unread, $releases the releases on file or the refusal of their read, $updateAllOffered whether any piece
+    states it runs a release on file, and $plainHttpOn the setting of plain HTTP for legacy hardware as
+    read, null where the person may not read settings. Each piece's name leads to its page, carrying the
+    list's address ($from), and a row holds no act. A text a device sent is written escaped, on one line and
+    cut short, with the whole as its title.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')

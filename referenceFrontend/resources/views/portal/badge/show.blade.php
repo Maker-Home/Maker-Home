@@ -1,15 +1,11 @@
 {{--
-    The badge page (App\Http\Controllers\Portal\Badge\ShowBadge), the one page the service worker keeps,
-    which it answers in place of any page of the portal opened with no network (POR-3, ACC-28): the code
-    on the white panel, the line for the next code, the member's name and the line under them, in the
-    badge's layout. It holds nothing of a person and no forgery
-    secret, and draws nothing of membership or standing (D263). The badge's script
-    (public/assets/portal/badge.js) draws the code with the QR code encoder, fills in the name from the
-    badge's own record on the phone, and shows the one notice that fits, each with textContent, and the
-    line that says the phone is offline while the browser reports no network (POR-3). Until it runs,
-    the heading is "Your badge". It names the manifest and loads the portal's own script, as every page
-    of the portal does (<x-layouts.portal>), so the badge page, which the manifest's shortcut opens,
-    installs the portal and registers the service worker too (POR-2, POR-4).
+    The badge page for a member, the one page the service worker keeps and answers in place of any page of
+    the portal opened with no network: the badge in its layout, holding nothing of a person and no forgery
+    secret, and drawing nothing of membership or standing (ACC-5, ACC-28, POR-3, POR-4). The badge's script
+    draws the code, fills in the name from the badge's own record on the phone and shows the one notice that
+    fits; until it runs the heading is "Your badge". It names the manifest and loads the portal's own
+    script, so the page the manifest's shortcut opens installs the portal and registers the worker too
+    (POR-2).
 --}}
 @inject('shell', 'App\Support\Portal\PortalShell')
 <x-layouts.badge title="Your badge" :close="route('portal.home', [], false)" :home="route('portal.home', [], false)" name="Your badge">

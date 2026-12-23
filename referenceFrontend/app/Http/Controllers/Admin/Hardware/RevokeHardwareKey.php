@@ -14,11 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/hardware/{hardwareId}/keys/{integrationKeyId}`: revoke a set-up piece's key, so the piece
- * stops working at once (`revokeIntegrationKey`, HW-4, API-22), with the key's version tag
- * the box was drawn with ({@see ShowRevokeHardwareKey}). It asks a recent reauthentication, so the person
- * may first confirm it is them. Done, the piece's page is redrawn in place with the piece revoked
- * and its Set up; a refusal goes back to the box, which the modal draws again with it.
+ * `DELETE /admin/hardware/{hardwareId}/keys/{integrationKeyId}`: Revoke, which revokes a set-up piece's key so
+ * the piece stops working at once (HW-6, API-22).
+ *
+ * It sends the key's version tag the box was drawn with, and asks a recent reauthentication, so the person may
+ * first confirm it is them. Done, the piece's page is redrawn in place with the piece revoked and its Set up;
+ * a refusal goes back to the box, which the modal draws again with it.
  */
 final readonly class RevokeHardwareKey
 {
@@ -26,9 +27,7 @@ final readonly class RevokeHardwareKey
     public const string FORM = 'revokeHardwareKey';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The piece's page and the box.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -40,8 +39,6 @@ final readonly class RevokeHardwareKey
      * Revoke it.
      *
      * @param  Request  $request  The form, with the tag it was drawn with.
-     * @param  string  $hardwareId  The piece's id.
-     * @param  string  $integrationKeyId  Its key's id.
      */
     public function __invoke(Request $request, string $hardwareId, string $integrationKeyId): RedirectResponse
     {

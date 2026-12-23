@@ -1,13 +1,9 @@
 {{--
-    The Unlock form (App\Http\Controllers\Admin\Hardware\ShowUnlock, HW-16). It is a form's own page
-    (<x-modal-page>): the admin home's shortcut and a piece's More open it in a modal, and it is a page of its
-    own with script off. Door or tool is one choice for each piece in $choices, by the name of the door or
-    tool it is located at, with the piece's name beside it where a place holds more than one, and a piece
-    located nowhere by its own name; one the server says cannot be unlocked now is drawn disabled with its
-    few words. Opened for one piece ($fixed), that piece alone is offered and chosen. For is hours and
-    minutes, an hour to start. With no door or tool to unlock, the page says so and Unlock is drawn
-    disabled with the same sentence. The form carries each piece's version tag, and the one chosen is sent. The
-    server asks the person to confirm it is them.
+    The Unlock form, a form's own page the admin home's shortcut and a piece's More open in a modal: one
+    choice of the doors and tools in $choices, by the name of the place each piece is located at, one that
+    cannot be unlocked now drawn disabled with its few words, and the time in hours and minutes (HW-16).
+    Opened for one piece ($fixed), that piece alone is offered and chosen; with none to unlock the page says
+    so. The form carries each piece's version tag, and the one chosen is sent.
 --}}
 @php
     $refused = $faults->refusalFor(\App\Http\Controllers\Admin\Hardware\Unlock::FORM);

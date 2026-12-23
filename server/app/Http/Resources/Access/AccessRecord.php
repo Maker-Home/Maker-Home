@@ -33,8 +33,8 @@ final readonly class AccessRecord
      * @param  bool  $agreementsNotAsked  Whether it let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them (MIG-24); false for every other entry.
      * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where it belongs to nobody on record, and where a person was asked about.
      * @param  ?Reference  $person  The person the credential belongs to, or the person asked about; null where it belongs to nobody on record, or the caller may not see that person's name.
-     * @param  ?Reference  $tool  The tool the hardware that asked was located at then, or the tool an ask named; null where it was at none, or the caller may not see that tool (`access.tool.view`).
-     * @param  ?Reference  $area  The area the hardware that asked was located at then, or the area an ask named; null where it was at none, or the caller may not see that area (`access.area.view`).
+     * @param  ?Reference  $tool  The tool the hardware that asked was located at then, or the tool an ask named; null where the hardware was at none, or the caller may not see that tool (`access.tool.view`).
+     * @param  ?Reference  $area  The area the hardware that asked was located at then, or the area an ask named; null where the hardware was at none, or the caller may not see that area (`access.area.view`).
      * @param  ?Reference  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
      * @param  ?PublicId  $registrationId  The registration whose session pass was shown; null for every other credential, and where the caller may not see that registration.
      * @param  ?AccessRuleRefusal  $ruleRefusal  The plugin's rule that refused the check first, with its own code, none where it could not answer; null where no rule refused it.

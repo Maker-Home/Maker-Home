@@ -13,10 +13,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set what a piece of hardware shows while it waits (R519, INT-14, D38): a layout's name
- * and its named lines, which replace what it showed. An admin presses Change what it shows on the
- * Hardware page. The hardware reads it with readCurrentIntegrationKey. A piece that is retired is not
- * changed: it is answered as not found.
+ * Set what a piece of hardware shows while it waits (HW-9, INT-14): a layout's name and its named lines, or
+ * a web page address, which replace what it showed, and which the hardware reads in its own state. A piece
+ * that is retired is not changed: it is answered as not found.
  */
 final readonly class SetHardwareScreen
 {
@@ -30,10 +29,6 @@ final readonly class SetHardwareScreen
     ) {}
 
     /**
-     * Set it.
-     *
-     * @param  SetHardwareScreenRequest  $request  The layout and its values.
-     * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `notFound` for a piece that is retired.
      */
     public function __invoke(SetHardwareScreenRequest $request, HardwareRecord $hardwareId): Hardware|Refusal

@@ -13,9 +13,9 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retire a tool (ACC-29): it is kept, since the access record names it, and read and
- * listed, and takes no change. An admin presses Retire on the Tools page. It is refused while hardware
- * that is not retired is located at it. A tool retired already is answered as it is.
+ * Retire a tool (ACC-29): it is kept, since the access record names it, read and listed, and takes no
+ * change. It is refused while hardware that is not retired is located at it. A tool retired already is
+ * answered as it is.
  */
 final readonly class RetireTool
 {
@@ -29,10 +29,6 @@ final readonly class RetireTool
     ) {}
 
     /**
-     * Retire it.
-     *
-     * @param  Request  $request  The call, which carries the caller.
-     * @param  ToolRecord  $toolId  The tool the path named.
      * @return Tool|Refusal A refusal with code `stillInUse` while hardware is located at it.
      */
     public function __invoke(Request $request, ToolRecord $toolId): Tool|Refusal

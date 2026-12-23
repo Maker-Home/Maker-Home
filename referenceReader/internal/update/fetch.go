@@ -270,7 +270,7 @@ func (f *Fetcher) Run(ctx context.Context, every time.Duration, faults chan<- co
 		}
 	}
 	// What the swap last did is reported only once the server has said which version it names, so
-	// that a fault the server no longer cares about is not reported for a moment at each start.
+	// that a fault the server has dropped is not reported for a moment at each start.
 	f.Start()
 	var fault *core.Fault
 	for {

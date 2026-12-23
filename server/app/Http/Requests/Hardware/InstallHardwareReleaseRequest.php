@@ -12,9 +12,8 @@ use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\IntegrationKeys\StatedClient;
 
 /**
- * The input of ordering a piece of hardware to run a release (HW-15): the release, and the
- * version the piece stated when the form was drawn, both sent, since the order is made from what the form
- * showed.
+ * The input of ordering a piece of hardware to run a release (HW-15): the release, and the version the
+ * piece stated when the caller read it, both sent, since the order is made from what the caller saw.
  */
 #[Describes('The order, whole: both fields are sent.')]
 #[Describes('The id of the release to run, of the hardware\'s own type: a later one, or an earlier one, which is going back.', field: 'releaseId')]
@@ -45,7 +44,7 @@ final class InstallHardwareReleaseRequest extends ApiRequest
     }
 
     /**
-     * The version the hardware stated when the form was drawn; null for none. It is compared as text, as
+     * The version the hardware stated when the caller read it; null for none. It is compared as text, as
      * the hardware stated it, and need not be numbered ({@see ReleaseVersion}).
      */
     public function softwareVersion(): ?string

@@ -14,11 +14,11 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 
 /**
- * The lists the Hardware page and its forms read (ADM-16, HW-15): the pieces, from
- * `listHardware`, and the releases, from `listHardwareReleases`, each a page at a time up to
- * {@see MOST_PAGES} pages, saying where more were left unread. A page that reads both, or one with
- * other things, asks for each first page first ({@see askHardware()}, {@see askReleases()}) and gives it
- * to the read, so the first pages go in one round.
+ * The lists the Hardware page and its forms read: the pieces and the releases, each a page at a time up to a
+ * limit of pages, saying where more were left unread (ADM-16, HW-15).
+ *
+ * A page that reads both, or one with other things, asks for each first page first and gives it to the read,
+ * so the first pages go in one round.
  */
 final readonly class HardwareReads
 {

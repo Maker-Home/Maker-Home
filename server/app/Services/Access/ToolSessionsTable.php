@@ -8,12 +8,13 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `tool_sessions` is there yet (ACC-9), and keeps the answer once
- * it is yes: a migration is never taken back, so the table stays. The same migration gives a tool its
- * session mode and time, so the table's being there says both are. Until it has run, a check at a tool is
- * answered as before, opening no session and locking no tool, a tool is free, made and changed without its
- * two fields and read as on and off for four hours, hardware has no session, and a merge moves nothing of
- * sessions, so a server whose code is newer than its database keeps answering checks.
+ * Whether the database keeps tool sessions (ACC-9): asks once whether `tool_sessions` is there and keeps a
+ * yes, since a migration is never taken back.
+ *
+ * The same migration gives a tool its session mode and time, so the table's presence says both are there.
+ * Where it is absent a check at a tool opens no session and locks no tool, a tool is free, made and changed
+ * without its two fields and read as on and off for four hours, hardware has no session, and a merge moves
+ * nothing of sessions, so a server whose code is newer than its database keeps answering checks.
  */
 final class ToolSessionsTable
 {

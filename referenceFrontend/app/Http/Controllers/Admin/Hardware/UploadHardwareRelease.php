@@ -18,14 +18,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/hardware/releases`: Upload, on the form Add release opens from the card Releases of the
- * Hardware page ({@see ShowUploadHardwareRelease}, HW-15): send a program for a type that
- * takes releases at the version typed, with `uploadHardwareRelease`, its bytes as the body of the call as
- * they came, and back to the Hardware page, which says so, or to the form, which draws the refusal in the
- * server's words. The type, the version and the file are checked for being
- * there and nothing more: the server decides the rest. Uploading asks a recent reauthentication, so the
- * person may first confirm it is them; a file is kept in no session, so the form that waited for the
- * dialog comes back without it, and the person is asked to choose it again.
+ * `POST /admin/hardware/releases`: Upload, which sends a program for a type that takes releases at the version
+ * typed, its bytes as the body of the call as they came (HW-15).
+ *
+ * The type, the version and the file are checked for being there and nothing more: the server decides the
+ * rest. Uploading asks a recent reauthentication, so the person may first confirm it is them; a file is kept
+ * in no session, so the form that waited for the dialog comes back without it, and the person is asked to
+ * choose it again. The Hardware page says so, or the form draws the refusal in the server's words.
  */
 final readonly class UploadHardwareRelease
 {
@@ -42,8 +41,6 @@ final readonly class UploadHardwareRelease
     public const string FILE_FIELD = 'program';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FileUploads  $uploads  The program, as it arrived.
      * @param  FormOutcome  $outcome  Back to the Hardware page or the form, or on to the dialog that confirms it is you.
      * @param  UrlGenerator  $urls  The Hardware page and the form's own.
      */
@@ -88,10 +85,6 @@ final readonly class UploadHardwareRelease
     /**
      * Back to the form's own page ({@see ShowUploadHardwareRelease}) with a refusal made here, and the type
      * and version put back.
-     *
-     * @param  Request  $request  The form.
-     * @param  ShownRefusal  $refusal  What is wrong.
-     * @param  string  $back  The form's own page.
      */
     private function refused(Request $request, ShownRefusal $refusal, string $back): RedirectResponse
     {

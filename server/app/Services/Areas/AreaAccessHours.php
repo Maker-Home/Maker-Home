@@ -11,9 +11,8 @@ use App\Support\Access\AreaHoursInForce;
 use App\Support\Areas\AreaChain;
 
 /**
- * The hours of each area of a place's chain, for the access decision (ACC-16, ACC-2 step 4),
- * read where they are kept ({@see AreaHours}) in one statement however deep the chain, and none for a tool
- * in no area. It decides nothing and keeps nothing (P6).
+ * The hours of each area of a place's chain, for the access decision (ACC-16, ACC-2 step 4): read in one
+ * statement however deep the chain, none for a tool in no area, and nothing decided or kept (P6).
  */
 final readonly class AreaAccessHours implements AccessHours
 {
@@ -25,7 +24,6 @@ final readonly class AreaAccessHours implements AccessHours
     /**
      * The hours of each area of a place's chain that has hours, nearest first.
      *
-     * @param  Tool|Area  $place  The tool or the area.
      * @param  ?AreaChain  $chain  The chain the asker read; null reads it.
      * @return list<AreaHoursInForce>
      */

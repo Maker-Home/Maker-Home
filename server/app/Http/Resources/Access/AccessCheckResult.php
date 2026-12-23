@@ -62,10 +62,8 @@ final readonly class AccessCheckResult
     ) {}
 
     /**
-     * The answer for a check, with the session it opened, extended or ended.
-     * The agreements not signed are named only where they are the reason given: a check answers its first reason alone.
-     *
-     * @param  AccessCheckOutcome  $outcome  What the check came to.
+     * The answer for a check, with the tool session it opened, extended or ended. The agreements not
+     * signed are named only where they are the reason given: a check answers its first reason alone.
      */
     public static function of(AccessCheckOutcome $outcome): self
     {
@@ -77,8 +75,6 @@ final readonly class AccessCheckResult
      * start and for an ask, wherever it calls from: whether it was allowed, and every other field present
      * and empty, so nothing about the person crosses the network in the clear. The access record keeps
      * the whole decision all the same.
-     *
-     * @param  AccessCheckOutcome  $outcome  What the check came to.
      */
     public static function bare(AccessCheckOutcome $outcome): self
     {

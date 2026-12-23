@@ -8,10 +8,11 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `tool_age_lines` and `area_age_lines` are there yet (AGE-4), and
- * keeps the answer once it is yes: one migration makes both, and a migration is never taken back, so they
- * stay. Until it has run, every band at every tool and area reads alone and nothing is read from them, so a
- * server whose code is newer than its database still reads tools and areas and answers their writes.
+ * Whether the database keeps age lines (AGE-4): asks once whether `area_age_lines` is there and keeps a yes,
+ * since one migration makes both tables and a migration is never taken back.
+ *
+ * Where it is absent every band at every tool and area reads alone and nothing is read from the tables, so
+ * a server whose code is newer than its database still reads tools and areas and answers their writes.
  */
 final class AgeLineTables
 {

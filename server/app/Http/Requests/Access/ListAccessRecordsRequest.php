@@ -172,8 +172,6 @@ final class ListAccessRecordsRequest extends ApiRequest
 
     /**
      * Answered at or after this moment, as sent or as the preset resolves now; null for no bound.
-     *
-     * @param  DayRanges  $ranges  Resolves a preset.
      */
     public function checkedAtFrom(DayRanges $ranges): ?\DateTimeImmutable
     {
@@ -182,8 +180,6 @@ final class ListAccessRecordsRequest extends ApiRequest
 
     /**
      * Answered before this moment, as sent or as the preset resolves now; null for no bound.
-     *
-     * @param  DayRanges  $ranges  Resolves a preset.
      */
     public function checkedAtBefore(DayRanges $ranges): ?\DateTimeImmutable
     {
@@ -192,8 +188,6 @@ final class ListAccessRecordsRequest extends ApiRequest
 
     /**
      * A text field of the query; null when not sent.
-     *
-     * @param  string  $field  The field.
      */
     private function text(string $field): ?string
     {

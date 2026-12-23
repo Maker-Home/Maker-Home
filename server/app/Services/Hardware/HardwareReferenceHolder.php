@@ -10,9 +10,9 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The hardware's references to people, for a merge (MEM-14): each piece names who added
- * it, who pointed it at a session and who ordered its release, and each release who uploaded it (HW-15),
- * and each moves to the person kept. Nothing is removed, so a merge refuses nothing and removes nothing.
+ * The hardware's references to people, for a merge (MEM-14): who added a piece, who pointed it at a session,
+ * who ordered its release and who uploaded each release (HW-15) each move to the person kept, and nothing
+ * stands in a merge's way.
  */
 final readonly class HardwareReferenceHolder implements PersonReferenceHolder
 {
@@ -25,22 +25,14 @@ final readonly class HardwareReferenceHolder implements PersonReferenceHolder
         private HardwareReleases $releases,
     ) {}
 
-    /**
-     * Nothing of the hardware stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Nothing of the hardware stands in a merge's way: never a refusal. */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }
 
-    /**
-     * Move the merged person's references to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Move the merged person's references to the person kept. */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {

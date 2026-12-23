@@ -20,8 +20,6 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
-use App\Services\Hardware\HardwareSecretSettings;
-use App\Services\Hardware\HardwareService;
 use App\Support\Audit\AuditReference;
 use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Hardware\Screen;
@@ -34,35 +32,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A piece of hardware (D38, R586): what the organization attaches or places, of one type.
- * Added, changed and retired only through {@see HardwareService}.
+ * A piece of hardware (HW-1, HW-2): what the organization attaches or places, of one type.
  *
- * Its key is one fact about it: the keys tied to it name it, and the one that works is its key (HW-3).
- * What it is told to show while it waits is a layout's name and its values
- * ({@see Screen}), the values as a list of name and value in the order given, both null while nothing is
- * set. Once retired it is kept on record only.
- *
- * Its settings are kept on its record, every name its type states, checked against its type's list when
- * they are set (HW-17); none set reads each at the value it starts from. A secret among them is kept there
- * as true where it is set, and its text apart, encrypted under the keyring, which the audit trail records
- * only as changed ({@see HardwareSecretSettings}).
- *
- * What it reads is a fact on its own record (ACC-24): the types of credential it reads, one or more, in the
- * order of their cases, which its type starts it from and an admin sets. A credential of another type
- * shown to it is nobody's.
- *
- * A check-in tablet is pointed at one session, by a person or an integration key, or at nothing (HW-11):
- * the pointing is the act and is kept, and whether it reaches the session now is read from the session's window
- * at each call and stored nowhere.
- *
- * It may be ordered to run a release of its type (HW-15): the release, when and by whom it was ordered, the
- * one higher version it goes back from, written when the order was made from the version it last stated,
- * and the text of the last fault it reported about the update. The order is kept after it ends, until the
- * next order or the release's deletion.
- *
- * It is located at one tool or one area, or nowhere (HW-5). The area it belongs to is worked out when
- * asked and kept nowhere (P6): the area it is located at, or its tool's area; none where it is located
- * nowhere. It is under the limits of that area and every area above it (ACC-29, D126, D284, D285).
+ * Its key is no column of its own: the keys tied to it name it, and the one that works is its key (HW-3).
+ * The area it belongs to is worked out when asked and kept nowhere (P6): the area it is located at, or its
+ * tool's area, and none where it is located nowhere; it is under the limits of that area and every area
+ * above it (HW-5, ACC-29). A secret setting is kept as true in its settings and its text apart, encrypted
+ * under the keyring, in the one column whose audit class is secret (HW-17). The pointing at a session (HW-11),
+ * the order to run a release (HW-15) and an admin's unlock (HW-16) are each kept as the act they are, and
+ * whether each holds now is read from the clock and the session at each call.
  *
  * @property int $id
  * @property string $public_id
@@ -73,14 +51,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $screen_layout The layout it is told to show; null while nothing is set.
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
  * @property ?string $screen_url The web page address it is told to show in place of a layout; null for none.
- * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only on a piece read while the migration that adds it is pending.
+ * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only where the database does not keep it.
  * @property ?array<string, int|string|bool|null> $settings Its settings, every name its type states, by name (HW-17), a secret as true where it is set; null while none was ever set, when each is at the value it starts from.
  * @property ?string $encrypted_settings The text of each secret setting that is set, by name, as JSON encrypted under the keyring; null while none is set.
  * @property ?int $pointed_session_id The session a check-in tablet was pointed at; null while it is pointed at nothing. What it reaches now is worked out from it and the session's window (HW-11).
  * @property ?CarbonImmutable $pointed_at When it was pointed there; null while it is pointed at nothing.
  * @property ?int $pointed_by_person_id Who pointed it there; null where an integration key did, or it is pointed at nothing.
  * @property ?int $pointed_by_integration_key_id The integration key that pointed it there, where a key called alone; null otherwise.
- * @property ?int $added_for_area_id The area a migration found it added for; nothing reads it, since the area it belongs to follows from its location (P6), and a new piece leaves it null.
+ * @property ?int $added_for_area_id Unread: the area it belongs to follows from its location (P6), and a new piece leaves it null.
  * @property ?int $tool_id The tool it is located at; null where it is not.
  * @property ?int $area_id The area it is located at; null where it is not.
  * @property ?int $release_id The release it was last ordered to run; null where it never was, or that release was deleted.
@@ -110,7 +88,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     use WritesMoments;
 
     /**
-     * Each column's audit class: every one is ordinary.
+     * Each column's audit class.
      *
      * @return array<string, AuditClass>
      */
@@ -196,8 +174,8 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     }
 
     /**
-     * The area it belongs to, where its chain starts: the area it is located at, or its tool's area;
-     * null for none, as for a piece located nowhere.
+     * The area it belongs to, where its chain starts: the area it is located at, or its tool's area; null
+     * for a piece located nowhere.
      */
     #[\Override]
     public function limitArea(): ?Area
@@ -220,9 +198,8 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     }
 
     /**
-     * The types of credential it reads, in the order of their cases. A piece read while the migration
-     * that adds the column is pending reads the codes a camera reads, which the migration gives every
-     * piece on file.
+     * The types of credential it reads, in the order of their cases (ACC-24); the codes a camera reads where
+     * the database does not keep them.
      *
      * @return list<AccessCredentialType>
      *
@@ -240,7 +217,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     /**
      * Read these types of credential, each once, in the order of their cases.
      *
-     * @param  list<AccessCredentialType>  $types  The types, in any order.
+     * @param  list<AccessCredentialType>  $types  In any order.
      */
     public function readCredentialTypes(array $types): void
     {
@@ -262,8 +239,8 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     /**
      * Keep these settings, in place of those it had.
      *
-     * @param  array<string, int|string|bool|null>  $values  Every name its type states, as {@see HardwareSettingValues::kept()} gives them.
-     * @param  ?string  $encryptedSecrets  The text of each secret that is set, as {@see HardwareSecretSettings::encrypt()} gives it; null for none.
+     * @param  array<string, int|string|bool|null>  $values  Every name its type states, a secret as true where set.
+     * @param  ?string  $encryptedSecrets  The text of each secret that is set, encrypted; null for none.
      */
     public function keepSettings(array $values, ?string $encryptedSecrets): void
     {
@@ -286,11 +263,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
         return new Screen($this->screen_layout ?? '', $values, $this->screen_url);
     }
 
-    /**
-     * Tell it to show this while it waits: the three columns null for nothing set.
-     *
-     * @param  Screen  $screen  What it shows.
-     */
+    /** Tell it to show this while it waits: the three columns null for nothing set. */
     public function showOnScreen(Screen $screen): void
     {
         $layoutSet = ! $screen->isNone() && $screen->url === null;
@@ -306,8 +279,6 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     /**
      * The end of an admin's unlock of it that holds at a moment (HW-16); null where none was made, or the one
      * made has ended.
-     *
-     * @param  \DateTimeInterface  $now  The moment.
      */
     public function unlockEndsAt(\DateTimeInterface $now): ?\DateTimeImmutable
     {
@@ -317,10 +288,8 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     }
 
     /**
-     * End an admin's unlock of it, as locking it does, or as what made it possible ending does (HW-16):
-     * the four columns null. One that has ended by the moment, or none made, writes nothing.
-     *
-     * @param  \DateTimeInterface  $now  The moment.
+     * End an admin's unlock of it at a moment (HW-16): the four columns null. One that has ended by the moment,
+     * or none made, writes nothing.
      */
     public function endUnlock(\DateTimeInterface $now): void
     {
@@ -368,18 +337,14 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
         ];
     }
 
-    /**
-     * The record's public id, as a reference names it.
-     */
+    /** The record's public id, as a reference names it. */
     #[\Override]
     public function referenceId(): PublicId
     {
         return $this->publicId();
     }
 
-    /**
-     * The name a reference gives it.
-     */
+    /** The name a reference gives it. */
     #[\Override]
     public function referenceName(): string
     {

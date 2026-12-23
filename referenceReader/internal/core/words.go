@@ -1,7 +1,7 @@
 package core
 
-// reasonWords are the reader's own words for each reason the access check can give (docs/design.md
-// ACC-3): what went wrong, then what to do about it. For the reasons of the server's first slice they
+// reasonWords are the reader's own words for each reason the access check can give
+// (ACC-3): what went wrong, then what to do about it. For the reasons of the server's first slice they
 // are the server's own words. They are shown only when the server sends a
 // reason and no words of its own. The reason's code is never shown to a person.
 var reasonWords = map[string][2]string{

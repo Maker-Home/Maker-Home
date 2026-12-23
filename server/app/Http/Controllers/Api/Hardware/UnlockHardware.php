@@ -15,15 +15,13 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Unlock a piece of hardware by hand for a set time (HW-16, SEC-59): the door it is located
- * at stays open, or the tool stays switched on, for anyone until then, and nobody who uses it is recorded.
- * An admin presses Unlock on the admin home or in More on the hardware's page. A second unlock replaces the
- * first. It asks a reauthentication, since it opens a door with nobody asked.
- *
- * The unlock is kept on the hardware's record with who made it, a person or a key, audited, and the piece is
- * told at once by the hook `hardware.changed` and reads its state. A piece that cannot be unlocked now is
- * refused as `cannotUnlock`, with the words of its cause, which the hardware's `cannotUnlockReason` gives
- * too. A piece that is retired, or of a type that holds no latch, is answered as not found.
+ * Unlock a piece of hardware by hand for a set time (HW-16, SEC-59): the door it is located at stays open,
+ * or the tool stays switched on, for anyone until then, and nobody who uses it is recorded. A second unlock
+ * replaces the first. It asks a reauthentication, since it opens a door with nobody asked. The unlock is
+ * kept on the hardware's record with who made it, a person or a key, audited, and the piece is told at once
+ * by the hook and reads its state. A piece that cannot be unlocked now is refused as `cannotUnlock`, with
+ * the words of its cause, which the hardware's `cannotUnlockReason` gives too. A piece that is retired, or
+ * of a type that holds no latch, is answered as not found.
  */
 final readonly class UnlockHardware
 {
@@ -39,10 +37,6 @@ final readonly class UnlockHardware
     ) {}
 
     /**
-     * Unlock it.
-     *
-     * @param  UnlockHardwareRequest  $request  For how long.
-     * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `notFound` for a piece that is retired or holds no
      *                          latch, `cannotUnlock`, or `noCredential` for a call that brought none.
      */

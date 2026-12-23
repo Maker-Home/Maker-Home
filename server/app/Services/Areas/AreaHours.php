@@ -14,15 +14,12 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The weekly hours of areas (ACC-16): the one place an area's hours are set, and the one
- * reading of them. Who may set them is the permission function's, so a steward sets them for their own area
- * and the areas inside it; each change is a change of a record, in the audit trail.
+ * The weekly hours of areas (ACC-16): the one writer of an area's hours, and the one reading of them.
  *
- * The hours are set whole, and an area with none is open at every hour, so `[]` clears them. An area's hours
- * hold for everything inside it, every area and tool there. Setting takes the area's row for update, so two
- * settings take turns, and changes nothing of the area's own row. A retired area takes no hours. What they
- * mean at a moment is the access decision's, which reads them here; nothing is copied down to the areas
- * inside (P6).
+ * The hours are set whole, and an area with none is open at every hour, so no periods clear them. Setting
+ * takes the area's row for update, so two settings take turns, and changes nothing of the area's own row;
+ * each change is a change of a record, in the audit trail. What the hours mean at a moment is the access
+ * decision's to say, and nothing is copied down to the areas inside (P6).
  */
 final readonly class AreaHours
 {
@@ -32,11 +29,10 @@ final readonly class AreaHours
     public function __construct(private ConnectionResolverInterface $connections) {}
 
     /**
-     * Set an area's weekly hours, whole. The caller has its actor set.
+     * Set an area's weekly hours, whole; none for every hour.
      *
-     * @param  Area  $area  The area the path named.
-     * @param  WeeklyHours  $hours  The hours, checked; none for every hour.
-     * @return Area|Refusal The area, or a refusal with code `notFound` for an area that is retired.
+     * @return Area|Refusal The area as it now stands, or a refusal with code `notFound` for an area that is
+     *                      retired.
      */
     public function set(Area $area, WeeklyHours $hours): Area|Refusal
     {
@@ -59,7 +55,7 @@ final readonly class AreaHours
      * The weekly hours of each of some areas, read in one statement however many areas.
      *
      * @param  list<int>  $areaKeys  The areas' row keys.
-     * @return array<int, WeeklyHours> By the area's row key; none for an area open at every hour.
+     * @return array<int, WeeklyHours> By the area's row key; an area open at every hour is left out.
      */
     public function ofAreas(array $areaKeys): array
     {

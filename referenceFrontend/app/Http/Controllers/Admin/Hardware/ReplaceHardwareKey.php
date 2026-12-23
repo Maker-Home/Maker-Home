@@ -20,22 +20,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/hardware/{hardwareId}/keys/{integrationKeyId}/replacements`: Replace key, on the Hardware
- * page (HW-4, API-22): give a set-up piece's key a new value with `replaceIntegrationKey`,
- * the old one stopping at once, which is how a device is set up again; the key stays tied to the piece and
- * keeps its networks. It asks a reauthentication, so the person may first confirm it is them. The new
- * value is a secret shown once, so the answer is the one-time key page, headed "Set up" and the piece's
- * name and "again", as a whole page of its own, and the form takes no idempotency key. A refusal goes back
- * to the piece's page, said as its notice ({@see ShowHardware::ACT_FORM}). A piece whose type says its key
- * is sent (HW-4) is given the address typed in the box as `sendTo`, and the key page says whether it took it.
+ * `POST /admin/hardware/{hardwareId}/keys/{integrationKeyId}/replacements`: Replace key, which gives a set-up
+ * piece's key a new value, the old one stopping at once, and so sets the piece up again (HW-4, HW-6, API-22).
+ *
+ * The key stays tied to the piece and keeps its networks. Replacing asks a reauthentication, so the person may
+ * first confirm it is them. The new value is a secret shown once, so the answer is the one-time key page, a
+ * whole page of its own, and the form takes no idempotency key. A refusal goes back to the piece's page as its
+ * notice. For a piece whose type says its key is sent, the address typed is sent with it, and the key page
+ * says whether the piece took it.
  */
 final readonly class ReplaceHardwareKey
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the piece's page with the refusal, or on to the dialog that confirms it is you.
-     * @param  UrlGenerator  $urls  The piece's page.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
@@ -46,10 +43,6 @@ final readonly class ReplaceHardwareKey
 
     /**
      * Replace the key and show the new value, once.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $hardwareId  The piece's id.
-     * @param  string  $integrationKeyId  Its key's id.
      */
     public function __invoke(Request $request, string $hardwareId, string $integrationKeyId): RedirectResponse|Response
     {

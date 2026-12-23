@@ -15,10 +15,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/security/badge-enrollments/{badgeEnrollmentId}`: revoke one of one's own phones, from
- * Phones with your badge on the security page, so its next code is refused (ACC-28,
- * POR-5, `revokeBadgeEnrollment`). Where it is the phone in hand, the badge's script forgets its key as
- * the form is sent.
+ * `DELETE /portal/security/badge-enrollments/{badgeEnrollmentId}`: revoke one of one's own phones, from Phones
+ * with your badge on the security page, so its next code is refused (ACC-28, POR-5).
+ *
+ * Where it is the phone in hand, the badge's script forgets its key as the form is sent.
  */
 final readonly class RevokeEnrollment
 {
@@ -40,9 +40,6 @@ final readonly class RevokeEnrollment
 
     /**
      * Revoke the phone.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $badgeEnrollmentId  The enrollment's id.
      */
     public function __invoke(Request $request, string $badgeEnrollmentId): RedirectResponse
     {

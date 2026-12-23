@@ -16,18 +16,16 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The access record as it declares itself (ADM-1, ACC-13, SEC-8, listAccessRecords): the
- * days a check was made in, whether it allowed and why it refused, shown from the start, each day sent as
- * the moment it begins in the organization's time zone, from the first and before the second, and whether
- * it was a start or only an ask (ACC-14), shown from the start; and, under
- * Add filter, the person, the tool, the area and the hardware, each by its id, as a row's link sets them,
- * and whether the check let in a member the agreements were not asked of (MIG-24).
- * The contract shows the tool, the area and the hardware only with the permission to see them, so each is
- * left out of the bar without it. It has no search, no orders and no stepping, since the operation takes
- * no search or order and the server has no read of a check's neighbors, and it has no built-in views. Its
- * report, `accessRecordList`, takes its filters by the same names, so its Views menu holds the person's own
- * saved views and those others share. It asks the API for a page of the list with the
- * query as the list's reader kept it.
+ * The access record's list as it declares itself: its filters, its report and how it is read (ACC-13, ACC-14,
+ * SEC-8, ADM-1).
+ *
+ * The bar offers the days a check was made in, whether it allowed and why it refused, and whether it was a
+ * start or an ask, from the start, and under Add filter the person, the tool, the area and the hardware, each
+ * by its id, and whether the check let in a member the agreements were not asked of (MIG-24); the tool, the
+ * area and the hardware only with the permission to see them. It has no search, no orders and no stepping,
+ * since the operation takes no search or order and the server reads no check's neighbors, and no built-in
+ * views; its report takes its filters by the same names, so the Views menu holds the person's saved views and
+ * those others share. Each day is sent as the moment it begins in the organization's time zone.
  */
 final readonly class AccessRecordList
 {
@@ -41,7 +39,6 @@ final readonly class AccessRecordList
     public const string REPORT = 'accessRecordList';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of the filters is in.
      */
     public function __construct(

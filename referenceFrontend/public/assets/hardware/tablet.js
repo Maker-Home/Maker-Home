@@ -1,13 +1,8 @@
-// The check-in tablet's own two rules for its name's box (HW-11, EVT-9), on the one page
-// that loads this file. The box itself is the kit's combobox (<x-combobox>, public/assets/combobox.js),
-// which asks the page for the matches as the person types and shows them in its list; the page works
-// without either script, the name's form sent with Enter and the page drawn with the matches.
-//
-// A search draws no answer, so the first key typed clears the line of the last press (#tabletAnswer).
-// The box is emptied 30 seconds after the last key, and the combobox told so (the event input), which
-// closes its list: a name typed at a door does not stay. A check-in's redraw draws the box empty by itself
-// (the event mh:parts naming its part). Nothing is built from text. It keeps nothing: no name goes into a
-// browser store, the page's address or the console, and it talks to no address at all.
+// The check-in tablet's two rules for its name's box, the kit's combobox, on the one page that loads this file
+// (HW-11, EVT-9): the first key typed clears the line of the last press, since a search draws no answer, and
+// the box is emptied 30 seconds after the last key, the combobox told so, since a name typed at a door does
+// not stay. It keeps nothing: no name goes into a browser store, the page's address or the console, and it
+// talks to no address at all. The page works without it, the name's form sent with Enter.
 'use strict';
 
 (() => {

@@ -19,10 +19,11 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Retire an area (ACC-29, EVT-25): it is kept, since the access record and past sessions name
- * it, and read and listed, and takes no change. An admin presses Delete on the area's page or the Areas
- * page. Where anything uses it, the call names the area that takes it, and in the same act the areas, tools
- * and hardware inside it move there, its coming sessions are held there, the access of coming sessions and of
+ * Retire an area (ACC-29, EVT-25): it is kept, since the access record and past sessions name it, read and
+ * listed, and takes no change.
+ *
+ * Where anything uses it, the call names the area that takes it, and in the same act the areas, tools and
+ * hardware inside it move there, its coming sessions are held there, the access of coming sessions and of
  * programs opens it in its place, its certifications belong to that area, and it takes the retired area's
  * stricter age lines, each as a move made by hand. A coming session moved to a time that area is held is
  * answered `areaClash`, and saved when the call says to save it anyway. That area is asked for as well as
@@ -52,10 +53,6 @@ final readonly class RetireArea
     ) {}
 
     /**
-     * Retire it.
-     *
-     * @param  RetireAreaRequest  $request  The area that takes what is inside, if any.
-     * @param  AreaRecord  $areaId  The area the path named.
      * @return AccessArea|Refusal A refusal with code `stillInUse` where something uses it and no area
      *                            takes it, `unknownReference` for an area to take it not found, the area
      *                            itself or inside it, `parentNotAllowed` where an area inside would then

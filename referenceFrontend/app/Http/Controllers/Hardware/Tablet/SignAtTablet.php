@@ -11,18 +11,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /hardware/sign/{signatureRequestId}/signature`: Sign, on a document at a check-in tablet
- * (HW-11, AGR-6, AGR-8): the frontend's one Sign ({@see SignSignatureRequest}), with the
- * code the tablet keeps, which the press keeps for {@see TabletSigning::WAIT_SECONDS} more. A part still
- * to sign comes back to the page; the last goes back to the class's screen, which says the person is
- * checked in.
+ * `POST /hardware/sign/{signatureRequestId}/signature`: Sign on a document at a check-in tablet, the
+ * frontend's one Sign with the code the tablet keeps, which the press keeps alive (HW-11, AGR-6, AGR-8).
+ *
+ * A part still to sign comes back to the page; the last goes back to the session's screen, which says the
+ * person is checked in.
  */
 final readonly class SignAtTablet
 {
     /**
-     * @param  TabletState  $state  The tablet's key.
-     * @param  TabletSigning  $signing  The code the tablet keeps.
-     * @param  SignSignatureRequest  $sign  The signing page's Sign.
      * @param  TabletSigningPlace  $place  The tablet as the place it is signed.
      */
     public function __construct(
@@ -34,9 +31,6 @@ final readonly class SignAtTablet
 
     /**
      * Sign.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $signatureRequestId  The request, from the path.
      */
     public function __invoke(Request $request, string $signatureRequestId): RedirectResponse
     {

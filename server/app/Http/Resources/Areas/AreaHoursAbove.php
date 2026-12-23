@@ -9,8 +9,8 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * The weekly hours of an area above another, as the API gives them in that area's answer (docs/design.md
- * ACC-16): an area's hours hold for everything inside it.
+ * The weekly hours of an area above another, as the API gives them in that area's answer
+ * (ACC-16): an area's hours hold for everything inside it.
  */
 final readonly class AreaHoursAbove
 {

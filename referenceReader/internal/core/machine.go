@@ -78,7 +78,7 @@ func callerRefused(err error) bool {
 // no credential, and is never sent.
 const LongestCredential = 512
 
-// BadgePrefix is how a member's phone badge begins (docs/design.md 10.3), and BadgeLife how long the
+// BadgePrefix is how a member's phone badge begins (ACC-5), and BadgeLife how long the
 // same badge, scanned again, is ignored. A badge's code is good for 15 seconds from when the phone made
 // it, and the server refuses one sent twice, so the reader never sends the same badge twice within
 // its life, whatever the first was answered. BadgeLife is the server's rule with a margin, not a
@@ -225,7 +225,7 @@ type Machine struct {
 	// keyWhy is why the reader is not set up: "", or refused where its last key was.
 	keyWhy string
 
-	// startedAt is when the program started, the moment a session it no longer holds is ended at.
+	// startedAt is when the program started, the moment a session it has let go of is ended at.
 	startedAt time.Time
 	// unsent are the ends of sessions the server has not been told yet, oldest first, at most
 	// UnsentEnds. heard is set when the server has answered since they were last tried. told are the

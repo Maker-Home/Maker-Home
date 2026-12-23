@@ -11,7 +11,7 @@ use App\Support\Hardware\HardwareFields;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a piece of hardware (D38): its name. Only the fields sent are
+ * The input of changing a piece of hardware (HW-1): its name. Only the fields sent are
  * changed, and at least one is sent. Its type is not changed.
  *
  * Laravel's rules other than `required` pass an empty string by, so a name sent empty is refused by a

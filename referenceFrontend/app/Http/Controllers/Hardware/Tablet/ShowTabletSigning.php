@@ -13,21 +13,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware/sign/{signatureRequestId}`: a document to sign, at a check-in tablet (docs/design.md
- * HW-11, AGR-6, AGR-8): the frontend's one signing page ({@see ShowSignatureRequest}), its forms, a
- * person under 18's two parts and their words as they are, read with the code the tablet made for this
- * request alone, in the tablet's frame ({@see TabletSigningPlace}). The page's own read of itself while
- * shown ({@see TabletSigningPlace::WAIT}, sent with {@see StartBrowserSession::READ_AGAIN_HEADER}) keeps
- * the code {@see TabletSigning::WAIT_SECONDS} more, as a press does; a plain load of the page keeps
- * nothing. Once the code is forgotten, the page goes back to check-in.
- * A browser that is not set up as hardware goes to the set-up page.
+ * `GET /hardware/sign/{signatureRequestId}`: a document to sign at a check-in tablet, the frontend's one
+ * signing page read with the code the tablet made for this request alone, in the tablet's frame (HW-11, AGR-6,
+ * AGR-8).
+ *
+ * The page's own read of itself while shown keeps the code alive, as a press does; a plain load of the page
+ * keeps nothing. Once the code is forgotten, the page goes back to check-in. A browser that is not set up as
+ * hardware goes to the set-up page.
  */
 final readonly class ShowTabletSigning
 {
     /**
-     * @param  TabletState  $state  The tablet's key.
-     * @param  TabletSigning  $signing  The code the tablet keeps.
-     * @param  ShowSignatureRequest  $page  The signing page.
      * @param  TabletSigningPlace  $place  The tablet as the place it is signed.
      */
     public function __construct(
@@ -41,7 +37,6 @@ final readonly class ShowTabletSigning
      * The page.
      *
      * @param  Request  $request  The request, for the key of a form refused and whether it is the page's own read.
-     * @param  string  $signatureRequestId  The request, from the path.
      */
     public function __invoke(Request $request, string $signatureRequestId): Response|RedirectResponse
     {
@@ -59,8 +54,6 @@ final readonly class ShowTabletSigning
     /**
      * Whether a request is the signing page's own read of itself, which the page makes only with script
      * on and while it is shown: a GET with a part's read header naming the page's wait.
-     *
-     * @param  Request  $request  The request.
      */
     private static function pageRead(Request $request): bool
     {

@@ -17,11 +17,11 @@ use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
- * Read who is in the building (HW-10, SEC-67, R592): everyone with an allowed scan at a
- * door or a tool in an area at the top within the setting `buildingPresenceSeconds`, by display name, each
- * named as a reader names them and with the area they are in, the moment of their latest scan and the photo shown of them. It is
- * read from the access record when asked, and nothing is stored. A wall display showing who's here reads it, and so does
- * whoever holds its permission, with a personal token and an integration key alike.
+ * Read who is in the building (HW-10, SEC-67): everyone with an allowed scan at a door or a tool in an area
+ * at the top within the roster's time, a setting, each named by display name as a reader names them, with
+ * the area they are in, the moment of their latest scan and the photo shown of them. It is read from the
+ * access record when asked, and nothing is stored. It asks the roster's own permission, which a personal
+ * token and an integration key hold as their holder does.
  */
 final readonly class ListPresences
 {
@@ -41,9 +41,6 @@ final readonly class ListPresences
     ) {}
 
     /**
-     * One page of the roster.
-     *
-     * @param  ListPresencesRequest  $request  The filter and the page.
      * @return PresenceList|Refusal A refusal with code `unknownReference` for a filter on an area that is not
      *                              there or is inside another, or `invalidArgument` for a cursor this list did not give.
      */

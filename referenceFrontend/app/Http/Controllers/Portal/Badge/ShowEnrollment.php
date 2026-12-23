@@ -14,15 +14,13 @@ use App\Support\Portal\PortalRefusals;
 use Illuminate\Http\JsonResponse;
 
 /**
- * `GET /portal/badge/enrollments/{badgeEnrollmentId}`: whether one of the signed-in person's phones is
- * still enrolled, for the badge page to ask whenever it has the network (ACC-28, POR-5,
- * `listBadgeEnrollments`, which the server offers in place of a read of one). The enrollment is looked
- * for among the person's own, newest first, a page at a time; one that is not theirs, or is revoked, is
- * not enrolled.
+ * `GET /portal/badge/enrollments/{badgeEnrollmentId}`: whether one of the signed-in person's phones is still
+ * enrolled, for the badge page to ask whenever it has the network (ACC-28, POR-5).
  *
- * It answers JSON and is never stored: `{"personId", "enrolled": <true or false>}`, so the page acts only
- * where the person signed in is the one the phone's badge is for; or a refusal, as
- * `{"refused": <code>, "message": <the sentence for the person>}`.
+ * The enrollment is looked for among the person's own, newest first, a page at a time, since the server offers
+ * the list in place of a read of one; one that is not theirs, or is revoked, is not enrolled. It answers JSON
+ * and is never stored: the person's id and whether it is enrolled, so the page acts only where the person
+ * signed in is the one the phone's badge is for, or a refusal with its code and the sentence for the person.
  */
 final readonly class ShowEnrollment
 {
@@ -30,8 +28,6 @@ final readonly class ShowEnrollment
     private const int MOST_PAGES = 10;
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalPerson  $person  Whose phones these are.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
      */
     public function __construct(
@@ -42,8 +38,6 @@ final readonly class ShowEnrollment
 
     /**
      * Whether the phone is enrolled.
-     *
-     * @param  string  $badgeEnrollmentId  The enrollment's id.
      */
     public function __invoke(string $badgeEnrollmentId): JsonResponse
     {
@@ -72,9 +66,6 @@ final readonly class ShowEnrollment
 
     /**
      * The answer.
-     *
-     * @param  string  $personId  The signed-in person's id.
-     * @param  bool  $enrolled  Whether the phone is enrolled.
      */
     private static function respond(string $personId, bool $enrolled): JsonResponse
     {
@@ -84,7 +75,6 @@ final readonly class ShowEnrollment
     /**
      * A refusal as the badge's script reads it.
      *
-     * @param  Refusal  $refusal  The refusal.
      * @param  string  $operationId  The operation that refused, for the log.
      */
     private function refused(Refusal $refusal, string $operationId): JsonResponse

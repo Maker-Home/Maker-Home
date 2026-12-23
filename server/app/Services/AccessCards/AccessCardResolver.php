@@ -53,8 +53,6 @@ final readonly class AccessCardResolver implements CredentialResolver
     /**
      * Use a card: it may be shown again and again, so nothing is claimed and nothing is told.
      *
-     * @param  ResolvedCredential  $credential  The card as resolved.
-     * @param  \DateTimeImmutable  $at  The moment of the check.
      * @param  bool  $tellsNotice  Whether a notice this use tells is told now. A card tells nothing, so this changes nothing.
      *
      * @throws \InvalidArgumentException When the credential is not an access card.

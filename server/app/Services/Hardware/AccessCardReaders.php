@@ -8,10 +8,9 @@ use App\Enums\Access\AccessCredentialType;
 use App\Models\Hardware\Hardware;
 
 /**
- * Whether the organization's hardware reads access cards (MEM-22, ACC-18, ACC-24): worked
- * out at each read from the hardware's own records, in one statement, and kept nowhere. It says no more
- * than yes or no. Until the migration that keeps what each piece reads has run, every piece reads the
- * codes a camera reads, so none reads cards.
+ * Whether any of the organization's hardware reads access cards (MEM-22, ACC-18, ACC-24): worked out at
+ * each read from the hardware's own records, in one statement, and kept nowhere (P6). Where the database
+ * does not keep what each piece reads, every piece reads the codes a camera reads, so none reads cards.
  */
 final readonly class AccessCardReaders
 {
@@ -20,9 +19,7 @@ final readonly class AccessCardReaders
      */
     public function __construct(private CredentialTypesColumn $credentialTypesColumn) {}
 
-    /**
-     * Whether at least one piece of hardware that is not retired reads access cards.
-     */
+    /** Whether at least one piece of hardware that is not retired reads access cards. */
     public function any(): bool
     {
         if (! $this->credentialTypesColumn->isThere()) {

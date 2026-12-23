@@ -33,22 +33,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The reading of the access record (ACC-13, SEC-8, PRM-5, R608): a page of its
- * entries, newest first, kept to what the caller's limits reach, and the answer for each, put together
- * in a fixed number of statements for the whole page. It reads and never writes an entry.
+ * The reading of the access record (ACC-13, SEC-8, PRM-5): a page of its entries, newest first, kept to what
+ * the caller's limits reach, and the answer for each, put together in a fixed number of statements for the
+ * whole page. It reads and never writes an entry.
  *
  * An entry belongs to the area of where the hardware that asked was located at that check: the area
- * itself, or the area of the tool, as the tool stands now. A caller whose holding of the permission is
- * limited to areas is given the entries of those areas and of every area inside them alone; an entry
- * made at no tool and no area is under no limit, so only a caller who holds the permission for every
- * entry is given it.
- *
- * An entry of a session pass names the registration the pass is for, by its id, only to a caller who may
- * see that registration: one who is given the entry's person and either is that person or may see every
- * registration for sessions (`events.registration.view`), and is otherwise null (EVT-37, R129). Each other record an
- * entry names, the person, the tool, the area, the hardware and who unlocked it by hand (HW-16), is a
- * reference, given as every reference is (SEC-10); the session a door was kept unlocked for is given to a
- * caller who may read that session, as its read decides (EVT-39).
+ * itself, or the area of the tool as the tool stands now. A caller whose holding of the permission is
+ * limited to areas is given the entries of those areas and of every area inside them alone, and an entry
+ * made at no tool and no area is under no limit, so only a caller who holds the permission for every entry
+ * is given it. An entry of a session pass names the registration the pass is for only to a caller who may
+ * see that registration, who is that person or may see every registration for sessions (EVT-37, SEC-10);
+ * each other record an entry names, the person, the tool, the area, the hardware and who unlocked it by
+ * hand (HW-16), is a reference, given as every reference is, and the session a door was kept unlocked for
+ * is given to a caller who may read that session (EVT-39).
  */
 final readonly class AccessRecords
 {
@@ -72,13 +69,11 @@ final readonly class AccessRecords
     ) {}
 
     /**
-     * The row keys of the areas whose rows a list gives a caller by its permission, from the list's reach
-     * ({@see ListAuthorization::getRowsAuthorization()}): null for every row; otherwise the areas the caller's limits name and
-     * every area inside them, none where they name none. The access record and the tool sessions are under
-     * an area's limit alone, so a limit of another type reaches no row of theirs.
+     * The row keys of the areas whose rows a list gives a caller by its permission: null for every row;
+     * otherwise the areas the caller's limits name and every area inside them, none where they name none.
+     * The access record and the tool sessions are under an area's limit alone, so a limit of another type
+     * reaches no row of theirs.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The list's permission.
      * @return ?list<int>
      */
     public function rowAreas(Caller $caller, Permission $permission): ?array
@@ -91,8 +86,6 @@ final readonly class AccessRecords
     /**
      * The row keys of the areas a caller reaches with a permission that may be limited to areas.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
      * @return ?list<int> Null where the caller holds it for every record; otherwise the areas their limits name and every area inside them.
      */
     public function getAuthorization(Caller $caller, Permission $permission): ?array
@@ -103,11 +96,9 @@ final readonly class AccessRecords
     }
 
     /**
-     * Whether a caller reaches a record of an area with a permission that may be limited to areas: for
-     * every record, or within an area their limits name.
+     * Whether a caller reaches a record of an area with a permission that may be limited to areas: for every
+     * record, or within an area their limits name.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
      * @param  ?int  $areaKey  The record's area, by row key; null for none, which only a reach of every record takes in.
      */
     public function isAuthorizedForArea(Caller $caller, Permission $permission, ?int $areaKey): bool
@@ -117,11 +108,11 @@ final readonly class AccessRecords
 
     /**
      * Keep a query of the entries to those that belong to some areas: the area each was made at, or its
-     * tool's area now. An entry names a tool or an area and never both (`access_records_one_location`), so
-     * the two halves are written apart, each on a column the indexes of the access record lead with.
+     * tool's area now. An entry names a tool or an area and never both, so the two halves are written apart,
+     * each on a column the indexes of the access record lead with.
      *
-     * @param  Builder<AccessRecord>  $query  The query; changed in place.
-     * @param  ?list<int>  $areaKeys  The areas, by row key; null keeps every entry, and none keeps none.
+     * @param  Builder<AccessRecord>  $query  Changed in place.
+     * @param  ?list<int>  $areaKeys  Row keys; null keeps every entry, and none keeps none.
      */
     public static function keepToAreas(Builder $query, ?array $areaKeys): void
     {
@@ -139,12 +130,12 @@ final readonly class AccessRecords
 
     /**
      * Keep a query of records of an area to those that belong to some areas, by the SQL that gives each
-     * record's area: a tool's sessions by the tool's area now.
+     * record's area.
      *
      * @template TModel of Model
      *
-     * @param  Builder<TModel>  $query  The query; changed in place.
-     * @param  ?list<int>  $areaKeys  The areas, by row key; null keeps every record, and none keeps none.
+     * @param  Builder<TModel>  $query  Changed in place.
+     * @param  ?list<int>  $areaKeys  Row keys; null keeps every record, and none keeps none.
      * @param  literal-string  $areaSql  The area of a record of the query, as SQL, holding no value.
      */
     public static function keepToAreasBy(Builder $query, ?array $areaKeys, string $areaSql): void
@@ -156,10 +147,8 @@ final readonly class AccessRecords
     }
 
     /**
-     * One page of the entries, newest first: a page of {@see listQuery()}.
+     * One page of the entries, newest first.
      *
-     * @param  PageRequest  $page  The page asked for.
-     * @param  AccessRecordFilters  $filters  Which entries are kept.
      * @return Page<AccessRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, AccessRecordFilters $filters): Page|Refusal
@@ -172,10 +161,9 @@ final readonly class AccessRecords
     }
 
     /**
-     * The query of the list, unpaged: the entries the filters keep, newest first, the later made first
-     * among those of one moment. The list pages it, and its report reads it whole (REP-3).
+     * The query of the list, unpaged: the entries the filters keep, newest first, the later made first among
+     * those of one moment. The list pages it, and its report reads it whole (REP-3).
      *
-     * @param  AccessRecordFilters  $filters  Which entries are kept.
      * @return Builder<AccessRecord>
      */
     public function listQuery(AccessRecordFilters $filters): Builder
@@ -228,8 +216,7 @@ final readonly class AccessRecords
     /**
      * Keep a query of the entries to the session passes and the action the filters name.
      *
-     * @param  Builder<AccessRecord>  $query  The query; changed in place.
-     * @param  AccessRecordFilters  $filters  Which entries are kept.
+     * @param  Builder<AccessRecord>  $query  Changed in place.
      */
     private static function keepChecks(Builder $query, AccessRecordFilters $filters): void
     {
@@ -242,11 +229,10 @@ final readonly class AccessRecords
     }
 
     /**
-     * The answers for some entries, in their order. Each person, tool, area and piece of hardware an entry
-     * names is a reference, given with the entry to whoever its own permission gives it.
+     * The answers for some entries, in their order, each record an entry names given as a reference to
+     * whoever its own permission gives it.
      *
-     * @param  list<AccessRecord>  $records  The entries, saved.
-     * @param  Caller  $caller  Who is asking.
+     * @param  list<AccessRecord>  $records  Saved.
      * @return list<AccessRecordResource>
      */
     public function getResources(array $records, Caller $caller): array
@@ -295,7 +281,6 @@ final readonly class AccessRecords
     /**
      * The person a column of an entry mentions; null for none.
      *
-     * @param  ?int  $personKey  The person, by row key; null for none.
      * @param  array<int, Person>  $people  The people the page names, by row key.
      */
     private static function named(?int $personKey, array $people): ?Person
@@ -307,7 +292,7 @@ final readonly class AccessRecords
      * Whether a reach takes in a record of an area.
      *
      * @param  ?list<int>  $authorization  The areas reached, by row key; null for every record.
-     * @param  ?int  $areaId  The record's area; null for none, which only a reach of every record takes in.
+     * @param  ?int  $areaId  Null for none, which only a reach of every record takes in.
      */
     public static function isAuthorized(?array $authorization, ?int $areaId): bool
     {
@@ -315,13 +300,12 @@ final readonly class AccessRecords
     }
 
     /**
-     * Some records by their row keys, read in one statement; a key left null is skipped. The list's
-     * report reads each batch's records through it too.
+     * Some records by their row keys, read in one statement; a key left null is skipped.
      *
      * @template TModel of Model
      *
-     * @param  Builder<TModel>  $query  The query of the records.
-     * @param  list<?int>  $keys  The row keys.
+     * @param  Builder<TModel>  $query
+     * @param  list<?int>  $keys
      * @return array<int, TModel>
      */
     public static function byKey(Builder $query, array $keys): array

@@ -61,7 +61,7 @@ func (d *Decoder) Read(frame cameras.Frame) (string, bool) {
 	return "", false
 }
 
-// BadgePrefix is how a member's phone badge begins (docs/design.md 10.3), and BadgeLife how long the same
+// BadgePrefix is how a member's phone badge begins (ACC-5), and BadgeLife how long the same
 // badge, read again, is ignored. A badge's code is good for 15 seconds from when the phone made it, and
 // the server refuses one sent twice, so a camera never sends the same badge twice within its life,
 // whatever the first was answered. Both are the server's rule, not a setting.

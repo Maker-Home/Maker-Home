@@ -22,9 +22,8 @@ final readonly class BadgeEnrollmentPathResolver implements PathRecordResolver
     public function __construct(private BadgeEnrollments $enrollments) {}
 
     /**
-     * The enrollment an id names, of the person before it.
+     * The enrollment an id names, of the person before it; null for none.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it: the person.
      */
     #[\Override]

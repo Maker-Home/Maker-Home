@@ -23,30 +23,21 @@ use Illuminate\Http\RedirectResponse;
 use Psr\Clock\ClockInterface;
 
 /**
- * The presses at a check-in tablet (HW-11, EVT-9, AGR-6), each through the tablet's own
- * client, so the server decides what the tablet reaches: a check-in by a code scanned or by a name
- * pressed, and the request to sign for a check-in that waits to sign. Each leaves one answer
- * for the screen ({@see TabletAnswers}) and goes back to the class's screen.
+ * The presses at a check-in tablet, each through the tablet's own client, so the server decides what the
+ * tablet reaches: a check-in by a code scanned or by a name pressed, the request to sign for a check-in that
+ * waits to sign, and a scan at Sign an agreement (HW-11, HW-12, EVT-9, AGR-5, AGR-6).
  *
- * A check-in is made while the window the tablet's own read of itself gives (`pointedAt.checkIn`) is
- * open, read at each press, a private class's as any other. A tablet no longer pointed at the class goes
- * back to its own page. It is never sent with `allowEarly`: nobody stands behind the tablet
- * to confirm. Taken, the screen says "Checked in. Welcome, {name}."; where something is still to sign,
- * "{name}, sign {title} to finish checking in." with Sign {title}, the first document left. Too early, it says when check-in
- * opens, from the refusal's `opensAt`, with the day where it is not today. A check-in that may have gone through and
- * gave no answer says so. Any other refusal is the server's own words. A scan's code is passed on in the
- * call's body and kept nowhere, and its idempotency key is made for that one scan.
- *
- * Sign {title} makes a request to sign by a code (`delivery: code`), which asks the first document left, keeps the code for the tablet's
- * signing page alone ({@see TabletSigning}) and opens that page. A key the server no longer takes is
- * forgotten, and the browser goes to the set-up page.
- *
- * A scan at "Sign an agreement" (HW-12, AGR-5) makes a request from the badge or the class
- * pass scanned, which asks the first agreement the tablet's place requires that the person has not
- * signed, keeps its code the same way, with no check-in, and opens the signing page. A person with
- * nothing left is told so in the server's words, as good news; any other refusal is the server's words,
- * refused. The code scanned is passed on in the call's body and kept nowhere, and the call's idempotency
- * key is made for that one scan.
+ * Each leaves one answer for the screen and goes back to the session's screen. A check-in is made while the
+ * window the tablet's own read of itself gives is open, read at each press, a private session's as any other,
+ * and never with early check-in allowed, since nobody stands behind the tablet to confirm; too early, the
+ * answer says when check-in opens, with the day where it is not today, a check-in that may have gone through
+ * and gave no answer says so, and any other refusal is the server's own words. A tablet not pointed at the
+ * session goes back to its own page, and a key the server does not take is forgotten, so the browser goes to
+ * the set-up page. A request to sign is made by a code, which asks the first document left, is kept for the
+ * tablet's signing page alone, and opens that page; a scan at Sign an agreement makes one from the badge or
+ * the session pass scanned, with no check-in, and a person with nothing left is told so as good news. A code
+ * scanned is passed on in the call's body and kept nowhere, and each call's idempotency key is made for that
+ * one scan.
  */
 final readonly class TabletCheckIns
 {
@@ -57,7 +48,6 @@ final readonly class TabletCheckIns
     private const array WARNINGS = [RefusalCode::AlreadyCheckedIn, RefusalCode::TooEarly];
 
     /**
-     * @param  TabletState  $state  The tablet's key.
      * @param  TabletAnswers  $answers  Where the answer is kept for the screen.
      * @param  FormOutcome  $outcome  How a press is answered: the tablet's page, which shows the answer kept.
      * @param  TabletSigning  $signing  Where the code to sign is kept.
@@ -79,9 +69,6 @@ final readonly class TabletCheckIns
 
     /**
      * Check a person in by the code they scanned.
-     *
-     * @param  string  $sessionId  The class.
-     * @param  string  $credential  The code, as scanned.
      */
     public function scan(string $sessionId, #[\SensitiveParameter] string $credential): RedirectResponse
     {
@@ -90,10 +77,6 @@ final readonly class TabletCheckIns
 
     /**
      * Check a person in by their registration, the name they pressed.
-     *
-     * @param  string  $sessionId  The class.
-     * @param  string  $registrationId  The registration.
-     * @param  string  $idempotencyKey  The press's key.
      */
     public function byName(string $sessionId, string $registrationId, string $idempotencyKey): RedirectResponse
     {
@@ -103,10 +86,6 @@ final readonly class TabletCheckIns
     /**
      * Make the request to sign by a code for a check-in that waits to sign, which asks the first document
      * left, and open the tablet's signing page for it.
-     *
-     * @param  string  $sessionId  The class.
-     * @param  string  $checkInId  The check-in.
-     * @param  string  $idempotencyKey  The press's key.
      */
     public function startSigning(string $sessionId, string $checkInId, string $idempotencyKey): RedirectResponse
     {
@@ -139,7 +118,6 @@ final readonly class TabletCheckIns
      * signing page for it; or keep the answer for the screen and go back to it.
      *
      * @param  ?string  $sessionId  The class whose "Sign an agreement" it was scanned at; null for the tablet's own page.
-     * @param  string  $credential  The code, as scanned.
      */
     public function scanToSign(?string $sessionId, #[\SensitiveParameter] string $credential): RedirectResponse
     {
@@ -171,10 +149,8 @@ final readonly class TabletCheckIns
     /**
      * Check a person in, by a code or by a registration, and keep the answer for the screen.
      *
-     * @param  string  $sessionId  The class.
      * @param  ?string  $registrationId  The registration pressed; null for a scan.
      * @param  ?string  $credential  The code scanned; null for a name pressed.
-     * @param  string  $idempotencyKey  The press's key.
      */
     private function checkIn(string $sessionId, ?string $registrationId, #[\SensitiveParameter] ?string $credential, string $idempotencyKey): RedirectResponse
     {
@@ -228,10 +204,6 @@ final readonly class TabletCheckIns
 
     /**
      * Keep a refusal for the screen, and go back to it.
-     *
-     * @param  Refusal  $refusal  The refusal.
-     * @param  string  $operation  The operation, for the log.
-     * @param  string  $sessionId  The class.
      */
     private function keepRefused(Refusal $refusal, string $operation, string $sessionId): RedirectResponse
     {
@@ -245,8 +217,6 @@ final readonly class TabletCheckIns
      * A refusal's line: that it may have gone through where no answer came, and otherwise the server's
      * words, a warning where the person is checked in already.
      *
-     * @param  Refusal  $refusal  The refusal.
-     * @param  string  $operation  The operation, for the log.
      * @return array{string, ScanTone}
      */
     private function refused(Refusal $refusal, string $operation): array
@@ -272,8 +242,6 @@ final readonly class TabletCheckIns
 
     /**
      * Back to the class's screen.
-     *
-     * @param  string  $sessionId  The class.
      */
     private function back(string $sessionId): RedirectResponse
     {

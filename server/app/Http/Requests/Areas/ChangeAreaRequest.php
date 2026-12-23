@@ -14,7 +14,7 @@ use App\Support\People\PostalAddress;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing an area (ACC-29, D285): any of its name, the area it is inside and
+ * The input of changing an area (ACC-29): any of its name, the area it is inside and
  * its own address.
  */
 #[MinimumFields(1)]

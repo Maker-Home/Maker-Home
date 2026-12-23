@@ -16,22 +16,19 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/{hardwareId}/release`: Install update, in a piece's More (docs/design.md
- * HW-15): "Update" and the piece's name, one choice, Version, of the releases of its type with the highest
- * version chosen, each lower than the version the piece states marked as going back from it, then Cancel
- * and Update. It says the version the piece states as this read gave it, and carries it to the order,
- * which the server refuses where the piece states another by then. The piece's page opens it in a
- * modal. A refused read of the releases is drawn in the form.
+ * `GET /admin/hardware/{hardwareId}/release`: the form Install update of one piece, one choice of the releases
+ * of its type with the highest version chosen, each lower than the version the piece states marked as going
+ * back from it (HW-15).
+ *
+ * It says the version the piece states as this read gave it, and carries it to the order, which the server
+ * refuses where the piece states another by then. The piece's page opens it in a modal, and a refused read of
+ * the releases is drawn in it.
  */
 final readonly class ShowUpdateHardware
 {
     /**
-     * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  HardwareReads  $reads  The releases of its type.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the form says it.
      * @param  AdminResponses  $responses  The page when the read of the piece is refused.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

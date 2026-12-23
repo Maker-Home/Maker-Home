@@ -20,16 +20,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/hardware/{hardwareId}/key`: Set up, in a piece's More (HW-3, HW-4): make
- * the key of a piece that holds no working key, with `makeIntegrationKey`, the piece's name as the key's
- * name, its id, and its type's preset from the catalogue ({@see HardwarePresets}). Making a key asks a
- * recent reauthentication, so the person may first confirm it is them, and the press is then sent again.
- * The key is a secret shown once, so the answer is the one-time key page, headed "Set up" and the piece's
- * name, as a whole page of its own: the form takes no idempotency key, since a kept answer would keep the
- * key. A refusal, the piece taken by another key among them, goes back to the piece's page, said as its
- * notice ({@see ShowHardware::ACT_FORM}). A piece whose type says its key is sent (HW-4) is given the
- * address typed in Set up's box as `sendTo`, and the key page then says whether the piece took it, and draws
- * no QR code and no Wi-Fi. The key page says how the piece takes its key in its type's words.
+ * `POST /admin/hardware/{hardwareId}/key`: Set up, which makes the key of a piece that holds no working key,
+ * with the piece's name as the key's name, its id and its type's preset (HW-3, HW-4).
+ *
+ * Making a key asks a recent reauthentication, so the person may first confirm it is them, and the press is
+ * then sent again. The key is a secret shown once, so the answer is the one-time key page, a whole page of its
+ * own, and the form takes no idempotency key, since a kept answer would keep the key. The key page says how
+ * the piece's type takes its key, in that type's words. A refusal, the piece taken by another key among them,
+ * goes back to the piece's page as its notice. For a piece whose type says its key is sent, the address typed
+ * is sent with it, the key page says whether the piece took it, and it draws no QR code and no Wi-Fi.
  */
 final readonly class SetUpHardwareKey
 {
@@ -37,11 +36,8 @@ final readonly class SetUpHardwareKey
     public const string NO_ADDRESS = 'Type the reader\'s address.';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  HardwarePresets  $presets  What the key is made with.
      * @param  FormOutcome  $outcome  Back to the piece's page with the refusal, or on to the dialog that confirms it is you.
-     * @param  UrlGenerator  $urls  The piece's page.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
@@ -53,9 +49,6 @@ final readonly class SetUpHardwareKey
 
     /**
      * Make the key and show it, once.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $hardwareId  The piece's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse|Response
     {

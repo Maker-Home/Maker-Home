@@ -18,11 +18,9 @@ use Illuminate\Database\Query\Builder;
  * kept in, which is re-encryptable: a key of its own, random to anyone who reads the table, kept encrypted
  * under the master key in one row of a working table, so a replacement of the master key encrypts it again
  * and leaves it as it was. Every card keeps its digest across the replacement, so each is matched and no
- * number can be assigned a second time meanwhile. Its first value, written by the migration that made the
- * table, is the key the digests were made under before ({@see FIRST_KEY_PURPOSE_NAME}), so no stored
- * digest changed.
- *
- * A process reads it once and keeps it: encrypting it again changes how it is stored and never the key.
+ * number can be assigned a second time meanwhile. Its first value is the key derived from the master key
+ * under the purpose {@see FIRST_KEY_PURPOSE_NAME}, so every digest made under that key matches. A process
+ * reads it once and keeps it: encrypting it again changes how it is stored and never the key.
  */
 final class AccessCardDigestKey implements ReencryptableStore
 {
@@ -32,7 +30,7 @@ final class AccessCardDigestKey implements ReencryptableStore
     /** The purpose of the key it is encrypted under. */
     public const string PURPOSE_NAME = 'accessCardDigestKey';
 
-    /** The purpose of the key derived from the master key that the digests were first made under, and that became its first value. */
+    /** The purpose of the key derived from the master key that is the digest key's first value. */
     public const string FIRST_KEY_PURPOSE_NAME = 'accessCardNumberDigests';
 
     /** The key, once this process has read it. */
@@ -58,7 +56,7 @@ final class AccessCardDigestKey implements ReencryptableStore
     /**
      * The key the digests are made under, 32 raw bytes, read once a process.
      *
-     * @throws \LogicException When its row is missing, which the migration that made the table wrote.
+     * @throws \LogicException When its row is missing, which the database change that made the table writes.
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.
      */
     public function key(): string
@@ -119,7 +117,7 @@ final class AccessCardDigestKey implements ReencryptableStore
     /**
      * Encrypt the key again under the current keys, read under its row's lock.
      *
-     * @param  StoredSecret  $secret  The key, as {@see listUnderOldKeys()} named it.
+     * @param  StoredSecret  $secret  The key, as listed under old keys.
      * @return bool False when it is under the current keys already.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

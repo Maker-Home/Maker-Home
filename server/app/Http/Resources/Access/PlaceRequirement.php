@@ -27,8 +27,6 @@ final readonly class PlaceRequirement
 
     /**
      * The answer for one requirement.
-     *
-     * @param  Requirement  $requirement  The requirement.
      */
     public static function of(Requirement $requirement): self
     {
@@ -38,7 +36,7 @@ final readonly class PlaceRequirement
     /**
      * The answers for a place's requirements, in their order.
      *
-     * @param  list<Requirement>  $requirements  The requirements.
+     * @param  list<Requirement>  $requirements
      * @return list<self>
      */
     public static function list(array $requirements): array

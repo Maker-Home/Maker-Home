@@ -8,14 +8,13 @@ use Illuminate\Http\JsonResponse;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/badge/time`: the frontend's clock, for the badge page to correct the phone's by
- * (docs/design.md section 10.3): a code names the moment it was made, and the server refuses one more
- * than 15 seconds old or 5 ahead of its clock, so a phone whose clock is off would make codes that never
- * work. It is the frontend's own clock, which stands for the server's: the server gives no time of its
- * own, and both hosts keep the same time.
+ * `GET /portal/badge/time`: the frontend's clock, in milliseconds since the epoch, for the badge page to
+ * correct the phone's by (ACC-5).
  *
- * It is answered to anyone, opens no session and is never stored: `{"now": <milliseconds since the
- * epoch>}`.
+ * A code names the moment it was made, and the server refuses one too old or too far ahead of its clock, so a
+ * phone whose clock is off would make codes that never work. The frontend's own clock stands for the server's,
+ * since the server gives no time of its own and both hosts keep the same time. It is answered to anyone, opens
+ * no session and is never stored.
  */
 final readonly class ShowTime
 {

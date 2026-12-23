@@ -13,10 +13,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set a tool's age lines (AGE-4, PRM-13): for each age band, whether a person of it may use
- * the tool by themselves, only while their guardian is present, or not at all, sent whole. A band with no
- * line reads alone. A line on an area holds for everything inside it, so the line in force at the tool is
- * the strictest of its own and of each area above it. A retired tool takes no lines.
+ * Set a tool's age lines (AGE-4, PRM-13): for each age band, whether a person of it may use the tool by
+ * themselves, only while their guardian is present, or not at all, sent whole. A band with no line reads
+ * alone. A line on an area holds for everything inside it, so the line in force at the tool is the
+ * strictest of its own and of each area above it. A retired tool takes no lines.
  */
 final readonly class SetToolAgeLines
 {
@@ -30,12 +30,8 @@ final readonly class SetToolAgeLines
     ) {}
 
     /**
-     * Set them.
-     *
-     * @param  SetAgeLinesRequest  $request  The lines.
-     * @param  ToolRecord  $toolId  The tool the path named.
      * @return Tool|Refusal A refusal with code `ageBandUnknown` for a line whose age starts no band,
-     *                      `invalidArgument` for a band given two lines, `notFound` for a tool that is retired, or `unavailable` before the update that adds age lines has run.
+     *                      `invalidArgument` for a band given two lines, `notFound` for a tool that is retired, or `unavailable` where the database keeps no age lines.
      */
     public function __invoke(SetAgeLinesRequest $request, ToolRecord $toolId): Tool|Refusal
     {

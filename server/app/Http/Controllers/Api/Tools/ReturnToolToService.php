@@ -13,9 +13,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Return a tool to service (ACC-12, R598, SEC-59): its mark is lifted, and the access check from
- * hardware located at it decides as before. An admin presses Return to service on the Tools page or the
- * tool's page. It asks a recent reauthentication. A tool in service is answered as it is.
+ * Return a tool to service (ACC-12, SEC-59): its mark is lifted, and the access check from hardware located
+ * at it decides as before. It asks a recent reauthentication. A tool in service is answered as it is.
  */
 final readonly class ReturnToolToService
 {
@@ -29,10 +28,6 @@ final readonly class ReturnToolToService
     ) {}
 
     /**
-     * Lift the mark.
-     *
-     * @param  Request  $request  The call, which carries the caller.
-     * @param  ToolRecord  $toolId  The tool the path named.
      * @return Tool|Refusal A refusal with code `notFound` for a tool that is retired.
      */
     public function __invoke(Request $request, ToolRecord $toolId): Tool|Refusal

@@ -27,28 +27,17 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/hardware`: the Hardware page (D38, R586, R576, INT-14, ADM-1): everything the
- * organization has attached or placed, by name, under the list's bar, which holds Deleted alone, shown from
- * the start, and its built-in view, so the retired pieces are left out unless it asks for them alone, each with its type, its location, its status and when
- * it was last seen, its version and its screen. The pieces are read from `listHardware` a page at a
- * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. Each
- * piece's status is the one read as the page was loaded, and the browser's reload shows it as it now is. Each piece's name leads to its page ({@see ShowHardware}), which is
- * its form and holds its acts, carrying the list's address, so that page steps through this list
- * ({@see HardwareList}); a row holds no act. New hardware leads to a new piece's page ({@see ShowAddHardware}).
+ * `GET /admin/hardware`: the Hardware page, everything the organization has attached or placed, by name, with
+ * the releases hardware takes and Update all (HW-1, HW-2, HW-15, INT-14, ADM-1, SEC-68).
  *
- * The releases hardware takes (HW-15) are read with the pieces, from `listHardwareReleases`, for the card
- * Releases under the list ({@see RELEASES}) and for Update all at the head of the page ({@see HEAD}), which
- * offers only a release some piece states it runs. Each press in the card redraws the card, the list and
- * the head, and an order of an update redraws the list and the head, so Update all follows what the
- * pieces state. A refusal of the read of the releases is drawn in the
- * card, and leaves the pieces drawn.
- *
- * While plain HTTP for legacy hardware is on (SEC-68), a red banner of words at the top of the page, above
- * the list and outside every part a press redraws, says so to a person who may read settings, and the head
- * offers Plain HTTP setting, which leads to the setting's page and is drawn disabled for one who may not
- * change settings; the setting is read only for a person who may read it. Each legacy piece carries a red status, Plain HTTP, for everyone who sees it, from its type's
- * entry in the client's catalogue, and where the setting was read and is off, the words that its calls are
- * refused.
+ * The pieces are read a page at a time up to a limit of pages, and the page says where more were left unread;
+ * a piece's status is the one read as the page was loaded. Retired pieces are left out unless the bar asks for
+ * them alone. The releases are read with the pieces, for the card Releases and for Update all, which offers
+ * only a release some piece states it runs; a refusal of that read is drawn in the card and leaves the pieces
+ * drawn. While plain HTTP for legacy hardware is on, a red banner above the list says so to a person who may
+ * read settings, with a way to the setting's page drawn disabled for one who may not change settings; each
+ * legacy piece carries a red status, Plain HTTP, for everyone who sees it, and where the setting was read and
+ * is off, the words that its calls are refused.
  */
 final readonly class ListHardware
 {
@@ -74,14 +63,11 @@ final readonly class ListHardware
     public const string UPDATE_ONE_FIRST = 'Update one reader first';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  HardwareReads  $reads  The pieces and the releases.
      * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the card says it.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address that a row's link carries.
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
-     * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Whether the person may read settings.
      */
     public function __construct(
@@ -117,7 +103,6 @@ final readonly class ListHardware
             return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $retired = $query->bool(ListFilter::RETIRED) === true;
-        // The pieces, the releases and the setting of plain HTTP, together with the organization.
         $askedHardware = $this->reads->askHardware($retired);
         $askedReleases = $this->reads->askReleases();
         $askedPlainHttp = $this->access->mayCall('readSetting') ? $this->pool->readSetting(HardwareWords::PLAIN_HTTP_SETTING) : null;
@@ -144,7 +129,7 @@ final readonly class ListHardware
     /**
      * Whether plain HTTP for legacy hardware is on (SEC-68), asked only of a person who may read settings.
      *
-     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null where it was not.
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null for one not asked.
      * @return ?bool Null where it is not read, or its read is refused.
      */
     private static function plainHttpOn(?PendingCall $asked): ?bool

@@ -16,9 +16,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The access record screen's part of the admin screens: its menu entry, in the Access group,
- * offered to a person who may read the access record, and its list's declaration
- * ({@see AccessRecordList}). Its page is given what its last form left ({@see FormFaults}): a refusal of a saved view's form. Its route is routes/web/adminAccessRecords.php.
+ * The access record's part of the admin screens: its menu entry in the Access group, offered to a person who
+ * may read the access record, its list's declaration, and the faults its page is given of a saved view's form
+ * (ACC-13).
  */
 final class AdminAccessRecordsServiceProvider extends ServiceProvider
 {

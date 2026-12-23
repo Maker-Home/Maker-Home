@@ -263,8 +263,8 @@ func (a *API) health(w http.ResponseWriter, r *http.Request, key string, body []
 }
 
 // Tell posts a signed hardware.changed for the camera of a key, to where its last health report said
-// hooks are taken, as the server does when what the camera's state read says changes (docs/design.md
-// HW-7), and answers the status the program gave.
+// hooks are taken, as the server does when what the camera's state read says changes
+// (HW-7), and answers the status the program gave.
 func (a *API) Tell(key string, changed ...string) (int, error) {
 	a.Lock()
 	address := a.hookAddress[key]

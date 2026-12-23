@@ -12,7 +12,7 @@ use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the tools (ACC-29, ACC-12, D285): only the tools in one area and
+ * The input of listing the tools (ACC-29, ACC-12): only the tools in one area and
  * every area inside it, only those in service or out of it, each if wanted, as {@see ToolListFields} reads
  * them for a tool's place in it too, and the page.
  */

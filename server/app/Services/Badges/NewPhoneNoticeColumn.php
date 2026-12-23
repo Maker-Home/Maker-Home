@@ -8,11 +8,11 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether `badge_enrollment_uses` keeps whether the notice of a new phone is still
- * owed yet (ACC-26), and keeps the answer once it is yes: a migration is never taken
- * back, so the column stays. Until the migration that adds it has run, a badge's code is claimed as it
- * was before, the notice told at the first accepted code whoever took it, so a server whose code is
- * newer than its database keeps checking badges.
+ * Whether the database keeps, on a badge's uses, whether the notice of a new phone is still owed (ACC-26):
+ * asks once whether the column is there and keeps a yes, since a migration is never taken back.
+ *
+ * Where it is absent the notice is told at the first accepted code whoever took it, so a server whose
+ * code is newer than its database keeps checking badges.
  */
 final class NewPhoneNoticeColumn
 {

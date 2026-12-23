@@ -1,14 +1,10 @@
 {{--
-    The fieldset Reads of a form of hardware (ACC-24): a tick for each type of credential, in the order of
-    the client's list, each in the Access record's words, with $ticked (the types' values) ticked. $refused
-    is the form's refusal, which marks the fieldset where it names the list; $idPrefix keeps the ids of two
-    forms apart. The ticks are sent as credentialTypes[], every one ticked.
-
-    A tick some types of hardware may not read (HW-2) fits the type: on a piece's own form, whose type is
-    $type, it is drawn disabled where that type may not read it, with the words why
-    (HardwareWords::readsOnly()); on the form that adds a piece ($type null), it is disabled, with those
-    words, while a type that may not read it is chosen ($typeChosen, the type the form is drawn with,
-    <x-fits>), the server refusing what does not fit.
+    The fieldset Reads of a form of hardware: a tick for each type of credential, in the order of the
+    client's list, each in the Access record's words, with $ticked ticked, sent as credentialTypes[]
+    (ACC-24). $refused is the form's refusal, which marks the fieldset where it names the list; $idPrefix
+    keeps the ids of two forms apart. A tick some types may not read is drawn disabled with the words why,
+    on a piece's own form by its $type and on the form that adds a piece while such a type is chosen
+    ($typeChosen), the server refusing what does not fit (HW-2).
 --}}
 @use('App\ApiClient\AccessCredentialType')
 @use('App\ApiClient\HardwareType')

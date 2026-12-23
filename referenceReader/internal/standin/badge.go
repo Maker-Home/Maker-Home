@@ -6,12 +6,12 @@ import (
 	"makerhome/referenceReader/internal/core"
 )
 
-// The stand-in plays a member's phone badge (docs/design.md 10.3) as a small test double: it checks
+// The stand-in plays a member's phone badge (ACC-5) as a small test double: it checks
 // no signature and no time. A badge is core.BadgePrefix, then who it is, a dot, and anything, such as
 // mb.v1.sam.7Qx_2-k. The same text sent a second time is refused as badgeReplayed, as the server
 // refuses it. Otherwise who it is decides:
 //   - expired: refused as badgeExpired, a code too old.
-//   - revoked: refused as enrollmentRevoked, a phone no longer enrolled.
+//   - revoked: refused as enrollmentRevoked, a phone whose enrollment is revoked.
 //   - newPhone: answered as any member's scan, and where it is allowed, with "New phone enrolled" as
 //     its second line, as the server answers a newly enrolled phone's first badge.
 //   - anyone else: answered as any member's scan in the scene, with who it is as the member, so that

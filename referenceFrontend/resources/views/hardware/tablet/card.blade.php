@@ -1,13 +1,9 @@
 {{--
-    The card "Check-in tablets" on a class's page, the teaching card's and the admin's session page's
-    (App\Services\Sessions\CheckInTabletsCard, HW-11), from $tablets: each tablet by its
-    name, with its location and status where the server gave them, "Pointed here" and Release, behind
-    the kit's "are you sure", on one pointed at this class, Point here on one available, and "In use" on
-    one that is neither. "No check-in tablets are set up." where there is none. Where the person may not
-    point a tablet at the class, one Point a tablet drawn disabled with the words why (<x-permitted-action>);
-    another refusal of the list in the server's words. A press's refusal is drawn in its tablet's row, or
-    at the top where that row is gone. It is drawn in the part #checkInTablets, always, which each press
-    redraws, and holds nothing where $tablets is null.
+    The card Check-in tablets on a session's page, the teaching card's and the admin's, for an instructor or
+    an admin: each tablet in $tablets by its name, with Release on one pointed here and Point here on one
+    available, Point a tablet drawn disabled with the words why where the person may not point one, and a
+    refusal in its tablet's row (HW-11). It is the part #checkInTablets, which each press redraws, and holds
+    nothing where $tablets is null.
 --}}
 @use('App\Support\Hardware\TabletWords')
 <div id="checkInTablets" data-mh-part>

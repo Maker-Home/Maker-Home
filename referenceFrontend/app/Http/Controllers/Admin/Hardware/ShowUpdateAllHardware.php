@@ -16,21 +16,17 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/hardware/updates`: Update all, at the head of the Hardware page (HW-15):
- * "Update all readers", the same form as a piece's Update, offering only a release that some piece states
- * it runs, the highest version chosen, then Cancel and Update. It says which pieces are ordered and which
- * are left out ({@see UpdateAllHardware}). It is drawn from one read of the list, and carries, for each
- * piece Update all may order, its version tag and the version it states, which its order is held to. The
- * Hardware page opens it in a modal.
+ * `GET /admin/hardware/updates`: the form Update all, which offers only a release that some piece states it
+ * runs, the highest version chosen, and says which pieces are ordered and which are left out (HW-15).
+ *
+ * It is drawn from one read of the list and carries, for each piece it may order, its version tag and the
+ * version it states, which its order is held to. The Hardware page opens it in a modal.
  */
 final readonly class ShowUpdateAllHardware
 {
     /**
-     * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  HardwareReads  $reads  The releases and the pieces.
      * @param  AdminResponses  $responses  The page when a read is refused.
      * @param  ClockInterface  $clock  Now, for when each piece was last seen.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,

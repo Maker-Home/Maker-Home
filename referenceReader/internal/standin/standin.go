@@ -1,7 +1,7 @@
 // Package standin is the stand-in server's handler: it answers the reader's calls as the member system
 // does, for a bench with no member system and for the reader's tests. For the access check, the read of
 // who is calling and ending a tool's session it answers as the server does, field for field and refusal
-// for refusal. It does more where the server does not yet: it plays a class, out of service, updates
+// for refusal. It does more than the server where a scene asks it: it plays a class, out of service, updates
 // and health reports.
 // It is a small test double, never part of the reader, and never guards anything.
 //
@@ -550,7 +550,7 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 // hardware the key stands for, whole, with its screen, its service and its place
 // inside it, and how often it expects to hear from the reader at the top. The hardware also says until
 // when the door is kept unlocked, unlockedUntil, null but in a scene that keeps it unlocked or under an
-// unlock not yet ended. With
+// unlock that has not ended. With
 // BeforeHardware it answers as the server did before hardware, with those at the top and no hardware,
 // and never says the door is unlocked.
 func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
@@ -610,7 +610,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	reply(w, state)
 }
 
-// keyed refuses a call with no key, one whose key is "revoked" or that the hardware no longer has, and
+// keyed refuses a call with no key, one whose key is "revoked" or that the hardware does not have, and
 // one that sends an Authorization header, as the server refuses a key it does not know, and every call while the scene refuses callers
 // as blocked or over a limit. The key "notReader" holds no permission to make the check. In a silent
 // scene it answers nothing but the access check, which answers a scene card. It hands on the version

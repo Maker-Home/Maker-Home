@@ -22,17 +22,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The tool session lines of a person's activity (ADM-2, ACC-9, ACC-13, SEC-59): each
- * session of theirs at a tool, at the moment it started, open or ended, with how long it ran so far and,
- * for one ended, why. Where it stands is worked out at the read ({@see ToolSessionState}). Lines at one
- * moment come by their session's id, the greater first, compared byte by byte.
+ * The tool session lines of a person's activity (ADM-2, ACC-9, ACC-13, SEC-59): each session of theirs at a
+ * tool, at the moment it started, open or ended, with how long it ran so far and, for one ended, why.
  *
- * It keeps to what the access record's reading gives the same caller: a caller whose holding of the access
- * record is limited to areas is given the sessions at the tools of those areas and of every area inside
- * them alone; the tool is given only to a caller who may see it, and the key that opened the session only
- * to a caller who may see integration keys. The person's own sessions are found by the person they name,
- * which a merge moves to the person kept (MEM-14). A line holds nothing of what was scanned. Its lines ask
- * a recent reauthentication.
+ * Where a session stands is worked out at the read (P6), and lines at one moment come by their session's
+ * id, the greater first, compared byte by byte. It keeps to what the access record's reading gives the
+ * same caller: a caller whose holding of the access record is limited to areas is given the sessions at
+ * the tools of those areas and of every area inside them alone, the tool only to a caller who may see it,
+ * and the key that opened the session only to a caller who may see integration keys. The person's own
+ * sessions are found by the person they name, which a merge moves to the person kept (MEM-14). A line
+ * holds nothing of what was scanned, and its lines ask a recent reauthentication.
  */
 final readonly class ToolSessionActivitySource implements ActivitySource
 {
@@ -51,9 +50,7 @@ final readonly class ToolSessionActivitySource implements ActivitySource
         private ClockInterface $clock,
     ) {}
 
-    /**
-     * The type of line it gives.
-     */
+    /** The type of line it gives. */
     #[\Override]
     public function type(): ActivityType
     {
@@ -71,20 +68,14 @@ final readonly class ToolSessionActivitySource implements ActivitySource
         return [Permission::AccessToolSessionView];
     }
 
-    /**
-     * Its lines ask a recent reauthentication, as the access record does (SEC-59).
-     */
+    /** Its lines ask a recent reauthentication, as the access record does (SEC-59). */
     #[\Override]
     public function isReauthenticationRequired(): bool
     {
         return true;
     }
 
-    /**
-     * The person's tool sessions in the areas the caller reaches, counted in one statement; none before their table is there, as no line is given.
-     *
-     * @param  Person  $person  The person.
-     */
+    /** The person's tool sessions in the areas the caller reaches, counted in one statement; none where the database keeps no sessions. */
     #[\Override]
     public function count(Person $person): int
     {
@@ -94,7 +85,6 @@ final readonly class ToolSessionActivitySource implements ActivitySource
     /**
      * The person's tool sessions, kept to the areas the caller may read them in, in no order.
      *
-     * @param  Person  $person  The person.
      * @return Builder<ToolSession>
      */
     private function sessions(Person $person): Builder
@@ -108,10 +98,6 @@ final readonly class ToolSessionActivitySource implements ActivitySource
     /**
      * The person's sessions that the bound and the caller's reach let through, in its direction, at most the
      * limit, in a fixed number of statements: the reaches, the sessions, then their tools and keys.
-     *
-     * @param  Person  $person  The person.
-     * @param  MergedBound  $bound  Where the lines begin.
-     * @param  int  $limit  The most lines to give.
      */
     #[\Override]
     public function listLines(Person $person, MergedBound $bound, int $limit): array

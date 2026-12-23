@@ -23,8 +23,6 @@ final readonly class AccessCardReferenceHolder implements PersonReferenceHolder
 
     /**
      * Nothing of the cards stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
@@ -34,8 +32,6 @@ final readonly class AccessCardReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move the merged person's cards, and the cards they assigned, to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void

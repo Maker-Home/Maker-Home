@@ -35,7 +35,7 @@ import (
 // interrupt, the service manager's stop, a hang up and a quit.
 var stopSignals = []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT}
 
-// version is the reader's version, set when it is built with -ldflags "-X main.version=...". The
+// version is the reader's version, set at the build with -ldflags "-X main.version=...". The
 // reader sends it to the server on every call.
 var version = "dev"
 

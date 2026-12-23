@@ -12,11 +12,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/hardware/releases/{hardwareReleaseId}`: Delete, behind its "are you sure", on a release
- * in the card Releases on the Hardware page (HW-15): `removeHardwareRelease`, and back to
- * the Hardware page, which says so, or draws the refusal in the card in the server's words, as for a
- * release a reader states it runs. Deleting asks a recent reauthentication, so the person may first
- * confirm it is them, and the press is then sent again.
+ * `DELETE /admin/hardware/releases/{hardwareReleaseId}`: Delete on a release in the Hardware page's Releases,
+ * behind its confirm (HW-15).
+ *
+ * Deleting asks a recent reauthentication, so the person may first confirm it is them, and the press is then
+ * sent again. The Hardware page says so, or draws the refusal in the card in the server's words, as for a
+ * release a reader states it runs.
  */
 final readonly class DeleteHardwareRelease
 {
@@ -24,9 +25,7 @@ final readonly class DeleteHardwareRelease
     public const string FORM = 'releaseDelete';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the Hardware page, or on to the dialog that confirms it is you.
-     * @param  UrlGenerator  $urls  The Hardware page.
      */
     public function __construct(
         private ApiClient $api,
@@ -37,7 +36,6 @@ final readonly class DeleteHardwareRelease
     /**
      * Delete it.
      *
-     * @param  Request  $request  The form.
      * @param  string  $hardwareReleaseId  The release's id, from the path.
      */
     public function __invoke(Request $request, string $hardwareReleaseId): RedirectResponse

@@ -9,15 +9,17 @@ use App\ApiClient\HardwareType;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * Where the frontend keeps the key of the hardware that this browser is (HW-13, SEC-18,
- * SEC-19): in the session store, on the frontend's own server and encrypted, under a key of its own and
- * apart from a signed-in person's token, as that token is kept. The browser holds only the cookie that
- * names the entry, and the key reaches no page, script, address, form, log line or error. Beside the key
- * are kept the hardware's name and type as the key's own read answered them on the set-up page, the pace
- * the server last answered for it, and the moment its screen last read what it shows, so that a screen whose read fails is still
- * drawn as its type, keeps its pace, and knows how old what it shows is. Keeping a key gives the browser a new session id and a new forgery secret, so a session named
- * before the set-up is worth nothing after it. A sign-in keeps the entry; signing out ends the whole
- * session, and the entry with it.
+ * Where the frontend keeps the key of the hardware that this browser is: in the session store, on the
+ * frontend's own server and encrypted, under a key of its own and apart from a signed-in person's token, as
+ * that token is kept (HW-13, SEC-18, SEC-19).
+ *
+ * The browser holds only the cookie that names the entry, and the key reaches no page, script, address, form,
+ * log line or error. Beside the key are kept the hardware's name and type as the key's own read answered them,
+ * the pace the server last answered for it, and the moment its screen last read what it shows, so that a
+ * screen whose read fails is still drawn as its type, keeps its pace, and knows how old what it shows is.
+ * Keeping a key gives the browser a new session id and a new forgery secret, so a session named before the
+ * set-up is worth nothing after it. A sign-in keeps the entry; signing out ends the whole session, and the
+ * entry with it.
  */
 final readonly class HardwareKeys
 {
@@ -102,8 +104,6 @@ final readonly class HardwareKeys
     /**
      * Note what the hardware's own read answered of it: its name, its type and its pace.
      *
-     * @param  string  $name  Its name.
-     * @param  string  $type  Its type's value.
      * @param  ?int  $pace  Its pace in seconds; null where the server gives none.
      */
     public function note(string $name, string $type, ?int $pace): void
@@ -141,7 +141,7 @@ final readonly class HardwareKeys
     }
 
     /**
-     * Forget the key: the server no longer takes it.
+     * Forget the key, which the server refuses.
      */
     public function forget(): void
     {

@@ -22,17 +22,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The reads of the card Recent activity on a piece of hardware's page (ADM-16, HW-7,
- * ACC-13), for a piece whose type's preset holds the access check: the last {@see LINES} deliveries to the
- * piece's own hook subscription (`listWebhookDeliveries` by that subscription's id), and the last
- * {@see LINES} entries of the access record from the piece (`listAccessRecords` by its id), both sent
- * together. A list is read only for a person who may call its operation, and the deliveries only where
- * the piece has a subscription. For any other type nothing is read and the card is not drawn.
+ * The reads of the card Recent activity on a piece of hardware's page: the last deliveries to the piece's own
+ * hook subscription and the last entries of the access record from the piece, for a piece whose type's preset
+ * holds the access check (ADM-16, HW-7, ACC-13).
  *
- * Both reads ask a recent reauthentication. Where the server asks it, the list says so and offers
- * Confirm it's you, which opens the page again with {@see CONFIRM} in its address; only that request asks
- * for the dialog that confirms it is you ({@see Reauthentications::roundTrip()}), so the page itself never
- * waits behind it.
+ * A list is read only for a person who may call its operation, and the deliveries only where the piece has a
+ * subscription; for any other type nothing is read and the card is not drawn. Both reads ask a recent
+ * reauthentication. Where the server asks it, the card says so and offers Confirm it's you, and only that
+ * request asks for the dialog, so the page itself never waits behind it.
  */
 final readonly class HardwareActivity
 {
@@ -49,7 +46,6 @@ final readonly class HardwareActivity
     public const string ACCESS_RECORD = 'listAccessRecords';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the person may read each list.
      * @param  RefusalsForPeople  $refusals  A refused read as the card shows it.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
@@ -64,8 +60,6 @@ final readonly class HardwareActivity
     /**
      * Whether a piece's type asks the access check, as its preset in the client's catalogue says; false for
      * a type this frontend does not know.
-     *
-     * @param  Hardware  $piece  The piece.
      */
     public static function asksAccess(Hardware $piece): bool
     {
@@ -75,7 +69,6 @@ final readonly class HardwareActivity
     /**
      * The two lists of the card, or the way to the dialog where the page asked for it.
      *
-     * @param  Hardware  $piece  The piece.
      * @param  Request  $request  The page's request, with {@see CONFIRM}.
      * @return RedirectResponse|array{hooks: array{shown: bool, list: ?WebhookDeliveryList, refused: ?ShownRefusal, confirmFirst: bool}, records: array{shown: bool, list: ?AccessRecordList, refused: ?ShownRefusal, confirmFirst: bool}}|null Null where the piece's type does not ask the access check. In each list, `shown` is false where the person may not read it, `list` is null with `shown` true where nothing was read for want of a subscription, and `confirmFirst` is true where the server asks a reauthentication first.
      */

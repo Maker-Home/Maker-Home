@@ -13,8 +13,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change a piece of hardware (D38): its name. Its key is left as it is. A piece that is
- * retired is not changed: it is answered as not found.
+ * Change a piece of hardware (HW-1): its name. Its key is left as it is. A piece that is retired is not
+ * changed: it is answered as not found.
  */
 final readonly class ChangeHardware
 {
@@ -28,10 +28,6 @@ final readonly class ChangeHardware
     ) {}
 
     /**
-     * Change it.
-     *
-     * @param  ChangeHardwareRequest  $request  What changes.
-     * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `notFound` for a piece that is retired.
      */
     public function __invoke(ChangeHardwareRequest $request, HardwareRecord $hardwareId): Hardware|Refusal

@@ -11,27 +11,20 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one code to sign that a check-in tablet made for the person at it (docs/design.md
- * HW-11, AGR-6, SEC-18): the request's id and its secret, kept in the browser's session, on the
- * frontend's own server and encrypted, apart from the codes a person's own phone keeps, and used only
- * by the tablet's signing page. Beside them are kept when the request runs out, the class it was made
- * at, if any, which the tablet goes back to, the check-in it was made for, if any, which a line that
- * offers Sign names, the moment the code is forgotten, and when the page was last said to be hidden. A
- * request made by a scan at "Sign an agreement" keeps no check-in, and keeps no class where the tablet
- * is not pointed at one. The code is forgotten {@see WAIT_SECONDS} after it was made, after the last press of
- * Sign, or after the last read the signing page made of itself while shown
- * ({@see TabletSigningPlace::WAIT}, every {@see TabletSigningPlace::READ_AGAIN_SECONDS}), so it lives
- * while the page is shown and says the person is still there, and the page's own wait sends Cancel
- * after {@see TabletSigningPlace::IDLE_SECONDS} with nothing touched. When the page says it was hidden
- * (the agreement's PDF open in the device's viewer), the code is kept until
- * {@see TabletSigningPlace::HIDDEN_SECONDS} after that first mark and no longer: a further mark before
- * the page is read or pressed again moves nothing, and the next read or press returns it to
- * {@see WAIT_SECONDS}. A read or a mark keeps only a code still live, and never brings back one that ran
- * out. With script off the page makes neither, so the code lives {@see WAIT_SECONDS} after it was made
- * or after the last press. A code past its moment, or past its request's end, is no credential, and is
- * dropped. It is forgotten too once the person finishes and when they press Cancel. One code is kept at
- * a time: a new one takes the place of the last. Its calls are the tablet's: they carry the tablet's key
- * with the secret, and never a person's token ({@see TabletState::client()}).
+ * The one code to sign that a check-in tablet made for the person at it: the request's id and its secret, kept
+ * in the browser's session on the frontend's own server, encrypted, apart from the codes a person's own phone
+ * keeps, and used only by the tablet's signing page (HW-11, AGR-6, SEC-18).
+ *
+ * Beside them are kept when the request runs out, the session it was made at, if any, which the tablet goes
+ * back to, the check-in it was made for, if any, the moment the code is forgotten, and when the page was last
+ * said to be hidden. The code is forgotten its wait after it was made, after the last press of Sign, or after
+ * the last read the signing page made of itself while shown, so it lives while the page is shown and says the
+ * person is still there; when the page says it was hidden, the code is kept until the hidden time after that
+ * first mark and not past it, a further mark before the page is read or pressed again moves nothing, and the
+ * next read or press returns it to its wait. A read or a mark keeps only a code still live, and never brings
+ * back one that ran out; a code past its moment, or past its request's end, is no credential and is dropped;
+ * it is forgotten too once the person finishes and when they press Cancel. One code is kept at a time, and its
+ * calls carry the tablet's key with the secret, never a person's token.
  */
 final readonly class TabletSigning implements SigningKeeper
 {
@@ -55,10 +48,8 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * Keep the code a press of Sign or a scan to sign made, in place of any kept before.
      *
-     * @param  string  $signatureRequestId  The request's id.
      * @param  string  $secret  The code's secret, which only the press that made it is answered with.
-     * @param  \DateTimeImmutable  $expiresAt  When the request runs out.
-     * @param  ?string  $sessionId  The class the tablet checks people in to; null where it was made at a tablet not pointed at one.
+     * @param  ?string  $sessionId  The class the tablet checks people in to; null for one made at a tablet not pointed at one.
      * @param  ?string  $checkInId  The check-in that waits to sign, which the request was made for; null for a scan to sign.
      */
     public function keep(string $signatureRequestId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt, ?string $sessionId, ?string $checkInId): void
@@ -77,7 +68,6 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * The credential kept for a request: its secret, with the tablet's own client.
      *
-     * @param  string  $signatureRequestId  The request's id.
      * @return ?SigningCredential Null where none is kept for it, or it was left too long, or the request ran
      *                            out, or this browser keeps no tablet's key.
      */
@@ -92,8 +82,6 @@ final readonly class TabletSigning implements SigningKeeper
 
     /**
      * Keep the code for {@see WAIT_SECONDS} more: a press was made on its page.
-     *
-     * @param  string  $signatureRequestId  The request's id.
      */
     public function pressed(string $signatureRequestId): void
     {
@@ -103,8 +91,6 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * Keep the code for {@see WAIT_SECONDS} more from now, and end any hidden stretch: its page, shown,
      * was pressed or read itself again. Nothing where no live code is kept for the request.
-     *
-     * @param  string  $signatureRequestId  The request's id.
      */
     public function shown(string $signatureRequestId): void
     {
@@ -118,8 +104,6 @@ final readonly class TabletSigning implements SigningKeeper
      * Keep the code until {@see TabletSigningPlace::HIDDEN_SECONDS} from now: its page said it was
      * hidden. Only the first mark of a hidden stretch counts, so a mark repeated before the page is shown
      * again moves nothing. Nothing where no live code is kept for the request.
-     *
-     * @param  string  $signatureRequestId  The request's id.
      */
     public function hidden(string $signatureRequestId): void
     {
@@ -133,7 +117,6 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * The class the code was made at, which the tablet goes back to.
      *
-     * @param  string  $signatureRequestId  The request's id.
      * @return ?string Null where none is kept for it, or it was made at a tablet not pointed at a class.
      */
     public function eventOf(string $signatureRequestId): ?string
@@ -144,7 +127,6 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * The check-in the code was made for, which a line that offers Sign after it names.
      *
-     * @param  string  $signatureRequestId  The request's id.
      * @return ?string Null where none is kept for it.
      */
     public function checkInOf(string $signatureRequestId): ?string
@@ -154,8 +136,6 @@ final readonly class TabletSigning implements SigningKeeper
 
     /**
      * Forget the code kept for a request.
-     *
-     * @param  string  $signatureRequestId  The request's id.
      */
     #[\Override]
     public function forget(string $signatureRequestId): void
@@ -179,7 +159,6 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * What is kept for a request, where it is still a credential.
      *
-     * @param  string  $signatureRequestId  The request's id.
      * @return ?array{id: string, secret: string, expiresAt: int, sessionId: ?string, checkInId: ?string, until: int, hiddenSince: ?int}
      */
     private function live(string $signatureRequestId): ?array

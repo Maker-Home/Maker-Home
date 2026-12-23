@@ -22,16 +22,15 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What tools and areas require (CERT-2, ACC-2): the one place a tool's list of
- * certifications and an area's are set, and where each is read for a place's answer. Who may set them is
- * the permission function's; each change is audited.
+ * What tools and areas require of certifications (CERT-2, ACC-2): the one place a tool's list and an area's
+ * are set, and where each is read for a place's answer.
  *
- * A list is sent whole and replaces the one before, ten at most, each certification once. A tool asks for
- * every one it lists; an area's says of each whether the area marks it as required. Setting takes the tool
- * or the area for update, so two settings take turns, and takes each certification named for update, in
- * the order of its row key, so it is not deleted while it is attached: deleting one still attached is
- * refused. A certification not found, or deleted, is refused, and a retired tool or area takes no list.
- * Who may come in is never stored: the decider works it out from these rows at each check (P6).
+ * A list is sent whole and replaces the one before, {@see MOST} at most, each certification once: a tool
+ * asks for every one it lists, and an area's says of each whether the area marks it as required. Setting
+ * takes the tool or the area for update, so two settings take turns, and takes each certification named
+ * for update, in the order of its row key, so it is not deleted while it is attached; a certification not
+ * found or deleted is refused, a retired tool or area takes no list, and each change is audited. Who may
+ * come in is never stored: the decider works it out from these rows at each check (P6).
  */
 final readonly class PlaceRequirements
 {
@@ -52,12 +51,11 @@ final readonly class PlaceRequirements
     ) {}
 
     /**
-     * Set what a tool requires. The caller has its actor set.
+     * Set what a tool requires.
      *
-     * @param  Tool  $tool  The tool the path named.
-     * @param  list<string>  $certificationIds  The certifications' public ids as sent, each once, ten at most.
-     * @return Tool|Refusal The tool, or a refusal with code `unknownReference` for a certification not
-     *                      found or deleted, or `notFound` for a tool that is retired.
+     * @param  list<string>  $certificationIds  Public ids as sent, each once, {@see MOST} at most.
+     * @return Tool|Refusal A refusal with code `unknownReference` for a certification not found or deleted,
+     *                      or `notFound` for a tool that is retired.
      */
     public function setForTool(Tool $tool, array $certificationIds): Tool|Refusal
     {
@@ -90,17 +88,14 @@ final readonly class PlaceRequirements
     }
 
     /**
-     * Set what an area requires: the certifications attached to it, and, where it is sent, its list of
+     * Set what an area requires: the certifications attached to it and, where it is sent, its list of
      * requirements (ACC-30), whole, in one transaction under the area's lock, so a refusal of either writes
-     * nothing. The caller has its actor set.
+     * nothing.
      *
-     * @param  Area  $area  The area the path named.
-     * @param  list<array{certificationId: string, required: bool}>  $certifications  Each certification as
-     *                                                                                sent, each once, ten at most.
-     * @param  ?list<array{type: RequirementType, documentId: ?string, accepts: ?CredentialAccepts}>  $requirements  The list as sent; null to leave it unchanged.
-     * @return Area|Refusal The area, or a refusal with code `unknownReference` for a certification not
-     *                      found or deleted, or for an agreement not in use, or `notFound` for an area
-     *                      that is retired.
+     * @param  list<array{certificationId: string, required: bool}>  $certifications  As sent, each once, {@see MOST} at most.
+     * @param  ?list<array{type: RequirementType, documentId: ?string, accepts: ?CredentialAccepts}>  $requirements  As sent; null leaves the list unchanged.
+     * @return Area|Refusal A refusal with code `unknownReference` for a certification not found or deleted,
+     *                      or for an agreement not in use, or `notFound` for an area that is retired.
      */
     public function setForArea(Area $area, array $certifications, ?array $requirements = null): Area|Refusal
     {
@@ -148,7 +143,6 @@ final readonly class PlaceRequirements
      * What a tool requires, as its read shows it: what it lists, then each one an area above marks as
      * required, the nearest area first; each once, by name within each.
      *
-     * @param  Tool  $tool  The tool, saved.
      * @param  AreaChain  $chain  Its area and every area above it; empty for a tool in no area.
      * @return list<PlaceRequirement>
      */
@@ -160,8 +154,8 @@ final readonly class PlaceRequirements
     }
 
     /**
-     * What an area requires, as its read shows it: what is attached to it, each saying whether it is
-     * marked required, then each one an area above marks as required, the nearest area first.
+     * What an area requires, as its read shows it: what is attached to it, each saying whether it is marked
+     * required, then each one an area above marks as required, the nearest area first.
      *
      * @param  AreaChain  $chain  The area and every area above it, the area first.
      * @return list<PlaceRequirement>
@@ -180,8 +174,8 @@ final readonly class PlaceRequirements
     /**
      * The place's own and those marked required above it, read in two statements.
      *
-     * @param  array<int, bool>  $own  The place's own, whether each is required, by row key.
-     * @param  list<Area>  $above  The areas above it, the nearest first.
+     * @param  array<int, bool>  $own  Whether each is required, by row key.
+     * @param  list<Area>  $above  The nearest first.
      * @return list<PlaceRequirement>
      */
     private function shown(array $own, array $above): array
@@ -226,7 +220,7 @@ final readonly class PlaceRequirements
     /**
      * Each certification named, not deleted, taken for update in the order of its row key.
      *
-     * @param  list<string>  $ids  The public ids as sent, in order.
+     * @param  list<string>  $ids  Public ids as sent, in order.
      * @param  \Closure(int): string  $field  The field that named the one at an index.
      * @return array<int, Certification>|Refusal By row key, in the order sent; a refusal with code
      *                                           `unknownReference` for one not found or deleted.
@@ -256,11 +250,7 @@ final readonly class PlaceRequirements
         return $found;
     }
 
-    /**
-     * The refusal of a certification not found or deleted.
-     *
-     * @param  string  $field  The field that named it.
-     */
+    /** The refusal of a certification not found or deleted, by the field that named it. */
     private static function unknown(string $field): Refusal
     {
         return ResolveInputIds::unknown($field);

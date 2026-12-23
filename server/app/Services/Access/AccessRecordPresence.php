@@ -12,12 +12,13 @@ use App\Support\Access\Presence;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Who is present at a place, read from the access record (HW-10, AGE-5, EVT-34, ACC-13, P6):
- * a person is present at an area while an allowed check of theirs at it, or at an area or a tool inside it
- * however deep, is no older than the seconds asked; at a tool, while one at that tool is. A refused check
- * never counts. What is inside an area is read as the areas are nested when asked. Each question is one
- * statement however deep the areas go and however many people are asked about or found, and it writes
- * nothing. Every question is built from one query ({@see self::presence()}), so they never part.
+ * Who is present at a place, read from the access record (HW-10, AGE-5, EVT-34, ACC-13, P6): a person is
+ * present at an area while an allowed start of theirs at it, or at an area or a tool inside it however
+ * deep, is no older than the seconds asked, and at a tool while one at that tool is.
+ *
+ * A refused check and an ask never count (ACC-14). What is inside an area is read as the areas are nested
+ * when asked, each question is one statement however deep the areas go and however many people are asked
+ * about or found, and every question is made from one query, so they never part. It writes nothing.
  */
 final readonly class AccessRecordPresence implements AccessPresence
 {
@@ -35,11 +36,9 @@ final readonly class AccessRecordPresence implements AccessPresence
     /**
      * Which of some people were present at a tool or an area within a number of seconds up to a moment.
      *
-     * @param  list<Person>  $people  The people asked about, saved.
-     * @param  Tool|Area  $place  The tool or the area.
+     * @param  list<Person>  $people  Saved.
      * @param  int  $seconds  How long before the moment a check still counts, from 0.
-     * @param  \DateTimeImmutable  $at  The moment.
-     * @return list<Person> Those of the people who were present, in the order given.
+     * @return list<Person> Those present, in the order given.
      *
      * @throws \InvalidArgumentException For a negative number of seconds.
      */
@@ -55,10 +54,8 @@ final readonly class AccessRecordPresence implements AccessPresence
      * The last moment each of some people was present at a tool or an area within a number of seconds up to
      * a moment.
      *
-     * @param  list<Person>  $people  The people asked about, saved.
-     * @param  Tool|Area  $place  The tool or the area.
+     * @param  list<Person>  $people  Saved.
      * @param  int  $seconds  How long before the moment a check still counts, from 0.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, \DateTimeImmutable> By the person's row key; one not present is left out.
      *
      * @throws \InvalidArgumentException For a negative number of seconds.
@@ -85,9 +82,7 @@ final readonly class AccessRecordPresence implements AccessPresence
      * Everyone present at an area within a number of seconds up to a moment, each once, with the moment of
      * their last such check.
      *
-     * @param  Area  $area  The area.
      * @param  int  $seconds  How long before the moment a check still counts, from 0.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return list<Presence> In the order of the people's row keys.
      *
      * @throws \InvalidArgumentException For a negative number of seconds.
@@ -117,17 +112,12 @@ final readonly class AccessRecordPresence implements AccessPresence
     }
 
     /**
-     * The one query of presence: each person with an allowed check made with start at the place within the
-     * window, with the moment of their last such check, as the columns `person` and `last_check_at`. An ask
-     * acted on nothing, so it is never presence (ACC-14).
+     * The one query of presence: each person with an allowed start at the place within the window, with the
+     * moment of their last such check, as the columns `person` and `last_check_at`. A decision a reader
+     * took while offline and reported later (ACC-11) is never presence, so one that is kept is left out here.
      *
-     * Every record is of a check the server answered as it was made. When a reader reports an entry from a
-     * time it was offline (ACC-11), that entry must be left out here: it never counts as presence.
-     *
-     * @param  Tool|Area  $place  The tool or the area.
      * @param  int  $seconds  How long before the moment a check still counts, from 0.
-     * @param  \DateTimeImmutable  $at  The moment.
-     * @param  ?list<int>  $personKeys  Only these people, by their row keys, at least one; null for anyone.
+     * @param  ?list<int>  $personKeys  Only these people, by row key, at least one; null for anyone.
      * @return array{0: string, 1: string, 2: list<int|string>} The statement's opening `WITH` clause, empty
      *                                                          at a tool; the select; and the bindings of both, in order.
      */
@@ -157,8 +147,6 @@ final readonly class AccessRecordPresence implements AccessPresence
 
     /**
      * Refuse a negative number of seconds.
-     *
-     * @param  int  $seconds  The seconds asked.
      *
      * @throws \InvalidArgumentException For a negative number.
      */

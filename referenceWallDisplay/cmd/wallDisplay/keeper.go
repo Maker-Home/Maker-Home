@@ -103,7 +103,7 @@ func (k *keeper) waitEnd(ended chan struct{}) bool {
 }
 
 // wellness is whether the display is well, for the service manager's watchdog: the page's listener
-// answering, the hook's listener serving where it was opened, and the loop not hung.
+// answering, the hook's listener serving on the port it opened, and the loop not hung.
 type wellness struct {
 	keeper    *keeper
 	hooksDown atomic.Bool

@@ -10,9 +10,9 @@ use App\Services\Tools\ToolListFilters;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The fields that say which tools the list of tools keeps (ACC-29, ACC-12, D285, ADM-1): only
+ * The fields that say which tools the list of tools keeps (ACC-29, ACC-12, ADM-1): only
  * the tools in one area and every area inside it, and only those in service or out of it, each optional, as
- * the list and a tool's place in it both read them ({@see listFilters()}).
+ * the list and a tool's place in it both read them.
  */
 trait ToolListFields
 {

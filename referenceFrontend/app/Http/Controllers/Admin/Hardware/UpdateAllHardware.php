@@ -24,21 +24,19 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /admin/hardware/updates`: Update all orders the release chosen onto each piece it fits
- * (HW-15), one `installHardwareRelease` for each, with the version tag and the version stated
- * that the form was drawn with for that piece ({@see ShowUpdateAllHardware}, one read of the list): each
- * piece the form named that is of the release's type, holds a working key, was seen in the last
- * {@see SEEN_WITHIN_HOURS} hours and is among those the list gives the person now. A piece that states a
- * version higher than the release's is left out, since going back is done one piece at a time on its own
- * Update, and so is one that states the release's version already. An order refused as changed since the
- * form was drawn is counted as refused, in the server's words, and is made again from the form opened
- * again: a tag read here would order over a version the person has not seen.
+ * `POST /admin/hardware/updates`: Update all, which orders the release chosen onto each piece it fits, one
+ * order for each, with the version tag and the version stated that the form was drawn with for that piece
+ * (HW-15).
  *
- * The answer says how many were ordered and why any were left out, and goes back to the Hardware page.
- * Where some orders were refused, or none was made, it says how many of how many, and the server's words
- * for the first refused, with its piece's name, in the form, which stays open. Where the first order asks
- * the person to confirm it is them, the dialog is asked, and the whole press is sent again after it: the
- * reauthentication stands for every order that follows.
+ * A piece fits where the form named it, it is of the release's type, holds a working key, was seen within the
+ * hours the form allows and is among those the list gives the person now; one that states a higher version is
+ * left out, since going back is done one piece at a time, and so is one that states the release's version
+ * already. An order refused as changed since the form was drawn is counted as refused, in the server's words,
+ * and is made again from the form opened again, since a tag read here would order over a version the person
+ * has not seen. The answer says how many were ordered and why any were left out; where some were refused or
+ * none was made, it says how many of how many and the server's words for the first refused, with its piece's
+ * name, and the form stays open. Where the first order asks the person to confirm it is them, the dialog is
+ * asked and the whole press is sent again after it.
  */
 final readonly class UpdateAllHardware
 {
@@ -52,9 +50,7 @@ final readonly class UpdateAllHardware
     private const array ASKS_THE_DIALOG = [RefusalCode::ReauthenticationNeeded, RefusalCode::SecondFactorNeeded];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  HardwareReads  $reads  The release chosen and the pieces.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  ClockInterface  $clock  Now, for when each piece was last seen.
      * @param  UrlGenerator  $urls  The Hardware page and the form.
@@ -140,7 +136,6 @@ final readonly class UpdateAllHardware
      * where it is of another type, holds no working key or was not seen in time.
      *
      * @param  Hardware  $piece  The piece, as the list reads it now.
-     * @param  HardwareRelease  $release  The release.
      * @param  ?string  $stated  The version the form showed it stating; null for none.
      * @return 'yes'|'higher'|'already'|'no'
      */
@@ -160,9 +155,6 @@ final readonly class UpdateAllHardware
     /**
      * Whether a piece is one Update all may order: its type takes releases, it holds a working key, and it
      * was seen in the last {@see SEEN_WITHIN_HOURS} hours.
-     *
-     * @param  Hardware  $piece  The piece.
-     * @param  \DateTimeImmutable  $now  Now.
      */
     public static function seenLately(Hardware $piece, \DateTimeImmutable $now): bool
     {
@@ -172,8 +164,6 @@ final readonly class UpdateAllHardware
     /**
      * The version the form showed a piece stating.
      *
-     * @param  Request  $request  The form.
-     * @param  string  $hardwareId  The piece's id.
      * @return ?string Null where it showed none.
      */
     private function stated(Request $request, string $hardwareId): ?string
@@ -187,8 +177,6 @@ final readonly class UpdateAllHardware
      * What was done, in words: how many were ordered, of how many where some were refused, and how many
      * were left out and why.
      *
-     * @param  HardwareRelease  $release  The release.
-     * @param  int  $ordered  How many were ordered.
      * @param  int  $tried  How many were sent an order.
      * @param  int  $higher  How many were left out for a higher version.
      * @param  int  $already  How many were left out for running the release.
@@ -210,10 +198,6 @@ final readonly class UpdateAllHardware
 
     /**
      * Back to the form with what to say, which stays open with it.
-     *
-     * @param  Request  $request  The form.
-     * @param  ShownRefusal  $refusal  What to say.
-     * @param  string  $backTo  The form's page.
      */
     private function sayRefused(Request $request, ShownRefusal $refusal, string $backTo): RedirectResponse
     {

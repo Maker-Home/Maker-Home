@@ -36,42 +36,23 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/hardware/{hardwareId}`: a piece of hardware's page, which is its form (HW-5,
- * ACC-24, R519, INT-14, ADM-1, ADM-16, D317), under its head. Opened from the Hardware page, its head steps
- * through that list ({@see Stepping}, with readHardwareNeighbors asked once the piece is given) and Back leads
- * to the list; opened from another page of the admin screens, as a key's, Back alone leads there
- * ({@see OpenedFrom}); opened any other way, Back alone leads to the Hardware page. Every link and form of
- * the page that comes back to it carries where it was opened from, so a press keeps its stepping.
+ * `GET /admin/hardware/{hardwareId}`: a piece of hardware's page, which is its form, under its head, with its
+ * acts in More and the card Recent activity (HW-5, HW-9, HW-15, HW-16, HW-17, ACC-24, INT-14, ADM-1, ADM-16,
+ * SEC-68).
  *
- * Its one section, Details, holds the piece's own fields, open and filled in, which the head's Save sends
- * ({@see ChangeHardware}): its Name; its Location, one choice of the areas the person may see that are not
- * retired, drawn as their tree with each area's tools beneath it, or None; Reads, a tick for each type of
- * credential; and its Screen, a layout and named lines, or, for a type that states its layouts, one choice of
- * them. Beside them, as text, what the server works out or what is set elsewhere: its type, its status and
- * when it was last seen, its key, the version of its software with an update pending or not taken, and the
- * faults it reports. Every field is drawn disabled with the kit's sentence for a person who
- * may not call changeHardware, and Location also for one who may not set the location or list the tools and
- * the areas, whose lists are then not read; the piece's place is then said in words. A retired piece has no
- * form: no Save, no More, and every field drawn disabled.
- *
- * More holds every act the piece's row held: Set up (a piece with no working key) and Replace key, whose
- * answers show the key once, each a whole page of its own; Revoke key and Install update, each a form in a
- * modal; Delete, behind its "are you sure".
- * Each is drawn disabled with its words where the person may not make its call, Set up also while the
- * building network's setting is empty ({@see self::BUILDING_NETWORK}, read only where Set up is offered and
- * the person may read settings), and Install update while no release of the piece's type is on file (read
- * only where Install update is offered). A legacy piece (SEC-68) carries a red status, Plain HTTP, for
- * everyone who sees it, with the words that its calls are refused where the setting was read and is off,
- * read only for such a piece and a person who may read settings; its type draws no layout, so the page
- * draws no Screen for it. Each press that moves the piece's version tag redraws the head and
- * the part that holds the form ({@see self::DETAILS}), so the page asks first where the form holds a change.
- *
- * A piece whose type states a hardware setting reads the hardware the person may see, for its select, which
- * offers each other piece that holds a lock as the Unlock form names it, one that cannot be unlocked now drawn
- * disabled with its few words, unless it is the value set ({@see HardwareSettingFields::hardwareChoices()}).
- *
- * For a piece whose type asks the access check, the card Recent activity lists the last hooks sent to it and
- * the last entries of the access record from it ({@see HardwareActivity}).
+ * Opened from the Hardware page, its head steps through that list; opened from another page of the admin
+ * screens, Back alone leads there; opened any other way, Back alone leads to the Hardware page, and every link
+ * and form that comes back to it keeps the page it was opened from. Every field is drawn disabled with the kit's
+ * sentence for a person who may not change hardware, and the location also for one who may not set it or list
+ * the tools and the areas, whose lists are then not read; a retired piece has no form. Each act in More is
+ * drawn disabled with its words where the person may not make its call, Set up also while the building
+ * network's setting is empty, read only where Set up is offered and the person may read settings, and Install
+ * update while no release of the piece's type is on file. A legacy piece carries a red status, Plain HTTP, for
+ * everyone who sees it, with the words that its calls are refused where the setting was read and is off, and
+ * its type draws no screen. A hardware setting's select offers each other piece that holds a lock as the
+ * Unlock form names it, one that cannot be unlocked now drawn disabled unless it is the value set. Each press
+ * that moves the piece's version tag redraws the head and the form's part, so the page asks first where the
+ * form holds a change.
  */
 final readonly class ShowHardware
 {
@@ -116,7 +97,6 @@ final readonly class ShowHardware
     public const string BUILDING_NETWORK = 'buildingNetworkRanges';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas to choose from.
      * @param  HardwareReads  $reads  The releases of the piece's type, and the hardware a hardware setting may name.
      * @param  HardwareActivity  $activity  The card Recent activity, of a piece whose type asks the access check.
@@ -126,7 +106,6 @@ final readonly class ShowHardware
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  ClockInterface  $clock  Now, for how long ago the piece was last seen.
      * @param  UrlGenerator  $urls  The Hardware page, which Back leads to.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
@@ -160,8 +139,6 @@ final readonly class ShowHardware
             return $this->pages->refusedPage($piece, 'readHardware', self::BACK_TO);
         }
         $retired = $piece->state === HardwareState::Retired;
-        // Once the piece is given, what it decides is read, together: the places it may be put, the
-        // settings and releases its presses need, and its activity.
         $placing = ! $retired && $this->access->mayCall('setHardwareLocation') && ChangeHardware::mayPlace($this->access);
         $askedTools = $placing ? Places::askAll($this->pool, HardwareLocationType::Tool) : null;
         $askedAreas = $placing ? Places::askAll($this->pool, HardwareLocationType::Area) : null;
@@ -220,7 +197,7 @@ final readonly class ShowHardware
      * Whether the building network's setting reads empty, asked only where the piece, not retired, is
      * offered Set up and the person may read settings.
      *
-     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null where it was not.
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null for one not asked.
      * @return bool False where it is not read, or its read is refused.
      */
     private static function buildingNetworkEmpty(?PendingCall $asked): bool
@@ -234,7 +211,7 @@ final readonly class ShowHardware
      * Whether plain HTTP for legacy hardware is on (SEC-68), asked only for a legacy piece and a person who
      * may read settings.
      *
-     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null where it was not.
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null for one not asked.
      * @return ?bool Null where it is not read, or its read is refused.
      */
     private static function plainHttpOn(?PendingCall $asked): ?bool

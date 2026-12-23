@@ -15,10 +15,8 @@ use App\ApiClient\HardwareType;
 use App\Support\Hardware\PresenceWords;
 
 /**
- * What the Hardware page says of a piece of hardware (D38, INT-14, ACC-24): its type,
- * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version, its screen and what it says it shows, in plain words;
- * and of the releases it takes and the faults it reports (HW-15); and whether it is unlocked, and why it cannot be (HW-16). Every word is worked out from what the
- * API answered, and decides nothing.
+ * What the Hardware page says of a piece of hardware, in plain words worked out from what the API answered,
+ * deciding nothing (HW-2, HW-15, HW-16, INT-14, ACC-9, ACC-24).
  */
 final readonly class HardwareWords
 {
@@ -98,8 +96,6 @@ final readonly class HardwareWords
     /**
      * Whether a piece is of a type that states plain HTTP, which makes it legacy hardware (SEC-68), as the
      * client's catalogue says; false for a type this frontend does not know.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function plainHttp(Hardware $hardware): bool
     {
@@ -108,8 +104,6 @@ final readonly class HardwareWords
 
     /**
      * Whether a piece's type says its key is sent to it, since it has no scanner, rather than shown (HW-4).
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function keySent(Hardware $hardware): bool
     {
@@ -180,7 +174,6 @@ final readonly class HardwareWords
      * The values of the types that may read a type of credential (ACC-24), as the client's catalogue says,
      * for a tick of Reads that fits only some types.
      *
-     * @param  AccessCredentialType  $credential  The type of credential.
      * @return list<string>
      */
     public static function typesReading(AccessCredentialType $credential): array
@@ -192,7 +185,6 @@ final readonly class HardwareWords
      * The values of the types that may be located at a type of place, as the client's catalogue says, for
      * a choice of Location that fits only some types.
      *
-     * @param  HardwareLocationType  $location  The type of place.
      * @return list<string>
      */
     public static function typesAt(HardwareLocationType $location): array
@@ -203,8 +195,6 @@ final readonly class HardwareWords
     /**
      * Why a tick of Reads is off for the types that may not read it: what each such type reads, as "A
      * legacy reader reads access cards only."; empty where every type may read it.
-     *
-     * @param  AccessCredentialType  $credential  The type of credential.
      */
     public static function readsOnly(AccessCredentialType $credential): string
     {
@@ -223,7 +213,6 @@ final readonly class HardwareWords
      * The layouts a piece's type states, in the catalogue's order; null for a type that states none, or
      * one this frontend does not know.
      *
-     * @param  Hardware  $hardware  The piece.
      * @return ?list<HardwareLayout>
      */
     public static function layouts(Hardware $hardware): ?array
@@ -252,8 +241,6 @@ final readonly class HardwareWords
     /**
      * A piece's screen, in words: a web page's address, shortened to fit; for a type that states layouts, its
      * layout's words; for any other, the layout's name as it was set, or Default for none.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function screen(Hardware $hardware): string
     {
@@ -271,8 +258,6 @@ final readonly class HardwareWords
     /**
      * The types of credential a piece reads, in words, in the order the API answered them, joined by
      * commas; each type's word is the Access record's (AccessRecordWords).
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function reads(Hardware $hardware): string
     {
@@ -281,8 +266,6 @@ final readonly class HardwareWords
 
     /**
      * A piece's location, in words.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function location(Hardware $hardware): string
     {
@@ -292,8 +275,6 @@ final readonly class HardwareWords
     /**
      * A piece's status, in words: the state the server worked out, or the text of one a newer server
      * sent, read as words.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function status(Hardware $hardware): string
     {
@@ -310,9 +291,6 @@ final readonly class HardwareWords
     /**
      * The tool session a piece's key opened, in words: "In use until 6:04 PM", by when it ends, in the
      * organization's time zone; null where none is open (ACC-9).
-     *
-     * @param  Hardware  $hardware  The piece.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function session(Hardware $hardware, \DateTimeZone $zone): ?string
     {
@@ -326,8 +304,6 @@ final readonly class HardwareWords
      * otherwise; for a piece that is not online, "Last reported showing … at …". Null where it said nothing,
      * or where it reports that its browser is not running, which its fault says.
      *
-     * @param  Hardware  $hardware  The piece.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      * @param  \DateTimeInterface  $now  The moment it is seen from, which says whether a day is today.
      */
     public static function showing(Hardware $hardware, \DateTimeZone $zone, \DateTimeInterface $now): ?string
@@ -351,8 +327,6 @@ final readonly class HardwareWords
     /**
      * The words of a piece's fault that its page is not answering (HW-14): "Not answering since
      * 2:40 PM" as the piece wrote it; null where it reports no such fault.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function notAnswering(Hardware $hardware): ?string
     {
@@ -367,9 +341,6 @@ final readonly class HardwareWords
 
     /**
      * Whether a piece reports a fault of a code.
-     *
-     * @param  Hardware  $hardware  The piece.
-     * @param  string  $code  The fault's code.
      */
     private static function hasFault(Hardware $hardware, string $code): bool
     {
@@ -384,8 +355,6 @@ final readonly class HardwareWords
 
     /**
      * An address a piece shows, on one line and shortened to fit; the whole is its title.
-     *
-     * @param  string  $url  The address.
      */
     public static function url(string $url): string
     {
@@ -394,8 +363,6 @@ final readonly class HardwareWords
 
     /**
      * Whether an address is a wall display's own page, on the device's loopback address.
-     *
-     * @param  string  $url  The address.
      */
     private static function isOwnPage(string $url): bool
     {
@@ -405,8 +372,6 @@ final readonly class HardwareWords
     /**
      * Whether an address is a site's hardware page, which a wall display's browser is started on for a
      * screen the site draws.
-     *
-     * @param  string  $url  The address.
      */
     private static function isHardwarePage(string $url): bool
     {
@@ -417,7 +382,6 @@ final readonly class HardwareWords
      * When a piece was last seen, in words, seen from a moment; null where there is nothing to say: it
      * was never seen and holds no working key.
      *
-     * @param  Hardware  $hardware  The piece.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
     public static function lastSeen(Hardware $hardware, \DateTimeInterface $now): ?string
@@ -433,7 +397,6 @@ final readonly class HardwareWords
     /**
      * When a piece was last seen, as the head of its page says it: "Seen 5 minutes ago", or "Never seen".
      *
-     * @param  Hardware  $hardware  The piece.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
     public static function seen(Hardware $hardware, \DateTimeInterface $now): string
@@ -443,9 +406,6 @@ final readonly class HardwareWords
 
     /**
      * Until when a piece is unlocked, "Until 3:00 PM", where the organization is; null while it is locked.
-     *
-     * @param  Hardware  $hardware  The piece.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function unlockedUntil(Hardware $hardware, \DateTimeZone $zone): ?string
     {
@@ -454,8 +414,6 @@ final readonly class HardwareWords
 
     /**
      * The software a piece runs and its version, in words, or that it is not known.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function version(Hardware $hardware): string
     {
@@ -464,8 +422,6 @@ final readonly class HardwareWords
 
     /**
      * Whether a key of a piece works: it is online or offline.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function hasWorkingKey(Hardware $hardware): bool
     {
@@ -475,7 +431,6 @@ final readonly class HardwareWords
     /**
      * How long ago a moment was, to the second under a minute.
      *
-     * @param  \DateTimeInterface  $then  The moment.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
     private static function ago(\DateTimeInterface $then, \DateTimeInterface $now): string
@@ -492,8 +447,6 @@ final readonly class HardwareWords
 
     /**
      * Whether the server would take a set-up for a piece: it holds no working key and is not retired.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function mayBeSetUp(Hardware $hardware): bool
     {
@@ -503,8 +456,6 @@ final readonly class HardwareWords
     /**
      * Whether a piece's type takes releases, as the catalogue of types marks it; false for a type this
      * frontend does not know.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function takesReleases(Hardware $hardware): bool
     {
@@ -513,8 +464,6 @@ final readonly class HardwareWords
 
     /**
      * Whether a piece is offered Update: its type takes releases, and it holds a working key.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function mayBeUpdated(Hardware $hardware): bool
     {
@@ -535,7 +484,6 @@ final readonly class HardwareWords
      * A count of pieces of a type, in words: "1 reader", "4 readers".
      *
      * @param  HardwareType|string  $type  Their type.
-     * @param  int  $count  How many.
      */
     public static function count(HardwareType|string $type, int $count): string
     {
@@ -547,8 +495,6 @@ final readonly class HardwareWords
     /**
      * Who uploaded a release, in words: the person's name, the integration key's name where a key did, or Unknown where
      * the person is gone or the caller may not see their name.
-     *
-     * @param  HardwareRelease  $release  The release.
      */
     public static function uploadedBy(HardwareRelease $release): string
     {
@@ -559,8 +505,6 @@ final readonly class HardwareWords
      * A text a piece sent of itself, as one line a row shows: every run of spaces and line breaks made one
      * space, and cut short where it is long. The text came from a device, so a view writes it escaped, and
      * gives the whole of it ({@see oneLine()}) as the cut line's title.
-     *
-     * @param  string  $text  The text.
      */
     public static function faultShown(string $text): string
     {
@@ -569,8 +513,6 @@ final readonly class HardwareWords
 
     /**
      * A text a piece sent of itself on one line, its spaces, line breaks and control characters made one space.
-     *
-     * @param  string  $text  The text.
      */
     public static function oneLine(string $text): string
     {
@@ -598,9 +540,6 @@ final readonly class HardwareWords
     /**
      * What a piece's page and its row say while it is unlocked: until when, and by whom or for which session;
      * at a tool, that anyone can use it. Null while it is locked.
-     *
-     * @param  Hardware  $hardware  The piece.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function unlocked(Hardware $hardware, \DateTimeZone $zone): ?string
     {

@@ -10,11 +10,9 @@ use App\Models\People\Person;
 use App\Services\AccessCards\AccessCards;
 
 /**
- * Unassign an access card (ACC-6, ACC-18, NTF-9): a member does it from Sign-in and
- * security for a lost card, at any hour, and an admin with the permission does it for anyone, behind a
- * recent reauthentication. The card stops being the person's now, and the row is never assigned again; a
- * second unassign answers as the first and changes nothing. A card of another person than the path's is
- * not found. The person is told on every channel they have.
+ * Unassign an access card (ACC-6, ACC-18, NTF-9): the card stops being the person's now, and the row is
+ * never assigned again; a second unassign answers as the first and changes nothing. A card of another
+ * person than the path's is not found. The person is told on every channel they have.
  */
 final readonly class UnassignAccessCard
 {
@@ -23,12 +21,7 @@ final readonly class UnassignAccessCard
      */
     public function __construct(private AccessCards $cards) {}
 
-    /**
-     * Unassign it.
-     *
-     * @param  Person  $personId  The person the path named.
-     * @param  AccessCardRecord  $accessCardId  Their card the path named.
-     */
+    /** Unassign the path's card and answer it as it now stands. */
     public function __invoke(Person $personId, AccessCardRecord $accessCardId): AccessCard
     {
         $card = $this->cards->unassign($accessCardId);

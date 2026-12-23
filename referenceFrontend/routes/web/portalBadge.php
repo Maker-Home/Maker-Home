@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The member's badge on the phone (docs/design.md section 10.3, ACC-5, ACC-26, ACC-28, POR-3, POR-4,
+ * The member's badge on the phone (ACC-5, ACC-26, ACC-28, POR-3, POR-4,
  * POR-5): the badge page, generic, which the service worker keeps; the frontend's time, which the page
  * corrects the phone's clock by; and, behind the sign-in door, enrolling this phone, whether one of the
  * person's phones is still enrolled, and revoking one from the security page. The page and the time open

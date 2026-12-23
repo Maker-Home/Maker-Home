@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hardware;
 
 /**
- * The check-in tablets that are not retired, by name (HW-11), as a session's page lists them
- * for pointing. They are few, so they come whole, in one answer.
+ * The check-in tablets that are not retired, by name (HW-11), offered for pointing one at a session. They
+ * are few, so they come whole, in one answer.
  */
 final readonly class CheckInTabletList
 {

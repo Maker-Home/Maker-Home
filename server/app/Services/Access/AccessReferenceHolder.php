@@ -22,22 +22,14 @@ final readonly class AccessReferenceHolder implements PersonReferenceHolder
      */
     public function __construct(private ToolSessions $sessions) {}
 
-    /**
-     * Nothing of access stands in a merge's way.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Nothing of access stands in a merge's way. */
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }
 
-    /**
-     * Move the person each record and each tool session names to the person kept.
-     *
-     * @param  PersonMerge  $merge  The merge.
-     */
+    /** Move the person each record and each tool session names to the person kept. */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {

@@ -41,7 +41,7 @@ use Psr\Log\LoggerInterface;
  * replaces its own earlier enrollment, and never touches another person's. The person is told of each
  * enrollment through its hook, on every channel they have, but for a replacement.
  *
- * A use ({@see claimUse()}) is claimed in the working table of uses, in the caller's transaction: the
+ * A use of a code is claimed in the working table of uses, in the caller's transaction: the
  * first accepted code of an enrollment makes its row, and a later one moves it on only where the code's
  * moment is later than the last one accepted. The database holds a second claim on the same row until the
  * first transaction ends, so of two checks of one code at once only one is claimed. Each enrollment has
@@ -86,10 +86,9 @@ final readonly class BadgeEnrollments
     ) {}
 
     /**
-     * Enroll a phone's key for a person. The caller has its actor set.
+     * Enroll a phone's key for a person.
      *
-     * @param  Person  $person  Whose it is.
-     * @param  string  $publicKey  The key, 32 bytes in base64url with no padding.
+     * @param  string  $publicKey  32 bytes in base64url with no padding.
      * @param  ?string  $name  What it is listed by, 1 to 100 characters; the default where null.
      * @param  ?string  $deviceId  The client's stable id of the device it enrolls for, 1 to 100 letters,
      *                             digits, `_` and `-`; null where it names none. The person's own live
@@ -141,8 +140,6 @@ final readonly class BadgeEnrollments
     /**
      * One page of a person's enrollments, revoked ones included, the newest first.
      *
-     * @param  Person  $person  Whose.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<BadgeEnrollment>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
@@ -160,8 +157,8 @@ final readonly class BadgeEnrollments
     /**
      * When each of some enrollments was last used, in one read.
      *
-     * @param  list<BadgeEnrollment>  $enrollments  The enrollments.
-     * @return array<int, CarbonImmutable> The moment by the enrollment's row key; one never used is left out.
+     * @param  list<BadgeEnrollment>  $enrollments
+     * @return array<int, CarbonImmutable> By the enrollment's row key; one never used is left out.
      */
     public function lastUsed(array $enrollments): array
     {
@@ -181,10 +178,9 @@ final readonly class BadgeEnrollments
 
     /**
      * Revoke an enrollment: its codes stop working now, and it is never brought back. One revoked already
-     * is left as it is. The caller has its actor set.
+     * is left as it is.
      *
-     * @param  BadgeEnrollment  $enrollment  The enrollment the path named, read before the transaction.
-     * @return BadgeEnrollment The enrollment as it now stands.
+     * @param  BadgeEnrollment  $enrollment  Read before the transaction.
      */
     public function revoke(BadgeEnrollment $enrollment): BadgeEnrollment
     {
@@ -199,11 +195,9 @@ final readonly class BadgeEnrollments
     }
 
     /**
-     * Revoke every enrollment of a person not revoked yet, each as {@see revoke()} does, in one
-     * transaction: what ending every sign-in session of the person does as well (R30, ACC-28). The
-     * caller has its actor set.
+     * Revoke every live enrollment of a person in one transaction: what ending every sign-in session of the
+     * person does as well (ACC-28).
      *
-     * @param  Person  $person  Whose.
      * @return int How many were revoked.
      */
     public function revokeEveryOf(Person $person): int
@@ -220,9 +214,9 @@ final readonly class BadgeEnrollments
     }
 
     /**
-     * One pass over every enrollment of everyone not revoked yet, revoking each as {@see revoke()} does:
-     * what signing everyone out does as well (R30, SEC-29). One the database refuses is counted as refused
-     * and the rest go on ({@see BulkEnd}). The caller has its actor set.
+     * One pass over every live enrollment of everyone, revoking each: what signing everyone out does as
+     * well (ACC-28, SEC-29). One the database refuses is counted as refused and the rest go on
+     * ({@see BulkEnd}).
      *
      * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run, not tried again.
      */
@@ -233,10 +227,9 @@ final readonly class BadgeEnrollments
 
     /**
      * Of some people, those with an enrollment not revoked whose badge has been accepted at least once, in one
-     * statement (CERT-15): a use is the row {@see claimUse()} writes at an enrollment's first
-     * accepted code.
+     * statement (CERT-15): a use is the row written at an enrollment's first accepted code.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $personKeys  Row keys.
      * @return list<int> The row keys of those with one, each once.
      */
     public function usedAmong(array $personKeys): array
@@ -253,11 +246,8 @@ final readonly class BadgeEnrollments
     }
 
     /**
-     * A person's enrollment by its public id, revoked or not.
-     *
-     * @param  Person  $person  Whose it must be.
-     * @param  string  $publicId  The id as a path gave it.
-     * @return ?BadgeEnrollment Null where no enrollment of that person has the id.
+     * A person's enrollment by its public id, revoked or not; null where no enrollment of that person has
+     * the id.
      */
     public function ofPerson(Person $person, string $publicId): ?BadgeEnrollment
     {
@@ -273,7 +263,6 @@ final readonly class BadgeEnrollments
      * to the person the enrollment is for now. A check whose code names no enrollment makes the same read
      * with a random id.
      *
-     * @param  string  $publicId  The enrollment's public id, as the code names it.
      * @return ?BadgeEnrollmentForCheck Null where no enrollment has the id.
      */
     public function forCheck(string $publicId): ?BadgeEnrollmentForCheck
@@ -299,9 +288,7 @@ final readonly class BadgeEnrollments
      * the last one accepted for the enrollment. The notice of a new phone is told at the enrollment's first
      * accepted code, or where a caller that told none took that one, at the first code after it that tells.
      *
-     * @param  int  $enrollmentKey  The enrollment's row key.
      * @param  \DateTimeImmutable  $issuedAt  When the code says it was made.
-     * @param  \DateTimeImmutable  $at  The moment of the check.
      * @param  bool  $tellsNotice  Whether the notice of a new phone is told now; false keeps it owed.
      * @return ?bool Null where the code, or a later one, was accepted already; true where the notice of a
      *               new phone is told now; false otherwise.
@@ -310,7 +297,7 @@ final readonly class BadgeEnrollments
     {
         $issued = $issuedAt->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT_FORMAT);
         $used = $at->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT_FORMAT);
-        // While the column's migration is pending, the notice is told at the first accepted code, as before.
+        // Where the database keeps no owed notice, the notice is told at the first accepted code.
         $owedKept = $this->noticeColumn->isThere();
         $made = $this->working->write(WorkingTable::BadgeEnrollmentUses, static fn (QueryBuilder $uses): int => $uses->insertOrIgnore([
             'badge_enrollment_id' => $enrollmentKey,
@@ -341,9 +328,6 @@ final readonly class BadgeEnrollments
      * Revoke a merged person's enrollments and move them to the person kept, through the audit path
      * (MEM-14): their codes name the merged person's id, which names nobody once merged, so they stop
      * working, and the person kept sees them in their list.
-     *
-     * @param  Person  $from  The person merged.
-     * @param  Person  $to  The person kept.
      */
     public function revokeAndMove(Person $from, Person $to): void
     {
@@ -359,7 +343,7 @@ final readonly class BadgeEnrollments
      * Mark an enrollment revoked now, or at the moment it was made where the clock was set back past it,
      * locked by the caller's transaction, and say so in the log.
      *
-     * @param  BadgeEnrollment  $enrollment  The enrollment, not revoked yet.
+     * @param  BadgeEnrollment  $enrollment  Live.
      */
     private function markRevoked(BadgeEnrollment $enrollment): void
     {
@@ -371,8 +355,6 @@ final readonly class BadgeEnrollments
     /**
      * Take a lock until the transaction ends.
      *
-     * @param  string  $name  The lock's name.
-     *
      * @throws \RuntimeException When another enrollment holds it past the wait.
      */
     private function lock(string $name): void
@@ -382,9 +364,7 @@ final readonly class BadgeEnrollments
         }
     }
 
-    /**
-     * The time now, in UTC.
-     */
+    /** The time now, in UTC. */
     private function now(): CarbonImmutable
     {
         return CarbonImmutable::instance($this->clock->now())->utc();

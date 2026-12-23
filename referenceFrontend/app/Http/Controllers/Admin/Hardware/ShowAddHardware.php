@@ -25,28 +25,21 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/new`: a new piece of hardware's page (D38, R586, HW-5, HW-14, HW-17,
- * D317), under the record head with Back alone to the Hardware page and Create where Save stands, and no More
- * and no Discard. It asks what the piece's page asks, in the same section: its name, its type, the types of
- * credential it reads and where it is, one choice of the areas drawn as their tree with each area's tools
- * beneath it, or nowhere; its Screen, as its type takes one; and the card Settings of its type, each setting
- * at the default its type states. The Screen and the Settings of each type stand in parts of their own,
- * shown and sent only while that type is chosen (public/assets/formFits.js); with script off, those of the
- * type it starts with. The area it belongs to follows from where it is. A tool's or an area's page opens it
- * as New hardware here, with `location` in the address, which chooses that place to start with. An area's
- * steward is offered their own area and what is inside it alone. A setting that names hardware offers the
- * pieces that hold a latch. The Screen is drawn disabled with the kit's sentence for a person who may not
- * set it, and so is a type's Settings. Creating asks the person to confirm it is them where no recent
- * confirmation stands ({@see AddHardware}). The form carries an idempotency key ({@see IdempotencyKeys}), so
- * a second press adds nothing more. Its keys, set up from its page, and its releases wait until it exists.
+ * `GET /admin/hardware/new`: a new piece of hardware's page, which asks its name, its type, the types of
+ * credential it reads, where it is, its screen and its type's settings at their defaults (HW-1, HW-2, HW-5,
+ * HW-9, HW-17, ADM-1).
+ *
+ * The screen and the settings of each type stand in parts of their own, shown and sent only while that type is
+ * chosen, and with script off those of the type it starts with. A tool's or an area's page opens it as New
+ * hardware here, with the place in the address, which chooses that place to start with. An area's steward is
+ * offered their own area and what is inside it alone; a setting that names hardware offers the pieces that
+ * hold a latch. The screen and a type's settings are drawn disabled with the kit's sentence for a person who
+ * may not set them. The form carries an idempotency key, so a second press adds nothing more; the piece's key
+ * and its releases wait until it exists.
  */
 final readonly class ShowAddHardware
 {
     /**
-     * @param  CurrentPerson  $access  Who is calling, read first.
-     * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  Factory  $views  Blade.
-     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Places  $places  The tools and areas to choose from.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  HardwareReads  $reads  The hardware a setting may name.

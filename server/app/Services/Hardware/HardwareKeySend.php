@@ -20,22 +20,17 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends a new key to a piece of hardware whose type says its key is sent, since it has no scanner
- * (HW-4, SEC-65, SEC-68): one call, by the checked call into the building that hooks use, to
- * the piece's IPv4 address an admin typed, at the fixed port and path a piece listens on before it has any
- * setting, given 15 seconds, since the piece checks the key with the server before it answers. The body is
- * the key, the address at which legacy hardware reaches this server, and the piece's settings as its read
- * gives them (HW-17). It crosses the building's network in the clear.
+ * Sends a new key to a piece of hardware whose type says its key is sent, since it has no scanner (HW-4,
+ * SEC-65, SEC-68): one call, by the checked call into the building that hooks use, to the IPv4 address an
+ * admin typed, at the fixed port and path a piece listens on before it has any setting.
  *
- * Whether it may be sent is asked before the key is made ({@see check()}), so a send that could never be
- * taken makes no key: a type whose key is shown, no address set for legacy hardware to call, plain HTTP for
- * legacy hardware off, or an address the server may not call. What the piece answered is the answer's
- * Then, last before the key is made, the piece is asked whether it is there and will take one ({@see probe()}),
- * by GET at the same address, given 5 seconds: 204 says yes, and anything else makes no key. What the piece
- * answered to the send itself is the answer's
- * ({@see KeySendFailure}); the key made is kept whatever it answered. Each send is recorded on the key's
- * audit trail, in a transaction of its own after the key's: the address it went to, whether the piece took
- * it and why not, and never the key's text.
+ * A send that could never be taken makes no key, and the piece is asked whether it is there and in its
+ * first hour last before the key is made. The key made is kept whatever the piece answers to the send, so a
+ * key not taken is sent again by replacing it. The send waits 15 seconds, since the piece checks the key
+ * with the server before it answers, and its body, the key, the address at which legacy hardware reaches
+ * this server and the piece's settings (HW-17), crosses the building's network in the clear. Each send is
+ * recorded on the key's audit trail, in a transaction of its own after the key's: the address it went to,
+ * whether the piece took it and why not, and never the key's text.
  */
 final readonly class HardwareKeySend
 {
@@ -62,11 +57,12 @@ final readonly class HardwareKeySend
     ) {}
 
     /**
-     * Whether a key may be sent to a piece at an address now.
+     * Whether a key may be sent to a piece at an address now: its type's key is sent, the address legacy
+     * hardware calls is set, plain HTTP for legacy hardware is on, and the server may call the address.
      *
-     * @param  Hardware  $hardware  The piece.
-     * @param  string  $address  Its IPv4 address, as sent.
-     * @return true|Refusal A refusal with code `invalidArgument` naming `sendTo`, in words that say what to do.
+     * @param  string  $address  The piece's IPv4 address, as sent.
+     * @return true|Refusal A refusal with code `invalidArgument` naming the address's field, in words that
+     *                      say what to do.
      */
     public function check(Hardware $hardware, string $address): true|Refusal
     {
@@ -82,14 +78,14 @@ final readonly class HardwareKeySend
     }
 
     /**
-     * Ask the piece at an address whether it is there and in its first hour, so takes a key now. Called after
-     * every refusal that needs no call, last before the key is made. A refusal is a warning in the log, with
-     * the piece, the address asked and the status it answered, none where nothing answered: the refused call
-     * rolls back whole, so it leaves no entry on the audit trail.
+     * Ask the piece at an address whether it is there and in its first hour, so takes a key now: 204 says
+     * yes, and anything else, or no answer within 5 seconds, is a refusal and a warning in the log with the
+     * address asked and the status answered. The refused call rolls back whole, so it leaves no entry on the
+     * audit trail.
      *
-     * @param  Hardware  $hardware  The piece, which passed {@see check()} at this address.
-     * @param  string  $address  Its IPv4 address, as sent.
-     * @return true|Refusal A refusal with code `invalidArgument` naming `sendTo`, in words that say what to do.
+     * @param  string  $address  The piece's IPv4 address, as sent, which passed the check.
+     * @return true|Refusal A refusal with code `invalidArgument` naming the address's field, in words that
+     *                      say what to do.
      */
     public function probe(Hardware $hardware, string $address): true|Refusal
     {
@@ -108,16 +104,14 @@ final readonly class HardwareKeySend
     }
 
     /**
-     * Save the key, then send it to a piece, record the send on the key, and say whether the piece took it.
-     * The call's transaction is committed first, so the piece's check of the key, which reaches the server on
-     * a connection of its own, finds it; the send runs outside any transaction, and its audit entry is written
-     * after it in a transaction of its own. The caller has its actor set and has given every refusal it can.
+     * Commit the key, send it to the piece, record the send on the key, and say whether the piece took it.
+     * The caller's transaction is committed first, since the piece's check of the key reaches the server on a
+     * connection of its own and must find it; the send runs outside any transaction.
      *
-     * @param  Hardware  $hardware  The piece, which passed {@see check()} and {@see probe()} at this address.
      * @param  IntegrationKey  $record  The key's record, made or replaced just now.
-     * @param  string  $address  Its IPv4 address.
+     * @param  string  $address  The piece's IPv4 address, which passed the check and the probe.
      * @param  string  $key  The key's text, made just now.
-     * @return ?KeySendFailure Why it did not take the key; null where it did.
+     * @return ?KeySendFailure Why the piece did not take the key; null where it did.
      */
     public function send(Hardware $hardware, IntegrationKey $record, string $address, #[\SensitiveParameter] string $key): ?KeySendFailure
     {

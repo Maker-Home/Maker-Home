@@ -1,27 +1,11 @@
 {{--
-    The access record (App\Http\Controllers\Admin\AccessRecords\ListAccessRecords, ACC-13, ADM-1): every
-    check at a reader, newest first, $records a page of the API's list and $cursor the page's cursor. Over
-    it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\AccessRecords\AccessRecordList): Views, with the saved views of the list's
-    report; then one form with When, Allowed, Reason and Action, and under Add filter the person, the tool, the area,
-    the hardware and Agreements not asked, sent by its one Apply; then Clear all. A refusal of a saved view's form is shown
-    above the bar. $records is null where the API refused, with $listRefusal then, shown above the checks. $kept is
-    the address's filters, for the pager.
-
-    Each check is one row of a table that stacks on a phone: when, who, at which tool or area, whether it
-    was allowed, why it was refused, Yes where it let in a member the agreements were not asked of (MIG-24),
-    the type of credential shown and the hardware that asked. The person,
-    the tool or area and the hardware each link to the list with that filter set, which the bar draws as a
-    pill. A person, tool, area or piece of hardware the API gave as null is not shown, and the row draws a
-    dash in its place: the API gives null where there was none, and where the caller may not see it. A
-    reason and a credential's type are worded by App\Support\Admin\AccessRecordWords, as the bar's Reason is.
-    A check that was only asked (ACC-14), where nobody was at a door, carries the tag Ask beside its result.
-    An ask about a person named by id showed no credential, so its Credential cell is left empty, not a dash.
-    A door or a tool kept unlocked by itself (EVT-39, HW-16) carries the tag Unlocked in place of the
-    result, with "For" the session's title, a link to its page, and until when; or, for an admin's unlock,
-    "By" who unlocked it, a person's name linked to their page where the signed-in person may open it
-    (<x-person-link>), or a key by its name, and until when; and "Until" alone where the API names neither,
-    which the caller may not see. Its person, reason and credential are dashes.
+    The access record for an admin: every check at a reader, newest first, under its list's bar, one row a
+    check with the person, the place and the hardware each a link to the list filtered to it (ACC-13,
+    ACC-14, EVT-39, HW-16, ADM-1). $records is a page of the API's list and $cursor its cursor, null with
+    $listRefusal where the API refused; $bar is the list's bar and $kept the address's filters, for the
+    pager. A person, tool, area or piece of hardware the API gave as null is drawn as a dash, since the API
+    gives null where there was none and where the caller may not see it; an ask carries the tag Ask, and an
+    unlock the tag Unlocked with the session or the person it names and until when.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php

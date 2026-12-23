@@ -9,10 +9,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE …/{sessionId}/check-in-tablets/{hardwareId}`, under the teaching card and under the admin's session
- * page: Release, on the card "Check-in tablets", behind its "are you sure" (HW-11):
- * releases a tablet pointed at the class sooner than its window ends (`releaseCheckInTablet`), and goes
- * back to the page it was pressed on, which redraws the card in place ({@see CheckInTabletsCard::release()}).
+ * `DELETE …/{sessionId}/check-in-tablets/{hardwareId}`: Release on the card Check-in tablets, behind its
+ * confirm, which releases a tablet pointed at the session sooner than its window ends and redraws the card in
+ * place (HW-11).
  */
 final readonly class ReleaseCheckInTablet
 {
@@ -25,8 +24,6 @@ final readonly class ReleaseCheckInTablet
      * The press.
      *
      * @param  Request  $request  The form, and the route's page to go back to.
-     * @param  string  $sessionId  The class, from the path.
-     * @param  string  $hardwareId  The tablet, from the path.
      */
     public function __invoke(Request $request, string $sessionId, string $hardwareId): RedirectResponse
     {

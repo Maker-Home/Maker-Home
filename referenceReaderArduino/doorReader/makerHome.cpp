@@ -138,7 +138,7 @@ static void applyState(const Answer &a) {
   readAt = millis();
   readAsked = false;
   readFailed = false;
-  if (a.gone) {  // revoked or retired: a key that no longer works
+  if (a.gone) {  // revoked or retired: a key the server refuses
     refused(401);
     return;
   }

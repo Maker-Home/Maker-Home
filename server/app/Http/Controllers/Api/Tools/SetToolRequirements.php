@@ -13,10 +13,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set what a tool requires (CERT-2, ACC-2): the certifications a person must hold to use
- * it, sent whole. From the next check on, a person who does not hold each of them, current or due for
- * renewal, is refused there. An admin presses Add or Remove in a tool's Requires card. A retired tool
- * takes no list.
+ * Set what a tool requires (CERT-2, ACC-2): the certifications a person must hold to use it, sent whole.
+ * From the next check on, a person who does not hold each of them, current or due for renewal, is refused
+ * there. A retired tool takes no list.
  */
 final readonly class SetToolRequirements
 {
@@ -30,10 +29,6 @@ final readonly class SetToolRequirements
     ) {}
 
     /**
-     * Set it.
-     *
-     * @param  SetToolRequirementsRequest  $request  The certifications.
-     * @param  ToolRecord  $toolId  The tool the path named.
      * @return Tool|Refusal A refusal with code `unknownReference` for a certification not found or
      *                      deleted, or `notFound` for a tool that is retired.
      */

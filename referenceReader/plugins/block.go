@@ -18,8 +18,7 @@ type Block struct {
 
 // ParseBlock reads a block's type and keeps the rest for its plugin.
 //
-// A settings file written before the word was type names it kind, and is still read: type is read
-// first, and kind where type is absent. A block that gives both, with different values, is refused.
+// A block names its plugin by type; kind is read where type is absent. A block that gives both, with different values, is refused.
 func ParseBlock(raw json.RawMessage) (Block, error) {
 	if len(bytes.TrimSpace(raw)) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 		return Block{}, errors.New("it is missing")

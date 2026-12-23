@@ -204,7 +204,6 @@ final readonly class AccessCardUseReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @param  ReportQuery  $query  The query.
      * @return array<string, list<Money>>
      */
     #[\Override]

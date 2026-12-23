@@ -15,16 +15,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/hardware/{hardwareId}`: retire a piece of hardware that is gone, so it works no more and
- * is kept on record only (`retireHardware`, D38). The server may ask the person to confirm
- * it is them.
+ * `DELETE /admin/hardware/{hardwareId}`: Delete, which retires a piece of hardware that is gone, so it works
+ * no more and is kept on record only (HW-6).
+ *
+ * The server may ask the person to confirm it is them.
  */
 final readonly class RetireHardware
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  On to the piece's page once it is done.
-     * @param  UrlGenerator  $urls  The piece's page.
      * @param  FormOutcome  $outcome  Back to the piece's page with the refusal said as its notice, or on to the dialog.
      */
     public function __construct(
@@ -38,7 +37,6 @@ final readonly class RetireHardware
      * Retire it.
      *
      * @param  Request  $request  The form, with the tag it was drawn with.
-     * @param  string  $hardwareId  The piece's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {

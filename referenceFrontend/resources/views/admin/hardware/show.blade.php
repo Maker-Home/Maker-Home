@@ -1,70 +1,14 @@
 {{--
-    A piece of hardware's page, which is its form (App\Http\Controllers\Admin\Hardware\ShowHardware, HW-5,
-    ACC-24, ADM-1, ADM-16, D317), in one section under its head (<x-record-head>, the part #hardwareHead),
-    which stays in view: the way back and stepping ($steps), the piece's name with its status beside it, and
-    "Out of service" in the danger tone where it is; under it, in small type, when it was last seen ("Never
-    seen" where it never was), in the warning tone while the server counts it offline, and its location with
-    its area; Save,
-    which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person
-    may not change hardware, and More, which holds the piece's acts. A retired piece ($retired) has no form,
-    no Save and no More, and says Deleted.
-
-    More: Set up, for a piece that holds no working key, an "are you sure" box that makes its key, drawn
-    disabled with its own words where the person may not make an API key, and with "Set the building network
-    first" while $buildingNetworkEmpty; for a piece that holds one, Replace key, another such box, and Revoke
-    key, which opens the box that reads the key for its tag in the modal, each drawn disabled with its own words
-    where the person may not replace or revoke the key, or may not see it. Set up's and Replace key's answers
-    show the key once, so each is a whole page of its own (data-mh-page), never drawn into a part. Install update,
-    for a piece whose type takes releases and that holds a working key, opens its form in the modal, drawn
-    disabled with "Upload a release first" where no release of its type is on file ($releaseOnFile false);
-    Unlock opens the Unlock form in the modal for this piece, drawn disabled with the server's reason where it
-    cannot be unlocked now and left out for a type with no lock; Lock, while an admin's unlock holds, is an "are
-    you sure" box, and it ends that unlock alone (HW-16). Delete is an "are you sure" box that carries the piece's version tag
-    (App\Support\Admin\RecordTags). Each is drawn disabled, with the kit's sentence or its own words, where the
-    person may not make the call it makes. Every act in More but the two whole pages redraws the head and the
-    form (ShowHardware::DETAILS), and the page asks first where the form holds changes not saved
-    (public/assets/recordHead.js). A refusal of Set up, Replace key or Delete is said as
-    the page's notice; one of a form in the modal is drawn in that form. A refusal of Set up or Replace key that
-    names the address of a piece whose key is sent ($sendToFault) also opens that box again, its words beside
-    "Its address".
-
-    The part #hardwareDetails holds the form (#hardwareForm, PATCH to admin.hardware.change, acting in place
-    and redrawing ShowHardware::DETAILS), with $etag, the piece's version tag as the page read it, or the one
-    it was sent with where it comes back refused, the form's refusal, $othersSaved, the line that a later call
-    of the save was refused after an earlier one saved, and, in hidden fields, the name, the location
-    ($location, as App\Support\Admin\LocationChoice writes it), the types it reads ($reads) and the screen of
-    $piece as it stands, so that the save sends only the groups that differ from them
-    (App\Http\Controllers\Admin\Hardware\ChangeHardware). Its one section, Details: the card Details holds
-    Name; Location, one choice of None and the $places, each area drawn under the one it is inside with its
-    tools beneath it, with where it is now chosen, and a place the list does not hold drawn first so it stays
-    chosen; Reads (admin.hardware.credentialTypeTicks); Screen, the name of a screen the hardware knows and up
-    to $lines named lines, or, for a type that states its layouts ($layouts; null for any other type), one
-    select of None, each layout and Web page, with no lines, and Address, the web page's, shown only while Web
-    page is chosen (public/assets/formFits.js) and loaded nowhere by this page; for a type that states it draws
-    none, no Screen at all. The words of the screen are read by whoever stands near.
-    Changing Location or Reads asks the person to confirm it is them, and only where it changed. Reads is drawn
-    disabled where the piece reads a type this client does not know, saying so, since the types go whole; a
-    save then keeps it. Every group is drawn disabled with the kit's sentence where $fieldsOpen is false, and
-    Location also where no $places were read, the place then said in words, so nothing of it is sent. Drawn
-    after a refusal of Save, each field holds what was typed.
-
-    Beside it, the card About it, text, with what the fields do not show: its Type; in Status, Out of service
-    with its reason, "In use until" the end of the tool session its key holds open, each fault it reports,
-    escaped on one line and cut short, with when they were reported, and for a legacy piece a red Plain HTTP
-    (SEC-68), with HardwareWords::PLAIN_HTTP_OFF where $plainHttpOn, the setting as read, is false, Status
-    left out where there is none of these; where it holds a key the person may see, the key's name, a link to
-    its page, and the networks it may be used from, and otherwise whether it is set up; the Release it runs;
-    an update pending, with when it was ordered, or one not taken, with its fault where it gave one; when it was Added, and by
-    whom or by which key; and its hooks, the address its own subscription delivers to and when one was last
-    taken. The head says until when it is unlocked,
-    and by whom or for which session; what the piece said it shows and since when, from its last report, or
-    when it last reported it where the piece is not online (HW-14, HW-15); and, where it reports it, that
-    the page it shows is not answering, in its own words. Under it, for a piece whose
-    type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
-    The card Settings draws each setting its type states (App\Support\Admin\HardwareSettingFields). A setting
-    used only with some choices of another stands in a fieldset (<x-fits>), drawn disabled while that other
-    holds another choice, with words in its hint that say when it is used; disabled, it is not sent, and the
-    server takes it as left out.
+    A piece of hardware's page for an admin, which is its form under its head, with its acts in More and the
+    card Recent activity (HW-5, HW-9, HW-15, HW-16, HW-17, ACC-24, ADM-1, ADM-16, SEC-68). $piece is the
+    piece, $etag its version tag as read or as sent back refused, $steps the way back and the stepping,
+    $places the places as a tree, $location, $reads and the screen as drawn, which the save compares what
+    was typed with, $layouts the layouts its type states or null, $saveWhyOff why Save is drawn disabled,
+    $retired whether it has no form, $buildingNetworkEmpty and $releaseOnFile what Set up and Install update
+    are drawn disabled on, $othersSaved the line that a later call was refused after an earlier one saved,
+    and $sendToFault a refusal that names a sent key's address. Set up's and Replace key's answers show the
+    key once, so each is a whole page of its own; every other act redraws the head and the form in place,
+    and the page asks first where the form holds changes not saved.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')

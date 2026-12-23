@@ -38,80 +38,24 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The access check (ACC-8, ACC-13, ACC-14, SEC-10, LOG-3). Made with start, a credential
- * was scanned, and the caller acts on the answer; made with ask ({@see ask()}), the same decision is made
- * and recorded and nothing else happens. What follows is the start. It has {@see CredentialScan} find
- * whose the credential is, read that person if they still stand and, for a credential that works, use it
- * once, then asks the one
- * decider, writes the record, logs the answer and words it. It decides
- * nothing itself: a credential that is a person's and does not work now (a badge's code too old, used
- * already, or from a revoked phone) is a reason the decider answers at the first step of ACC-2.
+ * The access check (ACC-8, ACC-13, ACC-14): finds whose a scanned credential is, asks the one decider,
+ * records the check and words the answer; it decides nothing itself.
  *
- * Using a credential is done in the caller's transaction, before the decider is asked, so a badge's code
- * is used whatever the decision, and of two checks of one code at the same moment the second waits on
- * the first's claim and is refused as used once that commits. What using it also tells, such as a phone
- * newly enrolled, is put in the second line of an answer that allows.
- *
- * The scan reads the types of credential the hardware's record says it reads (ACC-24); a caller with no
- * hardware, a person's token or a key made for no hardware, reads the codes a camera reads
- * ({@see AccessCredentialType::codes()}), so no card's number is read but from a reader whose record says it
- * reads cards, and a card's number shown as a QR code opens nothing.
- *
- * Nobody's is one answer. Text that is no credential, a credential nobody holds, a credential of a type
- * the hardware does not read and a credential of a person no longer on record (one merged into another)
- * each leave by the same path: the scan does the same work for each, and the same record, the same log
- * line and the same answer follow, with no person and no type.
- *
- * The hardware's location is asked whether it is in service, and a place out of service refuses after a
- * suspension and before a membership is looked at (ACC-12). A place is out of service by its own mark or
- * by a mark of an area above it, its tool's area among them, and the nearest mark gives the reason the
- * reader shows (D285). The decider is asked at that place, with the type of the credential and, for a
- * session pass, the pass, which the decider reads its registration by. The record keeps the tool or the
- * area the hardware was located at then, so a later move changes no row, and for a session pass the pass,
- * which names its registration (EVT-37), whether the agreements were not asked (MIG-24), and the plugin's rule
- * that refused it first with the rule's own code (ACC-2 step 8). The line in the log names each rule that
- * refused, its plugin, its code and its words. A pass refused before its window is worded with when the next
- * opens on the organization's clock.
- *
- * At a tool, a scan opens, extends or ends a session (ACC-9, {@see ToolSessions}). Where the hardware that
- * asks is located at a tool, once the scan has found whose the credential is
- * (so the credential's claim is taken first), the tool's row is taken for update in the caller's
- * transaction and its open session read, so two scans at one tool take turns and never both find it free.
- * The key's row is then read again and held in share mode, and the hardware's place read again, both
- * after the tool's row, since a revoke of the key or a move of the reader takes that row first: a key
- * revoked while the check decided is answered as a revoked key's call is, `noCredential`, and nothing of
- * the check is kept; a reader moved meanwhile is asked about where it is now, as any check of a reader
- * there is, its tool locked and read again in turn, so no session opens at a tool it has left. A tool
- * with no open session is asked about free, and an allowed check opens a session in the tool's mode for
- * the tool's time, answered with its id and its seconds. A session opened by the calling key for
- * the person whose credential it is, with no refusal of the credential, is that person's scan again: on
- * and off, it is a scan off, which asks no decider since ending opens nothing, and so is never allowed:
- * it is answered `sessionEnded`, not allowed, with its id, no seconds and how long it ran, is recorded with
- * that reason, and ends the session, whoever the person now is. A reader that holds the session switches
- * its tool off on that answer; one that does not leaves it as it is, so nothing switches a tool on but the
- * decider's yes. It is no failure of the key and changes nobody's standing. On only, the decider is asked
- * with the tool free, and an allowed check extends it by the tool's time as it stands now, while a refusal
- * leaves it to run to its own end. Any other open session, another person's or this person's at another
- * reader of the tool, makes the tool in use, which the decider refuses naming nobody. Hardware at an area
- * or nowhere, a key with no hardware and a person's token open no session and lock no tool.
- *
- * The scanned text is a secret: it is passed as a sensitive parameter, and no record, session, log line,
- * job or answer holds it or anything worked out from it. The record is written in the caller's
- * transaction, by whoever is acting, as every record is.
- *
- * The read of a reader's own state ({@see stateRead()}, EVT-39, HW-7) asks the decider's second question:
- * whether the area the hardware is located at is kept unlocked by itself now, and until when, at the read's
- * own moment. Only a key that holds the access check (`access.access.check`, which a reader's preset gives)
- * is told: a key without it (a wall display at the same area, a reader whose key lost it) is answered
- * locked, so only a key whose read writes the entry is ever told to hold a latch. The access record's
- * unlock entry is written once for each key, area, session and moment the door is kept unlocked until. The
- * entry is looked for first, and where it is there nothing is locked or written. Where it is not, the
- * named lock `access.unlock.{key's row key}` is tried for the read's transaction without waiting, taken
- * alone: a read that does not get it answers as decided and writes nothing, since the read that holds it
- * writes the entry, and a read that gets it looks again and writes the entry only where none is. A read
- * never waits, so its answer is never older than the read. A read run again whole, its first try rolled
- * back, writes it again in its own transaction, so it is written once. A span that grows has a new end,
- * another session or a reader moved to another door another entry. Nobody who comes in is recorded.
+ * A start uses the credential in the caller's transaction before the decider is asked, so a badge's code
+ * is used whatever the decision and the second of two checks of one code waits on the first's claim; an
+ * ask resolves the credential and uses nothing. Nobody's is one answer: text that is no credential, a
+ * credential nobody holds, one of a type the hardware does not read (ACC-24) and one of a person merged
+ * away leave by the same path, with the same record, log line and words. At a tool the credential's
+ * claim is taken first, then the tool's row for update, and only then the key's row in share mode and
+ * the hardware's place read again, since a revoke of the key or a move of the reader takes that row
+ * first: a key revoked meanwhile is answered as a revoked key's call and nothing of the check is kept,
+ * and a reader moved meanwhile is decided where it is now, so no tool session opens at a tool it has
+ * left (ACC-9). A scan off asks no decider, since ending opens nothing, so nothing switches a tool on but
+ * the decider's yes. The scanned text is a secret: no record, log line, job or answer holds it or anything
+ * worked out from it (LOG-3). The read of a reader's own state (EVT-39, HW-7) asks the decider's second
+ * question, tells only a key that holds the access check's permission, and writes the access record's one
+ * unlock entry for each key, place, cause and end under a named lock that no read waits for, so an
+ * answer is never older than the read and the entry is written once.
  */
 final readonly class AccessCheck
 {
@@ -144,14 +88,13 @@ final readonly class AccessCheck
     ) {}
 
     /**
-     * Check a scanned credential now, record the check and answer it.
+     * Check a scanned credential now, act on the answer at a tool, record the check and word it.
      *
-     * @param  string  $presented  The text as it was scanned, from 1 character, a secret.
-     * @param  ?PublicId  $integrationKeyId  The key that asked; null where a signed-in admin asked.
-     * @return AccessCheckOutcome|Refusal The outcome, or a refusal with code `noCredential` for a key
-     *                                    revoked while the check was deciding, answered as a revoked key's
-     *                                    call is, so the caller's transaction is rolled back and nothing of
-     *                                    the check is kept.
+     * @param  string  $presented  The text as scanned, from 1 character, a secret.
+     * @param  ?PublicId  $integrationKeyId  Null where a signed-in admin asked.
+     * @return AccessCheckOutcome|Refusal A refusal with code `noCredential` for a key revoked while the
+     *                                    check was deciding, so the caller's transaction is rolled back and
+     *                                    nothing of the check is kept.
      *
      * @throws \InvalidArgumentException When no text is given.
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
@@ -223,11 +166,11 @@ final readonly class AccessCheck
     }
 
     /**
-     * The refusal of an ask that names a place, where the key that asks is a piece of hardware's, which asks at its own
-     * location; null for any other caller. The operation asks it before it takes the place it names, so a place of
-     * none and a real place are refused alike.
+     * The refusal of an ask that names a place where the key that asks is hardware's, which asks at its own
+     * location; null for any other caller. It is asked before the named place is read, so a place of none
+     * and a real place are refused alike.
      *
-     * @param  ?PublicId  $integrationKeyId  The key that asks; null for a caller that is no key.
+     * @param  ?PublicId  $integrationKeyId  Null for a caller that is no key.
      * @param  string  $field  The field that named the place: `toolId` or `areaId`.
      *
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
@@ -239,34 +182,25 @@ final readonly class AccessCheck
         }
         $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('The key that asked is on file.');
 
-        // A key tied to a piece of hardware names it; its row is read only where the check needs its location.
         return $key->hardware_id !== null ? self::placeNamedByHardware($field) : null;
     }
 
-    /**
-     * The refusal of a place hardware's key names.
-     *
-     * @param  string  $field  The field that named it: `toolId` or `areaId`.
-     */
+    /** The refusal of a place that hardware's key names, by the field that named it. */
     private static function placeNamedByHardware(string $field): Refusal
     {
         return new Refusal(RefusalCode::UnknownReference, 'This reader asks where it is located. Send no tool or area.', 'Hardware asks at its own location; toolId and areaId are sent by other callers alone.', [$field => 'Hardware names no place.']);
     }
 
     /**
-     * Ask the check now, acting on nothing (ACC-14): decide, record the check as an ask and answer it. It
-     * is asked by a credential, which is resolved and never used, or by a person. Hardware asks at its own
-     * location, and any other caller at the place it names, or at no place. No session at a tool is opened, extended or ended, no tool
-     * is locked and nothing is announced: a tool whose open session is another person's is asked about in
-     * use, and one whose session is the person's own as free, as a tool's `yours` is. The answer is what a
-     * start at the same place answers, but for the session: it never carries one.
+     * Ask the check now, acting on nothing (ACC-14): decide, record the check as an ask and word it. No tool
+     * is locked and nothing is announced; a tool whose open session is another person's is asked about in
+     * use, and one whose session is the person's own as free.
      *
-     * @param  ?string  $presented  The text as it was scanned, from 1 character, a secret; null where a person is asked about.
-     * @param  ?Person  $asked  The person asked about, who stands and whom the caller may see; null where a credential is asked about.
-     * @param  Tool|Area|null  $named  The tool or the area the caller named, not retired; null for none.
-     * @param  ?PublicId  $integrationKeyId  The key that asked; null where a signed-in person asked.
-     * @return AccessCheckOutcome|Refusal The outcome, or a refusal with code `unknownReference` where the
-     *                                    key that asked is hardware's and a place was named.
+     * @param  ?string  $presented  The text as scanned, a secret; null where a person is asked about.
+     * @param  ?Person  $asked  The person asked about, who stands and whom the caller may see; null where a credential is.
+     * @param  Tool|Area|null  $named  The place the caller named, not retired; null for none, or for hardware, which asks at its own location.
+     * @param  ?PublicId  $integrationKeyId  Null where a signed-in person asked.
+     * @return AccessCheckOutcome|Refusal A refusal with code `unknownReference` where hardware's key named a place.
      *
      * @throws \InvalidArgumentException When both a credential and a person are given, or neither.
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
@@ -301,17 +235,12 @@ final readonly class AccessCheck
     }
 
     /**
-     * The read of a piece of hardware's own state by its key (HW-7): whether the area or the tool it is
-     * located at is kept unlocked by itself at the moment, and until when, as the one decider answers it at
-     * that moment, for a session or by an admin's unlock of the piece (EVT-39, HW-16), for a key that holds
-     * the access check; and, where it is, the access record's unlock entry written once for the key, the
-     * place, what keeps it unlocked and that end, in the caller's transaction.
+     * The read of a piece of hardware's own state by its key (HW-7): whether its place is kept unlocked by
+     * itself at the moment and until when (EVT-39, HW-16), with the access record's unlock entry written in
+     * the caller's transaction where it is.
      *
-     * @param  IntegrationKey  $key  The key reading its own state, tied to the hardware.
-     * @param  Hardware  $hardware  The hardware the key stands for.
-     * @param  \DateTimeImmutable  $at  The moment of the read.
      * @return ?AccessUnlock Null where the place is locked, for hardware located nowhere, and for a key that
-     *                       does not hold the access check.
+     *                       does not hold the access check's permission.
      *
      * @throws \LogicException When no transaction is open, which the API layer opens around every operation.
      */
@@ -319,7 +248,7 @@ final readonly class AccessCheck
     {
         $place = $this->hardware->locationOf($hardware);
         if ($place === null || ! in_array(Permission::AccessAccessCheck, $this->keys->getStatus($key)->granted, true)) {
-            // Only a place is ever unlocked, and only a key that writes the entry is told to hold a latch.
+            // Only a key that writes the entry is told to hold a latch, so no latch is held unrecorded.
             return null;
         }
         $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
@@ -333,15 +262,9 @@ final readonly class AccessCheck
     }
 
     /**
-     * Write the access record's unlock entry of a key, a place, what keeps it unlocked and an end, where
-     * none is written yet: looked for first, and where it is not, written under the key's named lock, tried
-     * without waiting and taken alone, after a second look. Where another read holds the lock, nothing is
-     * written, since that read writes it.
-     *
-     * @param  IntegrationKey  $key  The key that read its state.
-     * @param  Tool|Area  $place  The place the hardware was located at.
-     * @param  AccessUnlock  $unlock  Until when, and for which session or admin's unlock.
-     * @param  \DateTimeImmutable  $at  The moment of the read.
+     * Write the access record's unlock entry of a key, a place, its cause and an end where none is written
+     * yet, under the key's named lock, tried without waiting: a read that finds the lock held writes nothing,
+     * since the read that holds it writes the entry.
      */
     private function recordUnlock(IntegrationKey $key, Tool|Area $place, AccessUnlock $unlock, \DateTimeImmutable $at): void
     {
@@ -362,7 +285,7 @@ final readonly class AccessCheck
 
             return;
         }
-        // Another read may have written it, and let go of the lock, since the first look.
+        // The lock was free, so a read that held it may have written the entry since the first look.
         if (self::unlockWritten($entry, $until)) {
             return;
         }
@@ -384,11 +307,10 @@ final readonly class AccessCheck
     }
 
     /**
-     * Whether the access record holds the unlock entry of a key, a place, what keeps it unlocked and an end:
-     * one statement.
+     * Whether the access record holds the unlock entry of a key, a place, its cause and an end.
      *
-     * @param  array<string, ?int>  $entry  The entry's key, place and what keeps it unlocked, by column.
-     * @param  string  $until  The end, in UTC, as the column is compared.
+     * @param  array<string, ?int>  $entry  By column.
+     * @param  string  $until  In UTC, as the column is compared.
      *
      * @phpstan-impure
      */
@@ -403,18 +325,10 @@ final readonly class AccessCheck
     }
 
     /**
-     * Write the record of a check and its line in the log, in the caller's transaction, holding nothing
-     * of what was scanned.
+     * Write the record of a check and its line in the log (ACC-13), in the caller's transaction, holding
+     * nothing of what was scanned.
      *
-     * @param  AccessAction  $action  What the caller was doing.
-     * @param  ?IntegrationKey  $key  The key that asked; null where a signed-in person asked.
-     * @param  ?Person  $person  The person the credential belongs to, or the person asked about; null for nobody.
-     * @param  ?AccessCredentialType  $type  The type of credential shown; null where none is known.
-     * @param  AccessResult  $result  The answer.
-     * @param  \DateTimeImmutable  $at  The moment of the check.
-     * @param  Tool|Area|null  $place  Where it was asked; null for nowhere.
      * @param  ?int  $credentialKey  The row key of the credential's record; null where its type keeps none.
-     * @param  ?PublicId  $integrationKeyId  The key that asked, by its id, for the log.
      */
     private function record(AccessAction $action, ?IntegrationKey $key, ?Person $person, ?AccessCredentialType $type, AccessResult $result, \DateTimeImmutable $at, Tool|Area|null $place, ?int $credentialKey, ?PublicId $integrationKeyId): AccessRecord
     {

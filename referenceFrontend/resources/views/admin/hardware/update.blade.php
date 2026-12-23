@@ -1,11 +1,8 @@
 {{--
-    Install update, the form that orders one piece to run a release (App\Http\Controllers\Admin\Hardware\ShowUpdateHardware,
-    HW-15): "Install update on" and $piece's name, the version it states ($stated, null where it stated none), and one
-    choice, Version, of $releases, the releases of its type with the highest version first and chosen, or
-    the refusal of their read. A release lower than the version it states is marked as going back from
-    it. It carries the piece's version tag as it was read (App\Support\Admin\RecordTags) and the version it
-    showed, which the server holds the order to. Ordering asks a recent reauthentication. It is a form's own
-    page (<x-modal-page>): a piece's page opens it in a modal.
+    The form Install update, which orders one piece to run a release: $piece's name, the version it states
+    ($stated, null for none), and one choice of $releases, the highest first and chosen, each lower than the
+    version it states marked as going back, or the refusal of their read (HW-15). It carries the piece's
+    version tag and the version it showed, which the server holds the order to.
 --}}
 @use('App\Http\Controllers\Admin\Hardware\UpdateHardware')
 @use('App\Support\Admin\ReleaseVersions')

@@ -24,12 +24,14 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One assignment of an access card to one person (ACC-6, ACC-18, D195): the name it is
- * listed by, the card's number as a keyed digest and encrypted, the import source's record that brought it
- * where one did, and, once unassigned, when it was. When it
- * was assigned is when the row was made. The number is a secret to the audit trail, which records that it
- * was set and never its value (AUD-9), and no answer shows it. An unassigned row is never assigned again: a
- * card handed back is a new row. Written only through {@see AccessCards}.
+ * One assignment of an access card to one person (ACC-6, ACC-18): the name it is listed by, the card's
+ * number as a keyed digest and encrypted, the import source's record that brought it where one did, and,
+ * once unassigned, when it was.
+ *
+ * When it was assigned is when the row was made. The number is a secret to the audit trail, which records
+ * that it was set and never its value (AUD-9), and no answer shows it. An unassigned row is never assigned
+ * again: a card handed back is a new row. Written only through {@see AccessCards}, the one writer of its
+ * table.
  *
  * @property int $id
  * @property string $public_id
@@ -38,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $number_digest The number's keyed digest, in hexadecimal.
  * @property string $encrypted_number The number, encrypted under the keyring.
  * @property ?CarbonImmutable $unassigned_at When it stopped being the person's; null while it is.
- * @property ?int $assigned_by_person_id Who assigned it; null for a card assigned with no person calling, or before this was kept.
+ * @property ?int $assigned_by_person_id Who assigned it; null for a card assigned with no person calling, or where the database keeps no assigner.
  * @property ?int $assigned_by_integration_key_id The integration key that assigned it, where a key called alone; null otherwise.
  * @property ?int $import_link_id The link of the import source's record that brought it; null for a card assigned here.
  * @property ?string $import_field The import's field of that record its number was in; null for a card assigned here.
@@ -103,8 +105,6 @@ final class AccessCard extends Model implements AuditedRecord, RecordOfPerson, R
 
     /**
      * Whether it is the person's at a moment: assigned by then, and not unassigned by then.
-     *
-     * @param  \DateTimeImmutable  $at  The moment.
      */
     public function assignedAt(\DateTimeImmutable $at): bool
     {

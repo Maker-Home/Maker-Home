@@ -9,8 +9,8 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Support\PublicId;
 
 /**
- * Enough of a piece of hardware's key to name it and find it among the integration keys (docs/design.md
- * API-22, HW-3): never its text, which is shown once, when it is made or replaced.
+ * Enough of a piece of hardware's key to name it and find it among the integration keys (API-22,
+ * HW-3): never its text, which is shown once, when it is made or replaced.
  */
 final readonly class HardwareKeySummary
 {
@@ -29,8 +29,6 @@ final readonly class HardwareKeySummary
 
     /**
      * The answer for a key.
-     *
-     * @param  IntegrationKey  $key  The key.
      */
     public static function of(IntegrationKey $key): self
     {

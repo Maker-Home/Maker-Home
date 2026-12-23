@@ -16,8 +16,7 @@ use Illuminate\Http\Request;
  * Read the signed statement of the release the calling hardware is ordered to run (HW-15):
  * the release's version, its program's size and SHA-256, the version the order goes back from where it goes
  * back, and the server's Ed25519 signature over them, which the hardware checks against the public key
- * installed on it before it installs the program. A reader reads it with its own key once its state read
- * names a release.
+ * installed on it before it installs the program.
  *
  * It takes no permission, and only a key tied to a piece of hardware reads anything by it, so it is public
  * and its own code refuses a call that brought no key. The key reads only the release its piece is ordered
@@ -39,10 +38,6 @@ final readonly class ReadHardwareReleaseStatement
     ) {}
 
     /**
-     * The statement.
-     *
-     * @param  Request  $request  The call, which carries the caller.
-     * @param  ReleaseVersionInPath  $releaseVersion  The version the path names.
      * @return HardwareReleaseStatement|Refusal A refusal with code `noCredential` for a call that brought no
      *                                          key, `notFound` for anything but the release the calling piece
      *                                          is ordered to run now, and `unavailable` where its type has no

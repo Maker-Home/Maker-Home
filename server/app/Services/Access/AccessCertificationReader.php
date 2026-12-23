@@ -21,11 +21,13 @@ use App\Support\Areas\AreaChain;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * What the access decision reads of certifications (CERT-2, CERT-6, ACC-2 step 7, P6), in
- * a fixed number of statements however deep the place sits and however much is inside it: what the tool
- * lists, what each area on the way marks as required, and what is attached to each of those areas or to
- * any tool or area inside it that is not retired; and where a person's holdings stand on the day of the
- * moment, as the certifications part works it out. It decides nothing, and writes nothing.
+ * What the access decision reads of certifications (CERT-2, CERT-6, ACC-2 step 7): what a place asks for,
+ * and where a person's holdings stand on the day of the moment.
+ *
+ * What a place asks is what the tool lists, what each area on the way marks as required, and what is
+ * attached to each of those areas or to any tool or area inside it that is not retired, read in a fixed
+ * number of statements however deep the place sits and however much is inside it; where a holding stands
+ * is the certifications part's own answer (P6). It decides nothing and writes nothing.
  */
 final readonly class AccessCertificationReader implements AccessCertifications
 {
@@ -40,11 +42,7 @@ final readonly class AccessCertificationReader implements AccessCertifications
         private MembershipDays $days,
     ) {}
 
-    /**
-     * What a place asks for.
-     *
-     * @param  Tool|Area  $place  The tool or the area.
-     */
+    /** What a place asks for. */
     #[\Override]
     public function listRequiredAt(Tool|Area $place): PlaceCertifications
     {
@@ -52,12 +50,11 @@ final readonly class AccessCertificationReader implements AccessCertifications
     }
 
     /**
-     * What each of some places asks for, in the same statements however many there are: the areas the
-     * tools are in, every area above them, what the tools list, what the areas mark as required, what is
-     * attached inside each area, and the certifications named, each read once for them all.
+     * What each of some places asks for, in the same statements however many there are, each fact read once
+     * for them all.
      *
-     * @param  list<Tool|Area>  $places  The tools and the areas.
-     * @return list<PlaceCertifications> One for each place, in the order given.
+     * @param  list<Tool|Area>  $places
+     * @return list<PlaceCertifications> In the order given.
      */
     #[\Override]
     public function listRequiredByPlace(array $places): array
@@ -71,7 +68,6 @@ final readonly class AccessCertificationReader implements AccessCertifications
         foreach ($places as $place) {
             if ($place instanceof Tool) {
                 $toolKeys[] = $place->id;
-                // A tool whose area was read already is not read again.
                 $loaded = $place->relationLoaded('area') ? $place->getRelation('area') : null;
                 if ($loaded instanceof Area) {
                     $toolAreas[$loaded->id] = $loaded;
@@ -153,9 +149,7 @@ final readonly class AccessCertificationReader implements AccessCertifications
     /**
      * Where a person's holdings of some certifications stand on the organization's day of a moment.
      *
-     * @param  Person  $person  The person.
-     * @param  list<int>  $certificationKeys  The certifications' row keys.
-     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<int>  $certificationKeys  Row keys.
      * @return array<int, CertificationState> By the certification's row key.
      */
     #[\Override]
@@ -168,9 +162,8 @@ final readonly class AccessCertificationReader implements AccessCertifications
      * Where each of some people's holdings of some certifications stand on the organization's day of a
      * moment, in three statements for them all.
      *
-     * @param  list<Person>  $people  The people.
-     * @param  list<int>  $certificationKeys  The certifications' row keys.
-     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  list<Person>  $people
+     * @param  list<int>  $certificationKeys  Row keys.
      * @return array<int, array<int, CertificationState>> By the person's row key, then the certification's.
      */
     #[\Override]

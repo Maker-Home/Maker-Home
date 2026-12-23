@@ -19,7 +19,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's access cards as an include of their read (API-25, R577, ACC-6): the first page
+ * A person's access cards as an include of their read (API-25, ACC-6): the first page
  * of the list of their cards, newest first, unassigned ones included, fifty to a page, which is the list's
  * own default page. listAccessCards goes on from it. Both build their page here, so a page and its cursor
  * are the same wherever they are read. Never a card's number.
@@ -34,8 +34,6 @@ final readonly class AccessCardsInclude implements RecordInclude
     /**
      * One page of the person's cards, newest first, each with who assigned it.
      *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<AccessCard>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
@@ -145,7 +143,6 @@ final readonly class AccessCardsInclude implements RecordInclude
      * The first page of the person's cards, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
-     * @param  Caller  $caller  Who is calling.
      * @return Page<AccessCard>|Refusal
      *
      * @throws \LogicException When the record is not a person.

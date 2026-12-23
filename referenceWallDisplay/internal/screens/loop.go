@@ -50,7 +50,7 @@ type Loop struct {
 	// Connect is the server with the display's key, or server.ErrNoKey or server.ErrNoServer where it
 	// is not set up.
 	Connect func() (Caller, error)
-	// KeyRefused removes the saved key, which the server no longer takes.
+	// KeyRefused removes the saved key, which the server refuses.
 	KeyRefused func()
 	// Address is the device's own address on the network, empty where it has none.
 	Address func() string

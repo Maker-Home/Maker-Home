@@ -18,17 +18,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /hardware/set-up`: check the key pasted or scanned on this browser and keep it (docs/design.md
- * HW-4, HW-13). What was sent may be the key alone or, as the Hardware page's QR code holds it, the key,
- * one space and the server's address: the part before the first space is the key ({@see keyOf()}), and
- * the address is ignored, since the frontend has its own. The key is checked with
- * `readCurrentIntegrationKey`, sent in `MH-Caller-Key` beside the frontend's own key and the browser's
- * address, and never with the token of a person signed in through the browser ({@see HardwareApi}). A key
- * the server takes whose answer names a piece of hardware is kept for this browser ({@see HardwareKeys}),
- * with that hardware's name and type and the key's pace, under a new session id, and the browser goes to
- * the hardware's page. A key whose answer names no hardware is refused here, and any refusal goes back
- * to the set-up page in the server's words beside the field. The key is a secret, so it is never put back
- * (App\Support\SecretFields): the field's name, `credential`, is one of the secret fields.
+ * `POST /hardware/set-up`: check the key pasted or scanned on this browser and keep it for the hardware the
+ * browser is (HW-4, HW-13).
+ *
+ * What was sent may be the key alone or the line the Hardware page's QR code holds, of which the part before
+ * the first space is the key; the address is ignored, since the frontend has its own. The key is checked by
+ * the read of who is calling, sent beside the frontend's own key with the browser's address and never with the
+ * token of a person signed in through the browser. A key the server takes whose answer names a piece of
+ * hardware is kept for this browser with that hardware's name and type and the key's pace, under a new session
+ * id, and the browser goes to the hardware's page. A key whose answer names no hardware is refused here, and
+ * any refusal goes back to the set-up page in the server's words beside the field. The key is a secret, so it
+ * is never put back.
  */
 #[RespondsWith(PageReason::SignInSecret)]
 final readonly class SetUpHardware
@@ -41,7 +41,6 @@ final readonly class SetUpHardware
 
     /**
      * @param  HardwareApi  $hardware  The client that carries the key, and no person's token.
-     * @param  HardwareKeys  $keys  Where the key is kept.
      * @param  FormOutcome  $outcome  Where the browser goes when the API refuses.
      * @param  UrlGenerator  $urls  The addresses the browser is sent to.
      */
@@ -78,8 +77,6 @@ final readonly class SetUpHardware
 
     /**
      * The key in what was sent: the part before the first space, with the space around it trimmed.
-     *
-     * @param  string  $sent  What was pasted or scanned.
      */
     public static function keyOf(#[\SensitiveParameter] string $sent): string
     {
@@ -91,9 +88,6 @@ final readonly class SetUpHardware
 
     /**
      * Back to the set-up page with a refusal found here, beside the field.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $words  What the person reads.
      */
     private function refusedHere(Request $request, string $words): RedirectResponse
     {

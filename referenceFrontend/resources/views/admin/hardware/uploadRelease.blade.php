@@ -1,11 +1,8 @@
 {{--
-    The form that uploads a release (App\Http\Controllers\Admin\Hardware\ShowUploadHardwareRelease, HW-15):
-    Type, offering only the types that take releases, the program's file and its version, sent as multipart
-    form data. A form's own page (<x-modal-page>), which Add release in the head of the Hardware page's card
-    Releases opens in a modal; its upload redraws that card, the list and the head of the page, and a
-    refusal draws it again here, its fields marked, with the type and the version put back and the file to
-    choose again. Its fields are drawn inside a disabled fieldset, and Upload disabled with
-    ListHardware::MANAGE_NOT_GRANTED, for a person who may not upload ($mayUpload).
+    The form that uploads a release, a form's own page the Hardware page's Releases opens in a modal: the
+    type, among those that take releases, the program's file and its version, sent as multipart form data
+    (HW-15). A refusal draws it again with its fields marked, the type and the version put back and the file
+    to choose again; its fields and Upload are drawn disabled for a person who may not upload ($mayUpload).
 --}}
 @use('App\Http\Controllers\Admin\Hardware\ListHardware')
 @use('App\Http\Controllers\Admin\Hardware\ShowUploadHardwareRelease')

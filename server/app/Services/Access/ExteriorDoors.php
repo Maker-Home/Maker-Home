@@ -14,25 +14,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Which doors are outside doors (D122, D285, EVT-34): the way into the outermost area
- * that has a reader that can ask, an area at which hardware that reads credentials is located, with no
- * such hardware at any area above it. Where a site holds a building and only the building has a reader,
- * the building's door is an outside door. A reader counts only while it can ask: it is set up and a key
- * of it works, not revoked and not past its end, and it is not retired. A reader on record that was never
- * set up, or whose key was revoked, makes no door below it an inner one. It is worked out when asked, from
- * where the hardware is located then, and nothing is stored. The same readers say which of the areas
+ * Which doors are outside doors (EVT-34, ACC-29): the way into the outermost area that has a reader that can
+ * ask, with no such hardware at any area above it.
+ *
+ * A reader counts only while it can ask: set up, with a key that works, and not retired, so a reader never
+ * set up or whose key was revoked makes no door below it an inner one. It is worked out when asked, from
+ * where the hardware is located then, and nothing is stored (P6). The same readers say which of the areas
  * around a place is the nearest a person can badge into, where a guardian's presence is asked (AGE-5). It
  * reads and never writes.
  */
 final readonly class ExteriorDoors implements AccessDoors
 {
-    /**
-     * Whether a reader located at an area is at an outside door at a moment: no area above it has a
-     * reader that can ask then.
-     *
-     * @param  Area  $area  The area the reader is located at.
-     * @param  \DateTimeImmutable  $at  The moment asked about.
-     */
+    /** Whether a reader located at an area is at an outside door at a moment: no area above it has a reader that can ask then. */
     #[\Override]
     public function isExteriorDoor(Area $area, \DateTimeImmutable $at): bool
     {
@@ -45,10 +38,9 @@ final readonly class ExteriorDoors implements AccessDoors
     }
 
     /**
-     * The nearest of some areas, the first first, at which a reader that can ask is located at a moment.
+     * The nearest of some areas at which a reader that can ask is located at a moment.
      *
-     * @param  list<Area>  $areas  The areas, the nearest first.
-     * @param  \DateTimeImmutable  $at  The moment asked about.
+     * @param  list<Area>  $areas  The nearest first.
      * @return ?Area Null where none has one.
      */
     #[\Override]
@@ -68,10 +60,9 @@ final readonly class ExteriorDoors implements AccessDoors
     }
 
     /**
-     * The readers that can ask at a moment located at some areas.
+     * The readers that can ask at a moment, located at some areas.
      *
-     * @param  list<int>  $areaKeys  The areas' row keys.
-     * @param  \DateTimeImmutable  $at  The moment asked about.
+     * @param  list<int>  $areaKeys  Row keys.
      * @return Builder<Hardware>
      */
     private static function readersAt(array $areaKeys, \DateTimeImmutable $at): Builder

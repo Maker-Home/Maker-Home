@@ -23,17 +23,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/badge/enrollments`: enroll this phone for the signed-in person's badge (docs/design.md
- * ACC-5, ACC-26, `enrollBadge`). The badge's script sends the public key it made, as JSON:
- * `{"publicKey": "<32 bytes in base64url>"}`. The phone is listed by the browser's short name, as a
- * sign-in is, and names this browser's device id where the browser holds one ({@see DeviceId}), so a
- * phone set up again replaces its own earlier enrollment. A repeat with the same key answers the first enrollment, so a phone that lost the answer
- * sends it again.
+ * `POST /portal/badge/enrollments`: enroll this phone for the signed-in person's badge, from the public key
+ * the badge's script made (ACC-5, ACC-26).
  *
- * It answers JSON and is never stored: `201 {"personId", "enrollmentId", "name"}`, the person's name being
- * what the badge page shows; or a refusal, under the status that fits it, as `{"refused": <code>,
- * "message": <the sentence for the person>}`. The badge page holds no forgery secret, so the request
- * passes the forgery check by the browser's own mark that it comes from the same origin.
+ * The phone is listed by the browser's short name, as a sign-in is, and names this browser's device id where
+ * the browser holds one, so a phone set up again replaces its own earlier enrollment. A repeat with the same
+ * key answers the first enrollment, so a phone that lost the answer sends it again. It answers JSON and is
+ * never stored: the person's id, the enrollment's id and the person's name as the badge page shows it, or a
+ * refusal under the status that fits it, with its code and the sentence for the person. The badge page holds
+ * no forgery secret, so the request passes the forgery check by the browser's own mark that it comes from the
+ * same origin.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class EnrollPhone
@@ -45,10 +44,7 @@ final readonly class EnrollPhone
     private const int LONGEST_NAME = 100;
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  PortalPerson  $person  Whose phone it is.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
-     * @param  DeviceId  $deviceId  This browser's device id.
      */
     public function __construct(
         private ApiClient $api,

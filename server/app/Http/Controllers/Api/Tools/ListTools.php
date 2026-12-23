@@ -13,12 +13,12 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the tools (ACC-29, ACC-12, D284, D285): every tool the caller may see, retired ones
- * included, by name, each with its area and whether it is in service, read up the tree. The Tools page
- * reads it, and so does the form that locates hardware. An area's steward is given the tools of their own
- * area and of every area inside it alone. A row does not carry the hardware located there, which a tool's
- * read does. The page, its sight and its filters are the list's one query ({@see ToolList}), which a
- * tool's place in the list reads too.
+ * List the tools (ACC-29, ACC-12): every tool the caller may see, retired ones included, by name, each with
+ * its area and whether it is in service, read up the tree.
+ *
+ * An area's steward is given the tools of their own area and of every area inside it alone. A row does not
+ * carry the hardware located there, which a tool's read does. The page, its sight and its filters are the
+ * list's one query, which a tool's place in the list reads too.
  */
 final readonly class ListTools
 {
@@ -32,9 +32,6 @@ final readonly class ListTools
     ) {}
 
     /**
-     * One page of the tools.
-     *
-     * @param  ListToolsRequest  $request  The filters and the page.
      * @return Page<Tool>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListToolsRequest $request): Page|Refusal

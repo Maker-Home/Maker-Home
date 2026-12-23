@@ -12515,7 +12515,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Check a scanned credential, or ask about one or about a person, and record the check.
+     * Check a scanned credential, or ask about a credential or a person, and record the check.
      *
      * `POST /api/v1/access/check`, permission access.access.check.
      *
@@ -12981,7 +12981,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`.
+     * Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`, to be checked against its statement's size and SHA-256 before it is installed.
      *
      * `GET /api/v1/hardware/current/releases/{releaseVersion}/program`, public.
      *
@@ -13129,7 +13129,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Locate a piece of hardware at a tool or an area, in place of where it was.
+     * Locate a piece of hardware at a tool or an area, in place of its location.
      *
      * `PUT /api/v1/hardware/{hardwareId}/location`, permission access.hardware.edit.
      *

@@ -16,13 +16,13 @@ use App\Support\Settings\StoredSecret;
  * The two forms an access card's number is kept in (ACC-6, SEC-4, SEC-64, AUD-9), and the
  * store of the encrypted one, which is re-encryptable.
  *
- * The digest is an HMAC-SHA-256 of the number in its one form ({@see digestOf()}), in hexadecimal, under
- * a key of its own ({@see AccessCardDigestKey}), so a copy of the database gives no number, and a short
+ * The digest is an HMAC-SHA-256 of the number in its one form, in hexadecimal, under a key of its own
+ * ({@see AccessCardDigestKey}), so a copy of the database gives no number, and a short
  * number cannot be found by hashing every number there could be. A scan is matched by it. The digest key outlives a
  * replaced master key, so every digest stays as it was. The encrypted form is the number under the
  * keyring, for its own purpose, exactly as it was typed, since that is what is printed on the card, so
- * that the server can read it back for a door's list; it is never compared. Encrypting it again
- * ({@see reencrypt()}) leaves its digest as it is.
+ * that the server can read it back for a door's list; it is never compared. Encrypting it again leaves
+ * its digest as it is.
  */
 final readonly class AccessCardNumbers implements ReencryptableStore
 {
@@ -48,8 +48,6 @@ final readonly class AccessCardNumbers implements ReencryptableStore
 
     /**
      * The digest of a number, as a card's row keeps it.
-     *
-     * @param  AccessCardNumber  $number  The number.
      */
     public function digest(AccessCardNumber $number): string
     {
@@ -64,8 +62,6 @@ final readonly class AccessCardNumbers implements ReencryptableStore
      * letters read as capitals, so `0000510001` and `510001` are one card, `ab12` and `AB12` are one card,
      * and `123-45678` and `12345678` are one card. Nothing else of the text is changed, so a text that
      * differs in any other way is another card's or nobody's.
-     *
-     * @param  string  $text  The text.
      */
     public function digestOf(#[\SensitiveParameter] string $text): string
     {
@@ -78,8 +74,6 @@ final readonly class AccessCardNumbers implements ReencryptableStore
 
     /**
      * A number encrypted, as a card's row keeps it.
-     *
-     * @param  AccessCardNumber  $number  The number.
      */
     public function encrypt(AccessCardNumber $number): string
     {
@@ -88,8 +82,6 @@ final readonly class AccessCardNumbers implements ReencryptableStore
 
     /**
      * A card's number, read back from its row.
-     *
-     * @param  AccessCard  $card  The card.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.
      * @throws \LogicException When what decrypts is not the shape of a number, which cannot be.
@@ -148,7 +140,7 @@ final readonly class AccessCardNumbers implements ReencryptableStore
      * Encrypt one number again, read under its row's lock; its digest stays as it is. The caller is inside
      * a transaction, with its actor set.
      *
-     * @param  StoredSecret  $secret  A number {@see listUnderOldKeys()} named.
+     * @param  StoredSecret  $secret  A number listed under old keys.
      * @return bool False when it is under the current keys already.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

@@ -507,7 +507,7 @@ func (k *keys) refused() {
 
 // save writes the key the reader took from a scan where only the reader's user can read it, in one
 // step, with the token of a key taken in a first hour, or none. The server has just taken it, so it is
-// no longer passed over as refused.
+// not passed over as refused.
 func (k *keys) save(key, token string) error {
 	if err := os.MkdirAll(filepath.Dir(k.saved), 0o700); err != nil {
 		return fmt.Errorf("making the reader's folder: %w", err)

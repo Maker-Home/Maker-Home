@@ -22,9 +22,7 @@ final readonly class HardwareShowing
     ) {}
 
     /**
-     * The answer for what a piece shows.
-     *
-     * @param  Showing  $showing  What it said.
+     * The answer for what a piece said it shows.
      */
     public static function of(Showing $showing): self
     {

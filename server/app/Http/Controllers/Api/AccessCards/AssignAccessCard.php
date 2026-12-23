@@ -15,16 +15,13 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Assign an access card to a person, or replace one of theirs with it (ACC-6, ACC-18,
- * D195, D273, NTF-9). An admin's page of a person calls it, once a reader at the desk has typed the
- * number of a blank card held to it, and so does whoever onboards the person, in onboarding. A
- * person may hold several cards, and a new one unassigns no other unless it names the one it replaces,
- * which is unassigned in the same step. A card assigned to someone else is refused in words that do not
- * say to whom, and a child on a plan who has never signed in is given none. The person is told on every
- * channel they have, and the caller is kept as the person who assigned it, or the integration key that
- * did, which an integration key given the permission may (API-22). Until the migration that keeps the key
- * has run, a key is refused as unavailable. It takes no idempotency key: a repeat for the same person answers the card as it
- * stands and does nothing twice.
+ * Assign an access card to a person, or replace one of theirs with it (ACC-6, ACC-18, NTF-9). The number is
+ * a blank card's as a desk reader or a person typed it. A person may hold several cards, and a new one
+ * unassigns no other unless it names the one it replaces, which is unassigned in the same step. A card
+ * assigned to someone else is refused in words that do not say to whom, and a child on a plan who has never
+ * signed in is given none. The person is told on every channel they have, and the caller is kept as the
+ * person who assigned it, or the integration key that did (API-22). It takes no idempotency key: a repeat
+ * for the same person answers the card as it stands and does nothing twice.
  */
 final readonly class AssignAccessCard
 {
@@ -40,10 +37,6 @@ final readonly class AssignAccessCard
     ) {}
 
     /**
-     * Assign it.
-     *
-     * @param  AssignAccessCardRequest  $request  The number, the name and the card replaced.
-     * @param  Person  $personId  The person the path named.
      * @return AccessCard|Refusal A refusal with code `accessCardTaken` where the card is someone else's,
      *                            `signInNotSetUp` for a child who has never signed in, or
      *                            `unknownReference` where the card to replace is none of the person's,

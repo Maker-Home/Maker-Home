@@ -19,7 +19,6 @@ use App\Models\People\WritesMoments;
 use App\Models\Registrations\SessionPass;
 use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
-use App\Services\Access\AccessCheck;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,16 +26,17 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The record of one access check (ACC-13, ACC-14, SEC-8, LOG-3): who asked, what they
- * were doing, the person the credential belongs to or the person asked about if known, the credential's
- * type if one was shown, whether it was allowed, the reason and the moment. A check made with `ask` acted
- * on nothing, so what counts visits reads the checks made with `start` alone. An entry of the action
- * `unlock` is no check: it says a door was kept unlocked by itself for a session (EVT-39), written once for
- * each reader and span by the read of the reader's own state, with the key that read it, the area, the
- * session and until when, allowed, and no person, no type and no reason; nobody who came in is on it. It says what the server answered, never what a latch did. It never holds what was scanned,
- * nor anything worked out from it. A row is only ever added, and never changed or removed, but for a
- * merge moving the person it names (MEM-14). It is personal data, read by listAccessRecords alone.
- * Written only through {@see AccessCheck}, the unlock entry too.
+ * One entry of the access record (ACC-13): a check, with who asked, what they were doing, the person and
+ * the credential's type if known, whether it was allowed, the reason and the moment; or an unlock entry,
+ * which says a door or a tool was kept unlocked by itself for a session or by an admin (EVT-39, HW-16).
+ *
+ * An ask acted on nothing, so what counts visits reads the checks made with start alone (ACC-14). An
+ * unlock entry is written once for each reader, place, cause and end by the read of the reader's own
+ * state, with no person, no type and no reason; nobody who came in is on it, and it says what the server
+ * answered, never what a latch did. No entry holds what was scanned, nor anything worked out from it
+ * (LOG-3). A row is only ever added, never changed or removed, but for a merge moving the person it names
+ * (MEM-14). It is personal data, read by the access record's own list alone (SEC-8), and written only by
+ * the access check, the one writer of its table.
  *
  * @property int $id
  * @property string $public_id
@@ -47,8 +47,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $allowed Whether the check allowed; true on an unlock entry.
  * @property ?AccessReason $reason Why it refused, the reason a reader shows; null when it allowed.
  * @property CarbonImmutable $checked_at The moment the check was answered for.
- * @property ?int $tool_id The tool the hardware that asked was located at then, or the tool an ask named; null where it was not, or nothing located asked.
- * @property ?int $area_id The area the hardware that asked was located at then, or the area an ask named; null where it was not, or nothing located asked.
+ * @property ?int $tool_id The tool the hardware that asked was located at then, or the tool an ask named; null for an area, or for nothing located.
+ * @property ?int $area_id The area the hardware that asked was located at then, or the area an ask named; null for a tool, or for nothing located.
  * @property ?int $session_pass_id The session pass shown, which names its registration (EVT-37); null for every other credential.
  * @property bool $agreements_not_asked Whether the agreements the place requires were not asked, of a member who came from the import before the day they are asked for them (MIG-24); false for every other check.
  * @property ?string $rule_plugin The name of the plugin whose rule refused the check first, denying or failing (ACC-2 step 8); null where no rule refused it.
@@ -72,13 +72,10 @@ final class AccessRecord extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * Each column's audit class. Nothing of the row is a secret. Who came in and where are read through
-     * the record's own operation alone, which asks its permission, a recent reauthentication and the
-     * steward's limit (ACC-13): so the person, the class
-     * pass that names them, the tool and the area are sensitive, kept apart from the entry, and since they
-     * are no person's own fields the trail shows them to nobody. The rest is ordinary: the key that asked
-     * is the entry's actor already, and so are the session a door was kept unlocked for and until when, which
-     * name no person.
+     * Each column's audit class: the person, the session pass that names them, the tool and the area are
+     * sensitive, since who came in and where are read through the record's own operation alone (ACC-13),
+     * and as no person's own fields the trail shows them to nobody; the rest is ordinary, the key that asked
+     * being the entry's actor already and the session and the end of an unlock naming no person.
      *
      * @return array<string, AuditClass>
      */
@@ -108,7 +105,7 @@ final class AccessRecord extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to: the key that asked, the person, where the hardware was, the session pass shown, and the session a door was kept unlocked for.
+     * What each reference column refers to.
      *
      * @return array<string, AuditReference>
      */
@@ -127,9 +124,7 @@ final class AccessRecord extends Model implements AuditedRecord
         ];
     }
 
-    /**
-     * The trail names an access record through the key that asked, never its person or its place, which are sensitive (AUD-7).
-     */
+    /** The trail names an access record through the key that asked, never its person or its place, which are sensitive (AUD-7). */
     #[\Override]
     public static function auditParent(): string
     {

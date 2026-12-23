@@ -8,10 +8,11 @@ use App\ApiClient\HardwareState;
 use App\Support\Admin\Words;
 
 /**
- * The words of a check-in tablet (HW-11, HW-12, EVT-9, AGR-6): its screen at the door,
- * "Sign an agreement" or pointed at a class, its answers and its signing step, and the card "Check-in tablets" on a class's
- * page, from which an instructor or an admin points one. Short, and the usual words; a refusal is the
- * server's own.
+ * The words of a check-in tablet: its screens at the door, its answers and its signing step, and the card
+ * Check-in tablets on a session's page, from which an instructor or an admin points one (HW-11, HW-12, EVT-9,
+ * AGR-6).
+ *
+ * Short, and the usual words; a refusal is the server's own.
  */
 final class TabletWords
 {
@@ -72,7 +73,7 @@ final class TabletWords
     /** The line under the document signed by a scan to sign, whose page goes back by itself. */
     public const string CLOSES = 'This page closes after a minute with nothing typed or pressed.';
 
-    /** What the signing page says at a tablet where a request made by a scan to sign no longer works. */
+    /** What the signing page says at a tablet where a request made by a scan to sign has ended. */
     public const string SIGNING_ENDED = 'This no longer works. Scan your badge or pass again.';
 
     /** The card's title, on a class's page. */
@@ -110,8 +111,6 @@ final class TabletWords
 
     /**
      * What the screen says once a person is checked in: "Checked in. Welcome, Sample Person."
-     *
-     * @param  string  $name  The name the server answered.
      */
     public static function checkedIn(string $name): string
     {
@@ -122,7 +121,6 @@ final class TabletWords
      * What the screen says where something is still to sign, with the title of the first document left:
      * "Sample Person, sign Shop safety agreement to finish checking in."
      *
-     * @param  string  $name  The name the server answered.
      * @param  string  $title  The title of the first document left to sign.
      */
     public static function toSign(string $name, string $title): string
@@ -147,8 +145,6 @@ final class TabletWords
      * November 24 at 5:00 PM.", in the day words the server writes.
      *
      * @param  \DateTimeImmutable  $opensAt  When check-in opens, as the server answered it.
-     * @param  \DateTimeImmutable  $now  Now.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function tooEarly(\DateTimeImmutable $opensAt, \DateTimeImmutable $now, \DateTimeZone $zone): string
     {
@@ -162,8 +158,6 @@ final class TabletWords
 
     /**
      * The line on a class's screen over the way to "Sign an agreement": "Not here for Woodshop basics?".
-     *
-     * @param  string  $class  The class's title.
      */
     public static function notHereFor(string $class): string
     {
@@ -194,8 +188,6 @@ final class TabletWords
 
     /**
      * What a class's page says once a tablet is pointed at it.
-     *
-     * @param  string  $name  The tablet's name.
      */
     public static function pointed(string $name): string
     {

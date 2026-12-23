@@ -24,44 +24,29 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * Check a scanned credential, or ask about one or about a person, and record the check (docs/design.md
- * ACC-8, ACC-13, ACC-14, API-11, SEC-7): one request with one credential or one person, answered with one
- * flat answer whose `allowed` a door's or a machine's latch follows.
+ * Check a scanned credential, or ask about a credential or a person, and record the check (ACC-8, ACC-13,
+ * ACC-14, API-11, SEC-7): one request with one credential or one person, answered with one flat answer whose
+ * `allowed` a door's or a machine's latch follows.
  *
- * With `start` a credential was scanned and the caller acts on the answer, as below. With `ask` the same
- * decision is made and recorded and nothing else happens ({@see AccessCheck::ask()}): no session, no
- * claim of a code, no hook. An ask names a person or a credential, and a tool or an area, or for a
- * credential none; hardware names none, and asks where it is located. An ask has no permission of its
- * own: whoever may make the check may ask. A person named is answered only to a caller who may see the
- * person's account fields and their age fields (SEC-10), the classes of what an answer can tell, and is
- * otherwise answered as an id that names nobody; a place named
- * only where the caller's holding of the check reaches it. The answer names the person only as the
- * check does, by the display name on an allowed answer.
- *
- * Every decision is answered 200, allowed or refused, so a caller branches on one field; any other status
- * means the caller itself has a problem, and is answered before anything is decided. A credential that
- * belongs to nobody, a code never made or one that no longer works, is answered exactly as any text that
- * is no code. Every check is recorded with who asked, the person if known, the answer and the reason, and
- * never with what was scanned. A second scan of one credential is answered as the first, and recorded
- * again. At a tool, an allowed check opens a session and answers its id and `seconds`, the tool's time,
- * and the holder's scan again at the same reader ends it or, on a tool that runs on only, extends it
- * (ACC-9). A scan that ends it is answered not allowed, `sessionEnded`, with the session's id, since only
- * the decider's yes switches a tool on: a reader that holds that session switches its tool off, and one
- * that does not hold it leaves its tool as it is. A tool with another open session is refused `inUse`. Elsewhere `sessionId` is empty and
- * `seconds` is 0, and a caller holds its latch for the time in its own settings. The credential is a
- * secret, never logged, kept or repeated back.
- *
- * A check whose credential belongs to nobody (`credentialUnknown`: no code, a code never made or no longer
- * working, a type the reader does not read) is what a guesser gets, so its answer is marked as a failure,
- * which the rate limit step counts against the calling key's failure limit: past it, every check from that
- * key is answered `overLimit` until the minute ends, and no other key is held. A refusal for a person's
+ * With `start` a credential was scanned and the caller acts on the answer; with `ask` the same decision is
+ * made and recorded and nothing else happens: no tool session, no claim of a code, no hook. An ask names a
+ * person or a credential, and a tool or an area, or for a credential none; hardware names no place and asks
+ * where it is located. A person named is answered only to a caller who may see the person's account fields
+ * and their age fields (SEC-10), and otherwise as an id that names nobody; a place named only where the
+ * caller's holding of the check reaches it. Every decision is answered 200, allowed or refused, so a caller
+ * branches on one field; any other status means the caller itself has a problem. A credential that belongs to
+ * nobody, a code never made, one that does not work now or one of a type the reader does not read, is
+ * answered exactly as text that is no code, and is marked as a failure against the calling key's limit, past
+ * which every check from that key is answered `overLimit` until the minute ends; a refusal for a person's
  * standing, their pass or their phone, a place out of service, a tool in use and a scan off is a real answer
- * to a real credential and is never marked. The mark changes nothing of
- * what the decider answers.
- *
- * A key tied to hardware whose type states plain HTTP is given the bare answer, for a start and for an
- * ask, wherever it calls from: whether it was allowed and nothing else (ACC-8, SEC-68). Which answer a key
- * gets is fixed by its hardware's type, and is not chosen when it is made.
+ * and is not marked. At a tool an allowed check opens a tool session and answers its id and `seconds`, the
+ * tool's time; the holder's scan again at the same reader ends it, answered not allowed as `sessionEnded`
+ * with the session's id, or on a tool that runs on only extends it (ACC-9); a tool with another open session
+ * is refused `inUse`. Elsewhere `sessionId` is empty and `seconds` is 0, and the caller holds its latch for
+ * the time in its own settings. The credential is a secret, never logged, kept or repeated back, and the
+ * record keeps who asked, the person if known, the answer and the reason. A key tied to hardware whose type
+ * states plain HTTP is given the bare answer, for a start and for an ask: whether it was allowed and nothing
+ * else (SEC-68).
  */
 final readonly class CheckAccess
 {
@@ -78,9 +63,6 @@ final readonly class CheckAccess
     ) {}
 
     /**
-     * Check it.
-     *
-     * @param  CheckAccessRequest  $request  The credential or the person, the action and the place.
      * @return AccessCheckResult|Refusal The answer; a refusal with code `noCredential` for a key revoked
      *                                   while a start was deciding, as its next call is answered; or one
      *                                   with code `unknownReference` for a person or a place a start names,
@@ -100,8 +82,7 @@ final readonly class CheckAccess
             }
             $outcome = $this->check->start($credential, $caller->integrationKeyId);
         } else {
-            // Hardware asks at its own location: a place it names is refused before the place is taken, so a place of
-            // none is refused alike.
+            // Hardware asks at its own location, so a place it names is refused before the place is looked up.
             $named = $request->toolId() !== null ? 'toolId' : ($request->areaId() !== null ? 'areaId' : null);
             $byHardware = $named === null ? null : $this->check->refusalOfPlaceNamedBy($caller->integrationKeyId, $named);
             if ($byHardware !== null) {
@@ -127,7 +108,7 @@ final readonly class CheckAccess
             FailedResponse::mark($request);
         }
 
-        // Decided where the answer is written, by the type of the hardware the key stands for (ACC-8, SEC-68).
+        // A legacy reader's answer crosses the building's network in the clear, so it carries nothing of the person (SEC-68).
         if ($outcome->hardwareType?->plainHttp() === true) {
             return AccessCheckResult::bare($outcome);
         }
@@ -138,10 +119,7 @@ final readonly class CheckAccess
     /**
      * Whether the caller sees every class of a person's fields that an answer about them can tell: the
      * account, for the standing and the plan, and the age, for "Not old enough" and "Birth date needed"
-     * (SEC-10). The one permission function decides it, as for every field given.
-     *
-     * @param  Caller  $caller  Who is asking.
-     * @param  PublicId  $personId  The person asked about.
+     * (SEC-10).
      */
     private function seesWhatAResultTells(Caller $caller, PublicId $personId): bool
     {
@@ -159,8 +137,6 @@ final readonly class CheckAccess
      * The tool or the area an ask names, not retired and within the caller's reach of the check; null
      * for none.
      *
-     * @param  CheckAccessRequest  $request  The input.
-     * @param  Caller  $caller  Who is asking.
      * @return Tool|Area|Refusal|null A refusal with code `unknownReference` for a place not there, retired or out of reach.
      */
     private function place(CheckAccessRequest $request, Caller $caller): Tool|Area|Refusal|null
@@ -170,7 +146,6 @@ final readonly class CheckAccess
         if ($toolId === null && $areaId === null) {
             return null;
         }
-        // The step that resolves the input's ids found the place, so it is not looked up a second time.
         $found = InputRecords::of($request);
         $place = $toolId !== null ? $found->one('toolId', Tool::class) : $found->one('areaId', Area::class);
         if ($place === null || $place->retired_at !== null || $this->permissions->checkRecord($caller, Permission::AccessAccessCheck, $place) !== true) {

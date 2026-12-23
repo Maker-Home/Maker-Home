@@ -33,7 +33,7 @@ import (
 	"makerhome/referenceWallDisplay/internal/settings"
 )
 
-// version is the program's version, set when it is built with -ldflags "-X main.version=...". Every
+// version is the program's version, set at the build with -ldflags "-X main.version=...". Every
 // call to the server carries it.
 var version = "dev"
 
@@ -245,7 +245,7 @@ func listenForHooks(ctx context.Context, port int, h home, down *atomic.Bool, lo
 // takeHooks serves the server's hook on a listener until the context ends, each checked with the secret
 // of the key the display holds now, and answers the channel that carries a word for each that passes. It
 // holds one word at most, so hooks that come while one waits are one. Where the listener stops by itself,
-// down is set, so the display is no longer well; down may be nil.
+// down is set, so the display is unwell; down may be nil.
 func takeHooks(ctx context.Context, listener net.Listener, h home, down *atomic.Bool, log *slog.Logger) <-chan struct{} {
 	heard := make(chan struct{}, 1)
 	web := hooks.Server(&hooks.Handler{
@@ -359,7 +359,7 @@ func (h home) current() (string, string, string, error) {
 	return address, key, pin, nil
 }
 
-// forgetKey removes the saved key, which the server no longer takes. The server stays.
+// forgetKey removes the saved key, which the server refuses. The server stays.
 func (h home) forgetKey() error {
 	if err := os.Remove(filepath.Join(h.state, keyFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("removing the key: %w", err)

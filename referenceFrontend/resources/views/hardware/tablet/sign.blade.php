@@ -1,27 +1,11 @@
 {{--
-    "Sign an agreement" at a check-in tablet (App\Http\Controllers\Hardware\Tablet\ShowTablet,
-    ShowTabletAgreements, HW-11, HW-12, AGR-5): a screen of its own on the page shell as a
-    kiosk, with no menu and nothing a touch could follow away, and nothing of anyone. The heading, then
-    the line that reads the page again every $readAgain seconds, the tablet's heartbeat (#tabletStatus):
-    empty while the server answers, the server's words where it refused ($refusal), that the tablet takes
-    no signatures where its key may not make a request to sign ($takesSignatures), and that signing is
-    not working once nothing was answered for ShowTabletSession::STALE_SECONDS.
-
-    The answer of the last scan ($answer, #tabletAnswer), in the scan panel's tones, cleared by
-    public/assets/parts.js after its seconds (data-mh-good-for and its empty template).
-
-    "Scan your badge or pass" (#tabletScan): the scan panel with the camera's view, drawn hidden for
-    public/assets/portal/scan.js to show where the browser can open a camera, and the scan's form
-    (#scanForm), whose one field a desk scanner types into, and which the camera's code is put into too.
-    The field is always drawn empty: the code is kept nowhere. A scan redraws the answer and the scan
-    panel (ShowTablet::ANSWERED), or opens the signing page, which the kit loads whole. Where the tablet
-    takes no signatures, the field is drawn disabled and no camera is drawn. An opened camera is
-    released when a scan is sent and after ShowTablet::CAMERA_IDLE_SECONDS untouched. Under it, that a person with
-    no badge or pass asks an admin.
-
-    At a tablet pointed at a class ($back), "Back to {class}" goes to the class's screen: a form of its
-    own the page sends by itself after ShowTabletAgreements::IDLE_SECONDS with nothing typed, pressed or
-    touched (data-mh-idle-send), so the tablet goes back to its class.
+    Sign an agreement at a check-in tablet, for the person at the door: the heartbeat line that reads the
+    page again every $readAgain seconds (#tabletStatus), with the server's words where it refused ($refusal)
+    and that the tablet takes no signatures where its key may not make a request ($takesSignatures), the
+    answer of the last scan ($answer), the scan panel whose field is always drawn empty, and that a person
+    with no badge or pass asks an admin (HW-11, HW-12, AGR-5). At a tablet pointed at a session ($back),
+    Back goes to the session's screen, and the page sends it by itself with nothing typed, pressed or
+    touched.
 --}}
 @use('App\Enums\ScanTone')
 @use('App\Http\Controllers\Hardware\Tablet\ShowTablet')

@@ -7,8 +7,8 @@ namespace App\Http\Resources\Areas;
 use App\Support\PublicId;
 
 /**
- * A coming session held in an area that retiring it would move, as the preview names it (docs/design.md
- * ACC-29, EVT-25): its id, its title and when it starts, given only where the
+ * A coming session held in an area that retiring it would move, as the preview names it
+ * (ACC-29, EVT-25): its id, its title and when it starts, given only where the
  * caller may read the session.
  */
 final readonly class ComingSessionItem

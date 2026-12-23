@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The admin screen of the hardware (D38, R586, R519, R576, HW-4, ADM-16): the Hardware page;
- * adding a piece; a piece's page, which is its form (its name, where it is, what it reads and what it shows),
- * saved by its Save; from that page, setting it up, which makes its key and shows it once; replacing its key
- * and revoking it; unlocking a door or a tool by hand, from here or the admin home, and locking it (HW-16); retiring it; and its releases, uploaded and deleted, and the update of one piece or of all (HW-15). App\Providers\AdminHardwareServiceProvider adds the menu entry.
+ * The admin screens of the hardware (HW-1, HW-2, HW-4, HW-9, HW-15, HW-16, ADM-16): the Hardware page; adding a
+ * piece; a piece's page, which is its form; from that page, setting it up, which makes its key and shows it
+ * once, replacing and revoking its key, unlocking a door or a tool by hand and locking it, and retiring it;
+ * and its releases, uploaded and deleted, and the update of one piece or of all.
  */
 
 declare(strict_types=1);

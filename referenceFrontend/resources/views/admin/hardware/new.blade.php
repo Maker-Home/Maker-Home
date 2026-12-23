@@ -1,23 +1,11 @@
 {{--
-    A new piece of hardware's page (App\Http\Controllers\Admin\Hardware\ShowAddHardware, D317), under the
-    record head (<x-record-head>, the part #hardwareHead) with Back alone to the Hardware page ($steps), Create
-    where Save stands, drawn disabled with $saveWhyOff where the person may not add hardware, and no More and no
-    Discard. Its form (#hardwareForm, sent as a page to admin.hardware.add with $idempotencyKey, so a second
-    press adds nothing more) is one section, Details, as on the piece's page: the card Details, with its name,
-    its type ($types, each named in words), Reads, which ticks the types of credential it reads,
-    AddHardware::STARTING_TICKS to start, sent only where the person changed them, and Location, one choice of
-    the $places, each area drawn under the one it is inside with its tools beneath it, or none, with $location
-    chosen to start with where a tool's or an area's page opened it. A tick and a place that the type chosen
-    does not fit are disabled while it is chosen, as a legacy reader reads access cards alone and is located at
-    an area alone. Then its Screen, as its type takes one: for a type that states its layouts one select of
-    None, each layout and Web page, with Address while Web page is chosen; for a type that states none the name
-    of a screen and its lines; for a type that draws none, nothing. Beside it, for each type that states
-    settings, the card Settings (admin.hardware.settingsFields), each at the default its type states. Each
-    type's Screen and Settings stand in a part shown and sent only while that type is chosen
-    (public/assets/formFits.js), each drawn disabled with the kit's sentence where $screenOpen or
-    $settingsOpen is false. With script off they stand for the type the page was drawn with, and Show this
-    type's screen and settings under Type (AddHardware::SHOW_TYPE) draws the page again for the type chosen,
-    saving nothing and keeping what was typed but a secret. After a refusal what was typed is drawn again.
+    A new piece of hardware's page for an admin: its name, type, reads, location, screen and settings under
+    the record head, with Create where Save stands (HW-1, HW-2, HW-5, HW-9, HW-17, ADM-1). $types are the
+    types in words, $places the places as a tree, $location the one chosen to start with, $idempotencyKey
+    the form's key, and $screenOpen and $settingsOpen whether the person may set those. Each type's screen
+    and settings stand in a part shown and sent only while that type is chosen; with script off they stand
+    for the type the page was drawn with, and Show this type's screen and settings draws the page again for
+    the type chosen. After a refusal what was typed is drawn again, but a secret.
 --}}
 @use('App\ApiClient\HardwareType')
 @use('App\Http\Controllers\Admin\Hardware\AddHardware')

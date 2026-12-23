@@ -25,21 +25,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
 /**
- * `POST /admin/hardware`: Create, on a new piece of hardware's page (`addHardware`, D38, R586,
- * D317), which asks the person to confirm it is them where no recent confirmation stands, and on to the new
- * piece's page, which offers Set up to make its key ({@see SetUpHardwareKey}). The form sends a fresh
- * idempotency key, so a second press adds nothing more. The types of credential it reads are sent only where
- * the person changed the ticks from those drawn to start ({@see STARTING_TICKS}), so a form left as drawn
- * takes the server's own starting list for its type; once changed, they are sent as ticked, none ticked
- * included, and whether the list will do is the server's to say ({@see ChangeHardware::ticked()}).
+ * `POST /admin/hardware`: Create on a new piece of hardware's page, which adds the piece and goes on to its
+ * page (HW-1, HW-2, HW-9, HW-17, ADM-1).
  *
- * Once it is made, as its page's Save sends them and each with the version tag the call before answered:
- * its Screen (setHardwareScreen) where one was typed, and its type's Settings (setHardwareSettings) where any
- * differs from the default its type states. A moment typed that is not one is refused before anything is
- * made. A refusal of either leaves the piece made: the rest is sent, and the browser goes on to its page,
- * which shows the first refusal above its sections as it shows a refusal of its Save, with what was typed.
- * With script off, Show this type's screen and settings ({@see SHOW_TYPE}) saves nothing and draws the page
- * again for the type chosen, with what was typed but a secret.
+ * The form carries a fresh idempotency key, so a second press adds nothing more. The types of credential the
+ * piece reads are sent only where the person changed the ticks from those drawn to start, so a form left as
+ * drawn takes the server's own starting list for its type. Once the piece is made, its screen is set where one
+ * was typed and its type's settings where any differs from the default its type states, each with the version
+ * tag the call before answered; a refusal of either leaves the piece made, and its page shows the first
+ * refusal with what was typed. A moment typed that is not one is refused before anything is made. With script
+ * off, Show this type's screen and settings saves nothing and draws the page again for the type chosen, with
+ * what was typed but a secret.
  */
 final readonly class AddHardware
 {
@@ -58,7 +54,6 @@ final readonly class AddHardware
     public const array STARTING_TICKS = ['badge', 'sessionPass'];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, or on to the dialog that confirms it is you.
      * @param  UrlGenerator  $urls  The form's own page and the new piece's.
      * @param  CurrentPerson  $access  Whether the person may set its screen and its settings.
@@ -74,8 +69,6 @@ final readonly class AddHardware
 
     /**
      * Add the piece.
-     *
-     * @param  Request  $request  The form.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -133,7 +126,6 @@ final readonly class AddHardware
      * What the form sent, to draw it again for another type: all but the session's token, the button and
      * every secret setting typed, which is never kept.
      *
-     * @param  Request  $request  The form.
      * @return array<string, mixed>
      */
     private static function typedBut(Request $request): array
@@ -155,8 +147,6 @@ final readonly class AddHardware
      * they do not. A tick the type may not read is drawn disabled while it is chosen, and so is not sent: a
      * legacy reader's form left as drawn sends none, and takes its type's own starting list.
      *
-     * @param  Request  $request  The form.
-     * @param  HardwareType  $type  The type chosen.
      * @return list<AccessCredentialType>|Omitted
      */
     private static function changedTicks(Request $request, HardwareType $type): array|Omitted

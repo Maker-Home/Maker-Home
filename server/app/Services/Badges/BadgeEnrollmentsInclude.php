@@ -19,8 +19,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * A person's phones enrolled for the badge as an include of their read (API-25, R577, POR-5,
- * ACC-18): the first page of the list of them, the newest first, revoked ones included, at the list's own
+ * A person's phones enrolled for the badge as an include of their read (API-25, POR-5, ACC-18): the first page of the list of them, the newest first, revoked ones included, at the list's own
  * default size, which listBadgeEnrollments goes on from. Both build their page here, so a page and its cursor
  * are the same wherever they are read.
  */
@@ -36,8 +35,6 @@ final readonly class BadgeEnrollmentsInclude implements RecordInclude
     /**
      * One page of the person's enrollments.
      *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page asked for.
      * @return Page<BadgeEnrollment>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
@@ -140,7 +137,6 @@ final readonly class BadgeEnrollmentsInclude implements RecordInclude
      * The first page of the person's enrollments, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
-     * @param  Caller  $caller  Who is calling.
      * @return Page<BadgeEnrollment>|Refusal
      *
      * @throws \LogicException When the record is not a person.

@@ -15,16 +15,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * Announces that what a piece of hardware's own answer says changed, as `hardware.changed` (docs/design.md
- * HW-7), in the transaction of the change: the piece's id and the names of the answer's fields that
- * changed, and no fact. A write to a piece names the fields its changed columns stand behind
- * ({@see fieldsOf()}); a mark or a new name of a tool or an area names the pieces located there, or for a
- * mark beneath it too; a change of a piece's key names its key. A seen-stamp, a status going online or
- * offline, a delivery and a health report are never announced, and nothing here is called for them.
+ * Announces that what a piece of hardware's own answer says of it changed, as `hardware.changed` (HW-7), in
+ * the transaction of the change: the piece's id and the names of the answer's fields that changed, and no
+ * fact.
  *
- * A revoked key ends what it made possible in the same change (HW-6, HW-16): the piece's own subscription,
- * and an admin's unlock of the piece; and the last legacy piece's, plain HTTP for legacy hardware (SEC-68),
- * which the retire of the last legacy piece in use ends too ({@see retired()}).
+ * A stamp of when a piece was last seen, its going online or offline, a delivery to it and its health report
+ * are never announced. A revoked key ends what it made possible in the same change (HW-6, HW-16): the
+ * piece's own subscription and an admin's unlock of the piece; and the revoke of the last legacy piece's key,
+ * as the retire of the last legacy piece in use, turns plain HTTP for legacy hardware off (SEC-68).
  */
 final readonly class HardwareChanges
 {
@@ -65,7 +63,6 @@ final readonly class HardwareChanges
     /**
      * Announce a piece's change, by the fields named; none named announces nothing.
      *
-     * @param  Hardware  $hardware  The piece.
      * @param  list<string>  $fields  The answer's names of the fields that changed.
      */
     public function announce(Hardware $hardware, array $fields): void
@@ -99,7 +96,6 @@ final readonly class HardwareChanges
      * Announce each piece that is not retired located at a tool or an area, and for an area at every area
      * and tool beneath it where asked.
      *
-     * @param  Tool|Area  $place  The tool or the area.
      * @param  bool  $beneath  Whether the pieces beneath an area are announced too, as for a mark.
      * @param  list<string>  $fields  The answer's names of the fields that changed.
      */
@@ -122,10 +118,10 @@ final readonly class HardwareChanges
     }
 
     /**
-     * Announce each piece that is not retired located at some tools and areas, by their row keys.
+     * Announce each piece that is not retired located at some tools and areas.
      *
-     * @param  list<int>  $areaKeys  The areas.
-     * @param  list<int>  $toolKeys  The tools.
+     * @param  list<int>  $areaKeys  The areas' row keys.
+     * @param  list<int>  $toolKeys  The tools' row keys.
      * @param  list<string>  $fields  The answer's names of the fields that changed.
      */
     public function announceAtPlaces(array $areaKeys, array $toolKeys, array $fields): void
@@ -141,11 +137,7 @@ final readonly class HardwareChanges
         }
     }
 
-    /**
-     * A key tied to a piece changed what the piece's answer says of it: its pace or its text.
-     *
-     * @param  int  $hardwareKey  The piece's row key.
-     */
+    /** Announce that a key tied to a piece changed what the piece's answer says of it: its pace or its text. */
     public function keyChanged(int $hardwareKey): void
     {
         $piece = Hardware::query()->whereKey($hardwareKey)->first();
@@ -155,11 +147,9 @@ final readonly class HardwareChanges
     }
 
     /**
-     * A key tied to a piece was revoked: the piece's subscription is removed, an admin's unlock of it ends,
-     * and the change is announced; where it leaves no legacy hardware, plain HTTP for it is turned off
-     * (SEC-68), last, after the piece's row. The caller is inside the revoke's transaction, with its actor set.
-     *
-     * @param  int  $hardwareKey  The piece's row key.
+     * End what a revoked key made possible for its piece, inside the revoke's transaction: the piece's
+     * subscription is removed, an admin's unlock of it ends, the change is announced and, where no legacy
+     * hardware is left, plain HTTP for it is turned off (SEC-68), last, after the piece's row.
      */
     public function keyRevoked(int $hardwareKey): void
     {
@@ -179,10 +169,7 @@ final readonly class HardwareChanges
 
     /**
      * Turn plain HTTP for legacy hardware off where the piece just retired was the last of it in use
-     * (SEC-68). The caller is inside the retire's transaction, with its actor set, and has saved the piece
-     * retired.
-     *
-     * @param  Hardware  $piece  The piece retired.
+     * (SEC-68), inside the retire's transaction, after the piece is saved retired.
      */
     public function retired(Hardware $piece): void
     {

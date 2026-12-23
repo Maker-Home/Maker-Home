@@ -14,16 +14,15 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Clock\ClockInterface;
 
 /**
- * The changes the clock brings to what a door or a tool is kept unlocked until (HW-7, EVT-39,
- * HW-16, P6): each is announced at its own second as `hardware.changed` to the hardware at its place. The
- * moments are the one decider's ({@see AccessDecision::changesBetween()}); here they are only queued, each as a
- * job made available at that moment ({@see AnnounceHardwareChanged}), and nothing about what is unlocked is
- * stored.
+ * The changes the clock brings to what a door or a tool is kept unlocked until (HW-7, EVT-39, HW-16): each
+ * is announced at its own second to the hardware at its place.
  *
- * The scheduler's job looks each minute at the minute after next, `[T+60s, T+120s)` from the start of the
- * minute it runs in, so windows do not overlap and each moment is queued once; a run more than a minute late
- * leaves a window, which the hardware's own read each minute covers. A change of a session inside that time is
- * announced at once ({@see UnlockAnnouncements}), and its moments up to `T+120s` queued by {@see queuePlaces()}.
+ * The moments are the one decider's (ACC-1); here they are only queued, each as a job made available at
+ * that moment, and nothing about what is unlocked is stored (P6). The scheduler's job looks each minute at
+ * the minute after next, `[T+60s, T+120s)` from the start of the minute it runs in, so windows do not
+ * overlap and each moment is queued once; a run more than a minute late leaves a window, which the
+ * hardware's own read each minute covers. A change of a session inside that time is announced at once and
+ * its moments up to `T+120s` queued then.
  */
 final readonly class UnlockMoments
 {
@@ -57,11 +56,11 @@ final readonly class UnlockMoments
     }
 
     /**
-     * Queue the moments at some places from now to the end of the clock's next window, after a change of an
+     * Queue the moments at some places from now to the end of the clock's next window, after a change of a
      * session there.
      *
-     * @param  list<int>  $areaKeys  The areas, by row key.
-     * @param  list<int>  $toolKeys  The tools, by row key.
+     * @param  list<int>  $areaKeys  Row keys.
+     * @param  list<int>  $toolKeys  Row keys.
      * @return int How many moments were queued.
      */
     public function queuePlaces(array $areaKeys, array $toolKeys): int
@@ -74,8 +73,8 @@ final readonly class UnlockMoments
     /**
      * Queue the moments inside a window, at some places only where named.
      *
-     * @param  CarbonImmutable  $from  The window's start, included.
-     * @param  CarbonImmutable  $to  Its end, not included.
+     * @param  CarbonImmutable  $from  Included.
+     * @param  CarbonImmutable  $to  Not included.
      * @param  ?array{a: list<int>, t: list<int>}  $only  The areas and tools to queue for; null for every place.
      * @return int How many moments were queued.
      */
@@ -96,8 +95,8 @@ final readonly class UnlockMoments
     /**
      * The admins' unlocks that end inside a window, each with the place of its piece, read in one statement.
      *
-     * @param  CarbonImmutable  $from  The window's start, included.
-     * @param  CarbonImmutable  $to  Its end, not included.
+     * @param  CarbonImmutable  $from  Included.
+     * @param  CarbonImmutable  $to  Not included.
      * @return list<array{0: Tool|Area, 1: HandUnlock}>
      */
     private function handUnlocksBetween(CarbonImmutable $from, CarbonImmutable $to): array
@@ -115,9 +114,7 @@ final readonly class UnlockMoments
         return $found;
     }
 
-    /**
-     * The time now, in UTC.
-     */
+    /** The time now, in UTC. */
     private function now(): CarbonImmutable
     {
         return CarbonImmutable::instance($this->clock->now())->utc();

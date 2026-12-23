@@ -13,12 +13,13 @@ use App\Support\Ids;
 use Illuminate\Http\Request;
 
 /**
- * Signing out on a phone revokes the phone's badge (ACC-28): the sign-out script deletes
- * the phone's key and names its enrollment in the form, as the field {@see FIELD}, and each form that
- * signs this browser out asks this to revoke it, before the sign-in ends, while the person may still
- * revoke their own phone. A form that names none, a value that is no id, or nobody signed in here does
- * nothing. A refusal is told in the log and does not keep the person from signing out: the key is gone
- * from the phone already, so the enrollment can make no code.
+ * Signing out on a phone revokes the phone's badge enrollment, which the sign-out script names in the form
+ * after deleting the phone's key, before the sign-in ends and while the person may still revoke their own
+ * phone (ACC-28).
+ *
+ * A form that names none, a value that is no id, or nobody signed in here does nothing. A refusal is told in
+ * the log and does not keep the person from signing out: the key is gone from the phone already, so the
+ * enrollment can make no code.
  */
 final readonly class BadgeSignOut
 {
@@ -26,8 +27,6 @@ final readonly class BadgeSignOut
     public const string FIELD = 'badgeEnrollmentId';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $current  Who is signed in.
      * @param  RefusalsForPeople  $refusals  Tells a refusal in the log.
      */
     public function __construct(

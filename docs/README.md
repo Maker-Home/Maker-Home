@@ -15,6 +15,10 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `questions.md` | The open questions and the proposals that wait for the project lead, each with its number and a recommended answer. Read before asking him anything |
 | `wildApricotFeatures.md` | Everything Wild Apricot does, and what happens to each. The checklist of the move |
 | `systemsInUse.md` | The other systems in use, and what happens to each. Read with the migration plan |
+| `requirements/access.md` | The requirements of access to tools and areas and of hardware, one row an id. Read to check a rule by its id |
+| `reference/accessDecision.md` | How the access decision works: the one decider and its steps, the credentials, the badge, the access check, tool sessions, and a reader an admin can build. Read to learn the mechanism |
+| `reference/hardware.md` | How hardware works: one thing with types, set-up and the key, the heartbeat and the hook, releases, unlocking by hand, the wall display and the camera barcode reader. Read to learn the mechanism |
+| `workflows/README.md`, `workflows/access.md` | The index of every workflow, and the Access workflows step by step. Read to check that a requirement is complete |
 
 ## Where each id lives
 
@@ -36,8 +40,8 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `PAY-` | Payments | `design.md` sections 8.1 to 8.11 |
 | `QBO-` | The QuickBooks Online plugin | `design.md` section 8.12 |
 | `CERT-` | Certifications | `design.md` section 9 |
-| `ACC-` | Access to tools and areas | `design.md` sections 10.1 to 10.7 |
-| `HW-` | Hardware | `design.md` section 10.8 |
+| `ACC-` | Access to tools and areas | `requirements/access.md` |
+| `HW-` | Hardware | `requirements/access.md` |
 | `EVT-` | Events and classes | `design.md` sections 11.1 to 11.7; EVT-42 (Future) is in `futureIdeas.md` |
 | `INS-` | Instructors' time and pay | `design.md` section 11.8 |
 | `ONL-` | Online classes | `design.md` section 11.9 |
@@ -63,4 +67,4 @@ This folder holds the project's documents: the plan in brief, the specification,
 | `USE-` | Billing by use (Future) | `futureIdeas.md` |
 | `CAM-` | Cameras linked to activity (Future) | `futureIdeas.md` |
 | `FBK-` | A tip for the instructor (Future) | `futureIdeas.md` |
-| `W-` | Workflows | `workflows.md` |
+| `W-` | Workflows | `workflows.md`; the Access workflows, `workflows/access.md`, and the index, `workflows/README.md` |

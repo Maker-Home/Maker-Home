@@ -26,20 +26,19 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The scan lines of a person's activity (ADM-2, R525, ACC-13, SEC-8, SEC-59): each check of
- * a credential of theirs at a door or a machine, allowed or refused, read from the access record, made with
- * start: an ask acted on nothing, and is no scan (ACC-14). A
- * holder's scan off at a tool, recorded not allowed with the reason `sessionEnded`, is no refusal: its line
- * says the session ended, with the tool and how long the session ran, in seconds, and no reason. Lines
- * at one moment come by their record's id, the greater first, compared byte by byte.
+ * The scan lines of a person's activity (ADM-2, ACC-13, SEC-8, SEC-59): each start with a credential of
+ * theirs at a door or a machine, allowed or refused, read from the access record.
  *
- * It keeps to what {@see AccessRecords} gives the same caller: a caller whose holding of the access
- * record is limited to areas is given the checks of those areas and of every area inside them alone, and
- * the tool and the area a check names are given only to a caller who may see each, and the key that
- * asked only to a caller who may see integration keys. The person's own
- * entries are found by the person they name, which a merge moves to the person kept (MEM-14). A line
- * holds nothing of what was scanned. Its lines ask a recent reauthentication, and asking it is a reading
- * of the person, which the activity part records.
+ * An ask acted on nothing and is no scan (ACC-14). A holder's scan off at a tool, recorded not allowed with
+ * the reason `sessionEnded`, is no refusal: its line says the session ended, with the tool and how long it
+ * ran, in seconds, and no reason. Lines at one moment come by their record's id, the greater first,
+ * compared byte by byte. It keeps to what the access record's reading gives the same caller: a caller
+ * whose holding is limited to areas is given the checks of those areas and of every area inside them
+ * alone, the tool and the area a check names only to a caller who may see each, and the key that asked
+ * only to a caller who may see integration keys. The person's own entries are found by the person they
+ * name, which a merge moves to the person kept (MEM-14). A line holds nothing of what was scanned, its
+ * lines ask a recent reauthentication, and asking it is a reading of the person, which the activity part
+ * records.
  */
 final readonly class ScanActivitySource implements ActivitySource
 {
@@ -54,9 +53,7 @@ final readonly class ScanActivitySource implements ActivitySource
         private \Closure $caller,
     ) {}
 
-    /**
-     * The type of line it gives.
-     */
+    /** The type of line it gives. */
     #[\Override]
     public function type(): ActivityType
     {
@@ -74,20 +71,14 @@ final readonly class ScanActivitySource implements ActivitySource
         return [Permission::AccessAccessRecordView];
     }
 
-    /**
-     * Its lines ask a recent reauthentication, as the access record does (SEC-59).
-     */
+    /** Its lines ask a recent reauthentication, as the access record does (SEC-59). */
     #[\Override]
     public function isReauthenticationRequired(): bool
     {
         return true;
     }
 
-    /**
-     * The person's scans in the areas the caller reaches, counted in one statement.
-     *
-     * @param  Person  $person  The person.
-     */
+    /** The person's scans in the areas the caller reaches, counted in one statement. */
     #[\Override]
     public function count(Person $person): int
     {
@@ -97,7 +88,6 @@ final readonly class ScanActivitySource implements ActivitySource
     /**
      * The person's scans, kept to the areas the caller may read the access record of, in no order.
      *
-     * @param  Person  $person  The person.
      * @return Builder<AccessRecord>
      */
     private function scans(Person $person): Builder
@@ -112,10 +102,6 @@ final readonly class ScanActivitySource implements ActivitySource
      * The person's checks that the bound and the caller's reach let through, in its direction, at most the
      * limit, in a fixed number of statements: the reaches, the checks, then the sessions they ended, their
      * tools, areas and keys.
-     *
-     * @param  Person  $person  The person.
-     * @param  MergedBound  $bound  Where the lines begin.
-     * @param  int  $limit  The most lines to give.
      */
     #[\Override]
     public function listLines(Person $person, MergedBound $bound, int $limit): array
@@ -180,10 +166,10 @@ final readonly class ScanActivitySource implements ActivitySource
     }
 
     /**
-     * The sessions some checks ended, each a holder's scan off, read in one statement and only where a
-     * check of them is one: a check is recorded with that reason only once sessions are kept.
+     * The sessions some checks ended, each a holder's scan off, read in one statement and only where a check
+     * carries that reason, which it does only once the database keeps sessions.
      *
-     * @param  list<AccessRecord>  $records  The checks.
+     * @param  list<AccessRecord>  $records
      * @return array<int, ToolSession> By the row key of the check that ended it.
      */
     private static function sessionsEndedBy(array $records): array
@@ -212,8 +198,8 @@ final readonly class ScanActivitySource implements ActivitySource
      *
      * @template TModel of Model
      *
-     * @param  Builder<TModel>  $query  The query of the records.
-     * @param  list<?int>  $keys  The row keys.
+     * @param  Builder<TModel>  $query
+     * @param  list<?int>  $keys
      * @return array<int, TModel>
      */
     private static function byKey(Builder $query, array $keys): array

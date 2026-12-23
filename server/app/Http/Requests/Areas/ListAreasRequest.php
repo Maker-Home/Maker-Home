@@ -14,7 +14,7 @@ use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
- * The input of listing the areas (ACC-29, ACC-12, D285): only the areas directly inside
+ * The input of listing the areas (ACC-29, ACC-12): only the areas directly inside
  * one, only those in service or out of it, only those the caller may manage, each if wanted, as
  * {@see AreaListFields} reads them for an area's place in it too, and the page.
  */

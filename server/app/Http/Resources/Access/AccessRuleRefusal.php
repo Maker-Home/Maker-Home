@@ -23,8 +23,6 @@ final readonly class AccessRuleRefusal
 
     /**
      * The rule that refused a check first; null where none did.
-     *
-     * @param  AccessRecord  $record  The record of the check.
      */
     public static function of(AccessRecord $record): ?self
     {

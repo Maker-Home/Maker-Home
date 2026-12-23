@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * List a person's phones enrolled for the badge (POR-5, ACC-18): the Sign-in and security
  * page lists them for the person, and an admin's page for anyone. Each one's name, when it was enrolled,
  * when it was last used and, for one revoked, when; the newest first, revoked ones included. Never a key.
- * A person the caller may not see is refused exactly as an id that names nobody is refused them (SEC-10, R129).
+ * A person the caller may not see is refused exactly as an id that names nobody is refused them (SEC-10).
  */
 final readonly class ListBadgeEnrollments
 {

@@ -29,8 +29,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The access cards (ACC-6, ACC-18, D195, D273, NTF-9, MEM-14): the one place a card is
- * assigned, replaced, unassigned, listed and found.
+ * The access cards (ACC-6, ACC-18, NTF-9, MEM-14): the one place a card is assigned, replaced, unassigned,
+ * listed and found.
  *
  * Assigning takes one lock for every assignment until its transaction ends, so the check that a card is
  * assigned to nobody cannot be raced, and the database holds the same rule by a unique index on the
@@ -44,8 +44,8 @@ use Psr\Log\LoggerInterface;
  * A card an import brings is assigned here, as any other is, with the link of the source's record that
  * brought it kept on the card.
  *
- * Whose a scanned text is ({@see holderAt()}) is one read by the digest, whatever the text's shape. It
- * decides nothing about access. A card's number is in no answer, no log line, no hook and no exception's
+ * Whose a scanned text is costs one read by the digest, whatever the text's shape, and decides nothing
+ * about access. A card's number is in no answer, no log line, no hook and no exception's
  * message: the log names a card by its id.
  */
 final readonly class AccessCards
@@ -90,9 +90,9 @@ final readonly class AccessCards
     ) {}
 
     /**
-     * Assign a card to a person, replacing one of theirs where one is named. The caller has its actor set.
-     * Who assigned it is kept with it, once the column is there ({@see AssignedByColumn}): a person, or an
-     * integration key, in a pair of columns of which at most one is set.
+     * Assign a card to a person, replacing one of theirs where one is named. Who assigned it is kept with
+     * it, where the database keeps an assigner: a person, or an integration key, in a pair of columns of
+     * which at most one is set.
      *
      * @param  Person  $person  Whose it is to be.
      * @param  AccessCardNumber  $number  The card's number.
@@ -114,7 +114,7 @@ final readonly class AccessCards
     public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor, ActedBy $assignedBy, ?int $importLinkId = null, ?string $importField = null): AccessCard|Refusal
     {
         if ($this->children->isPendingSignIn($person)) {
-            return new Refusal(RefusalCode::SignInNotSetUp, 'This person has not set up their own way to sign in yet, so they are given no card. They come in with their parent until they do.', 'The person is a child on a plan who has never signed in, and is given no card (D273).');
+            return new Refusal(RefusalCode::SignInNotSetUp, 'This person has not set up their own way to sign in yet, so they are given no card. They come in with their parent until they do.', 'The person is a child on a plan who has never signed in, and is given no card (ACC-18).');
         }
         $replaced = null;
         if ($replacementFor !== null) {
@@ -164,10 +164,9 @@ final readonly class AccessCards
 
     /**
      * Unassign a card: it stops being the person's now, and is never assigned again as this row. One
-     * unassigned already is left as it is. The caller has its actor set.
+     * unassigned already is left as it is.
      *
-     * @param  AccessCard  $card  The card the path named, read before the transaction.
-     * @return AccessCard The card as it now stands.
+     * @param  AccessCard  $card  Read before the transaction.
      */
     public function unassign(AccessCard $card): AccessCard
     {
@@ -194,8 +193,8 @@ final readonly class AccessCards
     }
 
     /**
-     * The people who assigned some cards, by their row keys, in one statement however many cards are asked
-     * about. Until the column is there ({@see AssignedByColumn}), nobody is recorded, and nothing is read.
+     * The people who assigned some cards, in one statement however many cards are asked about. Where the
+     * database keeps no assigner, nobody is recorded and nothing is read.
      *
      * @param  list<AccessCard>  $cards  The cards.
      * @return array<int, Person> By the person's row key; a card whose assigner is not recorded names none.
@@ -216,8 +215,6 @@ final readonly class AccessCards
 
     /**
      * The reference to the integration key that assigned a card; null where none did.
-     *
-     * @param  AccessCard  $card  The card.
      */
     public function assigningKeyOf(AccessCard $card): ?Reference
     {
@@ -237,8 +234,6 @@ final readonly class AccessCards
 
     /**
      * The person who assigned a card; null where nobody is recorded.
-     *
-     * @param  AccessCard  $card  The card.
      */
     public function assignerOf(AccessCard $card): ?Person
     {
@@ -264,9 +259,7 @@ final readonly class AccessCards
     }
 
     /**
-     * The card assigned now with a number, as the samples ask so as not to assign one twice.
-     *
-     * @param  AccessCardNumber  $number  The number.
+     * The card assigned now with a number; null where none is.
      */
     public function assignedOf(AccessCardNumber $number): ?AccessCard
     {
@@ -275,10 +268,7 @@ final readonly class AccessCards
 
     /**
      * Whether a card with a number was assigned to a person and is unassigned from them now, by an
-     * unassign or a replacement: what was taken away here is not given back by an import.
-     *
-     * @param  Person  $person  The person.
-     * @param  AccessCardNumber  $number  The number.
+     * unassign or a replacement: what was taken away here is not given back by an import (MIG-2).
      */
     public function wasUnassignedFrom(Person $person, AccessCardNumber $number): bool
     {
@@ -301,9 +291,6 @@ final readonly class AccessCards
     /**
      * Whether a person holds now, assigned here by hand and not by an import, a card of the same number
      * as another card.
-     *
-     * @param  Person  $person  The person.
-     * @param  AccessCard  $card  The other card.
      */
     public function holdsByHand(Person $person, AccessCard $card): bool
     {
@@ -314,7 +301,7 @@ final readonly class AccessCards
      * Of some people, those with a card assigned to them now, in one statement (CERT-15): a card
      * unassigned or replaced is not.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $personKeys  Row keys.
      * @return list<int> The row keys of those with one, each once.
      */
     public function assignedAmong(array $personKeys): array
@@ -378,8 +365,6 @@ final readonly class AccessCards
     /**
      * Unassign a card inside the caller's transaction, read again under its row's lock, and tell its
      * person. One unassigned already is left as it is and told again to nobody.
-     *
-     * @param  AccessCard  $card  The card.
      */
     private function unassignLocked(AccessCard $card): AccessCard
     {

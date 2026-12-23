@@ -12,20 +12,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/badge-enrollments/{badgeEnrollmentId}/revocation`: revoke the badge on one
- * of a person's phones (ACC-6, revokeBadgeEnrollment), behind an "are you sure" on its row
- * of the Access section of the person's page, which the browser goes back to. The badge stops working on that phone at
- * once. The operation asks a recent reauthentication where the phone is another person's, so the first
- * answer may draw the dialog that confirms it is you, whose one answer sends the form again. Revoking is
- * the same whether it is sent once or twice, so the operation takes no idempotency key. A refusal is
- * drawn beside the phone's row in the API's words.
+ * `POST /admin/people/{personId}/badge-enrollments/{badgeEnrollmentId}/revocation`: revoke the badge on one of
+ * a person's phones, behind a confirm on its row of the Access section of the person's page (ACC-18, ACC-28).
+ *
+ * The badge stops working on that phone at once. The operation asks a recent reauthentication where the phone
+ * is another person's, so the first answer may draw the dialog that confirms it is you, whose one answer sends
+ * the form again. Revoking is the same whether it is sent once or twice, so the operation takes no idempotency
+ * key. A refusal is drawn beside the phone's row in the API's words.
  */
 final readonly class RevokeBadgeEnrollment
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  PersonPages  $pages  The Access section of the person's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
@@ -36,7 +34,6 @@ final readonly class RevokeBadgeEnrollment
     /**
      * Send it.
      *
-     * @param  Request  $request  The form.
      * @param  string  $personId  The person's id, from the path.
      * @param  string  $badgeEnrollmentId  The phone's enrollment's id, from the path.
      */

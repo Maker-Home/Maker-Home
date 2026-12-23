@@ -13,19 +13,17 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * The entrance station's own state, for its pages (HW-11, HW-13, HW-14, HW-7): the
- * hardware's client, with the key this browser keeps, and the hardware's read of itself, which is also its
- * heartbeat. The station is a check-in tablet, or any piece whose record names Sign an agreement as its
- * layout, as a wall display's may. A browser with no key goes to the set-up page, and so does one whose key
- * the server no longer takes, which is forgotten. A browser set up as other hardware goes to the hardware's
- * page, which draws that hardware's screen. What the read answers of the name, the type and the pace is
- * noted beside the key, as the hardware's page notes it.
+ * The entrance station's own state, for its pages: the hardware's client, with the key this browser keeps, and
+ * the hardware's read of itself, which is also its heartbeat (HW-11, HW-13, HW-14, HW-7).
+ *
+ * The station is a check-in tablet, or any piece whose record names Sign an agreement as its layout, as a wall
+ * display's may. A browser with no key goes to the set-up page, and so does one whose key the server does not
+ * take, which is forgotten; a browser set up as other hardware goes to the hardware's page, which draws that
+ * hardware's screen. What the read answers of the name, the type and the pace is noted beside the key.
  */
 final readonly class TabletState
 {
     /**
-     * @param  HardwareKeys  $keys  The key this browser keeps.
-     * @param  HardwareApi  $hardware  The hardware's own client.
      * @param  UrlGenerator  $urls  The set-up page and the hardware's page.
      */
     public function __construct(
@@ -49,7 +47,6 @@ final readonly class TabletState
     /**
      * The tablet's read of itself.
      *
-     * @param  ApiClient  $api  The tablet's client.
      * @return CurrentIntegrationKey|Refusal|RedirectResponse The read, with the station's hardware; the refusal of a read that
      *                                                        failed; or the way to the set-up page or the hardware's page.
      */
@@ -81,7 +78,6 @@ final readonly class TabletState
     /**
      * Where a call answered `noCredential` leads, the key forgotten: the set-up page.
      *
-     * @param  Refusal  $refusal  The call's refusal.
      * @return ?RedirectResponse Null for any other refusal.
      */
     public function forgottenOn(Refusal $refusal): ?RedirectResponse

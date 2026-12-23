@@ -15,16 +15,14 @@ use App\Services\Api\RecordingApiTransport;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * The API as the hardware that this browser is reaches it (HW-13): the generated client
- * over the same transport as every other call, made to call for the hardware
- * ({@see HttpApiTransport::withCallerKey()}), so each call carries the hardware's key beside the
- * frontend's own and never the token of whoever is signed in through the browser. A transport that is not
- * the HTTP one, as a test's fake, is used as it is. The calls are recorded for the development bar as every
- * call is, and what a development site keeps of their headers hides the hardware's key.
+ * The API as the hardware that this browser is reaches it: the generated client over the same transport as
+ * every other call, made to call for the hardware, so each call carries the hardware's key beside the
+ * frontend's own and never the token of whoever is signed in through the browser (HW-13).
  *
- * An answer of `noCredential` to a call for the hardware means the server no longer takes the key (it was
- * revoked, or its hardware retired), so the key is forgotten ({@see forgetsOn()}), and the next load of the
- * hardware's page shows the set-up page.
+ * A transport that is not the HTTP one, as a test's fake, is used as it is. The calls are recorded for the
+ * development bar as every call is, and what a development site keeps of their headers hides the hardware's
+ * key. An answer that the key is refused means the server does not take it, revoked or its hardware retired,
+ * so the key is forgotten and the next load of the hardware's page shows the set-up page.
  */
 final readonly class HardwareApi
 {
@@ -39,8 +37,6 @@ final readonly class HardwareApi
 
     /**
      * The client whose every call is the hardware's.
-     *
-     * @param  string  $key  The hardware's key.
      */
     public function client(#[\SensitiveParameter] string $key): ApiClient
     {
@@ -55,7 +51,6 @@ final readonly class HardwareApi
     /**
      * Forget the key where a call for the hardware was answered as having no credential the server takes.
      *
-     * @param  Refusal  $refusal  The call's refusal.
      * @return bool Whether the key was forgotten.
      */
     public function forgetsOn(Refusal $refusal): bool
@@ -70,8 +65,6 @@ final readonly class HardwareApi
 
     /**
      * The client over a transport, recorded for the development bar as every call is.
-     *
-     * @param  ApiTransport  $transport  The transport.
      */
     private function recorded(ApiTransport $transport): ApiClient
     {

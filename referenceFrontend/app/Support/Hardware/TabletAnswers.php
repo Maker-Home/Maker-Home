@@ -9,14 +9,14 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 
 /**
- * The answer a check-in tablet shows the person at it after a press (HW-11, EVT-9): one
- * line, in one of the scan panel's three tones, kept for the next page alone; for a check-in that waits
- * to sign the check-in it is and the title of the first document left, so the line can offer
- * Sign {title}; and after a part signed at "Sign an agreement" the title of the next agreement left,
- * which the line names with no button. It holds the name the server answered and nothing else of a
- * person, and never a code or a name typed. The screen shows it for {@see SHOWN_SECONDS}, or
- * {@see SIGN_SECONDS} wherever a title is kept, and then clears it; any new scan, search or press
- * clears it at once, since each redraws it.
+ * The answer a check-in tablet shows the person at it after a press: one line in one of the scan panel's three
+ * tones, kept for the next page alone, with the check-in and the title of the first document left where the
+ * person waits to sign, and after a part signed at Sign an agreement the title of the next agreement left
+ * (HW-11, EVT-9).
+ *
+ * It holds the name the server answered and nothing else of a person, and never a code or a name typed. The
+ * screen shows it for its seconds, longer wherever a title is kept, and then clears it; any new scan, search
+ * or press clears it at once, since each redraws it.
  */
 final readonly class TabletAnswers
 {
@@ -37,8 +37,6 @@ final readonly class TabletAnswers
     /**
      * Keep an answer for the next page.
      *
-     * @param  string  $words  The line.
-     * @param  ScanTone  $tone  Its tone.
      * @param  ?string  $checkInId  The check-in that waits to sign, where the line offers Sign; null for none.
      * @param  ?string  $title  The title of the first document left to sign, which Sign or the line names; null for none.
      */

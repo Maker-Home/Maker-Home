@@ -25,32 +25,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware/tablet/{sessionId}`: a check-in tablet pointed at a class, at the door (docs/design.md
- * HW-11, EVT-9, HW-7), full screen with no menu and nothing a touch could follow away from check-in. The
- * class's title as the heading, and nothing of its people: no roster, no count. Under it "Scan your
- * badge or pass", with the scan panel (the camera, where the browser can open one, and the field a desk
- * scanner types into, which the camera's code is put into too), then "Or type your name", one field.
+ * `GET /hardware/tablet/{sessionId}`: a check-in tablet pointed at a session, at the door, full screen with no
+ * menu and nothing a touch could follow away from check-in, showing the session's title and nothing of its
+ * people (HW-11, EVT-9, HW-7).
  *
- * `POST` to the same address is that field's search ({@see self::search()}), answered with this page,
- * so a name typed is never in an address and never kept: the kit's combobox (<x-combobox>) reads the
- * matches from it as the person types, and with script off Enter draws the page with them. A search
- * draws no answer, and public/assets/hardware/tablet.js clears the line of the last press at the first
- * key. The matches stay good for {@see MATCHES_SECONDS} from their last drawing,
- * and the kit then draws them empty (data-mh-good-for). From the
- * third letter, spaces and hyphens not counted, the matches are `searchSessionRegistrations`' answer, each
- * a large button with the name alone that checks the person in; fewer letters draw nothing, and no match
- * says to ask the instructor.
- *
- * The answer of the last press ({@see TabletAnswers}) stands in its own part, which the page clears after
- * its seconds (data-mh-good-for). The line under the heading reads the page again every half of the
- * tablet's pace as the server answers it, the tablet's heartbeat; once the tablet is no longer pointed
- * at this class (its window ended, or it was released), the read is answered with the tablet's own
- * page's address, which the browser then loads whole. A read that is refused is said in the server's
- * words in that line, and one not answered for {@see STALE_SECONDS} says check-in is not working.
- *
- * Under the matches, "Not here for {class}?" leads to the class's "Sign an agreement"
- * ({@see ShowTabletAgreements}), for a person who came to sign and not for the class. The page is never
- * stored.
+ * A POST to the same address is the name field's search, answered with this page, so a name typed is never in
+ * an address and never kept; from the third letter, spaces and hyphens not counted, the matches are the
+ * server's answer, each a button with the name alone that checks the person in, fewer letters draw nothing,
+ * and no match says to ask the instructor. The matches stay good for a set time from their last drawing, and
+ * the answer of the last press stands in its own part, cleared after its seconds. The line under the heading
+ * reads the page again every half of the tablet's pace as the server answers it, the tablet's heartbeat; once
+ * the tablet is not pointed at this session, its window ended or it released, the read is answered with the
+ * tablet's own page's address, which the browser then loads whole. A read that is refused is said in the
+ * server's words in that line, and one not answered for the stale time says check-in is not working. The page
+ * is never stored.
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class ShowTabletSession
@@ -95,7 +83,6 @@ final readonly class ShowTabletSession
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key each name's press carries.
      * @param  UrlGenerator  $urls  The presses' addresses, the tablet's own page and the class's "Sign an agreement".
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private TabletState $state,
@@ -120,8 +107,6 @@ final readonly class ShowTabletSession
 
     /**
      * What is counted toward the fewest letters of a name: what was typed with its spaces and hyphens taken out.
-     *
-     * @param  string  $typed  What was typed.
      */
     public static function letters(string $typed): int
     {
@@ -132,7 +117,6 @@ final readonly class ShowTabletSession
      * The page.
      *
      * @param  Request  $request  The request; a POST carries the name typed.
-     * @param  string  $sessionId  The class, from the path.
      */
     public function __invoke(Request $request, string $sessionId): Response|RedirectResponse
     {
@@ -176,7 +160,6 @@ final readonly class ShowTabletSession
      * or the server's refusal. What was typed is passed on and kept nowhere.
      *
      * @param  Request  $request  The form, with the name typed.
-     * @param  string  $sessionId  The class.
      * @return list<array{name: string, action: string, key: string, id: string}>|ShownRefusal|null
      */
     private function search(Request $request, string $sessionId): array|ShownRefusal|null

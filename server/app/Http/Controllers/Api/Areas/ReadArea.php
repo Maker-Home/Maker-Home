@@ -11,9 +11,8 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read an area (ACC-29, ACC-12): its facts, whether it is in service, and the hardware
- * located at it, each piece with its state, for a caller who may see hardware
- * there. An area's page reads it when it opens.
+ * Read an area (ACC-29, ACC-12): its facts, whether it is in service, and the hardware located at it, each
+ * piece with its state, for a caller who may see hardware there.
  */
 final readonly class ReadArea
 {
@@ -24,9 +23,6 @@ final readonly class ReadArea
 
     /**
      * The area.
-     *
-     * @param  Request  $request  The call, which carries the caller.
-     * @param  AreaRecord  $areaId  The area the path named.
      */
     public function __invoke(Request $request, AreaRecord $areaId): AccessArea
     {

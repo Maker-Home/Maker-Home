@@ -50,8 +50,6 @@ final class SetHardwareSettingsRequest extends ApiRequest
      * The checks of the values against the list the type of the piece the path named states. A type that
      * states none is answered as not found by the operation, so nothing is checked here for it.
      *
-     * @param  HardwareService  $pieces  Whether the hardware a hardware setting names holds a lock.
-     * @param  Authorizer  $permissions  Whether the caller may see that hardware.
      * @return array<string, \Closure(Validator): void> The check, by the field it can fail.
      */
     public function after(HardwareService $pieces, Authorizer $permissions): array
@@ -75,8 +73,6 @@ final class SetHardwareSettingsRequest extends ApiRequest
      * names nothing, a piece retired, a piece with no latch and a piece the caller may not see, so the refusal
      * tells nothing of hardware outside the caller's reach.
      *
-     * @param  HardwareService  $pieces  Finds the hardware that holds a latch.
-     * @param  Authorizer  $permissions  Whether the caller may see it.
      * @return \Closure(string): ?string
      */
     private function latchFault(HardwareService $pieces, Authorizer $permissions): \Closure
@@ -103,9 +99,8 @@ final class SetHardwareSettingsRequest extends ApiRequest
     }
 
     /**
-     * A name inside the settings is the after() check's to refuse, as one the type does not state.
+     * A name inside the settings is the check after the rules' to refuse, as one the type does not state.
      *
-     * @param  string  $inputKey  The dotted name of a field sent.
      * @param  list<string>  $allowedKeys  The fields the rules declare.
      */
     #[\Override]

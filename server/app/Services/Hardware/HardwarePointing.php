@@ -17,17 +17,16 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * Pointing hardware at a session, and releasing it (HW-11): the one place a check-in tablet,
- * or a piece of any type that is pointed at a session ({@see HardwareType::isPointedAtSession()}), is pointed
- * and released, and where the pieces that may be pointed at one session are listed. Pointing is a person's or
- * a key's act, kept on the piece with who did it and when; what the piece reaches now is read from it and
- * the session's window at each call ({@see PointedSessions}), and nothing is ended by hand.
+ * The one writer of a piece of hardware's pointing at a session (HW-11): pointing a piece of a type that is
+ * pointed at a session, releasing it, and listing the pieces that may be pointed.
  *
- * A piece is pointed only while it reaches nothing, at a session that is not canceled and whose window is
- * open; pointing it at the session it reaches already changes nothing. Releasing it clears the pointing where
- * it reaches that session, and otherwise changes nothing. Each act reads the piece again under a lock inside
- * its transaction, so of two pointings at once one is taken and the other finds the piece taken, and a
- * change is one audit entry under whoever made it.
+ * Pointing is a person's or a key's act, kept on the piece with who did it and when; what the piece reaches
+ * now is read from it and the session's window at each call, and nothing is ended by hand. A piece is
+ * pointed only while it reaches nothing, at a session that is not canceled and whose window is open, and
+ * pointing it at the session it reaches already changes nothing; releasing clears the pointing where the
+ * piece reaches that session, and otherwise changes nothing. Each act reads the piece again under a lock
+ * inside its transaction, so of two pointings at once one is taken and the other finds the piece taken, and
+ * a change is one audit entry under whoever made it, announced to the piece (HW-7).
  */
 final readonly class HardwarePointing
 {
@@ -61,15 +60,13 @@ final readonly class HardwarePointing
     }
 
     /**
-     * Point a piece at a session. The caller has its actor set.
+     * Point a piece at a session; the piece is read again and locked inside the transaction.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction, of a type that is pointed at a session.
-     * @param  Session  $session  The session.
      * @param  ActedBy  $by  Who points it: a person, or an integration key that calls alone.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for a piece
-     *                          retired or gone by the time it is locked, `sessionCanceled`, `sessionEnded` for
-     *                          a session whose window has closed, or `takenByAnother` for a piece that
-     *                          reaches another session now.
+     *                          retired, gone or not of a type pointed at a session by the time it is locked,
+     *                          `sessionCanceled`, `sessionEnded` for a session whose window has closed, or
+     *                          `takenByAnother` for a piece that reaches another session now.
      */
     public function point(Hardware $hardware, Session $session, ActedBy $by): Hardware|Refusal
     {
@@ -108,11 +105,9 @@ final readonly class HardwarePointing
     }
 
     /**
-     * Release a piece from a session, where it reaches that session now; a piece that does not is left as it
-     * is. The caller has its actor set.
+     * Release a piece from a session where it reaches that session now; a piece that does not is left as it
+     * is.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @param  Session  $session  The session.
      * @return ?Refusal A refusal with code `notFound` for a piece retired or gone by the time it is locked;
      *                  null otherwise.
      */
@@ -135,10 +130,8 @@ final readonly class HardwarePointing
     }
 
     /**
-     * The piece read again inside the transaction, locked until it ends; null where it is gone, retired,
-     * or of a type that is not pointed at a session.
-     *
-     * @param  Hardware  $hardware  The copy read before the transaction.
+     * The piece read again inside the transaction, locked until it ends; null where it is gone, retired, or
+     * of a type that is not pointed at a session.
      */
     private function locked(Hardware $hardware): ?Hardware
     {

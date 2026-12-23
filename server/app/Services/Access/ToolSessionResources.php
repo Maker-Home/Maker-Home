@@ -15,11 +15,12 @@ use App\Support\Access\ToolSessionState;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answers for tool sessions (ACC-9, ACC-13, R129): the one place a session's
- * answer is put together for a caller, each fact read once for a whole page, so a page costs a fixed
- * number of statements whatever its size. Where a session stands is worked out at the moment of the read
- * by {@see ToolSessionState}. Each record a session names, the person, the tool and the hardware, is a
- * reference, given with the session to whoever its own permission gives it.
+ * The answers for tool sessions (ACC-9, ACC-13): the one place a session's answer is put together, each
+ * fact read once for a whole page, so a page costs a fixed number of statements whatever its size.
+ *
+ * Where a session stands is worked out at the moment of the read (P6). Each record a session names, the
+ * person, the tool and the hardware, is a reference, given with the session to whoever its own permission
+ * gives it (SEC-10).
  */
 final readonly class ToolSessionResources
 {
@@ -33,7 +34,7 @@ final readonly class ToolSessionResources
     /**
      * The answers for some sessions, in their order.
      *
-     * @param  list<ToolSession>  $sessions  The sessions, saved.
+     * @param  list<ToolSession>  $sessions  Saved.
      * @return list<ToolSessionResource>
      */
     public function of(array $sessions): array

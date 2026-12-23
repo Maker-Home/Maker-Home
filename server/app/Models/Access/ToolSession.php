@@ -14,8 +14,6 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Tools\Tool;
-use App\Services\Access\ToolSessions;
-use App\Support\Access\ToolSessionState;
 use App\Support\Audit\AuditReference;
 use App\Support\People\PersonMerge;
 use Carbon\CarbonImmutable;
@@ -24,13 +22,13 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A session at a tool (ACC-9, ACC-8, ACC-24): opened by an allowed access check from
- * hardware located at the tool, for the person the credential belonged to, by the hardware's key. It keeps
- * the mode copied from the tool then, when it started, the limit it ends by, and, once an end is heard,
- * when it ended, why, when the end was heard and the access record of a scan that ended it. It never holds
- * what was scanned, nor anything worked out from it, nor how long it ran or whether it is open: those are
- * worked out from its start and its ends at each read ({@see ToolSessionState}). It is
- * personal data, read through the access record's permission. Written only through {@see ToolSessions}.
+ * A tool session (ACC-9): opened by an allowed access check from hardware located at the tool, for the
+ * person the credential belonged to, by the hardware's key.
+ *
+ * It keeps the mode copied from the tool when it opened, so a later change to the tool changes no open
+ * session, and never holds what was scanned, how long it ran or whether it is open: those are worked out
+ * from its start and its ends at each read (P6). It is personal data, read through the access record's
+ * permission, and written only by the tool sessions service, the one writer of its table.
  *
  * @property int $id
  * @property string $public_id
@@ -57,11 +55,9 @@ final class ToolSession extends Model implements AuditedRecord
     use WritesMoments;
 
     /**
-     * Each column's audit class. Nothing of the row is a secret. Who used a tool and when are read through
-     * the sessions' own list alone, which asks the access record's permission, a recent reauthentication
-     * and the steward's limit, and records each person it names as read: so the person and the tool are
-     * sensitive, as they are on the access record. The rest is ordinary: the key that opened it is the
-     * entry's actor already.
+     * Each column's audit class: the person and the tool are sensitive, as they are on the access record,
+     * since who used a tool and when are read through the sessions' own list alone; the rest is ordinary,
+     * the key that opened it being the entry's actor already.
      *
      * @return array<string, AuditClass>
      */
@@ -85,8 +81,7 @@ final class ToolSession extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to: the tool, the person, the key that opened it, and the checks
-     * that opened and ended it.
+     * What each reference column refers to.
      *
      * @return array<string, AuditReference>
      */
@@ -102,9 +97,7 @@ final class ToolSession extends Model implements AuditedRecord
         ];
     }
 
-    /**
-     * The trail names a tool session through the key that asked, never its person or its place, which are sensitive (AUD-7).
-     */
+    /** The trail names a tool session through the key that asked, never its person or its place, which are sensitive (AUD-7). */
     #[\Override]
     public static function auditParent(): string
     {
@@ -122,11 +115,8 @@ final class ToolSession extends Model implements AuditedRecord
     }
 
     /**
-     * Move the column that names the person a merge merges away to the person it keeps (MEM-14), and save
-     * the row through the audit path. Nothing else of the row changes.
-     *
-     * @param  string  $column  One of {@see personColumns()}.
-     * @param  PersonMerge  $merge  The merge under way.
+     * Move the column that names the person a merge merges away to the person it keeps (MEM-14), through the
+     * audit path; nothing else of the row changes.
      *
      * @throws \LogicException When the column names no person, or names someone other than the person the
      *                         merge merges away.

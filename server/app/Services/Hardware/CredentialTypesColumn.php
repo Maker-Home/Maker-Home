@@ -8,11 +8,10 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a piece of hardware keeps the types of credential it reads (docs/design.md
- * ACC-24), by asking for `hardware.credential_types`, and keeps the answer once it is yes: a migration is
- * never taken back, so the column stays. Until the migration has run, a piece is added without it and
- * reads the codes a camera reads, which the migration then gives it, and what it reads is not set, so a
- * server whose code is newer than its database keeps adding hardware and answering checks.
+ * Whether the database keeps the types of credential each piece of hardware reads (ACC-24), as the column
+ * `hardware.credential_types`. The answer is kept once it is yes, since a database migration is never taken
+ * back; while it is no, a piece is added without it and reads the codes a camera reads, so a server whose
+ * code is newer than its database keeps adding hardware and answering checks.
  */
 final class CredentialTypesColumn
 {

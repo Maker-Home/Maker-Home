@@ -1,12 +1,10 @@
 {{--
-    The Badge card of the Access section of a person's page (ACC-6): each phone enrolled for the person's badge, revoked
-    ones among them, with its name, when it was enrolled, when it was last used, and whether it works or
-    when it was revoked. $phones is the page of listBadgeEnrollments, ten at a time with the pager in the
-    foot, a ShownRefusal where it was refused, or null where the caller may not see the badge's phones,
-    which draws no card. A working phone's row has Revoke, behind an "are you sure", drawn disabled for a
-    caller who may not revoke a badge (revokeBadgeEnrollment), with its refusal beside it. The card is the part
-    personBadge, drawn empty where there is no card, which Revoke redraws in place
-    (PersonAccessReader::BADGE); the pager redraws both paged cards (ShowPerson::PAGED).
+    The Badge card of the Access section of a person's page for an admin: each phone enrolled for the
+    person's badge, revoked ones among them, with when it was enrolled and last used and whether it works,
+    and Revoke on a working one behind its confirm, drawn disabled for a caller who may not revoke a badge
+    (ACC-18, ACC-28). $phones is a page of the enrollments, ten at a time with the pager in the foot, a
+    ShownRefusal for a refused read, or null where the caller may not see the badge's phones, which draws no
+    card.
 --}}
 @use('App\Http\Controllers\Admin\People\PersonAccessReader')
 @use('App\Support\Api\ShownRefusal')

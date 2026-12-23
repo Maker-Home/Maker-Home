@@ -9,11 +9,12 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/releases/new`: the form that uploads a release (HW-15), a form's own
- * page that Add release in the head of the Hardware page's card Releases ({@see ListHardware}) opens in a
- * modal: Type, offering only the types that take releases, the program's file and its version. It is sent
- * to {@see UploadHardwareRelease}, and a refusal draws it again here with the type and the version put
- * back. Its fields and Upload are drawn disabled for a person who may not upload.
+ * `GET /admin/hardware/releases/new`: the form that uploads a release, a form's own page that the Hardware
+ * page's Releases opens in a modal: the type, among those that take releases, the program's file and its
+ * version (HW-15).
+ *
+ * A refusal draws it again with the type and the version put back. Its fields and Upload are drawn disabled
+ * for a person who may not upload.
  */
 final readonly class ShowUploadHardwareRelease
 {

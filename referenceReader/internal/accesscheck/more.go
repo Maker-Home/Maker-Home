@@ -63,7 +63,7 @@ func (p *HookPort) offered() *int {
 }
 
 // refused records that the server refused the port, so it is not offered for an hour, and says whether
-// it was offered until now, which is when the log says so.
+// it was offered up to this call, which is when the log says so.
 func (p *HookPort) refused() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -143,7 +143,7 @@ var loggedCodes sync.Map
 
 // fitted makes each fault fit the server's limits. The text has each run of white space and control
 // characters folded to one space, is trimmed, and is cut to faultTextAtMost characters, the last an
-// ellipsis where it was cut. The part has each character outside letters, digits and ._- made a dash,
+// ellipsis at the cut. The part has each character outside letters, digits and ._- made a dash,
 // and is cut to faultPartAtMost. A fault whose code does not fit, which the reader's own codes do not,
 // is left out and logged once, without its text. Of more than reportFaultsAtMost faults the first are
 // sent, an update's fault always among them.
@@ -207,7 +207,7 @@ func fitPart(part string) string {
 }
 
 // fitText folds each run of white space and control characters to one space, trims the ends, and cuts
-// the text to faultTextAtMost characters on a character's boundary, the last an ellipsis where it was
+// the text to faultTextAtMost characters on a character's boundary, the last an ellipsis at the
 // cut. A byte that is not UTF-8 becomes the replacement character, as it would in the JSON.
 func fitText(text string) string {
 	var b strings.Builder

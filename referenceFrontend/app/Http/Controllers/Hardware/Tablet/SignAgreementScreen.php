@@ -11,9 +11,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * The screen Sign an agreement on the hardware's page, for any piece whose record names it as its layout
- * (HW-9, HW-12, HW-14): the entrance station's own page, as a check-in tablet that is not
- * pointed at a class shows it ({@see ShowTablet}), so a wall display's browser shows it too.
+ * The screen Sign an agreement on the hardware's page, for any piece whose record names it as its layout: the
+ * entrance station's own page, as a check-in tablet not pointed at a session shows it, so a wall display's
+ * browser shows it too (HW-9, HW-12, HW-14).
  */
 final readonly class SignAgreementScreen implements HardwareScreen
 {
@@ -25,7 +25,6 @@ final readonly class SignAgreementScreen implements HardwareScreen
     /**
      * The station's page.
      *
-     * @param  ApiClient  $api  The hardware's client.
      * @param  ?int  $pace  The hardware's pace in seconds.
      * @param  ?Refusal  $unread  The refusal of the hardware's read of itself, if it was refused.
      */

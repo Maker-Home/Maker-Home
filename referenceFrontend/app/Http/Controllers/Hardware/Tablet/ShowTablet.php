@@ -19,22 +19,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware/tablet`: a check-in tablet that is not pointed at a class (HW-11, HW-12,
- * HW-7, AGR-5): "Sign an agreement", full screen with no menu and nothing a touch could follow, and
- * nothing of anyone. A person scans their badge or session pass, and signs what the tablet's place asks
- * that they have not signed ({@see ScanToSignAtTablet}). Where the tablet's read of itself says it is
- * pointed, it goes to that class's screen ({@see ShowTabletSession}).
+ * `GET /hardware/tablet`: Sign an agreement at a check-in tablet that is not pointed at a session, full screen
+ * with no menu, nothing a touch could follow and nothing of anyone (HW-11, HW-12, HW-7, AGR-5).
  *
- * The screen ({@see self::signScreen()}, which {@see ShowTabletAgreements} draws too for a pointed
- * tablet): the heading, the line under it that reads the page again every half of the tablet's pace as
- * the server answers it, which is the tablet's heartbeat, so the tablet leaves for the class as soon as
- * an instructor points it; the answer of the last scan, cleared after its seconds; then the scan panel,
- * whose field is always drawn empty, and that a person with no badge or pass asks an admin. A read that is
- * refused is said in the server's words in the line; one not answered for
- * {@see ShowTabletSession::STALE_SECONDS} says signing is not working. Where the tablet's key may not make
- * a request to sign, the field is drawn disabled, no camera is opened, and the line says so. An opened
- * camera is released when a scan is sent and after {@see CAMERA_IDLE_SECONDS} untouched. The page is
- * never stored.
+ * The line under the heading reads the page again every half of the tablet's pace as the server answers it,
+ * which is the tablet's heartbeat, so the tablet leaves for the session as soon as an instructor points it;
+ * where the tablet's read of itself says it is pointed, it goes to that session's screen. The answer of the
+ * last scan is cleared after its seconds, the scan field is always drawn empty, and a person with no badge or
+ * pass is told to ask an admin. A read that is refused is said in the server's words in the line, and one not
+ * answered for the stale time says signing is not working. Where the tablet's key may not make a request to
+ * sign, the field is drawn disabled, no camera is opened, and the line says so; an opened camera is released
+ * when a scan is sent and after a while untouched. The page is never stored.
  */
 final readonly class ShowTablet
 {
@@ -53,7 +48,6 @@ final readonly class ShowTablet
      * @param  TabletSigning  $signing  A code to sign left too long, dropped.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  UrlGenerator  $urls  The class's screen and the scan's address.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private TabletState $state,
@@ -89,7 +83,6 @@ final readonly class ShowTablet
      * "Sign an agreement": for the tablet itself, or for the class it is pointed at, with the way back to
      * the class's screen.
      *
-     * @param  ApiClient  $api  The tablet's client.
      * @param  CurrentIntegrationKey|Refusal  $current  The tablet's read of itself, or its refusal.
      * @param  ?string  $sessionId  The class it is pointed at; null for the tablet's own page.
      * @param  ?string  $title  The class's title, where it is known.

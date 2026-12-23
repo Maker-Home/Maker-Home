@@ -68,7 +68,7 @@ type Checker interface {
 
 // The reasons a session is ended at the server for. EndDone is Done pressed, EndTimeUp the session's
 // own time running out, and EndStopped the reader switching off for its own cause: out of service, a
-// latch that would not switch, another session, a session it no longer holds, or the
+// latch that would not switch, another session, a session it has let go of, or the
 // program stopping. The server also takes idle, a tool reported idle, which the reference reader never
 // sends: it has no input that says a tool is idle.
 const (

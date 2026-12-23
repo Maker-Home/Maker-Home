@@ -17,7 +17,7 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * An area, as the API gives it (ACC-29, ACC-12, R598, D284, D285): a place that access is
+ * An area, as the API gives it (ACC-29, ACC-12): a place that access is
  * controlled to, such as a site, a building, a shop or a room. One shape for its read, a row of its list
  * and every write to it. What it takes from the areas above it stands beside a field ending
  * `InheritedFrom`, which names the area it is taken from and is null where the value is its own.

@@ -1,5 +1,5 @@
 // Package accesscheck is the one caller of the server. It makes the access check, ends a session and
-// asks for the state of what the reader guards (docs/design.md section 10.4). It sends the credential
+// asks for the state of what the reader guards (ACC-8, HW-7). It sends the credential
 // as it was given and keeps nothing.
 package accesscheck
 
@@ -271,9 +271,9 @@ func momentOf(raw json.RawMessage) (time.Time, bool) {
 	return moment, false
 }
 
-// Gone are the states of hardware that no longer works: its key revoked (revoked, and cutOff, the
-// server's old name for it), or the hardware retired. A state read that names one is taken as a refused key. A key that no longer
-// works is refused with 401 before any such answer, so this is a guard only.
+// Gone are the states of hardware that does not work: its key revoked (revoked, and cutOff, a second
+// name the server may give it), or the hardware retired. A state read that names one is taken as a refused key. A key that does not
+// work is refused with 401 before any such answer, so this is a guard only.
 var Gone = []string{"cutOff", "revoked", "retired"}
 
 // CheckPermission is the permission a key must hold for the reader to make the access check.
@@ -472,7 +472,7 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, int
 	if err != nil {
 		return fmt.Errorf("making the request for %s: %w", path, err)
 	}
-	// An integration key travels in the API's own header for one (API-22, R37).
+	// An integration key travels in the API's own header for one (API-22).
 	request.Header.Set("MH-Integration-Key", c.key)
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("User-Agent", c.agent)

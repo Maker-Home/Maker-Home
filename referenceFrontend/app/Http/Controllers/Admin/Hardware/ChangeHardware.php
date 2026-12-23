@@ -29,41 +29,23 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/hardware/{hardwareId}`: the Save of a piece of hardware's page, which is its form
- * ({@see ShowHardware}; HW-5, ACC-24, R519, INT-14), sending each group only where what was typed differs from what the form was drawn with
- * (the hidden fields {@see DRAWN_NAME}, {@see DRAWN_LOCATION}, {@see DRAWN_READS}, {@see DRAWN_SCREEN}, always
- * the piece's as it stood); a form sent with nothing changed calls nothing. Its calls go in this one order,
- * each with the version tag the call before it answered ({@see SeveralCallSave}):
+ * `PATCH /admin/hardware/{hardwareId}`: the Save of a piece of hardware's page, which sends each group of the
+ * form only where what was typed differs from what the form was drawn with (HW-5, HW-9, HW-17, ACC-24,
+ * INT-14).
  *
- * 1. Location (setHardwareLocation, or clearHardwareLocation for None). It asks a recent reauthentication.
- * 2. Reads (setHardwareCredentialTypes), the types ticked sent whole. It asks a recent reauthentication.
- *    A piece that reads a type this client does not know draws Reads disabled and never sends it, since the
- *    types are sent whole and that one could not be sent with them ({@see unknownReads()}).
- *    Both go first, so nothing is saved before the dialog that confirms it is you, drawn over the form,
- *    whose one answer sends the form again whole; neither is sent, and so no dialog is asked, where its
- *    group was left as drawn.
- * 3. Name (changeHardware).
- * 4. Screen (setHardwareScreen): the layout and the lines typed, each line whose name or words were typed,
- *    in their order; a layout left empty with no lines clears it, and the hardware shows its default
- *    screen. The form of a type that states its layouts sends the layout chosen and no lines, or, where Web
- *    page is chosen ({@see WEB_PAGE}), an empty layout and the address typed in Address (HW-9, HW-14).
- * 5. Settings (setHardwareSettings), for a type that states them (HW-17): every setting sent whole, a field
- *    left empty as null ({@see HardwareSettingFields}). It asks no reauthentication. A moment typed that is
- *    not one comes back before anything is sent.
- *
- * Each group is read only where the person may make its call, and Location also only where they may list
- * tools and areas, which its choices are read with: the form draws a group disabled for anyone without them, so
- * nothing of it arrives. A change of a group posted anyway by a person known not to be allowed it is answered as
- * its disabled controls would be, and nothing is sent ({@see FormOutcome::notPermitted()}). A refusal with nothing saved yet comes
- * back to the form in the server's words, with what was typed, or, for a reauthentication, as its dialog;
- * one after an earlier call saved comes back with the refusal at its field and the line that the other
- * changes were saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). Each answer leads
- * back to the piece's page, keeping where it was opened from, and acts in place, redrawing its head and its
- * form.
- *
- * The rest of a piece's presses stay out of the form, in the page's More, each for its reason: its key, Set
- * up, Replace key and Revoke key, is another record, and its value is shown once; Update is an order the
- * piece carries out later; Delete is an act that ends the piece.
+ * The calls go in one order, each with the version tag the call before it answered: the location, then the
+ * types of credential read, both of which ask a recent reauthentication and so go first, so that nothing is
+ * saved before the dialog that confirms it is you, whose one answer sends the form again whole; then the name;
+ * then the screen, a layout and its lines, or for a type that states its layouts the layout chosen, or a web
+ * page's address and no layout (HW-14); then the settings of a type that states them, sent whole with an empty
+ * field as null. A form sent with nothing changed calls nothing. Each group is read only where the person may
+ * make its call, and the location also only where they may list tools and areas; a change posted for a group
+ * the person is known not to be allowed is answered as its disabled controls would be, and nothing is sent. A
+ * refusal with nothing saved comes back to the form in the server's words with what was typed, or as the
+ * reauthentication's dialog; one after an earlier call saved comes back with the refusal at its field and the
+ * line that the other changes were saved. A piece that reads a type this client does not know never sends its
+ * types, since they are sent whole. The page's other acts, its key, an update and its retirement, stay out of
+ * the form, since each is another record, an order carried out later, or an act that ends the piece.
  */
 final readonly class ChangeHardware
 {
@@ -95,9 +77,6 @@ final readonly class ChangeHardware
     public const string URL = 'url';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The piece's page.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  CurrentPerson  $access  Whether the person may manage hardware, and see the places it goes to.
      * @param  OrganizationTime  $moments  The time zone a moment of the settings is typed in.
@@ -114,7 +93,6 @@ final readonly class ChangeHardware
     /**
      * Send it.
      *
-     * @param  Request  $request  The form's request.
      * @param  string  $hardwareId  The piece's id, from the path.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
@@ -180,8 +158,6 @@ final readonly class ChangeHardware
      * anyway, sent by hand or from a page drawn before the person's role changed, is answered as its disabled
      * control would be, before anything is sent, so no part of what was typed is left out without a word.
      * A group is judged only where its fields arrived, since a group drawn disabled posts nothing.
-     *
-     * @param  Request  $request  The form's request.
      */
     private function postedWithoutPermission(Request $request): bool
     {
@@ -197,8 +173,6 @@ final readonly class ChangeHardware
     /**
      * Whether the person may choose where a piece goes: the tools and the areas it is chosen among are read
      * with their own permissions.
-     *
-     * @param  CurrentPerson  $access  The person signed in.
      */
     public static function mayPlace(CurrentPerson $access): bool
     {
@@ -208,7 +182,6 @@ final readonly class ChangeHardware
     /**
      * The types ticked, each once, in the order of the client's list; a value that is no type is left out.
      *
-     * @param  Request  $request  The form.
      * @return list<AccessCredentialType>
      */
     public static function ticked(Request $request): array
@@ -222,7 +195,6 @@ final readonly class ChangeHardware
      * The screen as the form carries what it was drawn with: its layout, its lines in their order and its web
      * page, written the one way that what was typed is compared in.
      *
-     * @param  string  $layout  The layout's name, or empty.
      * @param  array<string, string>  $values  The lines, each by its name.
      * @param  ?string  $url  The web page's address; null for none.
      */
@@ -246,7 +218,6 @@ final readonly class ChangeHardware
     /**
      * The values of the types a piece reads, whatever the client made of each.
      *
-     * @param  Hardware  $hardware  The piece.
      * @return list<string>
      */
     public static function readValues(Hardware $hardware): array
@@ -256,8 +227,6 @@ final readonly class ChangeHardware
 
     /**
      * Where the piece goes: false for nowhere; null where the choice is the one the form was drawn with.
-     *
-     * @param  Request  $request  The form.
      */
     private static function locationToSet(Request $request): SetHardwareLocationRequest|false|null
     {
@@ -277,8 +246,6 @@ final readonly class ChangeHardware
     /**
      * What the piece reads: the types ticked, sent whole; null where they are the ones it read as the form was
      * drawn, in whatever order, and where it read a type this client does not know, which could not be sent.
-     *
-     * @param  Request  $request  The form.
      */
     private static function readsToSet(Request $request): ?SetHardwareCredentialTypesRequest
     {
@@ -296,8 +263,6 @@ final readonly class ChangeHardware
 
     /**
      * The piece's new name, as typed; null where it is the one the form was drawn with.
-     *
-     * @param  Request  $request  The form.
      */
     private static function nameToSet(Request $request): ?ChangeHardwareRequest
     {
@@ -337,11 +302,6 @@ final readonly class ChangeHardware
      * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal, with
      * what was typed, or the dialog that confirms it is you where the call asks one.
      *
-     * @param  Request  $request  The form's request.
-     * @param  SeveralCallSave  $save  The calls made so far.
-     * @param  Refusal  $refused  The refusal.
-     * @param  string  $operation  The operation refused.
-     * @param  string  $form  The form's page.
      * @param  ?array<string, string>  $reauthenticationFor  The piece, for an operation that asks a reauthentication; null for one that never does.
      */
     private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?array $reauthenticationFor): RedirectResponse
@@ -354,7 +314,6 @@ final readonly class ChangeHardware
      * The fields of the secret settings of the type the form was drawn for, which a refused save never puts
      * back (HW-17).
      *
-     * @param  Request  $request  The form.
      * @return list<string>
      */
     private static function secretFields(Request $request): array

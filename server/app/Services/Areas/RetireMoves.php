@@ -25,18 +25,14 @@ use App\Support\Refusal;
 use Illuminate\Routing\Router;
 
 /**
- * Whether a caller may move what uses an area as it is retired (ACC-29, HW-5, PRM-7, P12):
- * nobody does through retiring what they could not do by itself. Each type of thing that moves asks what
- * the operation that moves one of it by hand declares, read from that operation's own route and never
- * copied: an area inside what changing an area declares, a tool what changing a tool declares, a piece of
- * hardware what locating it declares, a coming session held there and the access of a session what changing an
- * session declares, the access of a program what
- * changing a program declares, a certification what changing a certification declares, and the age lines
- * the area that takes it is given what setting an area's age lines declares. Its permission is asked of
- * each record that moves and of the area that takes them, the age lines' of that area alone, and its
- * reauthentication is asked once where any of that type moves. A permission the caller lacks for any of
- * them is refused `permissionMissing`, naming it; a missing reauthentication is refused
- * `reauthenticationNeeded`.
+ * Whether a caller may move what uses an area as it is retired (ACC-29, HW-5, PRM-7, P12): nobody does
+ * through retiring what they could not do by itself.
+ *
+ * Each type of thing that moves asks what the operation that moves one of it by hand declares, read from
+ * that operation's own route and never copied. Its permission is asked of each record that moves and of the
+ * area that takes them, the age lines' of that area alone, and its reauthentication is asked once where any
+ * of that type moves. A permission the caller lacks for any of them is refused `permissionMissing`, naming
+ * it; a missing reauthentication is refused `reauthenticationNeeded`.
  */
 final readonly class RetireMoves
 {
@@ -57,11 +53,8 @@ final readonly class RetireMoves
     ) {}
 
     /**
-     * The check that {@see Areas::retire()} asks of what is about to move.
+     * The check of what is about to move from the retired area to the area that takes it.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Area  $retired  The area retired.
-     * @param  Area  $moveTo  The area that takes what uses it.
      * @return \Closure(AreaRetirement): ?Refusal Null where the caller may move it all.
      */
     public function check(Caller $caller, Area $retired, Area $moveTo): \Closure
@@ -85,18 +78,16 @@ final readonly class RetireMoves
                 }
             }
 
-            // The lines are written on the area that takes them alone, and only where any are.
+            // Age lines are written on the area that takes them alone, so its permission is the one asked.
             return $contents->ageLines === null ? null : $this->mayMove($caller, $this->declared(SetAreaAgeLines::class), [], $moveTo, $retired);
         };
     }
 
     /**
-     * Null where the caller may move these records of one type as its own operation would let them.
+     * Null where the caller may move these records of one type as the operation that moves one by hand
+     * would let them.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  OperationDeclaration  $declared  What the operation that moves one by hand declares.
      * @param  array<object>  $moving  The records that move, of one type.
-     * @param  Area  $moveTo  The area that takes them.
      * @param  Area  $retired  The area retired, which the reauthentication names.
      */
     private function mayMove(Caller $caller, OperationDeclaration $declared, array $moving, Area $moveTo, Area $retired): ?Refusal
@@ -119,7 +110,7 @@ final readonly class RetireMoves
     /**
      * What the operation of a controller declares, read from its route.
      *
-     * @param  class-string  $controller  The controller.
+     * @param  class-string  $controller
      *
      * @throws \LogicException Where no route serves it.
      */

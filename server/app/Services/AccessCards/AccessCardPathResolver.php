@@ -21,9 +21,8 @@ final readonly class AccessCardPathResolver implements PathRecordResolver
     public function __construct(private AccessCards $cards) {}
 
     /**
-     * The card an id names, of the person before it.
+     * The card an id names, of the person before it; null for none.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  The records before it: the person.
      */
     #[\Override]

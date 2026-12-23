@@ -16,9 +16,8 @@ use App\Services\People\PersonPhotos;
 final readonly class PresencePhotoPathResolver implements PathRecordResolver
 {
     /**
-     * The photo file an id names.
+     * The photo file an id names; null for none.
      *
-     * @param  string  $value  The path segment.
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it.
      */
     #[\Override]
@@ -27,9 +26,7 @@ final readonly class PresencePhotoPathResolver implements PathRecordResolver
         return StoredFile::query()->where('purpose', PersonPhotos::PURPOSE)->where('public_id', $value)->first();
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

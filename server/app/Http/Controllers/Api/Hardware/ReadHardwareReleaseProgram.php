@@ -15,8 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * Read the program of the release the calling hardware is ordered to run (HW-15), as
- * `application/octet-stream`. A reader reads it with its own key, beside its statement, and checks its size
- * and SHA-256 against the statement before it installs it.
+ * `application/octet-stream`, to be checked against its statement's size and SHA-256 before it is installed.
  *
  * A download that was cut is taken up where it stopped: `Range: bytes=N-`, where byte N is inside the
  * program, is answered 206 with the bytes from N to the end and their `Content-Range`, and any other range,
@@ -45,10 +44,8 @@ final readonly class ReadHardwareReleaseProgram
     ) {}
 
     /**
-     * The program, whole or from a byte.
+     * The program, whole or from the byte a `Range` header names.
      *
-     * @param  Request  $request  The call, which carries the caller and any `Range`.
-     * @param  ReleaseVersionInPath  $releaseVersion  The version the path names.
      * @return StoredFileDownload|Refusal A refusal with code `noCredential` for a call that brought no key,
      *                                    `notFound` for anything but the release the calling piece is ordered
      *                                    to run now, and `unavailable` when the plugin that keeps the program

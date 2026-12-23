@@ -1,14 +1,9 @@
 {{--
-    The set-up page (App\Http\Controllers\Hardware\ShowSetUp, HW-4, HW-13): a page of its
-    own on the page shell, with no menu, open to anyone. Where $setUpAs is not null this browser already
-    keeps a key, and the page says which hardware it is set up as, with a link to the hardware's page, and
-    draws no form. Otherwise one field, the key ($field, of the form #scanForm), and Set up, and above them
-    the camera's scan panel, drawn hidden for public/assets/portal/scan.js to show where the browser can
-    open a camera: a code it reads is put into the field and the form is sent. What is sent may be the key
-    alone or the key, one space and the server's address, as the Hardware page's QR code holds it. The
-    form leads to another page, so it is a page (data-mh-page). A refusal ($faults, of the form $form) is
-    drawn beside the field in the server's words, and the field is always drawn empty: the key is a secret
-    and is never put back.
+    The set-up page of a browser that is to be hardware, open to anyone: one field for the key ($field, of
+    the form #scanForm) and Set up, with the camera's scan panel above them where the browser can open a
+    camera (HW-4, HW-13). Where $setUpAs is not null the browser already keeps a key, and the page says
+    which hardware it is set up as and draws no form. A refusal ($faults, of the form $form) is drawn beside
+    the field in the server's words, and the field is always drawn empty, since the key is a secret.
 --}}
 @use('App\Enums\ScanTone')
 @use('App\Support\Hardware\PresenceWords')

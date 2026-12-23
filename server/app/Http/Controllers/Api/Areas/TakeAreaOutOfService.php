@@ -16,20 +16,19 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Take an area out of service with a reason (ACC-12, R598): from now on every access
- * check from hardware located at it is refused with `outOfService`, and that hardware reads the reason
- * in its own state. Sent again, it replaces the reason and keeps when the mark was made. An admin presses
- * Take out of service on the Areas page or the area's page. A retired area takes no mark.
+ * Take an area out of service with a reason (ACC-12): from now on every access check from hardware located
+ * at it is refused with `outOfService`, and that hardware reads the reason in its own state.
  *
- * An integration key given the permission marks it too, and the mark records the key as who made it
- * (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
+ * Sent again, it replaces the reason and keeps when the mark was made. A retired area takes no mark. An
+ * integration key given the permission marks it too, and the mark records the key as who made it (API-22);
+ * where the database does not keep the key, a key is refused as unavailable.
  */
 final readonly class TakeAreaOutOfService
 {
     /**
      * @param  Areas  $areas  The areas.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
-     * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
+     * @param  KeyColumns  $keyColumns  Whether the record keeps the key.
      * @param  PlaceResources  $resources  The area's answer.
      */
     public function __construct(
@@ -40,11 +39,7 @@ final readonly class TakeAreaOutOfService
     ) {}
 
     /**
-     * Mark it.
-     *
-     * @param  OutOfServiceMarkRequest  $request  The reason.
-     * @param  AreaRecord  $areaId  The area the path named.
-     * @return AccessArea|Refusal A refusal: `unavailable` for a key while the update that keeps it has not run; `notFound` for an area that is retired.
+     * @return AccessArea|Refusal A refusal: `unavailable` for a key where the database does not keep it; `notFound` for an area that is retired.
      */
     public function __invoke(OutOfServiceMarkRequest $request, AreaRecord $areaId): AccessArea|Refusal
     {

@@ -13,12 +13,13 @@ use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The secret settings of hardware (HW-17, SEC-4, SEC-64, AUD-9), and their store, which is
- * re-encryptable. The text of each secret setting that is set is kept, by name, as one JSON object
- * encrypted under the keyring for its own purpose, in `hardware.encrypted_settings`, whose audit class is
- * secret, so the audit trail says it changed and never holds it. The piece's settings keep true in a
- * secret's place, so every answer but one is given from them and nothing is decrypted. The one is the
- * piece's own read with its own key ({@see ownValues()}), which is given each secret's text.
+ * The secret settings of hardware (HW-17, SEC-4, SEC-64, AUD-9), and their store, which is re-encryptable
+ * when the master key is replaced.
+ *
+ * The text of each secret setting that is set is kept, by name, as one JSON object encrypted under the
+ * keyring for its own purpose, in a column whose audit class is secret, so the audit trail says it changed
+ * and never holds it. The piece's plain settings keep true in a secret's place, so every answer but the
+ * piece's own read with its own key is given from them and nothing is decrypted.
  */
 final readonly class HardwareSecretSettings implements ReencryptableStore
 {
@@ -30,16 +31,14 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
      */
     public function __construct(private Keyring $keyring) {}
 
-    /**
-     * The purpose the secrets are encrypted for.
-     */
+    /** The purpose the secrets are encrypted for. */
     public static function encryptionPurpose(): KeyPurpose
     {
         return new KeyPurpose(self::ENCRYPTION_PURPOSE_NAME, 1);
     }
 
     /**
-     * The secrets, as a piece's row keeps them.
+     * The secrets encrypted, as a piece's row keeps them.
      *
      * @param  array<string, string>  $secrets  The text of each secret that is set, by name.
      * @return ?string Null where none is set.
@@ -55,9 +54,8 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
     }
 
     /**
-     * The text of each secret setting of a piece that is set, by name, read back from its row.
+     * The text of each secret setting of a piece that is set, by name, decrypted from its row.
      *
-     * @param  Hardware  $hardware  The piece.
      * @return array<string, string>
      *
      * @throws UnreadableSecret When they do not decrypt with the keys this process holds.
@@ -79,10 +77,9 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
     }
 
     /**
-     * A piece's settings as its own key reads them (HW-7): as every answer gives them, each secret that is
-     * set as its text.
+     * A piece's settings as its own key reads them (HW-7): as every answer gives them, with each secret that
+     * is set as its text.
      *
-     * @param  Hardware  $hardware  The piece the calling key is tied to.
      * @return array<string, int|string|bool|null>
      *
      * @throws UnreadableSecret When its secrets do not decrypt with the keys this process holds.
@@ -101,11 +98,10 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
     }
 
     /**
-     * Keep a piece's settings sent, in place of those it had, where they change anything: the values, and
-     * the secrets sent, a secret left out kept as it is. The same values and secrets write nothing. The
-     * caller holds the piece's lock, has its actor set, and has checked the values against the type's list.
+     * Keep a piece's settings sent in place of those it had, where they change anything; a secret left out is
+     * kept as it is, and the same values and secrets write nothing. The piece is locked and the values are
+     * checked against the type's list before this.
      *
-     * @param  Hardware  $hardware  The piece, locked.
      * @param  array<array-key, mixed>  $sent  The values sent, by name, checked.
      *
      * @throws UnreadableSecret When its secrets do not decrypt with the keys this process holds.
@@ -133,9 +129,7 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
         }
     }
 
-    /**
-     * What the store holds.
-     */
+    /** What the store holds, for the report of the re-encryption. */
     #[\Override]
     public function name(): string
     {
@@ -168,9 +162,7 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
         return ['hardware.encrypted_settings'];
     }
 
-    /**
-     * It can.
-     */
+    /** It can. */
     #[\Override]
     public function canReencrypt(): bool
     {
@@ -178,10 +170,8 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
     }
 
     /**
-     * Encrypt one piece's secrets again, read under its row's lock. The caller is inside a transaction, with
-     * its actor set.
+     * Encrypt one piece's secrets again, read under its row's lock inside the caller's transaction.
      *
-     * @param  StoredSecret  $secret  A piece {@see listUnderOldKeys()} named.
      * @return bool False when they are under the current keys already.
      *
      * @throws UnreadableSecret When they do not decrypt with the keys this process holds.

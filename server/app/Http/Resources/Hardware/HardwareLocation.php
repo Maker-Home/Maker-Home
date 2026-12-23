@@ -8,7 +8,7 @@ use App\Enums\Hardware\HardwareLocationType;
 use App\Support\PublicId;
 
 /**
- * Where a piece of hardware is located (D38, HW-11): a tool or an area, named by its id
+ * Where a piece of hardware is located (HW-5, HW-11): a tool or an area, named by its id
  * and its name together.
  */
 final readonly class HardwareLocation

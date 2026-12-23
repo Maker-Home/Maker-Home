@@ -12,13 +12,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware/tablet/{sessionId}/agreements`: "Sign an agreement" at a check-in tablet pointed at a
- * class (HW-11, HW-12, AGR-5), for a person who is not there for the class: the tablet's
- * own screen ({@see ShowTablet::signScreen()}), with "Back to {class}" under the scan, which goes to the
- * class's screen, and which the page sends by itself after {@see IDLE_SECONDS} with nothing typed,
- * pressed or touched, so the tablet goes back to its class. Once the tablet is no longer pointed at
- * this class, the read, the heartbeat's too, is answered with the tablet's own page, which the browser
- * then loads whole. The page is never stored.
+ * `GET /hardware/tablet/{sessionId}/agreements`: Sign an agreement at a check-in tablet pointed at a session,
+ * for a person who is not there for the session (HW-11, HW-12, AGR-5).
+ *
+ * It is the tablet's own screen with a way back to the session's screen, which the page takes by itself after
+ * its idle time with nothing typed, pressed or touched. Once the tablet is not pointed at this session, the
+ * read, the heartbeat's too, is answered with the tablet's own page, which the browser then loads whole. The
+ * page is never stored.
  */
 final readonly class ShowTabletAgreements
 {
@@ -28,8 +28,6 @@ final readonly class ShowTabletAgreements
     /**
      * @param  TabletState  $state  The tablet's key and its read of itself.
      * @param  TabletSigning  $signing  A code to sign left too long, dropped.
-     * @param  ShowTablet  $screen  The screen.
-     * @param  UrlGenerator  $urls  The tablet's own page.
      */
     public function __construct(
         private TabletState $state,
@@ -40,8 +38,6 @@ final readonly class ShowTabletAgreements
 
     /**
      * The page.
-     *
-     * @param  string  $sessionId  The class, from the path.
      */
     public function __invoke(string $sessionId): Response|RedirectResponse
     {

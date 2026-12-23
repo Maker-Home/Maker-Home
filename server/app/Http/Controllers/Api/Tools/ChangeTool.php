@@ -16,10 +16,11 @@ use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 
 /**
- * Change a tool (ACC-29, D284, ACC-9): any of its name, its area, and how its sessions run
- * and for how long, which changes no session open at it. An admin presses Edit on the
- * Tools page. A new area is asked for as well as the tool, so an area's steward moves a tool only within
- * their own area, and a tool given no area is a system admin's alone. A retired tool takes no change.
+ * Change a tool (ACC-29, ACC-9): any of its name, its area, and how its sessions run and for how long, which
+ * changes no session open at it.
+ *
+ * A new area is asked for as well as the tool, so an area's steward moves a tool only within their own
+ * area, and a tool given no area is a system admin's alone. A retired tool takes no change.
  */
 final readonly class ChangeTool
 {
@@ -35,10 +36,6 @@ final readonly class ChangeTool
     ) {}
 
     /**
-     * Change it.
-     *
-     * @param  ChangeToolRequest  $request  What changes.
-     * @param  ToolRecord  $toolId  The tool the path named.
      * @return Tool|Refusal A refusal with code `unknownReference` for an area not found,
      *                      `permissionMissing` for no area from a caller who may change tools only in
      *                      some areas, or `notFound` for a tool that is retired.

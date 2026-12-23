@@ -1,8 +1,7 @@
 <?php
 
 /*
- * The admin screen for the access record (ACC-13, SEC-8). Under /admin, behind the
- * sign-in door; the menu entry is App\Providers\AdminAccessRecordsServiceProvider's.
+ * The admin screen for the access record (ACC-13, SEC-8), under /admin, behind the sign-in door.
  */
 
 declare(strict_types=1);

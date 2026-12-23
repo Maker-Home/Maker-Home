@@ -14,17 +14,16 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The Settings of a piece of hardware's page (HW-17): one field for each setting its type
- * states, as the catalogue lists them, each with its label, its description and its limits, and the values
- * as the form sends them. Nothing here names a type: a type that states no settings draws no Settings.
+ * The Settings of a piece of hardware's page: one field for each setting its type states, as the catalogue
+ * lists them, with its label, its description and its limits, and the values as the form sends them (HW-17).
  *
- * A setting's field is `settings[<name>]`; a number's is a number field, a choice's a select, a text's a
- * text field, a moment's a date-and-time field in the organization's time zone, and a hardware setting's a
- * select of the hardware that holds a lock ({@see hardwareChoices()}). A field left empty is null. A
- * secret's is a password field, drawn empty with Set or Not set beside it: left empty it is not sent, so
- * the server keeps what is set, and typed it is sent. The form carries the values it was drawn with
- * ({@see DRAWN}) and the type it was drawn for ({@see DRAWN_TYPE}), so the save sends the whole only where
- * a value differs or a secret is typed.
+ * Nothing here names a type, and a type that states no settings draws no Settings. A number's field is a
+ * number field, a choice's a select, a text's a text field, a moment's a date-and-time field in the
+ * organization's time zone, and a hardware setting's a select of the hardware that holds a lock; a field left
+ * empty is null. A secret's is a password field, drawn empty with Set or Not set beside it: left empty it is
+ * not sent, so the server keeps what is set, and typed it is sent. The form carries the values it was drawn
+ * with and the type it was drawn for, so the save sends the whole only where a value differs or a secret is
+ * typed.
  */
 final readonly class HardwareSettingFields
 {
@@ -41,7 +40,6 @@ final readonly class HardwareSettingFields
      * The settings a piece's type states, in the order the form draws them; none for a type this client
      * does not know.
      *
-     * @param  Hardware  $hardware  The piece.
      * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, usedWhen: ?array{setting: string, choices: list<string>}, maxLength: ?int}>
      */
     public static function of(Hardware $hardware): array
@@ -52,7 +50,6 @@ final readonly class HardwareSettingFields
     /**
      * The settings a type states, as {@see of()} gives them.
      *
-     * @param  HardwareType  $type  The type.
      * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, usedWhen: ?array{setting: string, choices: list<string>}, maxLength: ?int}>
      */
     public static function ofType(HardwareType $type): array
@@ -94,8 +91,6 @@ final readonly class HardwareSettingFields
 
     /**
      * Whether a piece's type states a hardware setting, whose field offers the hardware that holds a lock.
-     *
-     * @param  Hardware  $hardware  The piece.
      */
     public static function namesHardware(Hardware $hardware): bool
     {
@@ -123,7 +118,6 @@ final readonly class HardwareSettingFields
      * The fields of a type's secret settings, dotted as a request names them (`settings.password`), which a
      * refused save never puts back.
      *
-     * @param  HardwareType  $type  The type.
      * @return list<string>
      */
     public static function secretFields(HardwareType $type): array
@@ -140,9 +134,6 @@ final readonly class HardwareSettingFields
 
     /**
      * Whether a secret setting of a piece is set, as the server answers it.
-     *
-     * @param  Hardware  $hardware  The piece.
-     * @param  string  $name  The setting's name.
      */
     public static function secretSet(Hardware $hardware, string $name): bool
     {
@@ -153,8 +144,6 @@ final readonly class HardwareSettingFields
      * Each setting's value as its field holds it, by name: empty for none, a moment in the organization's
      * time zone, and a secret always empty, since it is never drawn back.
      *
-     * @param  Hardware  $hardware  The piece.
-     * @param  OrganizationTime  $moments  The organization's time zone.
      * @return array<string, string>
      */
     public static function values(Hardware $hardware, OrganizationTime $moments): array
@@ -176,7 +165,6 @@ final readonly class HardwareSettingFields
      * Each setting's value as its field holds it on a new piece of a type, by name: the default the type
      * states, empty for none, and a secret always empty.
      *
-     * @param  HardwareType  $type  The type.
      * @return array<string, string>
      */
     public static function defaults(HardwareType $type): array
@@ -206,7 +194,6 @@ final readonly class HardwareSettingFields
     /**
      * The settings to set, sent whole; null where the form sent none, or what it was drawn with.
      *
-     * @param  Request  $request  The form.
      * @param  OrganizationTime  $moments  The organization's time zone, which a moment is typed in.
      * @return SetHardwareSettingsRequest|ShownRefusal|null A refusal where a moment typed is not one.
      */
@@ -308,9 +295,6 @@ final readonly class HardwareSettingFields
 
     /**
      * A moment the API gave, as a date-and-time field holds it.
-     *
-     * @param  string  $value  The moment, in ISO 8601.
-     * @param  OrganizationTime  $moments  The organization's time zone.
      */
     private static function momentForField(string $value, OrganizationTime $moments): string
     {

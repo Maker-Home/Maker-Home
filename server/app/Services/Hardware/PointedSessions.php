@@ -13,15 +13,14 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session each piece of hardware reaches now (HW-11, EVT-35): the one place it is worked
- * out, at each read and never stored. A piece reaches the session it is pointed at while it is of a type that
- * is pointed at a session ({@see HardwareType::isPointedAtSession()}), is not retired, and the session is not
- * canceled and its window has not closed: up to, and not including, its end and its
- * `access_ends_after_seconds` after, the numbers a pass reads. So a move of the class moves the window, a
- * cancel ends it at once, and nothing is ended by hand. A piece that reaches none is idle.
+ * The session each piece of hardware reaches now (HW-11, EVT-35): the one place it is worked out, at each
+ * read and never stored (P6).
  *
- * While the migration that adds the pointing is pending, no piece reaches anything, and nothing reads the
- * columns it adds.
+ * A piece reaches the session it is pointed at while it is of a type that is pointed at a session, is not
+ * retired, and the session is not canceled and its window has not closed: up to, and not including, its end
+ * and the time after it that access lasts, the numbers a pass reads. So a move of the session moves the
+ * window, a cancel ends it at once, and nothing is ended by hand. A piece that reaches none is idle. While
+ * the database does not keep the pointing, no piece reaches anything and its columns are not read.
  */
 final readonly class PointedSessions
 {
@@ -41,9 +40,9 @@ final readonly class PointedSessions
 
     /**
      * The session each of some pieces reaches now, by the piece's row key; a piece that reaches none is left
-     * out. Pieces that are pointed at nothing cost no statement, so a list of readers reads nothing more.
+     * out. Pieces pointed at nothing cost no statement, so a list of readers reads nothing more.
      *
-     * @param  list<Hardware>  $hardware  The pieces, as read.
+     * @param  list<Hardware>  $hardware
      * @return array<int, Session> By the piece's row key.
      */
     public function reachedBy(array $hardware): array
@@ -68,10 +67,8 @@ final readonly class PointedSessions
     }
 
     /**
-     * The row key of the session one piece reaches now; null where it reaches none, as for a piece that is
-     * not of a type pointed at a session.
-     *
-     * @param  int  $hardwareKey  The piece's row key.
+     * The row key of the session one piece reaches now; null where it reaches none, as for a piece not of a
+     * type pointed at a session.
      */
     public function sessionKeyReachedBy(int $hardwareKey): ?int
     {
@@ -80,7 +77,7 @@ final readonly class PointedSessions
 
     /**
      * The row key of the session each of some pieces reaches now, read in one statement however many; a piece
-     * that reaches none is left out, as one not of a type pointed at a session.
+     * that reaches none is left out.
      *
      * @param  list<int>  $hardwareKeys  The pieces' row keys.
      * @return array<int, int> The session's row key, by the piece's.
@@ -91,10 +88,8 @@ final readonly class PointedSessions
     }
 
     /**
-     * Whether a piece reaches a session now, read from the database inside the caller's transaction, the
-     * row locked by the caller where it acts on it.
-     *
-     * @param  Hardware  $hardware  The piece.
+     * The row key of the session a piece reaches now, read inside the caller's transaction; null where it
+     * reaches none.
      */
     public function sessionKeyOf(Hardware $hardware): ?int
     {
@@ -103,10 +98,7 @@ final readonly class PointedSessions
 
     /**
      * Whether a session's window is open now, as a piece pointed at it would reach it: the moment is before
-     * its end and its `access_ends_after_seconds` after. Whether
-     * it is canceled is asked apart.
-     *
-     * @param  Session  $session  The session.
+     * its end and the time after it that access lasts. Whether it is canceled is asked apart.
      */
     public function windowOpen(Session $session): bool
     {
@@ -114,8 +106,6 @@ final readonly class PointedSessions
     }
 
     /**
-     * The session each piece reaches now, read in one statement.
-     *
      * @param  list<int>  $hardwareKeys  The pieces' row keys.
      * @return array<int, int> The session's row key, by the piece's.
      */

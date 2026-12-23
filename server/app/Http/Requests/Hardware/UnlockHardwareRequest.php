@@ -40,7 +40,6 @@ final class UnlockHardwareRequest extends ApiRequest
     /**
      * The check the rules cannot state: the limit as it stands now.
      *
-     * @param  SettingsReader  $settings  The limit.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(SettingsReader $settings): array

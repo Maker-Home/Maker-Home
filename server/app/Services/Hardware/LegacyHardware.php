@@ -18,23 +18,18 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Legacy hardware (SEC-68, HW-2): hardware in place that cannot speak HTTPS, which a type of
- * the catalogue says of itself ({@see HardwareType::plainHttp()}). It calls over plain HTTP while the
- * setting `legacyHardwarePlainHttpEnabled` allows it. This is not secure, it is known not to be, and it is
- * kept only until the legacy hardware is removed.
+ * Legacy hardware (SEC-68, HW-2): whether any is in use and whether any is left, worked out when asked and
+ * never stored (P6), and the turning off of plain HTTP for it by the system when the last of it goes.
  *
- * Whether any is in use, and whether any is left, is worked out when asked, never stored (P6). Legacy
- * hardware is in use while some piece of a type that states plain HTTP is not retired, with a key or not
- * yet: the setting may be turned on only then, so a piece is added, the setting turned on, and the piece
- * then set up by a key sent to it (HW-4). It is left while such a piece, not retired, has a key that is not
- * revoked; a key that ended by its own date still counts, until it is revoked or its piece retired. The
- * setting is turned off by the system in the change that revokes the last working key of legacy hardware,
- * and in the change that retires the last piece of it in use, in that change's own transaction, through the one settings
- * store, so it is audited with the actor of that change; nobody is asked the permission to change settings
- * for it, since it can only close. The revoker takes the named lock itself before it asks whether any is
- * left, after the tool rows, the key's and the piece's, and an admin's write of the setting takes the same
- * lock first ({@see HardwareSettings::LEGACY_LOCK}), so a turning on and the last revoke go one after the
- * other and end with the setting off.
+ * Legacy hardware is in use while some piece of a type that states plain HTTP is not retired, with a key or
+ * none, which is when the setting may be turned on. It is left while such a piece has a key that is not
+ * revoked; a key that ended by its own date counts until it is revoked or its piece retired. The setting is
+ * turned off in the change that revokes the last working key of legacy hardware, and in the change that
+ * retires the last piece of it in use, in that change's own transaction through the one settings store, so it
+ * is audited with that change's actor and asks nobody the permission to change settings, since it can only
+ * close. The lock order: the tool rows, the key's and the piece's, then the named lock that an admin's write
+ * of the setting takes first, then the question whether any is left, so a turning on and the last revoke go
+ * one after the other and end with the setting off.
  */
 final readonly class LegacyHardware
 {
@@ -53,7 +48,7 @@ final readonly class LegacyHardware
 
     /**
      * Whether legacy hardware is in use: a piece, not retired, of a type that states plain HTTP, with a key
-     * or none yet. The setting may be turned on only while it is. One statement.
+     * or none. One statement.
      */
     public function anyInUse(): bool
     {
@@ -73,11 +68,7 @@ final readonly class LegacyHardware
             ->exists();
     }
 
-    /**
-     * Whether a key is tied to hardware whose type states plain HTTP. One statement.
-     *
-     * @param  PublicId  $integrationKeyId  The key's id.
-     */
+    /** Whether a key is tied to hardware whose type states plain HTTP. One statement. */
     public function keyStatesPlainHttp(PublicId $integrationKeyId): bool
     {
         return Hardware::query()
@@ -87,11 +78,8 @@ final readonly class LegacyHardware
     }
 
     /**
-     * Turn the setting off where a key of a legacy piece was just revoked and none is left. The caller is
-     * inside the revoke's transaction, with its actor set, and holds the rows of the tools, the key and the
-     * piece already: the named lock comes after them, then the question, then the setting's own lock.
-     *
-     * @param  Hardware  $piece  The piece whose key was revoked.
+     * Turn the setting off where a key of a legacy piece was just revoked and none is left, inside the
+     * revoke's transaction, after the rows of the tools, the key and the piece are held.
      *
      * @throws \RuntimeException When the lock is held past the wait.
      * @throws \LogicException When the setting refuses to be turned off, so the revoke rolls back.
@@ -108,11 +96,8 @@ final readonly class LegacyHardware
     }
 
     /**
-     * Turn the setting off where a legacy piece was just retired and none is in use. The caller is inside
-     * the retire's transaction, with its actor set, and holds the piece's row and has saved it retired: the
-     * named lock comes after it, as for a revoke.
-     *
-     * @param  Hardware  $piece  The piece retired.
+     * Turn the setting off where a legacy piece was just retired and none is in use, inside the retire's
+     * transaction, after the piece's row is held and saved retired.
      *
      * @throws \RuntimeException When the lock is held past the wait.
      * @throws \LogicException When the setting refuses to be turned off, so the retire rolls back.

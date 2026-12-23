@@ -18,12 +18,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/hardware/{hardwareId}/release`: order a piece to run the release chosen (docs/design.md
- * HW-15), with `installHardwareRelease`, the piece's version tag and the version the form showed it stating,
- * and back to the piece's page, which says so. A refusal, as where the piece states another version by
- * now (`changedSinceRead`), draws the form again in the server's words, from the piece as it now stands.
- * Ordering asks a recent reauthentication: the person may first confirm it is them, and the order is then
- * sent again.
+ * `PUT /admin/hardware/{hardwareId}/release`: Update, which orders a piece to run the release chosen, with the
+ * piece's version tag and the version the form showed it stating (HW-15).
+ *
+ * A refusal, as where the piece states another version by now, draws the form again in the server's words,
+ * from the piece as it now stands. Ordering asks a recent reauthentication: the person may first confirm it is
+ * them, and the order is then sent again.
  */
 final readonly class UpdateHardware
 {
@@ -37,8 +37,6 @@ final readonly class UpdateHardware
     public const string STATED_FIELD = 'softwareVersion';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The piece's page and the form.
      */
     public function __construct(

@@ -14,7 +14,7 @@ final readonly class ToolYours
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool  $allowed  Whether the caller may use it now, as {@see AccessDecision} answers.
+     * @param  bool  $allowed  Whether the caller may use it now, as the one decider answers (ACC-1).
      * @param  AccessNotice|string|null  $notice  What an allowed answer also tells, such as a certification that expires soon; null for nothing, and for a refusal.
      * @param  list<AccessReason|string>  $reasons  Every reason it is refused, in the order the decision checks them, the one a reader shows first; empty when allowed.
      * @param  list<MissingCertification>  $missing  What lacks of the certifications it asks for, one for each certification reason, in their order; empty when none lacks.

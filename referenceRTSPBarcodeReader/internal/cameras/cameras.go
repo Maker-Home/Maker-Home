@@ -1,4 +1,4 @@
-// Package cameras is what a camera type is built on: the stream of frames a camera gives, what speaks
+// Package cameras is what a camera type rests on: the stream of frames a camera gives, what speaks
 // through it, and the list the camera types register in by name. A camera type is a profile, a folder of
 // its own under this one that says how that type's stream is opened and how it speaks. Nothing outside a
 // profile names a camera's maker: the loop finds a profile by the camera type the server's settings name.
@@ -23,8 +23,8 @@ type Frame struct {
 	Pixels []byte
 }
 
-// Stream is a camera's video, opened. Next answers the next frame, waiting for it no longer than the
-// context allows, and an error once the stream is lost. Close ends it and whatever reads it.
+// Stream is a camera's video, opened. Next answers the next frame, waiting for it as long as the
+// context allows and not longer, and an error once the stream is lost. Close ends it and whatever reads it.
 type Stream interface {
 	Next(ctx context.Context) (Frame, error)
 	Close() error

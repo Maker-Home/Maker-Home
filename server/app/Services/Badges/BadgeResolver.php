@@ -28,12 +28,12 @@ use App\Support\PublicIdGenerator;
  * 3. A code signed by a revoked enrollment is the person's, refused as `enrollmentRevoked`.
  * 4. A code made more than {@see BadgeCode::OLDEST_SECONDS} seconds before the moment or more than
  *    {@see BadgeCode::AHEAD_SECONDS} after it is the person's, refused as `badgeExpired`.
- * 5. Using it ({@see useOnce()}) claims the code's moment for its enrollment in the check's transaction:
+ * 5. Using it claims the code's moment for its enrollment in the check's transaction:
  *    a code whose moment, or a later one, was accepted already is refused as `badgeReplayed`, and the
  *    enrollment's first accepted code tells that a new phone is enrolled. A caller with no reader's
  *    display, a check-in at a class, keeps that notice owed, and the next code that tells it does.
  *
- * It writes nothing in {@see resolve()}, and logs nothing of the text.
+ * Resolving writes nothing, and nothing of the text is logged.
  */
 final readonly class BadgeResolver implements CredentialResolver
 {
@@ -93,8 +93,7 @@ final readonly class BadgeResolver implements CredentialResolver
     /**
      * Use a badge's code once: claim its moment for its enrollment, in the check's transaction.
      *
-     * @param  ResolvedCredential  $credential  The code as resolved, with no reason.
-     * @param  \DateTimeImmutable  $at  The moment of the check.
+     * @param  ResolvedCredential  $credential  As resolved, with no reason.
      * @param  bool  $tellsNotice  Whether the notice of a new phone is told now; false keeps it owed.
      * @return CredentialUse Used, telling that a new phone is enrolled at the first accepted code that tells
      *                       it; refused as `badgeReplayed` where the code, or a later one, was accepted already.

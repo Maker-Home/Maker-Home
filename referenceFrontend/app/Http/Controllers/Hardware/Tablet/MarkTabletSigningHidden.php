@@ -11,13 +11,13 @@ use App\Support\Hardware\TabletState;
 use Illuminate\Http\Response;
 
 /**
- * `POST /hardware/sign/{signatureRequestId}/hidden`: the signing page at a check-in tablet says it was
- * hidden (HW-11, AGR-6), sent once by its own script (public/assets/parts.js) each time
- * it becomes hidden, as when the agreement's PDF is opened in the device's viewer. The code the tablet
- * keeps for the request is then kept until {@see TabletSigningPlace::HIDDEN_SECONDS} after the first such
- * mark and no longer ({@see TabletSigning::hidden()}). It takes nothing but the request's id, does
- * nothing where this browser keeps no tablet's key or no live code for that request, and answers 204
- * whatever it did.
+ * `POST /hardware/sign/{signatureRequestId}/hidden`: the signing page at a check-in tablet saying it was
+ * hidden, sent once by its own script each time it becomes hidden, as when the agreement's PDF is opened in
+ * the device's viewer (HW-11, AGR-6).
+ *
+ * The code the tablet keeps for the request is then kept until the hidden time after the first such mark, and
+ * not past it. It takes nothing but the request's id, does nothing where this browser keeps no tablet's key or
+ * no live code for that request, and answers 204 whatever it did.
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class MarkTabletSigningHidden
@@ -33,8 +33,6 @@ final readonly class MarkTabletSigningHidden
 
     /**
      * The mark.
-     *
-     * @param  string  $signatureRequestId  The request, from the path.
      */
     public function __invoke(string $signatureRequestId): Response
     {

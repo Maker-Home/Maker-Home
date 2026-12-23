@@ -18,17 +18,14 @@ use App\Support\HardwareReleases\ReleaseVersionInPath;
 use App\Support\Refusal;
 
 /**
- * Upload a release of a program for one type of hardware at one version (HW-15, SEC-17,
- * SEC-59): the program's bytes are the body of the call, and the type and the version are in the path. An
- * admin who manages all hardware presses Upload under Releases on the Hardware page, with a recent
- * reauthentication.
- *
- * The program is an ELF file of at most 25,000,000 bytes, its type read from its bytes. A type holds one
- * release at each version as the hardware orders versions, so 0.4 and 0.4.0 are one: a version on file is
- * refused, and a corrected program takes a new version. The same version and program sent again is answered
- * with the release on file, and nothing is written. Uploading is written to the audit trail; the program's
- * bytes are in no log line. An integration key given the permission uploads too, and the release records
- * the key as who uploaded it.
+ * Upload a release of a program for one type of hardware at one version (HW-15, SEC-17, SEC-59): the
+ * program's bytes are the body of the call, and the type and the version are in the path, behind a recent
+ * reauthentication. The program is an ELF file of at most 25,000,000 bytes, its type read from its bytes. A
+ * type holds one release at each version as the hardware orders versions, so 0.4 and 0.4.0 are one: a
+ * version on file is refused, and a corrected program takes a new version. The same version and program
+ * sent again is answered with the release on file, and nothing is written. Uploading is written to the
+ * audit trail; the program's bytes are in no log line. An integration key given the permission uploads
+ * too, and the release records the key as who uploaded it.
  */
 final readonly class UploadHardwareRelease
 {
@@ -44,11 +41,6 @@ final readonly class UploadHardwareRelease
     ) {}
 
     /**
-     * Upload it.
-     *
-     * @param  UploadHardwareReleaseRequest  $request  The program.
-     * @param  HardwareType  $hardwareType  The type the path names.
-     * @param  ReleaseVersionInPath  $releaseVersion  The version the path names.
      * @return HardwareRelease|Refusal A refusal with code `notFound` for a type that takes no releases,
      *                                 `invalidArgument` for a version on file for the type, `fileRefused` for a
      *                                 program that is not an ELF file, is too large or is empty,

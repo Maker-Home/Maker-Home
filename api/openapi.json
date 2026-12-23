@@ -92453,8 +92453,8 @@
                 "tags": [
                     "access"
                 ],
-                "summary": "Check a scanned credential, or ask about one or about a person, and record the check",
-                "description": "One request with one credential or one person, answered with one flat answer whose `allowed` a door's or a machine's latch follows.\n\nWith `start` a credential was scanned and the caller acts on the answer, as below. With `ask` the same decision is made and recorded and nothing else happens: no session, no claim of a code, no hook. An ask names a person or a credential, and a tool or an area, or for a credential none; hardware names none, and asks where it is located. An ask has no permission of its own: whoever may make the check may ask. A person named is answered only to a caller who may see the person's account fields and their age fields, the classes of what an answer can tell, and is otherwise answered as an id that names nobody; a place named only where the caller's holding of the check reaches it. The answer names the person only as the check does, by the display name on an allowed answer.\n\nEvery decision is answered 200, allowed or refused, so a caller branches on one field; any other status means the caller itself has a problem, and is answered before anything is decided. A credential that belongs to nobody, a code never made or one that no longer works, is answered exactly as any text that is no code. Every check is recorded with who asked, the person if known, the answer and the reason, and never with what was scanned. A second scan of one credential is answered as the first, and recorded again. At a tool, an allowed check opens a session and answers its id and `seconds`, the tool's time, and the holder's scan again at the same reader ends it or, on a tool that runs on only, extends it. A scan that ends it is answered not allowed, `sessionEnded`, with the session's id, since only the decider's yes switches a tool on: a reader that holds that session switches its tool off, and one that does not hold it leaves its tool as it is. A tool with another open session is refused `inUse`. Elsewhere `sessionId` is empty and `seconds` is 0, and a caller holds its latch for the time in its own settings. The credential is a secret, never logged, kept or repeated back.\n\nA check whose credential belongs to nobody (`credentialUnknown`: no code, a code never made or no longer working, a type the reader does not read) is what a guesser gets, so its answer is marked as a failure, which the rate limit step counts against the calling key's failure limit: past it, every check from that key is answered `overLimit` until the minute ends, and no other key is held. A refusal for a person's standing, their pass or their phone, a place out of service, a tool in use and a scan off is a real answer to a real credential and is never marked. The mark changes nothing of what the decider answers.\n\nA key tied to hardware whose type states plain HTTP is given the bare answer, for a start and for an ask, wherever it calls from: whether it was allowed and nothing else. Which answer a key gets is fixed by its hardware's type, and is not chosen when it is made.",
+                "summary": "Check a scanned credential, or ask about a credential or a person, and record the check",
+                "description": "One request with one credential or one person, answered with one flat answer whose `allowed` a door's or a machine's latch follows.\n\nWith `start` a credential was scanned and the caller acts on the answer; with `ask` the same decision is made and recorded and nothing else happens: no tool session, no claim of a code, no hook. An ask names a person or a credential, and a tool or an area, or for a credential none; hardware names no place and asks where it is located. A person named is answered only to a caller who may see the person's account fields and their age fields, and otherwise as an id that names nobody; a place named only where the caller's holding of the check reaches it. Every decision is answered 200, allowed or refused, so a caller branches on one field; any other status means the caller itself has a problem. A credential that belongs to nobody, a code never made, one that does not work now or one of a type the reader does not read, is answered exactly as text that is no code, and is marked as a failure against the calling key's limit, past which every check from that key is answered `overLimit` until the minute ends; a refusal for a person's standing, their pass or their phone, a place out of service, a tool in use and a scan off is a real answer and is not marked. At a tool an allowed check opens a tool session and answers its id and `seconds`, the tool's time; the holder's scan again at the same reader ends it, answered not allowed as `sessionEnded` with the session's id, or on a tool that runs on only extends it; a tool with another open session is refused `inUse`. Elsewhere `sessionId` is empty and `seconds` is 0, and the caller holds its latch for the time in its own settings. The credential is a secret, never logged, kept or repeated back, and the record keeps who asked, the person if known, the answer and the reason. A key tied to hardware whose type states plain HTTP is given the bare answer, for a start and for an ask: whether it was allowed and nothing else.",
                 "operationId": "checkAccess",
                 "x-permission": "access.access.check",
                 "x-rateLimitClass": "accessCheck",
@@ -92590,7 +92590,7 @@
                     "access"
                 ],
                 "summary": "List the access record",
-                "description": "Every access check made with start, allowed or refused, newest first, each with the moment, the answer, the reason, whether it let in a member the agreements were not asked of, the type of credential, and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to answer why someone was refused, and an area's steward to see what happened at their own area: a caller whose holding is limited to an area is given the entries of that area, of every area inside it and of the tools there, and no other, by the list's reach (`RowsAuthorization`), cut in the query. A filter by id only narrows the rows the caller reads: a filter on nobody, or on a tool, an area or a piece of hardware that is not there or that the caller's holdings do not reach, keeps none, each alike. A filter on a tool, an area or a piece of hardware shows which entries were at it, and an entry gives that record only to a caller who may see it, so the filter is taken only from a caller who may view such records somewhere, as the list of people refuses a filter on a field the caller may not see: from anyone else it is refused, whatever it names, naming the permission that shows it, and counted as a security event. An entry that a door was kept unlocked by itself for a session is listed among the checks, naming no person, with until when and the session, given only to a caller who may read that session. The admin's access record page reads it when it opens, and again with each filter.",
+                "description": "Every access check made with start, allowed or refused, newest first, each with the moment, the answer, the reason, whether it let in a member the agreements were not asked of, the type of credential, and the person, tool, area and hardware it names, and never what was scanned. A caller whose holding is limited to an area is given the entries of that area, of every area inside it and of the tools there, and no other. A filter by id only narrows the rows the caller reads: a filter on nobody, or on a tool, an area or a piece of hardware that is not there or that the caller's holdings do not reach, keeps none, each alike. A filter on a tool, an area or a piece of hardware is taken only from a caller who may view such records somewhere; from anyone else it is refused, whatever it names, naming the permission that shows it, and counted as a security event. An entry that a door was kept unlocked by itself for a session is listed among the checks, naming no person, with until when and the session, given only to a caller who may read that session.",
                 "operationId": "listAccessRecords",
                 "x-permission": "access.accessRecord.view",
                 "x-alsoAsks": [
@@ -92858,7 +92858,7 @@
                     "access"
                 ],
                 "summary": "Read the photo of a person on the roster of who is in the building, as the file",
-                "description": "The photo a person known to be 18 or older gave, by the id of its file that the roster carries, under the roster's own permission, so a wall display showing who's here reads it with its own key. A file that is not such a photo of a person on the roster now is not found, the same in every case.",
+                "description": "The photo a person known to be 18 or older gave, by the id of its file that the roster carries, under the roster's own permission. A file that is not such a photo of a person on the roster now is not found, the same in every case.",
                 "operationId": "readPresencePhoto",
                 "x-permission": "access.presence.view",
                 "x-rateLimitClass": "admin",
@@ -92985,7 +92985,7 @@
                     "access"
                 ],
                 "summary": "Read who is in the building",
-                "description": "Everyone with an allowed scan at a door or a tool in an area at the top within the setting `buildingPresenceSeconds`, by display name, each named as a reader names them and with the area they are in, the moment of their latest scan and the photo shown of them. It is read from the access record when asked, and nothing is stored. A wall display showing who's here reads it, and so does whoever holds its permission, with a personal token and an integration key alike.",
+                "description": "Everyone with an allowed scan at a door or a tool in an area at the top within the roster's time, a setting, each named by display name as a reader names them, with the area they are in, the moment of their latest scan and the photo shown of them. It is read from the access record when asked, and nothing is stored. It asks the roster's own permission, which a personal token and an integration key hold as their holder does.",
                 "operationId": "listPresences",
                 "x-permission": "access.presence.view",
                 "x-rateLimitClass": "admin",
@@ -93127,7 +93127,7 @@
                     "access"
                 ],
                 "summary": "List the tool sessions",
-                "description": "Every session an allowed check opened at a tool, open or ended, newest first by its start, each with the tool, the person, the hardware that opened it, how it runs, its start and limit, and where it stands now. An admin reads it to see who used a tool and for how long, and an area's steward to see their own area's tools: a caller whose holding is limited to an area is given the sessions at the tools of that area and of every area inside it, and no other, by the list's reach (`RowsAuthorization`), cut in the query. It reads as the access record's own list does: a filter by id only narrows the rows the caller reads, so a filter on nobody, on a tool that is not there or on a tool the caller's holdings do not reach keeps none, the three alike. A filter on a tool shows which sessions were at it, so it is taken only from a caller who may view tools somewhere: from anyone else it is refused, whatever it names, naming `access.tool.view`, and counted as a security event.",
+                "description": "Every tool session an allowed check opened at a tool, open or ended, newest first by its start, each with the tool, the person, the hardware that opened it, how it runs, its start and limit, and where it stands now. A caller whose holding is limited to an area is given the tool sessions at the tools of that area and of every area inside it, and no other. A filter by id only narrows the rows the caller reads, so a filter on nobody, on a tool that is not there or on a tool the caller's holdings do not reach keeps none, the three alike. A filter on a tool is taken only from a caller who may view tools somewhere; from anyone else it is refused, whatever it names, naming `access.tool.view`, and counted as a security event.",
                 "operationId": "listToolSessions",
                 "x-permission": "access.toolSession.view",
                 "x-alsoAsks": [
@@ -93311,7 +93311,7 @@
                     "access"
                 ],
                 "summary": "End a tool session",
-                "description": "The reader that opened it says it ended, as Done, its timer, the tool reported idle, or the reader switched the tool off itself, and when, where it could not send the end at once. The first end heard stands: a repeat, or an end of a session ended already, changes nothing and is answered the same, with no body. A session another key opened, and any caller that is not the key that opened it, a person's token among them, which opens none, are answered exactly as a session that does not exist is answered that caller: `notFound` to a holder of the permission to end every session, since no permission gives another key's session, and to anyone else the refusal of the permission. That refusal is a failure, which the rate limit step counts against the calling key's failure limit, so guessing ids counts as the check's guesses do.",
+                "description": "The reader that opened it says why it ended, Done, its timer, the tool reported idle, or the reader switched the tool off itself, and when, where it could not send the end at once. The first end heard stands: a repeat, or an end of a tool session ended already, changes nothing and is answered the same, with no body. A tool session another key opened, and any caller that is not the key that opened it, a person's token among them, are answered exactly as a tool session that does not exist is answered that caller: `notFound` to a holder of the permission to end every tool session, and to anyone else the refusal of the permission, which counts against the calling key's failure limit as a guessed credential does.",
                 "operationId": "endToolSession",
                 "x-permission": "access.toolSession.end",
                 "x-rateLimitClass": "accessCheck",
@@ -93425,7 +93425,7 @@
                     "accessCards"
                 ],
                 "summary": "List a person's access cards",
-                "description": "The member's Sign-in and security page lists their own, and an admin's page of a person lists anyone's. Each card's name, when it was assigned and, for one unassigned, when; the newest first, unassigned ones included. Never a number. Its first page is also an include of the person's read, `accessCards`, whose cursor this list goes on from. A person the caller may not see is refused exactly as an id that names nobody is refused them.",
+                "description": "Each card's name, when it was assigned and, for one unassigned, when; the newest first, unassigned ones included, and never a number. Its first page is also an include of the person's read, `accessCards`, whose cursor this list goes on from. A person the caller may not see is refused exactly as an id that names nobody is refused them.",
                 "operationId": "listAccessCards",
                 "x-permission": "access.accessCard.view",
                 "x-builtIn": {
@@ -93542,7 +93542,7 @@
                     "accessCards"
                 ],
                 "summary": "Assign an access card to a person, or replace one of theirs with it",
-                "description": "An admin's page of a person calls it, once a reader at the desk has typed the number of a blank card held to it, and so does whoever onboards the person, in onboarding. A person may hold several cards, and a new one unassigns no other unless it names the one it replaces, which is unassigned in the same step. A card assigned to someone else is refused in words that do not say to whom, and a child on a plan who has never signed in is given none. The person is told on every channel they have, and the caller is kept as the person who assigned it, or the integration key that did, which an integration key given the permission may. Until the migration that keeps the key has run, a key is refused as unavailable. It takes no idempotency key: a repeat for the same person answers the card as it stands and does nothing twice.",
+                "description": "The number is a blank card's as a desk reader or a person typed it. A person may hold several cards, and a new one unassigns no other unless it names the one it replaces, which is unassigned in the same step. A card assigned to someone else is refused in words that do not say to whom, and a child on a plan who has never signed in is given none. The person is told on every channel they have, and the caller is kept as the person who assigned it, or the integration key that did. It takes no idempotency key: a repeat for the same person answers the card as it stands and does nothing twice.",
                 "operationId": "assignAccessCard",
                 "x-permission": "access.accessCard.create",
                 "x-rateLimitClass": "admin",
@@ -93711,7 +93711,7 @@
                     "accessCards"
                 ],
                 "summary": "Unassign an access card",
-                "description": "A member does it from Sign-in and security for a lost card, at any hour, and an admin with the permission does it for anyone, behind a recent reauthentication. The card stops being the person's now, and the row is never assigned again; a second unassign answers as the first and changes nothing. A card of another person than the path's is not found. The person is told on every channel they have.",
+                "description": "The card stops being the person's now, and the row is never assigned again; a second unassign answers as the first and changes nothing. A card of another person than the path's is not found. The person is told on every channel they have.",
                 "operationId": "unassignAccessCard",
                 "x-permission": "access.accessCard.delete",
                 "x-builtIn": {
@@ -94235,7 +94235,7 @@
                     "hardware"
                 ],
                 "summary": "List the hardware",
-                "description": "Every piece the caller may see, by name, retired ones included, each with where it is located, where it stands, when it was last seen and what it shows. An area's steward is given the hardware of their own area and of every area inside it alone, from the one query a piece's place in the list reads too. The Hardware page reads it when it opens and again every few seconds while it is open.",
+                "description": "Every piece the caller may see, by name, retired ones included, each with where it is located, where it stands, when it was last seen and what it shows. An area's steward is given the hardware of their own area and of every area inside it alone, from the one query a piece's place in the list reads too.",
                 "operationId": "listHardware",
                 "x-permission": "access.hardware.view",
                 "x-rateLimitClass": "admin",
@@ -94396,7 +94396,7 @@
                     "hardware"
                 ],
                 "summary": "Add a piece of hardware",
-                "description": "Its name and its type, where it is located if wanted, and the types of credential it reads, its type's starting list where none are chosen, behind a recent reauthentication. The area it belongs to follows from where it is located. An admin presses New hardware on the Hardware page, or New hardware here on a tool's or an area's page. An area's steward adds hardware in their own area alone: a place they may not reach is answered as one that does not exist, and hardware located nowhere is a system admin's to add.\n\nThe answer is the piece, as its read gives it, not set up yet: it is set up by making an integration key tied to it. A repeat with the same idempotency key is answered with the first answer and adds nothing. An integration key given the permission adds a piece too, and the piece records the key as who added it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "Its name and its type, where it is located if wanted, and the types of credential it reads, its type's starting list where none are chosen, behind a recent reauthentication. The area it belongs to follows from where it is located. An area's steward adds hardware in their own area alone: a place they may not reach is answered as one that does not exist, and hardware located nowhere is a system admin's to add. The answer is the piece, as its read gives it, not set up: it is set up by making an integration key tied to it. A repeat with the same idempotency key is answered with the first answer and adds nothing. An integration key given the permission adds a piece too, and the piece records the key as who added it; a key is refused as unavailable while the database change that keeps it is pending.",
                 "operationId": "addHardware",
                 "x-permission": "access.hardware.create",
                 "x-rateLimitClass": "admin",
@@ -94557,7 +94557,7 @@
                     "hardware"
                 ],
                 "summary": "Report the calling hardware's health",
-                "description": "Every fault it has now, each a code, a part and one line of text, which replaces its last report whole; an empty list says it is well. A wall display also says what its browser shows and since when, kept with the report. The reference reader sends it with each heartbeat and at once when a fault begins or clears. The Hardware page shows each fault, and a fault of the update while an order to run a release stands is kept with that order, so the answer that says the update was not taken still gives it once the reader has cleared it.\n\nIt takes no permission, and only a key tied to a piece of hardware reports by it, so it is public and its own code refuses a call that brought no key, as the two reads a piece makes of its release are: a key tied to no piece is answered as not found. The report is kept with no audit entry and moves nothing but the report and the order's fault; a call with the piece's key is stamped as any of its calls is. It is answered with no body.\n\nThe port it takes hooks on is placed at the address the call came from, as the caller's address is settled, never one it states: a call through the connector, or carried by a frontend, places none.",
+                "description": "Every fault it has now, each a code, a part and one line of text, which replaces its last report whole; an empty list says it is well. The report may also say what the piece shows and since when, kept with it. A fault of the update while an order to run a release stands is kept with that order, so the answer that says the update was not taken still gives it once the piece has cleared it. It takes no permission, and only a key tied to a piece of hardware reports by it, so it is public and its own code refuses a call that brought no key: a key tied to no piece is answered as not found. The report is kept with no audit entry and moves nothing but the report and the order's fault; a call with the piece's key is stamped as any of its calls is. It is answered with no body. The port it takes hooks on is placed at the address the call came from, as the caller's address is settled, never one it states: a call through the connector, or carried by a frontend, places none.",
                 "operationId": "reportHardwareHealth",
                 "x-permission": "public",
                 "x-rateLimitClass": "integration",
@@ -94677,8 +94677,8 @@
                 "tags": [
                     "hardware"
                 ],
-                "summary": "Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`",
-                "description": "A reader reads it with its own key, beside its statement, and checks its size and SHA-256 against the statement before it installs it.\n\nA download that was cut is taken up where it stopped: `Range: bytes=N-`, where byte N is inside the program, is answered 206 with the bytes from N to the end and their `Content-Range`, and any other range, or none, with the whole program and 200, as a server may ignore a range it does not take (RFC 9110, section 14.2, https://www.rfc-editor.org/rfc/rfc9110.html). Either way the program is read and held to its size and SHA-256 from its first byte, and an answer whose program is found damaged is cut off before its last part.\n\nIt is gated as the statement is: public, its own code refusing a call that brought no key, and answering anything but the release the calling piece is ordered to run now as not found. It is never stored along the way.",
+                "summary": "Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`, to be checked against its statement's size and SHA-256 before it is installed",
+                "description": "A download that was cut is taken up where it stopped: `Range: bytes=N-`, where byte N is inside the program, is answered 206 with the bytes from N to the end and their `Content-Range`, and any other range, or none, with the whole program and 200, as a server may ignore a range it does not take (RFC 9110, section 14.2, https://www.rfc-editor.org/rfc/rfc9110.html). Either way the program is read and held to its size and SHA-256 from its first byte, and an answer whose program is found damaged is cut off before its last part.\n\nIt is gated as the statement is: public, its own code refusing a call that brought no key, and answering anything but the release the calling piece is ordered to run now as not found. It is never stored along the way.",
                 "operationId": "readHardwareReleaseProgram",
                 "x-permission": "public",
                 "x-rateLimitClass": "integration",
@@ -94845,7 +94845,7 @@
                     "hardware"
                 ],
                 "summary": "Read the signed statement of the release the calling hardware is ordered to run",
-                "description": "The release's version, its program's size and SHA-256, the version the order goes back from where it goes back, and the server's Ed25519 signature over them, which the hardware checks against the public key installed on it before it installs the program. A reader reads it with its own key once its state read names a release.\n\nIt takes no permission, and only a key tied to a piece of hardware reads anything by it, so it is public and its own code refuses a call that brought no key. The key reads only the release its piece is ordered to run, while that order stands, at the version exactly as the state read gave it: another piece's release, another version, an order that ended and a deleted release are answered as not found, alike. A retired piece's key is revoked as it is retired, so its call, as a revoked key's, is refused as one that brought no key. The statement is made when asked, from the release and the order alone, reads nothing of the request, and is never stored along the way.",
+                "description": "The release's version, its program's size and SHA-256, the version the order goes back from where it goes back, and the server's Ed25519 signature over them, which the hardware checks against the public key installed on it before it installs the program.\n\nIt takes no permission, and only a key tied to a piece of hardware reads anything by it, so it is public and its own code refuses a call that brought no key. The key reads only the release its piece is ordered to run, while that order stands, at the version exactly as the state read gave it: another piece's release, another version, an order that ended and a deleted release are answered as not found, alike. A retired piece's key is revoked as it is retired, so its call, as a revoked key's, is refused as one that brought no key. The statement is made when asked, from the release and the order alone, reads nothing of the request, and is never stored along the way.",
                 "operationId": "readHardwareReleaseStatement",
                 "x-permission": "public",
                 "x-rateLimitClass": "integration",
@@ -94939,7 +94939,7 @@
                     "hardware"
                 ],
                 "summary": "Read a piece of hardware",
-                "description": "Where it stands, when it was last seen and what it shows. A page of the piece reads it when it opens.",
+                "description": "Where it stands, when it was last seen and what it shows.",
                 "operationId": "readHardware",
                 "x-permission": "access.hardware.view",
                 "x-rateLimitClass": "admin",
@@ -95207,7 +95207,7 @@
                     "hardware"
                 ],
                 "summary": "Retire a piece of hardware that is gone",
-                "description": "Its keys are revoked, and it is kept on record only, to be read and never changed again. An admin presses Retire on the Hardware page. A piece already retired is answered as it stands.",
+                "description": "Its keys are revoked, and it is kept on record only, to be read and never changed again. A piece already retired is answered as it stands.",
                 "operationId": "retireHardware",
                 "x-permission": "access.hardware.delete",
                 "x-rateLimitClass": "admin",
@@ -95371,7 +95371,7 @@
                     "hardware"
                 ],
                 "summary": "Set the types of credential a piece of hardware reads",
-                "description": "What it reads is a fact on its own record, and a credential of a type it does not read is answered at it as a code that belongs to nobody. A reader whose maker fitted a card reader is set to read access cards here, and no other reader reads a card's number. An admin sets it on the Hardware page.\n\nIt asks a recent reauthentication, since it changes what opens a door, and the permission for the piece, so an area's steward sets it only for hardware in their own area. The same types in another order change nothing and write nothing. A retired piece is answered as not found. It is open to an integration key given the permission: the audit trail records the key, as for every change to a piece.",
+                "description": "What it reads is a fact on its own record, and a credential of a type it does not read is answered at it as a code that belongs to nobody, so no reader reads a card's number unless it is set to. It asks a recent reauthentication, since it changes what opens a door, and the permission for the piece, so an area's steward sets it only for hardware in their own area. The same types in another order change nothing and write nothing. A retired piece is answered as not found. An integration key given the permission sets them too, and the audit trail records the key, as for every change to a piece.",
                 "operationId": "setHardwareCredentialTypes",
                 "x-permission": "access.hardware.edit",
                 "x-rateLimitClass": "admin",
@@ -95545,7 +95545,7 @@
                     "hardware"
                 ],
                 "summary": "Order a piece of hardware to run a release",
-                "description": "A release of its own type, a later one or an earlier one, which is going back, in place of any order it had. An admin who manages the piece presses Update on its row of the Hardware page, with a recent reauthentication; Update all sends one for each piece it orders.\n\nThe order stands for 24 hours, or until the piece states that version, and the piece learns it in its own state read (`release`). It records who made it, a person or an integration key alike, when, and the version it goes back from: the version the piece last stated, where that is higher than the release's. The form sends the version it showed, and where the piece now states another, the order is refused as changed since it was read, and is made again. Each order is written to the audit trail with the version it goes back from. A retired piece is answered as not found.",
+                "description": "A release of its own type, a later one or an earlier one, which is going back, in place of any order it had, with a recent reauthentication. The order stands for 24 hours, or until the piece states that version, and the piece learns it in its own state read. It records who made it, a person or an integration key alike, when, and the version it goes back from: the version the piece last stated, where that is higher than the release's. The call names the version the piece stated when it was read, and where the piece now states another, the order is refused as changed since it was read, to be made again. Each order is written to the audit trail with the version it goes back from. A retired piece is answered as not found.",
                 "operationId": "installHardwareRelease",
                 "x-permission": "access.hardware.installRelease",
                 "x-rateLimitClass": "admin",
@@ -95739,8 +95739,8 @@
                 "tags": [
                     "hardware"
                 ],
-                "summary": "Locate a piece of hardware at a tool or an area, in place of where it was",
-                "description": "What its key reaches follows it, and the key itself is not touched. An admin presses Move on the Hardware page. It asks a recent reauthentication, and the permission both for the piece as it stands, which is the place it leaves, and for the place it goes to, so an area's steward moves hardware only within their own area. At most eight pieces are located at one place. A retired piece takes no move.",
+                "summary": "Locate a piece of hardware at a tool or an area, in place of its location",
+                "description": "What its key reaches follows it, and the key itself is not touched. It asks a recent reauthentication, and the permission both for the piece as it stands, which is the place it leaves, and for the place it goes to, so an area's steward moves hardware only within their own area. At most eight pieces are located at one place. A retired piece takes no move.",
                 "operationId": "setHardwareLocation",
                 "x-permission": "access.hardware.edit",
                 "x-rateLimitClass": "admin",
@@ -95929,7 +95929,7 @@
                     "hardware"
                 ],
                 "summary": "Locate a piece of hardware nowhere",
-                "description": "Its key then reaches no tool and no area, and the key itself is not touched. An admin presses Move on the Hardware page and chooses nowhere. It asks a recent reauthentication, and the permission both for the piece as it stands and for the piece as it will stand, in no area, which is the permission for every record, so an area's steward does not move hardware out of their area. A piece located nowhere is answered as it is. A retired piece takes no move.",
+                "description": "Its key then reaches no tool and no area, and the key itself is not touched. It asks a recent reauthentication, and the permission both for the piece as it stands and for the piece as it will stand, in no area, which is the permission for every record, so an area's steward does not move hardware out of their area. A piece located nowhere is answered as it is. A retired piece takes no move.",
                 "operationId": "clearHardwareLocation",
                 "x-permission": "access.hardware.edit",
                 "x-rateLimitClass": "admin",
@@ -96093,7 +96093,7 @@
                     "hardware"
                 ],
                 "summary": "Lock a piece of hardware an admin unlocked by hand",
-                "description": "Its unlock ends now, and nothing else does, so a session that holds its place unlocked still does, which the answer's `unlockedFor` and `unlockedUntil` say. An admin presses Lock in More on the hardware's page. It asks no reauthentication, since it can only shut. A piece with no unlock that holds is answered as it stands, so a second call is the same as one. The piece is told at once by the hook `hardware.changed`. A piece that is retired, or of a type that holds no latch, is answered as not found.",
+                "description": "Its unlock ends now, and nothing else does, so a session that holds its place unlocked still does, which the answer's `unlockedFor` and `unlockedUntil` say. It asks no reauthentication, since it can only shut. A piece with no unlock that holds is answered as it stands, so a second call is the same as one. The piece is told at once by the hook. A piece that is retired, or of a type that holds no latch, is answered as not found.",
                 "operationId": "lockHardware",
                 "x-permission": "access.hardware.unlock",
                 "x-rateLimitClass": "admin",
@@ -96256,7 +96256,7 @@
                     "hardware"
                 ],
                 "summary": "Read where a piece of hardware stands in the list of hardware",
-                "description": "The pieces before and after it under the list's own filters, by name, its place and the total, so that a piece's page can step through the list it was opened from. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, under the list's permission, from the one query both call, which holds the list's sight: a piece outside the areas a steward's holding is limited to is never a neighbor and never counted. The piece the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place.",
+                "description": "The pieces before and after it under the list's own filters, by name, its place and the total, so that a page can step through the list it was opened from. It is read as the list is, under the list's permission and from the one query both call, which holds the list's sight: a piece outside the areas a steward's holding is limited to is never a neighbor and never counted. The piece the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place. The list is worked out afresh and nothing is kept.",
                 "operationId": "readHardwareNeighbors",
                 "x-permission": "access.hardware.view",
                 "x-rateLimitClass": "admin",
@@ -96418,7 +96418,7 @@
                     "hardware"
                 ],
                 "summary": "Set what a piece of hardware shows while it waits",
-                "description": "A layout's name and its named lines, which replace what it showed. An admin presses Change what it shows on the Hardware page. The hardware reads it with readCurrentIntegrationKey. A piece that is retired is not changed: it is answered as not found.",
+                "description": "A layout's name and its named lines, or a web page address, which replace what it showed, and which the hardware reads in its own state. A piece that is retired is not changed: it is answered as not found.",
                 "operationId": "setHardwareScreen",
                 "x-permission": "access.hardware.edit",
                 "x-rateLimitClass": "admin",
@@ -96591,7 +96591,7 @@
                     "hardware"
                 ],
                 "summary": "Set a piece of hardware's settings",
-                "description": "The values its type states, sent whole, which replace what it had. An admin saves the Settings section of the hardware's page. The piece reads them with readCurrentIntegrationKey, and hears of a change by its hook. It asks the permission for the piece and no reauthentication, as setting its screen does. A piece of a type that states no settings, and one that is retired, are answered as not found. It is open to an integration key given the permission: the audit trail records the key, as for every change to a piece.",
+                "description": "The values its type states, sent whole, which replace what it had, and which the piece reads in its own state and hears of by its hook. It asks the permission for the piece and no reauthentication. A piece of a type that states no settings, and one that is retired, are answered as not found. An integration key given the permission sets them too, and the audit trail records the key, as for every change to a piece.",
                 "operationId": "setHardwareSettings",
                 "x-permission": "access.hardware.edit",
                 "x-rateLimitClass": "admin",
@@ -96764,7 +96764,7 @@
                     "hardware"
                 ],
                 "summary": "Unlock a piece of hardware by hand for a set time",
-                "description": "The door it is located at stays open, or the tool stays switched on, for anyone until then, and nobody who uses it is recorded. An admin presses Unlock on the admin home or in More on the hardware's page. A second unlock replaces the first. It asks a reauthentication, since it opens a door with nobody asked.\n\nThe unlock is kept on the hardware's record with who made it, a person or a key, audited, and the piece is told at once by the hook `hardware.changed` and reads its state. A piece that cannot be unlocked now is refused as `cannotUnlock`, with the words of its cause, which the hardware's `cannotUnlockReason` gives too. A piece that is retired, or of a type that holds no latch, is answered as not found.",
+                "description": "The door it is located at stays open, or the tool stays switched on, for anyone until then, and nobody who uses it is recorded. A second unlock replaces the first. It asks a reauthentication, since it opens a door with nobody asked. The unlock is kept on the hardware's record with who made it, a person or a key, audited, and the piece is told at once by the hook and reads its state. A piece that cannot be unlocked now is refused as `cannotUnlock`, with the words of its cause, which the hardware's `cannotUnlockReason` gives too. A piece that is retired, or of a type that holds no latch, is answered as not found.",
                 "operationId": "unlockHardware",
                 "x-permission": "access.hardware.unlock",
                 "x-rateLimitClass": "admin",
@@ -96954,7 +96954,7 @@
                     "hardware"
                 ],
                 "summary": "List the releases hardware takes from the server",
-                "description": "Newest first, each with its type, version, size and SHA-256, who uploaded it and when, and whether some piece states it runs it now. The Hardware page reads it to show its Releases and to offer a release in Update and Update all.\n\nA release belongs to no area, so a caller who may see any hardware, an area's steward among them, is given every release.",
+                "description": "Newest first, each with its type, version, size and SHA-256, who uploaded it and when, and whether some piece states it runs it now. A release belongs to no area, so a caller who may see any hardware, an area's steward among them, is given every release.",
                 "operationId": "listHardwareReleases",
                 "x-permission": "access.hardwareRelease.view",
                 "x-rateLimitClass": "admin",
@@ -97078,7 +97078,7 @@
                     "hardware"
                 ],
                 "summary": "Delete a release",
-                "description": "Its program and its record. An admin who manages all hardware presses Delete on a release under Releases on the Hardware page. Every order that names it ends with it, and is written to the audit trail as each piece's change. A statement already served is not withdrawn: a piece that fetched it may still install it. A release a piece that is not retired states it runs is kept, so its version never stands for another program under that piece. A release gone already is answered as not found.",
+                "description": "Its program and its record. Every order that names it ends with it, and is written to the audit trail as each piece's change. A statement already served is not withdrawn: a piece that fetched it may still install it. A release a piece that is not retired states it runs is kept, so its version never stands for another program under that piece. A release gone already is answered as not found.",
                 "operationId": "removeHardwareRelease",
                 "x-permission": "access.hardwareRelease.delete",
                 "x-rateLimitClass": "admin",
@@ -97207,7 +97207,7 @@
                     "hardware"
                 ],
                 "summary": "Upload a release of a program for one type of hardware at one version",
-                "description": "The program's bytes are the body of the call, and the type and the version are in the path. An admin who manages all hardware presses Upload under Releases on the Hardware page, with a recent reauthentication.\n\nThe program is an ELF file of at most 25,000,000 bytes, its type read from its bytes. A type holds one release at each version as the hardware orders versions, so 0.4 and 0.4.0 are one: a version on file is refused, and a corrected program takes a new version. The same version and program sent again is answered with the release on file, and nothing is written. Uploading is written to the audit trail; the program's bytes are in no log line. An integration key given the permission uploads too, and the release records the key as who uploaded it.",
+                "description": "The program's bytes are the body of the call, and the type and the version are in the path, behind a recent reauthentication. The program is an ELF file of at most 25,000,000 bytes, its type read from its bytes. A type holds one release at each version as the hardware orders versions, so 0.4 and 0.4.0 are one: a version on file is refused, and a corrected program takes a new version. The same version and program sent again is answered with the release on file, and nothing is written. Uploading is written to the audit trail; the program's bytes are in no log line. An integration key given the permission uploads too, and the release records the key as who uploaded it.",
                 "operationId": "uploadHardwareRelease",
                 "x-permission": "access.hardwareRelease.edit",
                 "x-rateLimitClass": "admin",
@@ -97347,7 +97347,7 @@
                     "tools"
                 ],
                 "summary": "List the tools",
-                "description": "Every tool the caller may see, retired ones included, by name, each with its area and whether it is in service, read up the tree. The Tools page reads it, and so does the form that locates hardware. An area's steward is given the tools of their own area and of every area inside it alone. A row does not carry the hardware located there, which a tool's read does. The page, its sight and its filters are the list's one query, which a tool's place in the list reads too.",
+                "description": "Every tool the caller may see, retired ones included, by name, each with its area and whether it is in service, read up the tree.\n\nAn area's steward is given the tools of their own area and of every area inside it alone. A row does not carry the hardware located there, which a tool's read does. The page, its sight and its filters are the list's one query, which a tool's place in the list reads too.",
                 "operationId": "listTools",
                 "x-permission": "access.tool.view",
                 "x-builtIn": {
@@ -97490,7 +97490,7 @@
                     "tools"
                 ],
                 "summary": "Make a tool",
-                "description": "Its name, and the area it belongs to if wanted. An admin presses Add tool on the Tools page. An area's steward makes tools in their own area, or an area inside it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a tool in no area is a system admin's to make. A repeat with the same idempotency key is answered with the first answer and makes nothing. The new tool starts with each age band's default line, the setting ageBandDefaultLines.",
+                "description": "Its name, and the area it belongs to if wanted.\n\nAn area's steward makes tools in their own area, or an area inside it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a tool in no area is a system admin's to make. A repeat with the same idempotency key is answered with the first answer and makes nothing. The new tool starts with each age band's default line.",
                 "operationId": "createTool",
                 "x-permission": "access.tool.create",
                 "x-rateLimitClass": "admin",
@@ -97654,7 +97654,7 @@
                     "tools"
                 ],
                 "summary": "Read a tool",
-                "description": "Its facts, whether it is in service, and the hardware located at it, each piece with its state, for a caller who may see hardware there. A tool's page reads it when it opens.",
+                "description": "Its facts, whether it is in service, and the hardware located at it, each piece with its state, for a caller who may see hardware there.",
                 "operationId": "readTool",
                 "x-permission": "access.tool.view",
                 "x-builtIn": {
@@ -97761,7 +97761,7 @@
                     "tools"
                 ],
                 "summary": "Change a tool",
-                "description": "Any of its name, its area, and how its sessions run and for how long, which changes no session open at it. An admin presses Edit on the Tools page. A new area is asked for as well as the tool, so an area's steward moves a tool only within their own area, and a tool given no area is a system admin's alone. A retired tool takes no change.",
+                "description": "Any of its name, its area, and how its sessions run and for how long, which changes no session open at it.\n\nA new area is asked for as well as the tool, so an area's steward moves a tool only within their own area, and a tool given no area is a system admin's alone. A retired tool takes no change.",
                 "operationId": "changeTool",
                 "x-permission": "access.tool.edit",
                 "x-rateLimitClass": "admin",
@@ -97948,7 +97948,7 @@
                     "tools"
                 ],
                 "summary": "Retire a tool",
-                "description": "It is kept, since the access record names it, and read and listed, and takes no change. An admin presses Retire on the Tools page. It is refused while hardware that is not retired is located at it. A tool retired already is answered as it is.",
+                "description": "It is kept, since the access record names it, read and listed, and takes no change. It is refused while hardware that is not retired is located at it. A tool retired already is answered as it is.",
                 "operationId": "retireTool",
                 "x-permission": "access.tool.delete",
                 "x-rateLimitClass": "admin",
@@ -98327,7 +98327,7 @@
                     "tools"
                 ],
                 "summary": "Read where a tool stands in the list of tools",
-                "description": "The tools before and after it under the list's own filters, by name, its place and the total, so that a tool's page can step through the list it was opened from. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, under the list's permission, from the one query both call, which holds the list's sight: a tool outside the areas a steward's holding is limited to is never a neighbor and never counted. The tool the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place.",
+                "description": "The tools before and after it under the list's own filters, by name, its place and the total, so that a caller can step through the list a tool was opened from.\n\nEach neighbor is named by its name, as the list's row names it, and the list is worked out afresh. It is read as the list is, under the list's permission, from the one query both call, which holds the list's sight: a tool outside the areas a steward's holding is limited to is never a neighbor and never counted. The tool the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place.",
                 "operationId": "readToolNeighbors",
                 "x-permission": "access.tool.view",
                 "x-builtIn": {
@@ -98471,7 +98471,7 @@
                     "tools"
                 ],
                 "summary": "Set what a tool requires",
-                "description": "The certifications a person must hold to use it, sent whole. From the next check on, a person who does not hold each of them, current or due for renewal, is refused there. An admin presses Add or Remove in a tool's Requires card. A retired tool takes no list.",
+                "description": "The certifications a person must hold to use it, sent whole. From the next check on, a person who does not hold each of them, current or due for renewal, is refused there. A retired tool takes no list.",
                 "operationId": "setToolRequirements",
                 "x-permission": "access.tool.edit",
                 "x-rateLimitClass": "admin",
@@ -98666,7 +98666,7 @@
                     "tools"
                 ],
                 "summary": "Return a tool to service",
-                "description": "Its mark is lifted, and the access check from hardware located at it decides as before. An admin presses Return to service on the Tools page or the tool's page. It asks a recent reauthentication. A tool in service is answered as it is.",
+                "description": "Its mark is lifted, and the access check from hardware located at it decides as before. It asks a recent reauthentication. A tool in service is answered as it is.",
                 "operationId": "returnToolToService",
                 "x-permission": "access.tool.returnToService",
                 "x-rateLimitClass": "admin",
@@ -98830,7 +98830,7 @@
                     "tools"
                 ],
                 "summary": "Take a tool out of service with a reason",
-                "description": "From now on every access check from hardware located at it is refused with `outOfService`, and that hardware reads the reason in its own state. Sent again, it replaces the reason and keeps when the mark was made. An admin presses Take out of service on the Tools page or the tool's page. A retired tool takes no mark.\n\nAn integration key given the permission marks it too, and the mark records the key as who made it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "From now on every access check from hardware located at it is refused with `outOfService`, and that hardware reads the reason in its own state.\n\nSent again, it replaces the reason and keeps when the mark was made. A retired tool takes no mark. An integration key given the permission marks it too, and the mark records the key as who made it; where the database does not keep the key, a key is refused as unavailable.",
                 "operationId": "takeToolOutOfService",
                 "x-permission": "access.tool.takeOutOfService",
                 "x-rateLimitClass": "admin",
@@ -98998,7 +98998,7 @@
                     "areas"
                 ],
                 "summary": "List the areas",
-                "description": "Every area the caller may see, retired ones included, by name, each with the area it is inside, its address and whether it is in service, each read up the tree. The Areas page reads it and draws the tree, and so do the forms that locate hardware, say which area a tool belongs to and choose the area another goes inside. An area's steward is given their own area and every area inside it alone. Asked for the areas the caller may manage, it gives those alone, which the dialog that deletes an area offers to take what is inside. A row does not carry the hardware located there, which an area's read does. The page, its sight and its filters are the list's one query, which an area's place in the list reads too.",
+                "description": "Every area the caller may see, retired ones included, by name, each with the area it is inside, its address and whether it is in service, each read up the tree.\n\nAn area's steward is given their own area and every area inside it alone. Asked for the areas the caller may manage, it gives those alone. A row does not carry the hardware located there, which an area's read does. The page, its sight and its filters are the list's one query, which an area's place in the list reads too.",
                 "operationId": "listAreas",
                 "x-permission": "access.area.view",
                 "x-alsoAsks": [
@@ -99148,7 +99148,7 @@
                     "areas"
                 ],
                 "summary": "Make an area",
-                "description": "Its name, the area it goes inside if wanted, and its own address if wanted. An admin presses Add area on the Areas page. An area's steward makes areas inside their own area alone: an area they may not reach is refused exactly as one that does not exist is refused them, and an area at the top, a building or a site, is a system admin's to make. A repeat with the same idempotency key is answered with the first answer and makes nothing. The new area starts with each age band's default line, the setting ageBandDefaultLines.",
+                "description": "Its name, the area it goes inside if wanted, and its own address if wanted.\n\nAn area's steward makes areas inside their own area alone: an area they may not reach is refused exactly as one that does not exist is refused them, and an area at the top, a building or a site, is a system admin's to make. A repeat with the same idempotency key is answered with the first answer and makes nothing. The new area starts with each age band's default line.",
                 "operationId": "createArea",
                 "x-permission": "access.area.create",
                 "x-rateLimitClass": "admin",
@@ -99313,7 +99313,7 @@
                     "areas"
                 ],
                 "summary": "Read an area",
-                "description": "Its facts, whether it is in service, and the hardware located at it, each piece with its state, for a caller who may see hardware there. An area's page reads it when it opens.",
+                "description": "Its facts, whether it is in service, and the hardware located at it, each piece with its state, for a caller who may see hardware there.",
                 "operationId": "readArea",
                 "x-permission": "access.area.view",
                 "x-rateLimitClass": "admin",
@@ -99415,7 +99415,7 @@
                     "areas"
                 ],
                 "summary": "Change an area",
-                "description": "Any of its name, the area it is inside and its own address. An admin presses Edit on the Areas page. A new parent is asked for as well as the area, so an area's steward moves an area only within their own, and never their own area itself, since every area they reach is inside it; moving an area to the top is a system admin's alone. A retired area takes no change.",
+                "description": "Any of its name, the area it is inside and its own address.\n\nA new parent is asked for as well as the area, so an area's steward moves an area only within their own and never their own area itself, and moving an area to the top is a system admin's alone. A retired area takes no change.",
                 "operationId": "changeArea",
                 "x-permission": "access.area.edit",
                 "x-rateLimitClass": "admin",
@@ -99603,7 +99603,7 @@
                     "areas"
                 ],
                 "summary": "Retire an area",
-                "description": "It is kept, since the access record and past sessions name it, and read and listed, and takes no change. An admin presses Delete on the area's page or the Areas page. Where anything uses it, the call names the area that takes it, and in the same act the areas, tools and hardware inside it move there, its coming sessions are held there, the access of coming sessions and of programs opens it in its place, its certifications belong to that area, and it takes the retired area's stricter age lines, each as a move made by hand. A coming session moved to a time that area is held is answered `areaClash`, and saved when the call says to save it anyway. That area is asked for as well as the one retired, so an area's steward moves things only within their own area. Nobody moves through retiring what they could not move by itself: each type of thing that moves asks what moving one of it by hand asks, its permission for each record and for the area that takes them, and its reauthentication, so a retiring that moves hardware or a certification asks a recent reauthentication and one that moves neither asks none. An area retired already is answered as it is, and nothing moves.",
+                "description": "It is kept, since the access record and past sessions name it, read and listed, and takes no change.\n\nWhere anything uses it, the call names the area that takes it, and in the same act the areas, tools and hardware inside it move there, its coming sessions are held there, the access of coming sessions and of programs opens it in its place, its certifications belong to that area, and it takes the retired area's stricter age lines, each as a move made by hand. A coming session moved to a time that area is held is answered `areaClash`, and saved when the call says to save it anyway. That area is asked for as well as the one retired, so an area's steward moves things only within their own area. Nobody moves through retiring what they could not move by itself: each type of thing that moves asks what moving one of it by hand asks, its permission for each record and for the area that takes them, and its reauthentication, so a retiring that moves hardware or a certification asks a recent reauthentication and one that moves neither asks none. An area retired already is answered as it is, and nothing moves.",
                 "operationId": "retireArea",
                 "x-permission": "access.area.delete",
                 "x-rateLimitClass": "admin",
@@ -100201,7 +100201,7 @@
                     "areas"
                 ],
                 "summary": "Read where an area stands in the list of areas",
-                "description": "The areas before and after it under the list's own filters, by name, its place and the total, so that an area's page can step through the list it was opened from. Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is kept.\n\nIt is read as the list is, under the list's permission, from the one query both call, which holds the list's sight: an area outside those a steward's holding is limited to is never a neighbor and never counted. The area the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place.",
+                "description": "The areas before and after it under the list's own filters, by name, its place and the total, so that a caller can step through the list an area was opened from.\n\nEach neighbor is named by its name, as the list's row names it, and the list is worked out afresh. It is read as the list is, under the list's permission, from the one query both call, which holds the list's sight: an area outside those a steward's holding is limited to is never a neighbor and never counted. The area the path names is refused as reading it refuses it, before anything of the list is read, and as an id that names nothing is. One the filters do not keep now holds its place.",
                 "operationId": "readAreaNeighbors",
                 "x-permission": "access.area.view",
                 "x-alsoAsks": [
@@ -100352,7 +100352,7 @@
                     "areas"
                 ],
                 "summary": "Set what an area requires",
-                "description": "The certifications attached to it, sent whole, each saying whether the area marks it as required, and, where it is sent, its list of requirements, whole: the agreements and the ID check a person must have to be in it or to use anything inside it. From the next check on, a person comes into the area only holding one attached to it or to anything inside it, and nobody comes in, or uses anything inside it, without each one marked required. An admin presses Add or Remove in an area's Requires card. A retired area takes no list.",
+                "description": "The certifications attached to it, sent whole, each saying whether the area marks it as required, and, where it is sent, its list of requirements, whole: the agreements and the ID check a person must have to be in it or to use anything inside it.\n\nFrom the next check on, a person comes into the area only holding one attached to it or to anything inside it, and nobody comes in, or uses anything inside it, without each one marked required. A retired area takes no list.",
                 "operationId": "setAreaRequirements",
                 "x-permission": "access.area.edit",
                 "x-rateLimitClass": "admin",
@@ -100547,7 +100547,7 @@
                     "areas"
                 ],
                 "summary": "Read what retiring an area would move",
-                "description": "The dialog that deletes an area reads it to list what moves and to ask for the area that takes it only where one is needed. It says whether one is needed, and for each type of record that would move how many, naming those the caller may read. A retired area moves nothing. Nothing is written.",
+                "description": "Whether an area to take it must be named, and for each type of record that would move how many, naming those the caller may read. A retired area moves nothing. Nothing is written.",
                 "operationId": "previewAreaRetirement",
                 "x-permission": "access.area.delete",
                 "x-rateLimitClass": "admin",
@@ -100656,7 +100656,7 @@
                     "areas"
                 ],
                 "summary": "Return an area to service",
-                "description": "Its mark is lifted, and the access check from hardware located at it decides as before. An admin presses Return to service on the Areas page or the area's page. It asks a recent reauthentication. An area in service is answered as it is.",
+                "description": "Its mark is lifted, and the access check from hardware located at it decides as before. It asks a recent reauthentication. An area in service is answered as it is.",
                 "operationId": "returnAreaToService",
                 "x-permission": "access.area.returnToService",
                 "x-rateLimitClass": "admin",
@@ -100820,7 +100820,7 @@
                     "areas"
                 ],
                 "summary": "Take an area out of service with a reason",
-                "description": "From now on every access check from hardware located at it is refused with `outOfService`, and that hardware reads the reason in its own state. Sent again, it replaces the reason and keeps when the mark was made. An admin presses Take out of service on the Areas page or the area's page. A retired area takes no mark.\n\nAn integration key given the permission marks it too, and the mark records the key as who made it. Until the migration that keeps the key has run, a key is refused as unavailable.",
+                "description": "From now on every access check from hardware located at it is refused with `outOfService`, and that hardware reads the reason in its own state.\n\nSent again, it replaces the reason and keeps when the mark was made. A retired area takes no mark. An integration key given the permission marks it too, and the mark records the key as who made it; where the database does not keep the key, a key is refused as unavailable.",
                 "operationId": "takeAreaOutOfService",
                 "x-permission": "access.area.takeOutOfService",
                 "x-rateLimitClass": "admin",
@@ -134813,7 +134813,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The tool the hardware that asked was located at then, or the tool an ask named; null where it was at none, or the caller may not see that tool (`access.tool.view`).",
+                        "description": "The tool the hardware that asked was located at then, or the tool an ask named; null where the hardware was at none, or the caller may not see that tool (`access.tool.view`).",
                         "x-references": "tool"
                     },
                     "area": {
@@ -134825,7 +134825,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "The area the hardware that asked was located at then, or the area an ask named; null where it was at none, or the caller may not see that area (`access.area.view`).",
+                        "description": "The area the hardware that asked was located at then, or the area an ask named; null where the hardware was at none, or the caller may not see that area (`access.area.view`).",
                         "x-references": "area"
                     },
                     "hardware": {
@@ -143328,7 +143328,7 @@
                     "pointedHere",
                     "available"
                 ],
-                "description": "A check-in tablet, as a session's page lists it for pointing: its name, whether it reaches this session now and whether it is idle, and, to a caller who may see hardware, where it is located and where it stands.",
+                "description": "A check-in tablet, as offered for pointing at a session: its name, whether it reaches this session now and whether it is idle, and, to a caller who may see hardware, where it is located and where it stands.",
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -143365,7 +143365,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Where it stands, as the Hardware page reads it. Derived. Left out for a caller who may not see hardware.",
+                        "description": "Where it stands. Derived. Left out for a caller who may not see hardware.",
                         "x-shownWith": [
                             "access.hardware.view"
                         ]
@@ -143386,7 +143386,7 @@
                 "required": [
                     "items"
                 ],
-                "description": "The check-in tablets that are not retired, by name, as a session's page lists them for pointing.",
+                "description": "The check-in tablets that are not retired, by name, offered for pointing one at a session.",
                 "properties": {
                     "items": {
                         "type": "array",
@@ -173809,7 +173809,7 @@
                     "total",
                     "items"
                 ],
-                "description": "One type of record that retiring an area would move, as the preview gives it: how many would move, and by name those the caller may read, so a screen says how many more there are.",
+                "description": "One type of record that retiring an area would move, as the preview gives it: how many would move, and by name those the caller may read, so a caller knows how many more there are.",
                 "properties": {
                     "total": {
                         "type": "integer",
@@ -183749,7 +183749,7 @@
                 "properties": {
                     "allowed": {
                         "type": "boolean",
-                        "description": "Whether the caller may use it now, as {@see AccessDecision} answers."
+                        "description": "Whether the caller may use it now, as the one decider answers (ACC-1)."
                     },
                     "notice": {
                         "oneOf": [

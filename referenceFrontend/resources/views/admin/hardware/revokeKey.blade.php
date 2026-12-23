@@ -1,9 +1,6 @@
 {{--
-    The box that revokes a set-up piece's key (App\Http\Controllers\Admin\Hardware\ShowRevokeHardwareKey,
-    HW-4, API-22): "Revoke" $name's key, where $name is the piece's name as the key's answer
-    names it, and what follows. It carries $etag, the version tag of the key as it was read
-    (App\Support\Admin\RecordTags). It is a form's own page (<x-modal-page>): a piece's page opens it in
-    a modal, whose save redraws that page's head and form in place, and it is a page of its own with script off.
+    The box that revokes a set-up piece's key, a form's own page a piece's page opens in a modal: Revoke
+    $name's key, carrying $etag, the key's version tag as it was read (HW-6, API-22).
 --}}
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();

@@ -88,7 +88,7 @@ var (
 	faultDoorNotOpened = server.Fault{Code: "doorNotOpened", Part: "door", Text: "The door did not open"}
 )
 
-// ErrKeyRefused is a loop that ended because the server no longer takes the camera's key.
+// ErrKeyRefused is a loop that ended because the server refuses the camera's key.
 var ErrKeyRefused = errors.New("the server no longer takes this camera's key")
 
 // Run runs one camera's loop until the context ends, or the server refuses its key, when it answers

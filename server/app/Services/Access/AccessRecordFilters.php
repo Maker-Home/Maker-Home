@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Models\Tools\Tool;
 
 /**
- * Which entries of the access record a page keeps (ACC-13, R608): the areas the caller's
+ * Which entries of the access record a page keeps (ACC-13, PRM-5): the areas the caller's
  * limits reach, and each filter the caller asked for, every one already found. A filter left null keeps
  * every entry.
  */

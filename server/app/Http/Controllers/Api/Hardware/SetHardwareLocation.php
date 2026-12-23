@@ -14,11 +14,11 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Locate a piece of hardware at a tool or an area (HW-5, SEC-59), in place of where it
- * was: what its key reaches follows it, and the key itself is not touched. An admin presses Move on the
- * Hardware page. It asks a recent reauthentication, and the permission both for the piece as it stands, which is the
- * place it leaves, and for the place it goes to, so an area's steward moves hardware only within their
- * own area. At most eight pieces are located at one place. A retired piece takes no move.
+ * Locate a piece of hardware at a tool or an area (HW-5, SEC-59), in place of its location: what its key
+ * reaches follows it, and the key itself is not touched. It asks a recent reauthentication, and the
+ * permission both for the piece as it stands, which is the place it leaves, and for the place it goes to, so
+ * an area's steward moves hardware only within their own area. At most eight pieces are located at one
+ * place. A retired piece takes no move.
  */
 final readonly class SetHardwareLocation
 {
@@ -34,10 +34,6 @@ final readonly class SetHardwareLocation
     ) {}
 
     /**
-     * Move it.
-     *
-     * @param  SetHardwareLocationRequest  $request  The type of place and its id.
-     * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `invalidArgument` for a type of place its type does not
      *                          allow, `unknownReference` for a place not found, `locationFull` for a place
      *                          with eight pieces already, or `notFound` for a piece that is retired.

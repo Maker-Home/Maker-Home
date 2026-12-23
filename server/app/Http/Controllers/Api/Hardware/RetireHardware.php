@@ -13,9 +13,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retire a piece of hardware that is gone (D38, R586): its keys are revoked, and it is
- * kept on record only, to be read and never changed again. An admin
- * presses Retire on the Hardware page. A piece already retired is answered as it stands.
+ * Retire a piece of hardware that is gone (HW-6): its keys are revoked, and it is kept on record only, to
+ * be read and never changed again. A piece already retired is answered as it stands.
  */
 final readonly class RetireHardware
 {
@@ -29,10 +28,6 @@ final readonly class RetireHardware
     ) {}
 
     /**
-     * Retire it.
-     *
-     * @param  Request  $request  The call, which carries the caller.
-     * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `notFound` for a piece gone meanwhile.
      */
     public function __invoke(Request $request, HardwareRecord $hardwareId): Hardware|Refusal

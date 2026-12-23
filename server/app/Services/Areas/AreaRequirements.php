@@ -16,11 +16,12 @@ use App\Support\Requirements\RequirementToSet;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * What a person must have to be in a place (ACC-30): the agreements and the ID check an area
- * lists, which every area inside it and every tool in it asks too. An area's list is a list of requirements as a
- * certification's is ({@see Requirements}), written whole and audited, and it never names a credential. A place
- * in no area, a tool or hardware placed nowhere or a session held elsewhere, asks what every area at the top
- * lists, taken together. Nothing is copied down: what a place asks is read from the lists at each read (P6).
+ * What a person must have to be in a place (ACC-30): the agreements and the ID check an area lists, which
+ * every area inside it and every tool in it asks too, written whole as a certification's list is and read
+ * for one place or many in one statement.
+ *
+ * A place in no area asks what every area at the top lists, taken together. Nothing is copied down: what a
+ * place asks is read from the lists at each read (P6).
  */
 final readonly class AreaRequirements
 {
@@ -37,10 +38,9 @@ final readonly class AreaRequirements
 
     /**
      * Write an area's list whole, in the order given, inside the caller's transaction and under the area's row
-     * lock, which the caller holds, as {@see Requirements::write()} writes every holder's.
+     * lock, which the caller holds.
      *
-     * @param  Area  $area  The area, saved and locked.
-     * @param  list<RequirementToSet>  $requirements  The list, as {@see Requirements::checked()} answered it.
+     * @param  list<RequirementToSet>  $requirements  The list, checked.
      */
     public function set(Area $area, array $requirements): void
     {
@@ -48,12 +48,10 @@ final readonly class AreaRequirements
     }
 
     /**
-     * What each of some places asks, by its chain, in one statement however many chains and whether a chain is
-     * empty. For a chain with areas: the list of each of its areas, the nearest area first, each area's in its
-     * order. For an empty chain: the list of every area at the top that is not retired, taken together, by the
-     * area's row key, each area's in its order. In each answer an agreement is asked once and the ID check once,
-     * from the nearest area that lists it (at the top, the lowest row key). Every type is answered; a caller
-     * keeps to the types it asks.
+     * What each of some places asks, by its chain, in one statement however many chains. For a chain with
+     * areas: the list of each of its areas, the nearest area first, each area's in its order. For an empty
+     * chain: the lists of every area at the top that is not retired, by the area's row key. An agreement is
+     * answered once and the ID check once, from the nearest area that lists it. Every type is answered.
      *
      * @param  list<AreaChain>  $chains  The chains, each nearest first.
      * @return array<int, list<AreaRequirement>> By the chain's index in the list given; empty for a place that asks nothing.
@@ -77,8 +75,7 @@ final readonly class AreaRequirements
     }
 
     /**
-     * The agreements a place asks (ACC-30, ACC-2 step 5), as {@see agreementsOfEach()} answers them for one
-     * chain, so the door and the sessions read one list with one filter.
+     * The agreements one place asks (ACC-30, ACC-2 step 5).
      *
      * @param  AreaChain  $chain  The place's chain, nearest first; empty for a place in no area.
      * @return list<Document> Empty where the place asks none.
@@ -89,13 +86,10 @@ final readonly class AreaRequirements
     }
 
     /**
-     * The agreements each of some places asks (ACC-30, ACC-2 step 5, AGR-4), by its chain, as {@see ofChains()}
-     * orders them: for a chain with areas, those its areas list, the nearest area first, each area's in its
-     * order; for an empty chain, those every area at the top that is not retired lists, by the area's row key.
-     * Each agreement once in a chain's answer. Only the rows of the type agreement are read, never the ID check,
-     * and only a document that must be signed and is not retired is answered: a retired area keeps its list, and
-     * nothing that can no longer be signed is asked from it. One statement however many chains, the documents
-     * read joined to the rows.
+     * The agreements each of some places asks (ACC-30, ACC-2 step 5, AGR-4), by its chain, ordered as the
+     * places' lists are, each agreement once in a chain's answer. Only a document that must be signed and is
+     * not retired is answered, so a retired area's list asks nothing that cannot be signed. One statement
+     * however many chains.
      *
      * @param  list<AreaChain>  $chains  The chains, each nearest first; an empty one for a place in no area.
      * @return array<int, list<Document>> By the chain's index in the list given; empty for a place that asks none.
@@ -120,11 +114,10 @@ final readonly class AreaRequirements
     }
 
     /**
-     * The rows of some places' lists, by the chain, in one statement however many chains and whether a chain
-     * is empty, the one building of the areas {@see ofChains()} and {@see agreementsAt()} share: for a chain
-     * with areas, the rows of each of its areas, the nearest area first; for an empty chain, the rows of every
-     * area at the top that is not retired, by the area's row key; each area's in its order. No statement is
-     * made where no chain has areas and none is empty.
+     * The rows of some places' lists, by the chain, in one statement however many chains: for a chain with
+     * areas, the rows of each of its areas, the nearest area first; for an empty chain, the rows of every area
+     * at the top that is not retired, by the area's row key; each area's in its order. No statement is made
+     * where no chain has areas and none is empty.
      *
      * @template TRow of Requirement|Document
      *
@@ -153,7 +146,7 @@ final readonly class AreaRequirements
             }
         });
         if ($anyEmpty) {
-            // True where the row's area is at the top and not retired, null otherwise: no area record is read.
+            // Whether the row's area is at the top is read as a column, so no area record is loaded.
             $query->addSelect([self::AT_THE_TOP => Area::query()->selectRaw('true')->whereColumn('areas.id', 'requirements.area_id')->whereNull('areas.parent_id')->whereNull('areas.retired_at')]);
         }
         $byArea = [];
@@ -184,10 +177,8 @@ final readonly class AreaRequirements
 
     /**
      * The first area not retired, by its name, whose list names an agreement; null where none does. Read under
-     * the lock on the agreement its retirement or the clearing of its signing takes, which a write of a list that
-     * names it waits on ({@see Requirements::checked()}), so a list written meanwhile counts.
-     *
-     * @param  Document  $agreement  The agreement, locked to be written.
+     * the lock on the agreement that its retirement or the clearing of its signing takes, which a write of a
+     * list that names it waits on, so a list written meanwhile counts.
      */
     public function firstRequiring(Document $agreement): ?Area
     {

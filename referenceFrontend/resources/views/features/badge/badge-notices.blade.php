@@ -1,11 +1,8 @@
 {{--
     The badge's sentences for a phone that is being set up or cannot show a code, each hidden until the
-    badge's script (public/assets/portal/badge.js) shows the one that fits: setting up, offline, signed
-    out, a browser that cannot, the most phones allowed, revoked with Set up this phone again, failed with
-    the frontend's sentence, the line that says the phone is offline while the code still works, and how
-    far off the phone's clock is, and the line that says to add the site to the home screen, shown on an
-    iPhone whose browser has not, since that browser keeps the badge's key only seven days otherwise
-    (POR-4). The badge page and the badge's dialog both draw them.
+    badge's script shows the one that fits, on the badge page and in the badge's dialog (ACC-5, ACC-26,
+    POR-4). The line that says to add the site to the home screen is for an iPhone whose browser has not,
+    since that browser keeps the badge's key only seven days otherwise.
 --}}
 <p class="mb-0" data-mh-badge-notice="setUp" hidden>Setting up this phone.</p>
 <p class="mb-0" data-mh-badge-notice="offline" hidden>Connect once to set up your badge.</p>

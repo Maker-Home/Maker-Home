@@ -5462,7 +5462,7 @@ final class ApiPool
     }
 
     /**
-     * Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`.
+     * Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`, to be checked against its statement's size and SHA-256 before it is installed.
      *
      * `GET /api/v1/hardware/current/releases/{releaseVersion}/program`, public.
      *

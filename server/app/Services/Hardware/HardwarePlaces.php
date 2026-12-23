@@ -16,10 +16,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Where hardware goes, as an operation's body names it (HW-5, ACC-29, D126): a tool or an
- * area of a type the hardware's type allows, found, not retired, taken for update and reached by the
- * caller with `access.hardware.create` or `access.hardware.edit`; and whether the caller may leave a piece located nowhere, where
- * it belongs to no area.
+ * Where hardware goes, as an operation's body names it (HW-5, ACC-29): a tool or an area of a type the
+ * hardware's type allows, found, not retired, taken for update and reached by the caller with the permission
+ * to manage hardware; and whether the caller may leave a piece located nowhere, in no area.
  */
 final readonly class HardwarePlaces
 {
@@ -33,15 +32,11 @@ final readonly class HardwarePlaces
     ) {}
 
     /**
-     * The place a body names.
+     * The place a body names, taken for update.
      *
-     * @param  Caller  $caller  Who is calling.
-     * @param  HardwareType  $hardwareType  The hardware's type.
-     * @param  HardwareLocationType  $type  The type of place.
-     * @param  string  $id  Its id as sent.
      * @param  string  $field  The field of the body that holds the location, for a refusal's fields.
      * @return Tool|Area|Refusal A refusal with code `invalidArgument` for a type of place the hardware's type
-     *                           does not allow, or `unknownReference` for a place not found.
+     *                           does not allow, or `unknownReference` for a place not found or not reached.
      */
     public function target(Caller $caller, HardwareType $hardwareType, HardwareLocationType $type, string $id, string $field): Tool|Area|Refusal
     {
@@ -55,10 +50,9 @@ final readonly class HardwarePlaces
     }
 
     /**
-     * Whether the caller may leave a piece located nowhere, in no area: they hold the permission for
-     * every record, since a steward reaches only what is in their own area.
+     * Whether the caller may leave a piece located nowhere, in no area: only a holder of the permission for
+     * every record may, since a steward reaches only what is in their own area.
      *
-     * @param  Caller  $caller  Who is calling.
      * @return true|Refusal A refusal with code `permissionMissing` for a caller who holds the permission
      *                      only under limits.
      */

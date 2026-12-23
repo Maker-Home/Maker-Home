@@ -1,5 +1,5 @@
 // The reference reader for an Arduino Ethernet board: a legacy reader, which cannot speak HTTPS and
-// so calls the server over plain HTTP (docs/standards.md ACC-21, HW-2, SEC-68). Not secure, known, and
+// so calls the server over plain HTTP (ACC-21, HW-2, SEC-68). Not secure, known, and
 // kept only until such boards are replaced. How it is written and why: standards.md.
 //
 // 2.1.0

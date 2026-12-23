@@ -48,7 +48,7 @@ type Part[M any] struct {
 }
 
 // file is the settings file as it is written. The blocks are left for their plugins. setUpLink is read
-// and not used: the reader no longer shows a code of its own, and a settings file that still names it
+// and not used: the reader shows no code of its own, and a settings file that names it
 // is read as it is, so a reader's file doesn't need changing.
 type file struct {
 	Server    string            `json:"server"`

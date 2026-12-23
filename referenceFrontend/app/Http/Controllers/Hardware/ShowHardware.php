@@ -20,17 +20,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware`: the page of the hardware this browser is (HW-13, HW-7). With no key
- * kept, the browser goes to the set-up page. Otherwise the hardware reads itself
- * (`readCurrentIntegrationKey`) through its own client, and the page is the screen its record names: for a
- * type that states its layouts, the screen of the layout set on its record in {@see layoutScreens()}, and for
- * any other type the screen its type's value names in {@see screens()}, one class and one view for each that
- * has one. Where none is named, the page says which hardware the browser is set up as, and that there is
- * nothing to show: a wall display's screen its own program draws, or a web page. The frontend decides nothing
- * about a type: it picks the screen the value names. What the read answers of the hardware's name, type
- * and pace is noted beside the key, so that where a later read is refused the screen is still drawn as
- * that type, at that pace, saying it was not updated. An answer of `noCredential` forgets the key, and the
- * browser goes to the set-up page.
+ * `GET /hardware`: the page of the hardware this browser is, which is the screen its record names (HW-13,
+ * HW-7, HW-9).
+ *
+ * With no key kept, the browser goes to the set-up page. Otherwise the hardware reads itself through its own
+ * client: for a type that states its layouts the screen is the layout set on its record, for any other type
+ * the screen its type's value names, one class and one view for each that has one, and where none is named the
+ * page says which hardware the browser is set up as and that there is nothing to show. The frontend decides
+ * nothing about a type. What the read answers of the hardware's name, type and pace is noted beside the key,
+ * so that where a later read is refused the screen is still drawn as that type, at that pace, saying it was
+ * not updated; an answer that the key is refused forgets the key, and the browser goes to the set-up page.
  */
 final readonly class ShowHardware
 {
@@ -61,10 +60,6 @@ final readonly class ShowHardware
     }
 
     /**
-     * @param  HardwareKeys  $keys  The key this browser keeps.
-     * @param  HardwareApi  $hardware  The hardware's own client.
-     * @param  Container  $container  Makes the screen.
-     * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The addresses the browser is sent to.
      */
     public function __construct(
@@ -116,7 +111,6 @@ final readonly class ShowHardware
     /**
      * The page of a type with no screen here, with the organization's name read as the hardware.
      *
-     * @param  ApiClient  $api  The hardware's client.
      * @param  string  $name  The name of the hardware, or of its key where the key stands for none.
      */
     private function nothingToShow(ApiClient $api, string $name): Response

@@ -13,9 +13,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set an area's weekly hours (ACC-16, PRM-13), sent whole: the periods it is open in, which
- * hold for everything inside it, every area and tool there. None is every hour. A retired area takes no
- * hours.
+ * Set an area's weekly hours (ACC-16, PRM-13), sent whole: the periods it is open in, which hold for
+ * everything inside it, every area and tool there. None is every hour. A retired area takes no hours.
  */
 final readonly class SetAreaHours
 {
@@ -29,10 +28,6 @@ final readonly class SetAreaHours
     ) {}
 
     /**
-     * Set them.
-     *
-     * @param  SetHoursRequest  $request  The periods.
-     * @param  Area  $areaId  The area the path named.
      * @return AccessArea|Refusal A refusal with code `invalidArgument` naming the period's field at fault for a time
      *                            not as `HH:MM`, a period that does not close after it opens, or two of one
      *                            day that overlap, or `notFound` for an area that is retired.

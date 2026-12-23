@@ -15,16 +15,14 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
- * Who is in the building (HW-10, SEC-67, R592, ACC-29, P5, P6): the one function of who is
- * present ({@see AccessPresence}), read at each area at the top that is not retired, over the setting
- * {@see AccessSettings::BUILDING_PRESENCE_SECONDS}. A person who scanned in at more than one area at the
- * top is on the roster once, under the area of their latest allowed check. Nobody is left off it: a
- * person under 18 and a nonmember on a session pass are on it as everyone is. It decides nothing, stores
- * nothing and writes nothing. Its statements grow with the areas at
- * the top and never with the people on it.
+ * Who is in the building (HW-10, SEC-67, P6): the one function of who is present, read at each area at the
+ * top that is not retired, over the setting of how long a person stays on the roster.
  *
- * The roster is ordered by display name, then by the person's id, held whole and paged by the shared
- * pager.
+ * A person who scanned in at more than one area at the top is on the roster once, under the area of their
+ * latest allowed check, and nobody is left off it: a person under 18 and a nonmember on a session pass are
+ * on it as everyone is. It decides nothing, stores nothing and writes nothing, and its statements grow with
+ * the areas at the top and never with the people on it. The roster is ordered by display name, then by the
+ * person's id, held whole and paged by the shared pager.
  */
 final readonly class BuildingRoster
 {
@@ -42,7 +40,6 @@ final readonly class BuildingRoster
     /**
      * Everyone in the building at a moment, in the roster's order.
      *
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return list<RosterEntry>
      */
     public function at(\DateTimeImmutable $at): array
@@ -65,11 +62,9 @@ final readonly class BuildingRoster
     }
 
     /**
-     * One page of the roster at a moment, kept to one area at the top or not.
+     * One page of the roster at a moment.
      *
-     * @param  PageRequest  $page  The page asked for.
      * @param  ?Area  $area  The area at the top it is kept to; null for the whole building.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return Page<RosterEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ?Area $area, \DateTimeImmutable $at): Page|Refusal
@@ -85,7 +80,6 @@ final readonly class BuildingRoster
     /**
      * An entry's place in the roster's order: the person's display name, then their id.
      *
-     * @param  RosterEntry  $entry  The entry.
      * @return array{0: string, 1: string}
      */
     private static function keyOf(RosterEntry $entry): array
@@ -96,8 +90,8 @@ final readonly class BuildingRoster
     /**
      * The order of two places: by the name without regard to case, then by the name exactly, then by the id.
      *
-     * @param  array{0: string, 1: string}  $one  The first.
-     * @param  array{0: string, 1: string}  $other  The second.
+     * @param  array{0: string, 1: string}  $one
+     * @param  array{0: string, 1: string}  $other
      */
     private static function compare(array $one, array $other): int
     {

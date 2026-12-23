@@ -16,11 +16,11 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The photos the roster of who is in the building shows (HW-10, HW-14, MEM-13): the photo a
- * person gave, for a person known to be 18 or older, named by the id of its file. A person under 18, one
- * with no date of birth on record and one who gave no photo are shown by none, and a Gravatar is not used.
- * A file is given only while it is the photo of a person on the roster now who is shown so; any other file
- * is not found, the same in every case. A replaced photo is a new file, so a file's bytes never change
+ * The photos the roster of who is in the building shows (HW-10, HW-14, MEM-13): the photo a person gave, for
+ * a person known to be 18 or older, named by the id of its file.
+ *
+ * A file is given only while it is the photo of a person on the roster now who is shown by it; any other
+ * file is not found, the same in every case. A replaced photo is a new file, so a file's bytes never change
  * under its id. The photo is given by the roster's own permission, so no class of the person is asked, and
  * the answer is never stored along the way (SEC-62).
  */
@@ -40,8 +40,8 @@ final readonly class RosterPhotos
     /**
      * The id of the photo file each of some roster entries is shown by.
      *
-     * @param  list<RosterEntry>  $entries  The entries.
-     * @return array<int, PublicId> The file's public id, by the person's row key, for those shown by one.
+     * @param  list<RosterEntry>  $entries
+     * @return array<int, PublicId> By the person's row key, for those shown by one.
      */
     public function fileIdsOf(array $entries): array
     {
@@ -70,8 +70,6 @@ final readonly class RosterPhotos
     /**
      * A photo file as the roster gives it, at a moment.
      *
-     * @param  StoredFile  $file  The file the path names.
-     * @param  \DateTimeImmutable  $at  The moment.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where the file is not the photo of a
      *                                    person on the roster who is shown by it; `unavailable` when it
      *                                    cannot be given now.

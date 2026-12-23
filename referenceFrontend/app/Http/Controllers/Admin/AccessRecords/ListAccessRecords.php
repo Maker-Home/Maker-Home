@@ -19,29 +19,22 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/access-records`: the access record (listAccessRecords, ACC-13, SEC-8, ADM-1),
- * newest first, drawn from what the list declares ({@see AccessRecordList}): its address is read by the
- * list's reader, and the API is asked with that, each day as the moment it begins in the organization's
- * time zone, paged by its cursor. Over the checks stands the list's bar ({@see ListBars}): Views, with the
- * saved views of the report `accessRecordList`; then the bar's one form, with When, Allowed, Reason, Action and Add
- * filter, sent by its one Apply; then Clear all. An address the
- * reader had to mend is answered with a redirect to the address as mended before anything is read for the
- * bar. The operation asks for a recent reauthentication: without one the page is drawn under the dialog
- * that confirms it is you, and is opened again once it is given. Any other refusal, a filter the API finds
- * at fault among them, is shown above the checks in the API's words, on a page answered with the status
- * that refusal has on every screen ({@see AdminResponses::statusOf()}). Each person, tool, area and piece of
- * hardware is drawn as the API answered it, and one it gave as null is not shown. The server alone limits
- * a steward to their area.
+ * `GET /admin/access-records`: the access record, newest first, under its list's bar (ACC-13, SEC-8, ADM-1).
+ *
+ * The operation asks a recent reauthentication: without one the page is drawn under the dialog that confirms
+ * it is you, and opened again once it is given. An address the list's reader had to mend is answered with a
+ * redirect to the address as mended before anything is read. Any other refusal, a filter the API finds at
+ * fault among them, is shown above the checks in the API's words, with the status that refusal has on every
+ * screen. Each person, tool, area and piece of hardware is drawn as the API answered it, and one it gave as
+ * null is not shown; the server alone limits a steward to their area.
  */
 final readonly class ListAccessRecords
 {
     /**
      * @param  AccessRecordList  $records  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
-     * @param  ListBars  $bars  The list's bar.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private AccessRecordList $records,

@@ -20,25 +20,18 @@ use App\Support\Sessions\AgeLines;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The age lines of tools and areas (AGE-4, PRM-13): the one place a tool's lines and an
- * area's are set, and the one reading of the lines in force at each. Who may set them is the permission
- * function's, so a steward sets them for their own area, the areas inside it and their tools; each change
- * of a line is a change of a record, in the audit trail.
+ * The age lines of tools and areas (AGE-4, PRM-13): the one place a tool's lines and an area's are set, and
+ * the one reading of the lines in force at each.
  *
- * The lines are sent whole, one for a band at most and {@see MOST} at most, each named by the age its band
- * starts at, as the bands are set at the moment they are given ({@see AgeLineCheck}). A band left out is
- * given no line and reads alone. Setting takes the tool or the area for update, so two settings take turns,
- * and a line that does not change is not written. A retired tool or area takes no lines.
- *
- * A line on an area holds for everything inside it, as a mark does (ACC-12): the line in force at a place
- * is the strictest of its own and of each area above it, not at all before with a guardian before alone,
- * the nearest area where two are equally strict. Nothing is copied down: it is worked out when asked (P6),
- * in two statements however deep the areas go once the chain is read. Until the migration that adds the
- * tables has run ({@see AgeLineTables}), every band reads alone, and setting lines is refused as unavailable.
- *
- * A new tool or area starts from each band's default line (AGE-3, PRM-13, {@see AgeLineCheck::defaults()}):
- * the defaults are copied into its own lines when it is made, and are its own from then, changed as any
- * other. A change of a default later changes no tool or area already made.
+ * The lines are sent whole, one for a band at most, each named by the age its band starts at as the bands
+ * are set at that moment, and a band left out reads alone; setting takes the tool or the area for update,
+ * so two settings take turns, a line that does not change is not written, a retired tool or area takes no
+ * lines, and each change is in the audit trail. A line on an area holds for everything inside it, as a
+ * mark does (ACC-12): the line in force at a place is the strictest of its own and of each area above it,
+ * not at all before with a guardian before alone, the nearest area where two are equally strict, worked
+ * out when asked (P6) in two statements however deep the areas go. Where the database keeps no age lines
+ * every band reads alone and setting lines is refused as unavailable. A new tool or area starts from each
+ * band's default line (AGE-3), copied into its own lines when it is made and its own from then.
  */
 final readonly class PlaceAgeLines implements AccessAgeLines
 {
@@ -60,11 +53,10 @@ final readonly class PlaceAgeLines implements AccessAgeLines
     ) {}
 
     /**
-     * Set a tool's lines whole. The caller has its actor set.
+     * Set a tool's lines whole.
      *
-     * @param  Tool  $tool  The tool the path named.
-     * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, {@see MOST} at most.
-     * @return Tool|Refusal The tool, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for a tool that is retired, or `ageBandUnknown` or `invalidArgument` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
+     * @param  list<array{fromAge: int, line: AgeLine}>  $lines  As sent, {@see MOST} at most.
+     * @return Tool|Refusal A refusal with code `unavailable` where the database keeps no age lines, `notFound` for a tool that is retired, or `ageBandUnknown` or `invalidArgument` for a line the bands as set do not take.
      */
     public function setForTool(Tool $tool, array $lines): Tool|Refusal
     {
@@ -92,11 +84,10 @@ final readonly class PlaceAgeLines implements AccessAgeLines
     }
 
     /**
-     * Set an area's lines whole. The caller has its actor set.
+     * Set an area's lines whole.
      *
-     * @param  Area  $area  The area the path named.
-     * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, {@see MOST} at most.
-     * @return Area|Refusal The area, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for an area that is retired, or `ageBandUnknown` or `invalidArgument` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
+     * @param  list<array{fromAge: int, line: AgeLine}>  $lines  As sent, {@see MOST} at most.
+     * @return Area|Refusal A refusal with code `unavailable` where the database keeps no age lines, `notFound` for an area that is retired, or `ageBandUnknown` or `invalidArgument` for a line the bands as set do not take.
      */
     public function setForArea(Area $area, array $lines): Area|Refusal
     {
@@ -123,12 +114,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
         });
     }
 
-    /**
-     * Give a tool just made each band's default line, inside the caller's transaction. A default of alone
-     * needs no row. Until the tables are there, nothing is written.
-     *
-     * @param  Tool  $tool  The tool, saved.
-     */
+    /** Give a tool just made each band's default line, inside the caller's transaction; a default of alone needs no row, and nothing is written where the database keeps no age lines. */
     public function startTool(Tool $tool): void
     {
         if (! $this->tables->isThere()) {
@@ -137,12 +123,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
         self::setRows([], $this->startingLines(), static fn (int $fromAge, AgeLine $line): ToolAgeLine => new ToolAgeLine(['tool_id' => $tool->id, 'from_age' => $fromAge, 'line' => $line]));
     }
 
-    /**
-     * Give an area just made each band's default line, inside the caller's transaction. A default of alone
-     * needs no row. Until the tables are there, nothing is written.
-     *
-     * @param  Area  $area  The area, saved.
-     */
+    /** Give an area just made each band's default line, inside the caller's transaction; a default of alone needs no row, and nothing is written where the database keeps no age lines. */
     public function startArea(Area $area): void
     {
         if (! $this->tables->isThere()) {
@@ -154,8 +135,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
     /**
      * The line in force for every band at a place, youngest first.
      *
-     * @param  Tool|Area  $place  The tool or the area, saved.
-     * @param  ?AreaChain  $chain  The chain already read where the caller has it: the tool's area and every area above it, empty for a tool in no area, or the area and every area above it. Null reads it.
+     * @param  ?AreaChain  $chain  The chain where the caller has read it: the tool's area and every area above it, empty for a tool in no area, or the area and every area above it; null reads it here.
      * @return list<AgeLineInForce>
      */
     #[\Override]
@@ -204,17 +184,13 @@ final readonly class PlaceAgeLines implements AccessAgeLines
         return $inForce;
     }
 
-    /**
-     * Each band's default line that is not alone: the rows a new tool or area starts with.
-     */
+    /** Each band's default line that is not alone: the rows a new tool or area starts with. */
     private function startingLines(): AgeLines
     {
         return new AgeLines(array_filter($this->check->defaults()->all(), static fn (AgeLine $line): bool => $line !== AgeLine::Alone));
     }
 
-    /**
-     * The refusal of a setting made before the migration that adds the tables has run.
-     */
+    /** The refusal of a setting made where the database keeps no age lines. */
     private static function notYet(): Refusal
     {
         return new Refusal(RefusalCode::Unavailable, "You can't change age lines until the update finishes.", 'The migration that adds tool_age_lines and area_age_lines has not run.');

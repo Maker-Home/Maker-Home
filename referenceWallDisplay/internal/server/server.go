@@ -26,7 +26,7 @@ var (
 	ErrNoKey = errors.New("there is no key")
 	// ErrNoServer is a display that belongs to no server yet.
 	ErrNoServer = errors.New("the display belongs to no server")
-	// ErrKeyRefused is a key the server no longer takes: 401, or hardware revoked or retired.
+	// ErrKeyRefused is a key the server refuses: 401, or hardware revoked or retired.
 	ErrKeyRefused = errors.New("the server refused the key")
 	// ErrMayNotAsk is 403 permissionMissing: the key may not make this read.
 	ErrMayNotAsk = errors.New("the key may not make this read")

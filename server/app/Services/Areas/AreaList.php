@@ -18,13 +18,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The list of areas as a caller is given it (ACC-29, ACC-12, PRM-5, ADM-1): one page of it,
- * and an area's place in it, both read from one query ({@see query()}), which holds the list's sight and its
- * filters and nowhere else. A caller who holds `access.area.view` for every record is given every area,
- * those not retired unless the retired ones alone are asked; a caller whose holding is limited to areas is given their areas and every area
- * inside them alone, and nothing where their roles' powers are not live. Asked for the areas the caller may
- * manage, it keeps those alone, by the same reading of `access.area.edit`. Each filter narrows that reach and
- * never widens it, and a filter that names an area that does not exist keeps nothing.
+ * The list of areas as a caller is given it (ACC-29, ACC-12, PRM-5, ADM-1): one page of it, and an area's
+ * place in it, both from one query that holds the list's sight and its filters.
+ *
+ * A caller who holds the permission to see areas for every record is given every area; a caller whose
+ * holding is limited to areas is given their areas and every area inside them alone, and nothing where
+ * their roles' powers are not live. Asked for the areas the caller may manage, it keeps those alone, by the
+ * same reading of the permission to manage areas. Each filter narrows that reach and never widens it, and a
+ * filter that names an area that does not exist keeps nothing.
  */
 final readonly class AreaList
 {
@@ -42,9 +43,6 @@ final readonly class AreaList
     /**
      * One page of the list as the caller is given it.
      *
-     * @param  PageRequest  $page  The page.
-     * @param  AreaListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
      * @return Page<Area>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, AreaListFilters $filters, Caller $caller): Page|Refusal
@@ -57,13 +55,10 @@ final readonly class AreaList
     }
 
     /**
-     * An area's place in the list as {@see Page()} gives it to the caller, from the same query: the areas on
-     * either side, its place and the total. One the filters do not keep, or the caller's reach does not hold,
-     * keeps its place by its name and is not in the list.
+     * An area's place in the list as the caller is given it: the areas on either side, its place and the
+     * total. One the filters do not keep, or the caller's reach does not hold, keeps its place by its name
+     * and is not in the list.
      *
-     * @param  AreaListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
-     * @param  Area  $area  The area.
      * @return Neighbors<Area>
      */
     public function neighbors(AreaListFilters $filters, Caller $caller, Area $area): Neighbors
@@ -76,11 +71,8 @@ final readonly class AreaList
     }
 
     /**
-     * The list as the caller is given it: the areas their reach holds, under the filters, by name and then by
-     * row key.
+     * The areas the caller's reach holds, under the filters, by name and then by row key.
      *
-     * @param  AreaListFilters  $filters  The filters.
-     * @param  Caller  $caller  Who is asking.
      * @return Builder<Area>
      */
     private function query(AreaListFilters $filters, Caller $caller): Builder

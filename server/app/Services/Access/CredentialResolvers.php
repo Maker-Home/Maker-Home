@@ -11,24 +11,19 @@ use App\Support\Access\ResolvedCredential;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Every type of credential a reader may be shown, each with what finds whose it is (docs/design.md
- * ACC-4, SEC-10, LOG-3). The part that owns a type adds its resolver once, under its case of
- * {@see AccessCredentialType}, from its own service provider's `boot()`, as the badge, the session pass and
- * the access card are.
+ * Every type of credential a reader may be shown, each with what finds whose it is (ACC-4, SEC-10, LOG-3):
+ * the part that owns a type adds its resolver once, under its case of the credential types, from its own
+ * service provider.
  *
- * A part adds a closure that makes its resolver, so nothing a resolver depends on is built at boot in
- * every process: it is made the first time a credential is resolved, and once.
- *
- * {@see resolve()} asks every resolver, every time, in the order of the enum's cases, and answers the
- * first that found a person among the types the caller reads (ACC-24): a credential found of any other
- * type is nobody's, before anything is used, so a badge's code shown where badges are not read is not
- * used up. It goes on asking after one has found a person, and asks the resolvers of the types not read
- * too, so the work done for a text that is nobody's is the work done for one that is somebody's, and the
- * answer's time says nothing of which it was (SEC-10). It answers nobody while no resolver is added. {@see useOnce()} hands a credential found to
- * the resolver of its type, to be used once in the check's transaction. What was shown is a secret: this class
- * never logs it, keeps it, or puts it in an exception's message.
- *
- * One per process, so what the parts added is kept.
+ * A part adds a closure that makes its resolver, so nothing a resolver depends on is made at boot in
+ * every process. Every resolver is asked every time, in the order of the enum's cases, and the first that
+ * found a person among the types the caller reads answers (ACC-24): a credential found of any other type
+ * is nobody's, before anything is used, so a badge's code shown where badges are not read is not used up.
+ * The asking goes on after one has found a person, and asks the resolvers of the types not read too, so
+ * the work done for a text that is nobody's is the work done for one that is somebody's, and the answer's
+ * time says nothing of which it was. It answers nobody while no resolver is added. What was shown is a
+ * secret: never logged, kept or put in an exception's message. One per process, so what the parts added
+ * is kept.
  */
 #[Singleton]
 final class CredentialResolvers
@@ -42,9 +37,7 @@ final class CredentialResolvers
     /**
      * Add the resolver of one type of credential.
      *
-     * @param  AccessCredentialType  $type  The type it resolves, which its part owns.
-     * @param  \Closure(): CredentialResolver  $resolver  What makes the resolver, called the first time a
-     *                                                    credential is resolved.
+     * @param  \Closure(): CredentialResolver  $resolver  Called the first time a credential is resolved.
      *
      * @throws \LogicException When a resolver of that type is added already.
      */
@@ -57,11 +50,11 @@ final class CredentialResolvers
     }
 
     /**
-     * Whose the text shown is: the first type read, in the order of the enum's cases, whose resolver
-     * found a person, with every resolver asked, of the types not read as well.
+     * Whose the text shown is: the first type read, in the order of the enum's cases, whose resolver found a
+     * person, with every resolver asked, of the types not read as well.
      *
-     * @param  string  $presented  What the reader was shown, exactly as it was scanned but for the line ending.
-     * @param  \DateTimeImmutable  $at  The moment it was shown, in UTC.
+     * @param  string  $presented  Exactly as scanned but for the line ending.
+     * @param  \DateTimeImmutable  $at  In UTC.
      * @param  ?list<AccessCredentialType>  $types  The types the caller reads; null for every type.
      * @return ?ResolvedCredential Null where no resolver of a type read found a person, and while none is added.
      *
@@ -86,8 +79,8 @@ final class CredentialResolvers
     /**
      * Use a credential found, once, by the resolver of its type, in the check's transaction.
      *
-     * @param  ResolvedCredential  $credential  What {@see resolve()} answered, with no reason.
-     * @param  \DateTimeImmutable  $at  The moment of the check, in UTC.
+     * @param  ResolvedCredential  $credential  As resolved, with no reason.
+     * @param  \DateTimeImmutable  $at  In UTC.
      * @param  bool  $tellsNotice  Whether a notice the use tells is told now; false keeps it owed.
      *
      * @throws \InvalidArgumentException When the credential carries a reason, or no resolver of its type is added.
@@ -121,11 +114,7 @@ final class CredentialResolvers
         return $types;
     }
 
-    /**
-     * The resolver of a type that is added, made once.
-     *
-     * @param  AccessCredentialType  $type  The type.
-     */
+    /** The resolver of a type that is added, made once. */
     private function resolverOf(AccessCredentialType $type): CredentialResolver
     {
         return $this->made[$type->value] ??= ($this->makers[$type->value])();

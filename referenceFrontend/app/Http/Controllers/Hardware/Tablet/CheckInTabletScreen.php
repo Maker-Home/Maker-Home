@@ -11,10 +11,11 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * The screen of a check-in tablet on the hardware's page (HW-11, HW-13): its own pages,
- * "Sign an agreement" where it is not pointed at a class ({@see ShowTablet}), which leads on to the class
- * it is pointed at ({@see ShowTabletSession}). Each state has an address of its own, so that the read again of one, which
- * is answered with the other's address once the pointing changes, loads that page whole.
+ * The screen of a check-in tablet on the hardware's page: Sign an agreement where it is not pointed at a
+ * session, and the session's screen where it is (HW-11, HW-13).
+ *
+ * Each state has an address of its own, so that the read again of one, which is answered with the other's
+ * address once the pointing changes, loads that page whole.
  */
 final readonly class CheckInTabletScreen implements HardwareScreen
 {

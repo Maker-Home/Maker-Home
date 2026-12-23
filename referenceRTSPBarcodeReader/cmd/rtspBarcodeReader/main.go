@@ -34,7 +34,7 @@ import (
 	"makerhome/referenceRTSPBarcodeReader/internal/speech"
 )
 
-// version is the program's version, set when it is built with -ldflags "-X main.version=...". Every
+// version is the program's version, set at the build with -ldflags "-X main.version=...". Every
 // call to the server carries it.
 var version = "dev"
 
@@ -299,7 +299,7 @@ func (c *cameraSet) match(keys map[string]string, start func(id, key string, res
 // restartStuck restarts the loop of each camera that has made no progress in twice its pace, from its
 // key: it stops the loop, which kills its children, and starts it again, and the new loop reports the
 // fault loopRestarted. A loop that does not end in time is marked hung and not started again, so the
-// program is no longer well.
+// program is unwell.
 func (c *cameraSet) restartStuck(now time.Time, keys map[string]string, start func(id, key string, restarted bool) *running) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -362,7 +362,7 @@ func (c *cameraSet) hung() string {
 	return ""
 }
 
-// wellness is whether the program is well, for the watchdog: the hook's listener serving where it was
+// wellness is whether the program is well, for the watchdog: the hook's listener serving on the port it
 // opened, the program's own look in its folder made within three of its times, and no camera's loop
 // hung. A loop that is merely stuck is the program's to restart, and the program stays well meanwhile.
 type wellness struct {
@@ -533,7 +533,7 @@ func (h home) keys() (map[string]string, error) {
 	return keys, nil
 }
 
-// forgetKey removes a camera's key, which the server no longer takes, where the file still holds it.
+// forgetKey removes a camera's key, which the server refuses, where the file still holds it.
 // The server stays.
 func (h home) forgetKey(id, key string) error {
 	path := filepath.Join(h.state, keysFolder, id)

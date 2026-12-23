@@ -13,7 +13,7 @@ use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of making a tool (ACC-29, D284, ACC-9): its name, and the area it belongs to,
+ * The input of making a tool (ACC-29, ACC-9): its name, and the area it belongs to,
  * how its sessions run and for how long, each if wanted.
  */
 #[Describes('What the organization calls the tool, as its members know it.', field: 'name')]

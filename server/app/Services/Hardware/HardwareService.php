@@ -33,28 +33,17 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The hardware (D38, HW-3, R519, R576, INT-14): the one place a piece is added, changed,
- * located and retired, told what to show, found and listed, and where what its keys say of it is
- * worked out.
+ * The one writer of hardware (HW-1, HW-3, HW-5, HW-16, INT-14): a piece is added, changed, located, told
+ * what to show, given its settings, unlocked by hand and retired here, and here is where its state is worked
+ * out from its record and its keys.
  *
- * A piece is located at one tool or one area, or nowhere (HW-5), and at most eight pieces that are not
- * retired are located at one; the place is locked by the caller before it is counted, so two acts at once
- * count in turn. Moving a piece changes its row and never its key.
- *
- * A piece is set up by making an integration key tied to it, as any key is made
- * ({@see IntegrationKeyService::makeTied()}), and holds one working key at a time; its key is changed,
- * replaced and revoked as any key is. Retiring is for hardware that is gone: its keys are revoked, and
- * nothing is done with it any more but reading it. Retiring, moving a piece and taking it from its place
- * each end, as stopped, the open tool session the piece's key opened, in the act's own transaction, since
- * a reader whose key no longer works cannot end it itself. Every act reads the piece again under a lock
- * inside its transaction and decides from that copy, and writes nothing where nothing changes, so one
- * change is one audit entry under whoever made it.
- *
- * Where a piece stands is worked out from its record and its keys and is never stored, by the first that
- * fits: retired; not set up where no key was ever tied to it; revoked where it had keys and none works;
- * offline where its working key has a pace and was last seen, or made where never seen, longer ago than
- * that pace and the ten seconds a stamp may lag the call it records ({@see KeyHealth}); and otherwise
- * online.
+ * At most eight pieces that are not retired are located at one place; the place is locked by the caller
+ * before it is counted, so two acts at once count in turn. Moving a piece changes its row and never its
+ * key. Retiring, moving a piece and taking it from its place each end, as stopped, the open tool session the
+ * piece's key opened, in the act's own transaction, since a reader whose key cannot speak for its tool cannot
+ * end it itself (ACC-9). Every act reads the piece again under a lock inside its transaction and decides from
+ * that copy, writes nothing where nothing changes, so one change is one audit entry under whoever made it,
+ * and announces the fields its changed columns stand behind (HW-7). A piece's state is never stored (P6).
  */
 final readonly class HardwareService
 {
@@ -94,19 +83,16 @@ final readonly class HardwareService
     ) {}
 
     /**
-     * Add a piece of hardware, not set up yet, located where it is to be, or nowhere. The area it
-     * belongs to follows from its location and is not kept apart (P6). The caller has its
-     * actor set.
+     * Add a piece of hardware, with no key, located where it is to be, or nowhere.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
-     * @param  HardwareType  $type  Its type.
      * @param  ActedBy  $by  Who adds it: a person, or an integration key.
      * @param  Tool|Area|null  $location  Where it is located, of a type its type allows, not retired and locked; null for nowhere.
      * @param  ?list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more;
      *                                                        null for its type's starting list.
      * @return Hardware|Refusal The piece, or a refusal with code `locationFull` where the location has as
      *                          much hardware as it may, or `unavailable` for types chosen while the
-     *                          update that keeps them has not run.
+     *                          database does not keep them.
      */
     public function add(string $name, HardwareType $type, ActedBy $by, Tool|Area|null $location = null, ?array $credentialTypes = null): Hardware|Refusal
     {
@@ -137,9 +123,8 @@ final readonly class HardwareService
     }
 
     /**
-     * Change what a piece is called. The caller has its actor set.
+     * Change what a piece is called.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  ?string  $name  Its new name; null to keep it.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked.
@@ -156,9 +141,9 @@ final readonly class HardwareService
     }
 
     /**
-     * Retire a piece that is gone: its keys are revoked, and it is kept on record only. A piece already retired is left as it is. The caller has its actor set.
+     * Retire a piece that is gone (HW-6): its keys are revoked, an admin's unlock of it ends, and it is kept on
+     * record only. A piece already retired is left as it is.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one gone
      *                          by the time it is locked.
      */
@@ -186,10 +171,8 @@ final readonly class HardwareService
     }
 
     /**
-     * Tell a piece what to show while it waits, in place of what it showed. The caller has its actor set.
+     * Tell a piece what to show while it waits, in place of what it showed (HW-9); nothing set clears it.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @param  Screen  $screen  What it is to show; nothing set clears it.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked.
      */
@@ -203,15 +186,13 @@ final readonly class HardwareService
     }
 
     /**
-     * Set the types of credential a piece reads, in place of those it read (ACC-24): one or
-     * more, kept each once in the order of their cases, so the same types in another order change nothing
-     * and write nothing. The caller has its actor set.
+     * Set the types of credential a piece reads, in place of those it read (ACC-24): kept each once in the
+     * order of their cases, so the same types in another order change nothing and write nothing.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  list<AccessCredentialType>  $types  The types it is to read, one or more.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked, or `unavailable` while the
-     *                          update that keeps the types has not run.
+     *                          database does not keep the types.
      *
      * @throws \InvalidArgumentException When no type is given.
      */
@@ -232,12 +213,10 @@ final readonly class HardwareService
     }
 
     /**
-     * Set a piece's settings, in place of those it had (HW-17): every name its type states,
-     * a name left out at the value it starts from, a secret left out as it is, so the same values change
-     * nothing and write nothing.
-     * The caller has its actor set, and has checked the values against the type's list.
+     * Set a piece's settings, in place of those it had (HW-17): a name left out at the value it starts from,
+     * a secret left out as it is, so the same values change nothing and write nothing. The values are checked
+     * against the type's list before this.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  array<array-key, mixed>  $values  The values sent, by name, checked.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked, or of a type that states no
@@ -256,11 +235,10 @@ final readonly class HardwareService
     }
 
     /**
-     * Locate a piece at a tool or an area, in place of where it was, never touching its key. Being there
-     * already changes nothing. A move ends, as stopped, the open tool session the piece's key opened, since
-     * a reader no longer at its tool cannot speak for it (ACC-9). The caller has its actor set.
+     * Locate a piece at a tool or an area, in place of its last location, never touching its key (HW-5). Being there
+     * already changes nothing; a move ends, as stopped, the open tool session the piece's key opened (ACC-9),
+     * and ends an admin's unlock of the piece (HW-16).
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  Tool|Area  $location  Where it goes, of a type its type allows, and locked, so two acts at once
      *                               count in turn.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
@@ -285,7 +263,6 @@ final readonly class HardwareService
             $this->stopSessionsOf($locked);
             $locked->tool_id = $toolId;
             $locked->area_id = $areaId;
-            // An unlock ends with the place that made it possible (HW-16).
             $locked->endUnlock($this->now());
 
             return $locked;
@@ -293,11 +270,10 @@ final readonly class HardwareService
     }
 
     /**
-     * Locate a piece nowhere, never touching its key. A piece located nowhere is left as it is. A piece
-     * taken from a tool ends, as stopped, the open tool session its key opened there (ACC-9). The caller
-     * has its actor set.
+     * Locate a piece nowhere, never touching its key (HW-5). A piece located nowhere is left as it is; a piece
+     * taken from a tool ends, as stopped, the open tool session its key opened there (ACC-9), and an admin's
+     * unlock of the piece ends (HW-16).
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked.
      */
@@ -316,18 +292,15 @@ final readonly class HardwareService
     }
 
     /**
-     * Unlock a piece by hand for a set time, in place of any unlock of it that holds (HW-16): the door it is
-     * located at stays open, or the tool stays switched on, for anyone until then. Refused, with words that
-     * say why, for a piece that cannot be unlocked now ({@see CannotUnlockReason}); a type that holds no latch
-     * is answered as not found. The caller has its actor set, and has asked that the
-     * time is from 5 seconds to the limit `doorUnlockMaxSeconds`.
+     * Unlock a piece by hand for a set time, in place of any unlock of it that holds (HW-16). The time is
+     * checked against the organization's limit before this.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  int  $seconds  For how long, in seconds.
      * @param  ActedBy  $by  Who unlocks it: a person, or an integration key.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked, or holds no latch, or
-     *                          `cannotUnlock` with the reason's words.
+     *                          `cannotUnlock`, with words that say why, for a piece that cannot be unlocked
+     *                          now.
      */
     public function unlock(Hardware $hardware, int $seconds, ActedBy $by): Hardware|Refusal
     {
@@ -353,9 +326,8 @@ final readonly class HardwareService
 
     /**
      * End an admin's unlock of a piece now (HW-16), and nothing else: a session that holds its place unlocked
-     * still does. A piece with no unlock that holds is left as it is. The caller has its actor set.
+     * still does. A piece with no unlock that holds is left as it is.
      *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked, or holds no latch.
      */
@@ -373,12 +345,7 @@ final readonly class HardwareService
         });
     }
 
-    /**
-     * Why a piece cannot be unlocked by hand now; null where it can (HW-16): the one place the
-     * server works it out for an act, as the answer works it out for a screen.
-     *
-     * @param  Hardware  $hardware  The piece.
-     */
+    /** Why a piece cannot be unlocked by hand now; null where it can (HW-16). */
     private function cannotUnlockReason(Hardware $hardware): ?CannotUnlockReason
     {
         $place = $this->locationOf($hardware);
@@ -390,21 +357,15 @@ final readonly class HardwareService
     }
 
     /**
-     * Announce a change a part made to a piece's record that its own answer shows (HW-7), as `hardware.changed`
-     * naming the fields its changed columns stand behind. The caller is inside the change's transaction.
-     *
-     * @param  Hardware  $hardware  The piece, changed and not saved yet.
+     * Announce a change another part made to a piece's record, inside that change's transaction, naming the
+     * fields its changed columns stand behind (HW-7). The piece is changed and not saved yet.
      */
     public function announceChange(Hardware $hardware): void
     {
         $this->changes->announce($hardware, HardwareChanges::fieldsOf($hardware->getDirty()));
     }
 
-    /**
-     * Where a piece is located; null for nowhere.
-     *
-     * @param  Hardware  $hardware  The piece.
-     */
+    /** Where a piece is located; null for nowhere. */
     public function locationOf(Hardware $hardware): Tool|Area|null
     {
         return match (true) {
@@ -415,11 +376,11 @@ final readonly class HardwareService
     }
 
     /**
-     * The hardware an id names where it can be what a hardware setting names (HW-17): on
-     * record, not retired, and of a type that states it holds a latch to open.
+     * The hardware an id names where it can be what a hardware setting names (HW-17): on record, not retired,
+     * and of a type that states it holds a latch.
      *
      * @param  string  $publicId  The id as the setting was sent.
-     * @return ?Hardware Null where none can: no such hardware, retired, or holding no latch.
+     * @return ?Hardware Null for no such hardware, one retired, or one holding no latch.
      */
     public function latchNamed(string $publicId): ?Hardware
     {
@@ -428,21 +389,15 @@ final readonly class HardwareService
         return $named !== null && $named->retired_at === null && $named->typeOf()->hasLatch() ? $named : null;
     }
 
-    /**
-     * A piece by its public id, retired or not.
-     *
-     * @param  string  $publicId  The id as a path gave it.
-     */
+    /** A piece by its public id, retired or not; null for none. */
     public function find(string $publicId): ?Hardware
     {
         return Hardware::query()->where('public_id', $publicId)->first();
     }
 
     /**
-     * The hardware a key is tied to; null for a key tied to none. While the table's migration is
-     * pending no key was made for any, so the server still answers.
-     *
-     * @param  IntegrationKey  $key  The key.
+     * The hardware a key is tied to; null for a key tied to none, and where the database has no hardware
+     * table, when no key is tied to any.
      */
     public function ofKey(IntegrationKey $key): ?Hardware
     {
@@ -461,8 +416,7 @@ final readonly class HardwareService
     }
 
     /**
-     * The query of the list of hardware, by name and then by row key, so the order is total: the list's page
-     * and a piece's place in it both read it ({@see HardwareList}).
+     * The one query of the hardware a list keeps, by name and then by row key, so the order is total.
      *
      * @param  ?HardwareType  $type  Only hardware of this type; null for every type.
      * @param  list<HardwareState>  $states  Only hardware that stands in one of these now; none for every state.
@@ -501,10 +455,13 @@ final readonly class HardwareService
     }
 
     /**
-     * What the keys of some pieces say of each now: where it stands, its key that works, and what was
-     * last seen through it, in a fixed number of statements for all of them.
+     * What the keys of some pieces say of each now, in a fixed number of statements for all of them: its
+     * state, the first of these that fits, retired; not set up, where no key was ever tied to it; revoked,
+     * where it had keys and none works; offline, where its working key was last seen, or made where never
+     * seen, longer ago than its pace and the ten seconds a stamp may lag; and online (HW-1); its key that
+     * works; and what was last seen through it.
      *
-     * @param  list<Hardware>  $hardware  The pieces.
+     * @param  list<Hardware>  $hardware
      * @return array<int, HardwareDetails> By the piece's row key.
      */
     public function getDetails(array $hardware): array
@@ -549,12 +506,7 @@ final readonly class HardwareService
         return $details;
     }
 
-    /**
-     * Move every reference to a person merged into another to the person kept, through the audit path.
-     *
-     * @param  Person  $from  The person merged.
-     * @param  Person  $to  The person kept.
-     */
+    /** Move every reference to the merged person to the person kept, through the audit path (MEM-14). */
     public function moveReferences(Person $from, Person $to): void
     {
         $pointing = $this->keyColumns->isThere('hardware.pointed_by_person_id');
@@ -580,11 +532,8 @@ final readonly class HardwareService
     }
 
     /**
-     * Revoke every key of a piece that is not revoked yet. Revoking a key ends, as stopped, every open tool
-     * session it opened ({@see IntegrationKeyService::revoke()}): a reader that can no longer speak for its
-     * tool holds it in use no longer (ACC-9).
-     *
-     * @param  Hardware  $hardware  The piece, locked.
+     * Revoke every working key of a locked piece. Revoking a key ends, as stopped, every open tool session it
+     * opened, so a reader that cannot speak for its tool does not hold it in use (ACC-9).
      */
     private function revokeKeysOf(Hardware $hardware): void
     {
@@ -594,10 +543,8 @@ final readonly class HardwareService
     }
 
     /**
-     * End, as stopped, every open tool session a piece's keys opened, as it is moved or taken from its
-     * place: a reader no longer at its tool cannot speak for it (ACC-9).
-     *
-     * @param  Hardware  $hardware  The piece, locked.
+     * End, as stopped, every open tool session a locked piece's keys opened, as it is moved or taken from its
+     * place: a reader away from its tool cannot speak for it (ACC-9).
      */
     private function stopSessionsOf(Hardware $hardware): void
     {
@@ -606,9 +553,9 @@ final readonly class HardwareService
     }
 
     /**
-     * Change a piece that is not retired, under a lock, saving it where the change changed anything.
+     * Change a piece that is not retired, under a lock, saving and announcing it where the change changed
+     * anything.
      *
-     * @param  Hardware  $hardware  The piece, read before the transaction.
      * @param  \Closure(Hardware): (Hardware|Refusal)  $change  The change, on the locked copy.
      */
     private function act(Hardware $hardware, \Closure $change): Hardware|Refusal
@@ -631,13 +578,10 @@ final readonly class HardwareService
 
     /**
      * Whether a piece with a working key is offline at a moment: its key has a pace, and was last seen, or
-     * made where it was never seen, longer ago than that pace and the ten seconds a stamp may lag
-     * ({@see KeyHealth::STAMP_EVERY_SECONDS}). A key with no pace is never offline. The list's filter asks
-     * the same of the database ({@see offlineCondition()}).
+     * made and never seen, longer ago than that pace and the ten seconds a stamp may lag. A key with
+     * no pace is never offline. The SQL condition says the same for the database.
      *
-     * @param  IntegrationKey  $working  Its working key.
      * @param  ?KeyHealthDetails  $seen  When that key was last seen; null where it never was.
-     * @param  CarbonImmutable  $now  The moment.
      */
     private function isOffline(IntegrationKey $working, ?KeyHealthDetails $seen, CarbonImmutable $now): bool
     {
@@ -650,10 +594,9 @@ final readonly class HardwareService
     }
 
     /**
-     * Keep a query over the hardware to the pieces that stand so at a moment.
+     * Keep a query over the hardware to the pieces in one state at a moment.
      *
-     * @param  Builder<Hardware>  $query  The query.
-     * @param  HardwareState  $state  Which.
+     * @param  Builder<Hardware>  $query  Changed in place.
      * @param  string  $now  The moment, as the database takes it.
      */
     private function whereState(Builder $query, HardwareState $state, string $now): void
@@ -674,9 +617,8 @@ final readonly class HardwareService
     }
 
     /**
-     * Whether a piece with a working key is offline, as SQL over a row of `hardware`, and its values: the
-     * statement of {@see isOffline()} for the database, by the pace of its newest working key. It is asked
-     * only beside a working key.
+     * Whether a piece with a working key is offline, as SQL over a row of `hardware`, and its values, by the
+     * pace of its newest working key. It is asked only beside a working key.
      *
      * @param  string  $now  The moment, as the database takes it.
      * @return array{0: literal-string, 1: list<int|string>}
@@ -688,37 +630,29 @@ final readonly class HardwareService
             .'WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.expires_at IS NULL OR integration_keys.expires_at > ?::timestamptz) '
             .'ORDER BY integration_keys.id DESC LIMIT 1)';
 
-        // A key with no pace leaves the moment null, which is never offline.
+        // A key with no pace leaves the moment null, and null must read as not offline.
         return [
             "COALESCE({$due} < ?::timestamptz, false)",
             [$now, $now],
         ];
     }
 
-    /**
-     * Whether a tool or an area has as much hardware located at it as it may, retired pieces not counted.
-     *
-     * @param  Tool|Area  $location  The tool or the area, locked.
-     */
+    /** Whether a locked tool or area has as much hardware located at it as it may, retired pieces not counted. */
     private function isFull(Tool|Area $location): bool
     {
         return Hardware::query()->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id)->whereNull('retired_at')->count() >= PlaceResources::MOST_HARDWARE;
     }
 
-    /**
-     * The refusal of a choice of what a piece reads while the update that keeps it has not run.
-     */
+    /** The refusal of a choice of what a piece reads while the database does not keep it. */
     private static function credentialTypesPending(): Refusal
     {
         return new Refusal(RefusalCode::Unavailable, 'You can\'t choose what hardware reads until the update finishes.', 'The migration that adds hardware.credential_types has not run.');
     }
 
     /**
-     * Give a new piece the types of credential it reads at first, where the column is there: those
-     * chosen, or its type's starting list.
+     * Give a new piece, not saved yet, the types of credential it reads at first, where the database keeps
+     * them: those chosen, or its type's starting list.
      *
-     * @param  Hardware  $hardware  The piece, not saved yet.
-     * @param  HardwareType  $type  Its type.
      * @param  ?list<AccessCredentialType>  $chosen  The types chosen, one or more; null for none chosen.
      */
     private function readsAtFirst(Hardware $hardware, HardwareType $type, ?array $chosen): void
@@ -728,9 +662,7 @@ final readonly class HardwareService
         }
     }
 
-    /**
-     * The refusal of a location that has as much hardware as it may.
-     */
+    /** The refusal of a location that has as much hardware as it may. */
     private static function locationFull(): Refusal
     {
         return new Refusal(
@@ -740,19 +672,13 @@ final readonly class HardwareService
         );
     }
 
-    /**
-     * The piece read again inside the transaction, locked until it ends; null when it is gone.
-     *
-     * @param  Hardware  $hardware  The copy read before the transaction.
-     */
+    /** The piece read again inside the transaction, locked until it ends; null when it is gone. */
     private function locked(Hardware $hardware): ?Hardware
     {
         return Hardware::query()->whereKey($hardware->id)->lockForUpdate()->first();
     }
 
-    /**
-     * The time now, in UTC.
-     */
+    /** The time now, in UTC. */
     private function now(): CarbonImmutable
     {
         return CarbonImmutable::instance($this->clock->now())->utc();

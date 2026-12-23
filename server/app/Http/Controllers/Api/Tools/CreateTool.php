@@ -14,11 +14,12 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make a tool (ACC-29, D284): its name, and the area it belongs to if wanted. An admin
- * presses Add tool on the Tools page. An area's steward makes tools in their own area, or an area inside
- * it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a tool in no area is
- * a system admin's to make. A repeat with the same idempotency key is answered with the first answer and
- * makes nothing. The new tool starts with each age band's default line, the setting ageBandDefaultLines.
+ * Make a tool (ACC-29): its name, and the area it belongs to if wanted.
+ *
+ * An area's steward makes tools in their own area, or an area inside it, alone: an area they may not reach
+ * is refused exactly as one that does not exist is refused them, and a tool in no area is a system admin's
+ * to make. A repeat with the same idempotency key is answered with the first answer and makes nothing. The
+ * new tool starts with each age band's default line (AGE-3).
  */
 final readonly class CreateTool
 {
@@ -34,9 +35,6 @@ final readonly class CreateTool
     ) {}
 
     /**
-     * Make it.
-     *
-     * @param  CreateToolRequest  $request  Its name and its area.
      * @return Tool|Refusal A refusal with code `unknownReference` for an area not found, or
      *                      `permissionMissing` for no area, from a caller who may make tools only in
      *                      some areas.

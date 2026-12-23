@@ -85,7 +85,7 @@ func newScript(scene Scene) *script {
 }
 
 // words are the server's words for the reasons of its first slice, and the script's own, each line at
-// most 20 characters, for the refusals the server has not yet.
+// most 20 characters, for the refusals the server does not have.
 var words = map[string][2]string{
 	"credentialUnknown":    {"Code not known", "Ask for a new one"},
 	"suspended":            {"Access suspended", "Ask an admin"},

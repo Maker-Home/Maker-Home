@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Hardware;
 
 /**
- * The words of the pages of who is in the building and of setting up a browser as hardware (docs/design.md
- * HW-10, HW-13, SEC-67): the set-up page, the hardware's own page and the admin's Who's here page.
+ * The words of the pages of who is in the building and of setting up a browser as hardware: the set-up page,
+ * the hardware's own page and the admin's Who's here page (HW-10, HW-13, SEC-67).
  */
 final class PresenceWords
 {
@@ -51,8 +51,6 @@ final class PresenceWords
 
     /**
      * The line of a browser that is already set up.
-     *
-     * @param  string  $name  The hardware's name.
      */
     public static function alreadySetUp(string $name): string
     {
@@ -61,8 +59,6 @@ final class PresenceWords
 
     /**
      * The line of a browser set up as hardware whose type has no screen here.
-     *
-     * @param  string  $name  The hardware's name.
      */
     public static function nothingToShow(string $name): string
     {

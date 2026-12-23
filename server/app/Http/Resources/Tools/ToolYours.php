@@ -7,7 +7,6 @@ namespace App\Http\Resources\Tools;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Http\Resources\Reference;
-use App\Services\Access\AccessDecision;
 use App\Support\Access\AccessResult;
 use App\Support\Access\AgreementNotCurrent;
 use App\Support\Contract\References;
@@ -20,7 +19,7 @@ use App\Support\Contract\References;
 final readonly class ToolYours
 {
     /**
-     * @param  bool  $allowed  Whether the caller may use it now, as {@see AccessDecision} answers.
+     * @param  bool  $allowed  Whether the caller may use it now, as the one decider answers (ACC-1).
      * @param  ?AccessNotice  $notice  What an allowed answer also tells, such as a certification that expires soon; null for nothing, and for a refusal.
      * @param  list<AccessReason>  $reasons  Every reason it is refused, in the order the decision checks them, the one a reader shows first; empty when allowed.
      * @param  list<MissingCertification>  $missing  What lacks of the certifications it asks for, one for each certification reason, in their order; empty when none lacks.

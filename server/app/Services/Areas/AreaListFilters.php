@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Areas;
 
 /**
- * Which areas the list of areas keeps (ACC-29, ACC-12, ADM-1), as the list and an area's
- * place in it both take it ({@see AreaList}): each filter optional, each narrowing the caller's reach and
- * never widening it.
+ * Which areas the list of areas keeps (ACC-29, ACC-12, ADM-1): each filter optional, each narrowing the
+ * caller's reach and never widening it.
  */
 final readonly class AreaListFilters
 {

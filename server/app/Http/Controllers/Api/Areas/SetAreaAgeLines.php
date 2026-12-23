@@ -13,10 +13,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set an area's age lines (AGE-4, PRM-13): for each age band, whether a person of it may
- * enter the area by themselves, only while their guardian is present, or not at all, sent whole. A band
- * with no line reads alone. A line on an area holds for everything inside it, every area and tool there,
- * wherever it is stricter than theirs. A retired area takes no lines.
+ * Set an area's age lines (AGE-4, PRM-13): for each age band, whether a person of it may enter the area by
+ * themselves, only while their guardian is present, or not at all, sent whole. A band with no line reads
+ * alone. A line on an area holds for everything inside it, every area and tool there, wherever it is
+ * stricter than theirs. A retired area takes no lines.
  */
 final readonly class SetAreaAgeLines
 {
@@ -30,12 +30,8 @@ final readonly class SetAreaAgeLines
     ) {}
 
     /**
-     * Set them.
-     *
-     * @param  SetAgeLinesRequest  $request  The lines.
-     * @param  Area  $areaId  The area the path named.
      * @return AccessArea|Refusal A refusal with code `ageBandUnknown` for a line whose age starts no band,
-     *                            `invalidArgument` for a band given two lines, `notFound` for an area that is retired, or `unavailable` before the update that adds age lines has run.
+     *                            `invalidArgument` for a band given two lines, `notFound` for an area that is retired, or `unavailable` where the database keeps no age lines.
      */
     public function __invoke(SetAgeLinesRequest $request, Area $areaId): AccessArea|Refusal
     {

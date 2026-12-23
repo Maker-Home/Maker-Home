@@ -20,10 +20,9 @@ final readonly class ToolSessionPathResolver implements PathRecordResolver
     public function __construct(private ToolSessions $sessions) {}
 
     /**
-     * The session an id names.
+     * The session an id names; null for none.
      *
-     * @param  string  $value  The path segment.
-     * @param  array<string, object>  $resolvedBefore  Nothing: the path names nothing before it.
+     * @param  array<string, object>  $resolvedBefore  Nothing comes before it.
      */
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?ToolSession
@@ -31,9 +30,7 @@ final readonly class ToolSessionPathResolver implements PathRecordResolver
         return $this->sessions->find($value);
     }
 
-    /**
-     * None: its id is judged as a first record.
-     */
+    /** None: its id is judged as a first record. */
     #[\Override]
     public function parentParameter(): ?string
     {

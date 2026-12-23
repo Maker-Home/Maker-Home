@@ -15,16 +15,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/hardware/{hardwareId}/unlock`: end an admin's unlock of a piece now (`lockHardware`,
- * HW-16). It ends that unlock and nothing else: where a session still holds the place
- * unlocked, the notice says so, and until when. It asks the person for no reauthentication.
+ * `DELETE /admin/hardware/{hardwareId}/unlock`: Lock, which ends an admin's unlock of a piece now and nothing
+ * else (HW-16).
+ *
+ * Where a session still holds the place unlocked, the notice says so, and until when. It asks no
+ * reauthentication.
  */
 final readonly class Lock
 {
     /**
-     * @param  ApiClient  $api  The API.
      * @param  AdminResponses  $responses  On to the piece's page once it is done.
-     * @param  UrlGenerator  $urls  The piece's page.
      * @param  FormOutcome  $outcome  Back to the piece's page with the refusal said as its notice.
      */
     public function __construct(
@@ -38,7 +38,6 @@ final readonly class Lock
      * Lock it.
      *
      * @param  Request  $request  The form, with the tag it was drawn with.
-     * @param  string  $hardwareId  The piece's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {

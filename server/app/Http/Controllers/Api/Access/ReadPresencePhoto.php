@@ -13,11 +13,10 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * Read the photo of a person on the roster of who is in the building, as the file (HW-10,
- * HW-14, MEM-13, SEC-62): the photo a person known to be 18 or older gave, by the id of its file that the
- * roster carries, under the roster's own permission, so a wall display showing who's here reads it with its
- * own key. A file that is not such a photo of a person on the roster now is not found, the same in every
- * case.
+ * Read the photo of a person on the roster of who is in the building, as the file (HW-10, HW-14, MEM-13,
+ * SEC-62): the photo a person known to be 18 or older gave, by the id of its file that the roster carries,
+ * under the roster's own permission. A file that is not such a photo of a person on the roster now is not
+ * found, the same in every case.
  */
 final readonly class ReadPresencePhoto
 {
@@ -31,10 +30,6 @@ final readonly class ReadPresencePhoto
     ) {}
 
     /**
-     * The photo.
-     *
-     * @param  Request  $request  The request, marked where the photo is withheld.
-     * @param  StoredFile  $presencePhotoId  The file the path names.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where the file is not the photo of a
      *                                    person on the roster who is shown by it; `unavailable` when it
      *                                    cannot be given now.

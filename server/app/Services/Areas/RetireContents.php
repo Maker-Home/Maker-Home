@@ -25,20 +25,15 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * What retiring an area moves (ACC-29, EVT-25, EVT-34, EVT-39, CERT-1, AGE-4), read in a fixed
- * number of statements however much there is: the areas directly inside it, its tools and the hardware
- * located at it, each not retired; every coming session held in it, drafts and private ones included; every
- * coming session and every program not retired whose access opens it, and those of them that keep its door
- * unlocked; every certification not retired that belongs to it; and, for an area that takes it, the lines of
- * the age bands where the retired area's is stricter.
- * A session is coming where it is not canceled and has not ended, as the list of people reads a coming
- * registration (ADM-1), so a session under way is coming and a past or canceled one is left where it was.
+ * What retiring an area moves (ACC-29, EVT-25, EVT-34, EVT-39, CERT-1, AGE-4), read in a fixed number of
+ * statements however much there is.
  *
- * Read for retiring, each record is taken for update as it is listed, in this order: the areas, the tools,
- * the hardware, the sessions lower key first in one statement, the programs lower key first, and, where any
- * certification is to move, the lock every change of a role or a certification takes, then the
- * certifications lower key first: the order changing a certification takes the two in. The area retired
- * and the area that takes it are the caller's to lock first.
+ * A session is coming where it is not canceled and has not ended, so a session under way is coming and a
+ * past or canceled one stays where it is. Read for retiring, each record is taken for update as it is
+ * listed, in this order: the areas, the tools, the hardware, the sessions lower key first in one statement,
+ * the programs lower key first, and, where any certification is to move, the lock every change of a role or
+ * a certification takes, then the certifications lower key first, the order a change of a certification
+ * takes the two in. The area retired and the area that takes it are the caller's to lock first.
  */
 final readonly class RetireContents
 {
@@ -58,7 +53,6 @@ final readonly class RetireContents
     /**
      * What retiring the area moves, each record taken for update as it is listed.
      *
-     * @param  Area  $area  The area retired, locked.
      * @param  ?Area  $moveTo  The area that takes it, locked; null where none was named, when no age line is read.
      */
     public function forRetiring(Area $area, ?Area $moveTo): AreaRetirement
@@ -67,10 +61,8 @@ final readonly class RetireContents
     }
 
     /**
-     * What retiring the area would move, read with nothing locked, and its own lines stricter than alone
-     * in place of the lines an area that takes it would be given, since none is named yet.
-     *
-     * @param  Area  $area  The area.
+     * What retiring the area would move, read with nothing locked, with its own lines stricter than alone in
+     * place of the lines an area that takes it would be given, since none is named.
      */
     public function preview(Area $area): AreaRetirement
     {
@@ -91,8 +83,6 @@ final readonly class RetireContents
     /**
      * Everything that moves, read in order, each taken for update where asked.
      *
-     * @param  Area  $area  The area retired.
-     * @param  bool  $forUpdate  Whether each record is taken for update.
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  The age lines, worked out already.
      */
     private function read(Area $area, bool $forUpdate, ?array $ageLines): AreaRetirement
@@ -107,11 +97,9 @@ final readonly class RetireContents
         /** @var list<Hardware> $hardware */
         $hardware = array_values($locked(Hardware::query()->where('area_id', $area->id)->whereNull('retired_at'))->get()->all());
         $now = $this->now();
-        // A coming session names the area where it books it (EVT-25, ACC-29).
         $named = static fn (QueryBuilder $held): QueryBuilder => $held->from('session_areas')
             ->whereColumn('session_areas.session_id', 'sessions.id')
             ->where('session_areas.area_id', $area->id);
-        // The sessions held in it and those whose access opens it are taken in one statement, lower key first.
         /** @var list<Session> $sessions */
         $sessions = array_values($locked(Session::query()->whereNull('canceled_at')
             ->where('ends_at', '>', $now)
@@ -158,8 +146,6 @@ final readonly class RetireContents
      * retired area's, a band where neither has a row left out; null where no band of the retired area's is
      * stricter, so nothing is written.
      *
-     * @param  Area  $retired  The area retired.
-     * @param  Area  $taker  The area that takes it.
      * @return ?list<array{fromAge: int, line: AgeLine}>
      */
     private function linesFor(Area $retired, Area $taker): ?array
@@ -195,9 +181,8 @@ final readonly class RetireContents
     }
 
     /**
-     * An area's own lines, by the age each band starts at; none before the tables are there.
+     * An area's own lines, by the age each band starts at; none where the database does not keep age lines.
      *
-     * @param  Area  $area  The area.
      * @return array<int, AgeLine>
      */
     private function ownLines(Area $area): array
@@ -213,9 +198,7 @@ final readonly class RetireContents
         return $own;
     }
 
-    /**
-     * The moment now, in UTC, as the database compares it.
-     */
+    /** The moment now, in UTC, as the database compares it. */
     private function now(): string
     {
         return CarbonImmutable::instance($this->clock->now())->utc()->format('Y-m-d H:i:s.uP');

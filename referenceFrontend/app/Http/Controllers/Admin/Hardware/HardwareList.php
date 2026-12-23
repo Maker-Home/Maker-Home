@@ -14,12 +14,12 @@ use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
 /**
- * The list of hardware as it declares itself (ADM-1, ADM-16, listHardware,
- * readHardwareNeighbors): every piece the person may see, by name, as the Hardware page draws it, with no
- * filter, search or order of its own, since the page draws none: the page reads the list whole and draws no
- * bar. A piece's page opened from it steps through it, its neighbors read from the server with nothing but
- * the piece's id; the server gives each caller the pieces the list gives them, an area's steward those of
- * their own area alone.
+ * The list of hardware as it declares itself: every piece the person may see, by name, with no filter, search
+ * or order, since the Hardware page reads the list whole and draws no bar (ADM-1, ADM-16).
+ *
+ * A piece's page opened from it steps through it, its neighbors read from the server with nothing but the
+ * piece's id; the server gives each caller the pieces the list gives them, an area's steward those of their
+ * own area alone.
  */
 final readonly class HardwareList implements NeighborsRead
 {
@@ -53,7 +53,6 @@ final readonly class HardwareList implements NeighborsRead
     /**
      * Ask for a piece's neighbors in the list, with the filter of the retired.
      *
-     * @param  string  $recordId  The piece's id.
      * @param  ListQuery  $query  The list's query, as its reader kept it.
      * @return PendingCall<ListNeighbors>
      */

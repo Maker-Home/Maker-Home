@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 /**
- * What the Access record page says of a check (ACC-13, ACC-4, ACC-9): why it was not
- * allowed (a holder's scan off that ended a session at a tool among them), the type of credential shown,
- * and whether it was a start or only an ask (ACC-14), or a door or a tool kept unlocked by itself, for an
- * session or by an admin (EVT-39, HW-16), and until when, each from one list of words by the value the API sends, and for a value the
- * list does not know, the value read as plain words. The types of credential change (D308), so nothing
- * here is written for one type beyond its word.
+ * What the Access record page says of a check, each from one list of words by the value the API sends, and for
+ * a value the list does not know, the value read as plain words (ACC-13, ACC-4, ACC-9, ACC-14, EVT-39, HW-16).
+ *
+ * Nothing here is written for one type of credential beyond its word, since the types change.
  */
 final readonly class AccessRecordWords
 {
@@ -64,7 +62,6 @@ final readonly class AccessRecordWords
      * The moment a door is kept unlocked until: "9:15 PM".
      *
      * @param  \DateTimeInterface  $until  The moment, as the API gave it.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function until(\DateTimeInterface $until, \DateTimeZone $zone): string
     {
@@ -75,7 +72,6 @@ final readonly class AccessRecordWords
      * What a piece of hardware whose door is kept unlocked now says: "Unlocked until 9:15 PM".
      *
      * @param  \DateTimeInterface  $until  The moment, as the API gave it.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function unlockedUntil(\DateTimeInterface $until, \DateTimeZone $zone): string
     {
@@ -90,7 +86,6 @@ final readonly class AccessRecordWords
      * @param  bool  $forEvent  Whether the entry names its session.
      * @param  bool  $byHand  Whether the entry names who unlocked it, a person or a key.
      * @param  ?\DateTimeInterface  $until  The moment, as the API gave it.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return array{0: string, 1: string} What stands before the name and after it.
      */
     public static function unlockAnswer(bool $forEvent, bool $byHand, ?\DateTimeInterface $until, \DateTimeZone $zone): array
