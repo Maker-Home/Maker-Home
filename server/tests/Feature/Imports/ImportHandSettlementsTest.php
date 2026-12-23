@@ -194,7 +194,9 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame([], array_values(array_filter($this->goneOf($between), static fn (array $line): bool => $line[0] === 'households')));
 
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'x1'], $as)->assertStatus(201);
-        $placed = $this->importFrom($source);
+        $memberships = $this->rows('memberships');
+        $this->importFrom($source);
+        $placed = $this->rows('memberships') - $memberships;
         $again = $this->importFrom($source);
 
         $link = $this->link($source, 'x1:one', ImportLinkType::Membership);
@@ -202,7 +204,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame([$right->id, null, 'x1'], [$rightMembership->person_id, $link->end_type, $link->person_reference], 'The right person holds the membership the record leads to.');
         $this->assertSame([[$this->day(-30), $this->day(30)]], $this->spansOf($rightMembership));
         $this->assertSame($spans, $this->spansOf($wrongMembership), 'The wrong person\'s membership is left as it was, for an admin to settle.');
-        $this->assertSame([1, 0], [$placed->madeCount, $again->madeCount], 'Placed once, as a new one, and then unchanged.');
+        $this->assertSame([1, 0], [$placed, $again->madeCount], 'Placed once, as a new one, and then unchanged.');
         $this->assertSame($rightMembership->id, $this->link($source, 'x1:one', ImportLinkType::Membership)->localId());
     }
 

@@ -101,6 +101,8 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $this->mapPlans($source, ['level' => $plan]);
         $this->held->hold($source->name(), self::personRecord('c1', 'Cedar Sample'), $this->switchRecord('c1:level', 'c1', 'level', $this->day(5), false), self::personRecord('c2', 'Cobalt Sample'), $this->switchRecord('c2:level', 'c2', 'level', $this->day(5), true));
         $spans = $this->rows('membership_periods');
+        $people = $this->rows('people');
+        $memberships = $this->rows('memberships');
 
         $run = $this->importFrom($source);
 
@@ -108,7 +110,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $this->assertSame(0, $this->stored(Membership::class)->where('person_id', $this->personOf($source, 'c1')->id)->count());
         $this->assertSame($spans + 1, $this->rows('membership_periods'), 'Only the record in force writes a span.');
         $this->assertSame([], $this->notPlacedOf($run));
-        $this->assertSame([3, 1], [$run->madeCount, $run->unchangedCount], 'Two people and one membership are made, and the record switched off is counted as one that changed nothing.');
+        $this->assertSame([2, 1, 1], [$this->rows('people') - $people, $this->rows('memberships') - $memberships, $run->unchangedCount], 'Two people and one membership are made, and the record switched off is counted as one that changed nothing.');
         $lines = $this->comparison($run);
         $this->assertContains(['memberships', 1, 1], $lines);
         $this->assertContains(["memberships on {$plan->name}", 1, 1], $lines, 'By plan, only the record in force is counted.');

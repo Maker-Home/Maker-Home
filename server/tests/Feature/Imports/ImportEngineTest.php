@@ -70,12 +70,13 @@ final class ImportEngineTest extends ImportsTestCase
             self::membershipRecord('c2', 'c2', 'level-2', $this->day(-40), $this->day(-5), 'grace'),
             self::membershipRecord('c3', 'c3', 'level-9', $this->day(-40), $this->day(-5)),
         );
+        $records = $this->recordCounts();
 
         $run = $this->importFrom($source);
 
         $this->assertSame(ImportRunState::Finished, $run->state);
         $this->assertFalse($run->dryRun);
-        $this->assertSame(6, $run->madeCount, 'Three people, one household and two memberships are made.');
+        $this->assertSame([3, 1, 2], $this->madeSince($records), 'Three people, one household and two memberships are made.');
         $this->assertSame(0, $run->changedCount);
         $this->assertSame(1, $run->unplacedCount, 'The membership on a plan nobody mapped is not placed.');
         $this->assertSame(0, $run->refusedCount);
@@ -124,8 +125,9 @@ final class ImportEngineTest extends ImportsTestCase
             self::personRecord('p1', 'Dune Sample', [ImportFields::EMAIL => "dune-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => 'h1', ImportFields::HOUSEHOLD_PAYER => true]),
             self::membershipRecord('p1', 'p1', 'level-1', $this->day(-3), $this->day(27)),
         );
-        $first = $this->importFrom($source);
-        $this->assertSame(3, $first->madeCount);
+        $before = $this->recordCounts();
+        $this->importFrom($source);
+        $this->assertSame([1, 1, 1], $this->madeSince($before));
         $records = $this->recordCounts();
         $entries = $this->lastEntry();
 
@@ -255,10 +257,11 @@ final class ImportEngineTest extends ImportsTestCase
         );
         $outbox = $this->rows('hook_outbox');
         $jobs = $this->rows('jobs');
+        $records = $this->recordCounts();
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([2, 1], [$run->madeCount, $run->changedCount]);
+        $this->assertSame([[1, 0, 1], 1], [$this->madeSince($records), $run->changedCount]);
         $this->assertSame($outbox, $this->rows('hook_outbox'), 'No hook is written for what an import brings.');
         $this->assertSame($jobs, $this->rows('jobs'), 'No job is pushed.');
     }
@@ -304,7 +307,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         $this->assertTrue($dry->dryRun);
         $this->assertSame(ImportRunState::Finished, $dry->state);
-        $this->assertSame([2, 1], [$dry->madeCount, $dry->unplacedCount], 'It counts what it would make, and what it could not destination.');
+        $this->assertSame(1, $dry->unplacedCount, 'It counts what it could not destination.');
         $this->assertSame($records, $this->recordCounts(), 'Nothing is written.');
         $this->assertSame(0, $this->entriesAbout(['person', 'contactPoint', 'membership', 'membershipPeriod', 'importLink'], $entries));
         $this->assertContains(['memberships', 1, 1], $this->comparison($dry), 'The comparison is of what a real run would leave.');
@@ -312,7 +315,8 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertEquals([new UnplacedEntry('people', 'd2', 'It has no name. Correct it at the source; the next run reads it again.')], $this->unplacedOf($dry));
 
         $real = $this->importFrom($source);
-        $this->assertSame([$dry->madeCount, $dry->unplacedCount], [$real->madeCount, $real->unplacedCount], 'A real run does what the dry run said.');
+        $this->assertSame([1, 0, 1], $this->madeSince($records), 'The real run makes the person and the membership.');
+        $this->assertSame([$dry->madeCount, $dry->unplacedCount], [$real->madeCount, $real->unplacedCount], 'A real run does what the dry run said, so the dry run counted what it would make.');
     }
 
     public function test_an_ambiguous_record_is_listed_as_unplaced_and_no_person_is_made(): void
@@ -348,10 +352,11 @@ final class ImportEngineTest extends ImportsTestCase
             self::personRecord('o1', $holder->display_name, [ImportFields::EMAIL => $email]),
             self::membershipRecord('o1', 'o1', 'level-1', $this->day(-400), $this->day(-300)),
         );
+        $records = $this->recordCounts();
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([0, 0, 2], [$run->madeCount, $run->changedCount, $run->refusedCount], 'The person is linked and keeps their details; the membership this system bills is refused.');
+        $this->assertSame([[0, 0, 0], 0, 2], [$this->madeSince($records), $run->changedCount, $run->refusedCount], 'The person is linked and keeps their details; the membership this system bills is refused.');
         $this->assertSame(MembershipBiller::Here, $this->stored(Membership::class)->whereKey($ours->id)->sole()->billed_by);
         $this->assertSame($spans, $this->stored(MembershipPeriod::class)->where('membership_id', $ours->id)->count(), 'No span is written to it.');
         $this->assertSame(1, $this->stored(Membership::class)->where('person_id', $holder->id)->count(), 'No second membership is opened beside it.');
@@ -557,11 +562,12 @@ final class ImportEngineTest extends ImportsTestCase
             self::membershipRecord('f1', 'f1', 'level-1', $this->day(-2), $this->day(28)),
             self::membershipRecord('f2', 'f2', 'level-1', $this->day(-2), $this->day(28)),
         );
+        $records = $this->recordCounts();
 
         $refresh = $this->importFrom($source, false, $iris);
 
         $this->assertSame($iris->id, $refresh->personId);
-        $this->assertSame([1, 1], [$refresh->madeCount, $refresh->changedCount], 'The name is changed and her membership made.');
+        $this->assertSame([[0, 0, 1], 1], [$this->madeSince($records), $refresh->changedCount], 'The name is changed and her membership made.');
         $this->assertSame('Iris Renamed', $this->stored(Person::class)->whereKey($iris->id)->sole()->display_name);
         $this->assertSame('Jade Sample', $this->linked($source->recordId, ImportLinkType::Person, 'f2', Person::class)->display_name);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', 'membership')->where('source_reference', 'f2')->first());
@@ -599,6 +605,22 @@ final class ImportEngineTest extends ImportsTestCase
         }
 
         return $counts;
+    }
+
+    /**
+     * How many people, households and memberships were made since some counts were taken. A run's tally
+     * of what it made also counts each certification entering requires that it grants a member it brings
+     * (MIG-24), and which those are is what other tests left at the top, so what a run made of the test's
+     * own is read from the rows it wrote.
+     *
+     * @param  array<string, int>  $before  The counts, as {@see recordCounts()} took them.
+     * @return list<int> The people, the households and the memberships made, in that order.
+     */
+    private function madeSince(array $before): array
+    {
+        $now = $this->recordCounts();
+
+        return [$now['people'] - $before['people'], $now['households'] - $before['households'], $now['memberships'] - $before['memberships']];
     }
 
     /**
