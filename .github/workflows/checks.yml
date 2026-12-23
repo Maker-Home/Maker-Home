@@ -81,8 +81,8 @@ jobs:
             - run: ./mh test phpunit unit
 
     # The server's integration suite cut into six slices, each run by a job of its own beside the others, so
-    # the suite ends in a fraction of the time one job takes. Slice 1 also runs the server's unit suite and
-    # the frontend's suites. Each slice leaves its coverage in its run logs, and the coverage job merges them.
+    # the suite ends in a fraction of the time one job takes. Slice 1 also runs the server's unit suite. Each
+    # slice leaves its coverage in its run logs, and the coverage job merges them.
     integration:
         name: Integration tests, slice ${{ matrix.shard }} of 6
         runs-on: ubuntu-24.04
@@ -118,11 +118,10 @@ jobs:
                   postgresClient: "17"
             # The slice of the server's Feature suite with coverage, in four runs beside each other: the tests
             # wait on the database more than on the processor, so the runner's four cores carry four. Slice 1
-            # runs the server's unit suite first and the frontend's suites after, the frontend writing its
-            # HTML report and cobertura.xml in its tests/coverage. Every slice deals the suite alike, so the six
-            # together run each test once.
+            # runs the server's unit suite first. Every slice deals the suite alike, so the six together run
+            # each test once.
             - if: matrix.shard == 1
-              run: ./mh test phpunit --coverage --runs 4 --shard 1/6
+              run: ./mh test phpunit server --coverage --runs 4 --shard 1/6
             - if: matrix.shard != 1
               run: ./mh test phpunit server integration --coverage --runs 4 --shard ${{ matrix.shard }}/6
             # The slice of the tests of more than two seconds each, which the suite's own run leaves out.
@@ -134,24 +133,46 @@ jobs:
               if: always()
               with:
                   name: integrationRunLogs-${{ matrix.shard }}
-                  path: |
-                      server/storage/testing/runs
-                      referenceFrontend/storage/testing/runs
+                  path: server/storage/testing/runs
+                  if-no-files-found: ignore
+                  retention-days: 7
+
+    # The frontend's suites with coverage, in a job of their own: they drive the whole frontend with every call
+    # to the server faked, so they reach no database, and they take as long as a slice of the server's suite.
+    frontend:
+        name: Frontend tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7.0.1
+            - uses: ./.github/actions/setUp
+              with:
+                  coverage: pcov
+            # The frontend writes its HTML report and cobertura.xml in its tests/coverage.
+            - run: ./mh test phpunit frontend --coverage
+            # The run's log and timings, kept whatever the outcome.
+            - uses: actions/upload-artifact@v7.0.2
+              if: always()
+              with:
+                  name: frontendRunLogs
+                  path: referenceFrontend/storage/testing/runs
                   if-no-files-found: ignore
                   retention-days: 7
             - uses: actions/upload-artifact@v7.0.2
-              if: always() && matrix.shard == 1
+              if: always()
               with:
                   name: frontendCoverage
                   path: referenceFrontend/tests/coverage/
                   if-no-files-found: ignore
                   retention-days: 7
 
-    # The server's coverage of every slice merged into one report, beside the frontend's from slice 1, then
+    # The server's coverage of every slice merged into one report, beside the frontend's from its job, then
     # reported and drawn as the badge.
     coverage:
         name: Coverage
-        needs: integration
+        needs: [integration, frontend]
         runs-on: ubuntu-24.04
         timeout-minutes: 20
         # Code quality to report the coverage, and contents to write the badge to its branch on a push to
