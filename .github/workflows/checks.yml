@@ -2,9 +2,8 @@
 # tests, the races, the contract generated again, the Go programs' tests and the Arduino reader's tests on
 # the runner. docs/codingStandards.md says what each one checks; this file only runs them.
 #
-# Coverage is measured on every run, in the integration slices for both apps and in each Go program's job,
-# and reported to GitHub's code coverage as Cobertura XML, the one format it reads. The coverage job merges
-# the server's slices into one report before it reports them. A push to master also writes the README's
+# Coverage is measured on every run, in the integration slices for the server and in the frontend's job. The
+# coverage job merges the server's slices into one report. A push to master also writes the README's
 # coverage badge, the server's and the frontend's lines together, to the branch badges.
 #
 # The PHP jobs run mh on the runner, with PHP from .github/actions/setUp, and the suites reach PostgreSQL
@@ -168,18 +167,16 @@ jobs:
                   if-no-files-found: ignore
                   retention-days: 7
 
-    # The server's coverage of every slice merged into one report, beside the frontend's from its job, then
-    # reported and drawn as the badge.
+    # The server's coverage of every slice merged into one report, beside the frontend's from its job, and
+    # both drawn as the badge.
     coverage:
         name: Coverage
         needs: [integration, frontend]
         runs-on: ubuntu-24.04
         timeout-minutes: 20
-        # Code quality to report the coverage, and contents to write the badge to its branch on a push to
-        # master. This job alone writes to the repository.
+        # Contents, to write the badge to its branch on a push to master. This job alone writes to the repository.
         permissions:
             contents: write
-            code-quality: write
         steps:
             - uses: actions/checkout@v7.0.1
             # The merge reads the server's coverage library from its packages.
@@ -197,22 +194,6 @@ jobs:
               with:
                   name: frontendCoverage
                   path: referenceFrontend/tests/coverage
-            # A pull request from a fork may not upload, so its coverage is not reported. An upload that fails,
-            # as before code quality is enabled for the repository, warns and fails no job.
-            - uses: actions/upload-code-coverage@v1.4.4
-              if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-              with:
-                  file: server/tests/coverage/cobertura.xml
-                  language: php
-                  label: code-coverage/server
-                  fail-on-error: false
-            - uses: actions/upload-code-coverage@v1.4.4
-              if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-              with:
-                  file: referenceFrontend/tests/coverage/cobertura.xml
-                  language: php
-                  label: code-coverage/frontend
-                  fail-on-error: false
             # The badge: both apps' covered lines over their lines, in shields.io's endpoint schema, as the
             # one file of the branch badges, whose one commit is replaced each time.
             - if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -278,9 +259,6 @@ jobs:
         name: Go tests, ${{ matrix.program }}
         runs-on: ubuntu-24.04
         timeout-minutes: 20
-        permissions:
-            contents: read
-            code-quality: write
         strategy:
             fail-fast: false
             matrix:
@@ -299,18 +277,7 @@ jobs:
             # Formatted by gofmt, passing go vet, and the tests, with no Pi, hardware or network.
             - run: test -z "$(gofmt -l . | tee /dev/stderr)"
             - run: go vet ./...
-            - run: go test -coverprofile=coverage.out ./...
-            # Go's coverage profile as Cobertura XML, the one format GitHub's code coverage reads.
-            - run: go run github.com/boumenot/gocover-cobertura@v1.6.0 < coverage.out > cobertura.xml
-            # A pull request from a fork may not upload, so its coverage is not reported. An upload that fails,
-            # as before code quality is enabled for the repository, warns and fails no job.
-            - uses: actions/upload-code-coverage@v1.4.4
-              if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-              with:
-                  file: ${{ matrix.program }}/cobertura.xml
-                  language: go
-                  label: code-coverage/${{ matrix.program }}
-                  fail-on-error: false
+            - run: go test ./...
 
     arduino:
         name: Arduino reader tests

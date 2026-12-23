@@ -223,7 +223,7 @@ final readonly class TestCommand
             $report = [];
             if ($coverage && ($this->workplace->usesContainerFor($project) || $this->host->hasExtension('xdebug') || $this->host->hasExtension('pcov'))) {
                 $environment['XDEBUG_MODE'] = 'coverage';
-                // Cobertura, since it is the one format GitHub's code coverage reads.
+                // Cobertura, since the checks read the README's badge from it.
                 $report = ['--coverage-html', 'tests/coverage', '--coverage-cobertura', 'tests/coverage/cobertura.xml'];
             } elseif ($coverage) {
                 $this->terminal->line('This PHP has no coverage driver, so the run has no coverage report.');

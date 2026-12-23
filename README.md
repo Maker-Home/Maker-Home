@@ -64,7 +64,7 @@ Open <https://frontend.localhost:8191> and sign in with `admin` and `admin`. The
 ./mh test phpunit integration         The integration tests
 ```
 
-GitHub runs these on every push and pull request, with the races, the Go programs' tests and the Arduino reader's tests, and runs the browser tests nightly ([`.github/workflows/`](.github/workflows/)). Every run measures the coverage, and GitHub shows it on each pull request. The coverage badge is the server's and the frontend's lines together, from master.
+GitHub runs these on every push and pull request, with the races, the Go programs' tests and the Arduino reader's tests, and runs the browser tests nightly ([`.github/workflows/`](.github/workflows/)). Every run measures the coverage. The coverage badge is the server's and the frontend's lines together, from master.
 
 ## Using the API
 
