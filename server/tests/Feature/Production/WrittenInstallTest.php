@@ -55,7 +55,7 @@ final class WrittenInstallTest extends TestCase
                     $this->assertTrue($definition->hasOption($option), "`mh {$line}`: {$name} has no option --{$option}.");
                 }
             }
-            $this->assertLessThanOrEqual(count($definition->getArguments()), count($arguments ?? []), "`mh {$line}` gives {$name} more arguments than it takes.");
+            $this->assertLessThanOrEqual(count($definition->getArguments()), count($arguments), "`mh {$line}` gives {$name} more arguments than it takes.");
         }
     }
 

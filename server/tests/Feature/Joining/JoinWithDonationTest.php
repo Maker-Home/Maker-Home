@@ -44,7 +44,7 @@ final class JoinWithDonationTest extends JoiningTestCase
         $this->assertSame([[InvoiceLineType::MembershipTerm, 2500], [InvoiceLineType::Donation, 1000]], array_map(static fn (InvoiceLine $line): array => [$line->type, $line->amount], array_values($lines->all())));
         $payment = $this->stored(Payment::class)->where('payer_person_id', $person->id)->sole();
         $this->assertSame([LedgerNotices::PAYMENT_RECEIVED], array_values(array_filter($this->noticesQueued($payment->public_id), static fn (string $key): bool => $key === LedgerNotices::PAYMENT_RECEIVED)), 'The payment sends its receipt, once.');
-        $gifts = DB::table('jobs')->where('payload', 'like', '%'.class_basename(SendDonationReceipt::class).'%')->where('payload', 'like', '%'.(string) $lines[1]?->public_id.'%')->count();
+        $gifts = DB::table('jobs')->where('payload', 'like', '%'.class_basename(SendDonationReceipt::class).'%')->where('payload', 'like', '%'.(string) $lines[1]->public_id.'%')->count();
         $this->assertSame(1, $gifts, 'The gift sends its own receipt, once.');
     }
 }

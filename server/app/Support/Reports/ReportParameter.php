@@ -7,6 +7,7 @@ namespace App\Support\Reports;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Contract\DayRange;
+use App\Support\Lists\DatePreset;
 
 /**
  * A parameter of a report beyond its day or period (REP-3): what a run may narrow it to,
@@ -20,7 +21,7 @@ use App\Support\Contract\DayRange;
  * email address or a person named by their id, names the permission that shows the rest beside it.
  *
  * A list's preset of days is a parameter that names its list's range and lists no choices, its values
- * being the presets of {@see \App\Support\Lists\DatePreset} ({@see datePreset()}): a view or a schedule keeps the preset as asked, and a run is given the bounds it
+ * being the presets of {@see DatePreset} ({@see datePreset()}): a view or a schedule keeps the preset as asked, and a run is given the bounds it
  * resolves to on the run's day, so a kept run holds the days it covered.
  */
 final readonly class ReportParameter

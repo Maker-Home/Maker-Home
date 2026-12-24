@@ -259,7 +259,7 @@ final readonly class ListFilterSchemas
             throw new ContractError($problems);
         }
 
-        return array_values($parameters);
+        return $parameters;
     }
 
     /**

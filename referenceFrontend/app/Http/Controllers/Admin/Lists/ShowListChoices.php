@@ -75,7 +75,7 @@ final readonly class ShowListChoices
                 break;
             }
         }
-        if ($list === null || $filter === null || $filter->records === null) {
+        if ($list === null || $filter->records === null) {
             return $this->forms->noList(ListBars::SHOW_CHOICES);
         }
         $reader = $this->container->make($filter->records);

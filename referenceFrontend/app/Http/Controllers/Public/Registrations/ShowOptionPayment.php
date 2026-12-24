@@ -69,7 +69,7 @@ final readonly class ShowOptionPayment
         $guard = $ready ? $this->api->readCheckoutState() : null;
         $challenge = ChallengePages::shown($request, $guard);
         $words = ChallengePages::words($guard, $challenge);
-        $drawn = $ready && $guard !== null && ! $guard instanceof Refusal && $words === null;
+        $drawn = $ready && ! $guard instanceof Refusal && $words === null;
 
         return new Response($this->views->make('public.registrations.optionPayment', [
             'purchase' => $purchase instanceof Purchase ? $purchase : null,

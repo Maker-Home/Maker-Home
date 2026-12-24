@@ -151,7 +151,7 @@ final readonly class ShowHardware
             return $activity;
         }
         $places = null;
-        if ($askedTools !== null && $askedAreas !== null) {
+        if ($askedTools !== null) {
             $choices = [];
             foreach ([HardwareLocationType::Tool, HardwareLocationType::Area] as $type) {
                 $read = $this->places->allFrom($type, ($type === HardwareLocationType::Tool ? $askedTools : $askedAreas)->answer());

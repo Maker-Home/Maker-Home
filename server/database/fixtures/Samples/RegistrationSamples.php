@@ -191,7 +191,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         $index = 0;
         foreach ($context->planned as $row => $sessions) {
             $details = SampleSetWords::SESSIONS[$row];
-            if (($details['registration'] ?? 'none') !== SessionRegistration::Here->value || ! is_string($details['program'] ?? null)) {
+            if ($details['registration'] !== SessionRegistration::Here->value || ! is_string($details['program'] ?? null)) {
                 continue;
             }
             foreach ($sessions as $session) {

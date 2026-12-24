@@ -401,7 +401,7 @@ final readonly class CertificationsOnTheWay
                     }
                 }
                 $submittedAt = $opener?->session->attendance_submitted_at;
-                if ($opener !== null && $submittedAt !== null && $missed !== [] && ! $this->replacedThenGone($later, array_values($missed), $submittedAt->toDateTimeImmutable(), $standing)) {
+                if ($opener !== null && $submittedAt !== null && ! $this->replacedThenGone($later, array_values($missed), $submittedAt->toDateTimeImmutable(), $standing)) {
                     $found[$registration->id] = new PrerequisiteNotPassed($later, $opener, array_values($missed), $submittedAt->toDateTimeImmutable());
                 }
             }

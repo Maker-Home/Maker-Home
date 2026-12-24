@@ -87,7 +87,7 @@ final readonly class RosterSheet
             'title' => $line->name ?? self::TITLE,
             'back' => $back,
             'readRefused' => $readRefused,
-            'sheet' => $line === null || $at === null ? null : [
+            'sheet' => $line === null ? null : [
                 ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted, $at['completion'] ?? null, $at['notCompleted'] ?? null),
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['keyFor'], $email['permitted'], $faults),
                 'codes' => $email === null || ! $editable ? null : self::codes($line, $email['codeAt'], $email['permitted']),

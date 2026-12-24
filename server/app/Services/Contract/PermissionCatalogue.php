@@ -163,7 +163,7 @@ final readonly class PermissionCatalogue
 
                 continue;
             }
-            $group = $plain ? $this->details->groups[$key] : ($action !== null && Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']));
+            $group = $plain ? $this->details->groups[$key] : (Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']));
             $keys[$key] = ['area' => $parts[0], 'resource' => $resource, 'action' => $action, 'mine' => $mine, 'group' => $group,
                 // A mine key is always a built-in one, and so is an every-record key that nothing a role is given answers.
                 'builtIn' => $mine || ($found['held'] !== null && ! $found['held']['roles']), 'holders' => $holders,

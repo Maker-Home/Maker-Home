@@ -397,7 +397,9 @@ final readonly class HardwareService
 
     /**
      * The hardware a key is tied to; null for a key tied to none, and where the database has no hardware
-     * table, when no key is tied to any.
+     * table, when no key is tied to any. It is read anew at each call, so two calls may answer apart.
+     *
+     * @phpstan-impure
      */
     public function ofKey(IntegrationKey $key): ?Hardware
     {

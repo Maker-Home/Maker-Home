@@ -592,7 +592,7 @@ final readonly class SquareReading
 
                         continue;
                     }
-                    $room = $rooms[$payment][$type];
+                    $room = $rooms[$payment][$type] ?? null;
                     $given = $room === null || $room->currency !== $whole->currency ? 0 : max(0, min($left, $limit, $room->amount));
                     if ($given > 0) {
                         $rooms[$payment][$type] = $room->minus(new Money($given, $whole->currency));

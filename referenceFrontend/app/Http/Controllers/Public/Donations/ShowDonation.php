@@ -93,7 +93,7 @@ final readonly class ShowDonation
         $words = ChallengePages::words($guard, $challenge);
         // The button that pays is drawn where there is something to pay and payments can be taken: only then
         // are its ways to pay read, those offered for the purchase's checkoutUse.
-        $drawn = $ready && $purchase->amountDue->amount > 0 && $guard !== null && ! $guard instanceof Refusal && $words === null;
+        $drawn = $ready && $purchase->amountDue->amount > 0 && ! $guard instanceof Refusal && $words === null;
 
         return new Response($this->views->make('public.donate.purchase', [
             'purchase' => $purchase,

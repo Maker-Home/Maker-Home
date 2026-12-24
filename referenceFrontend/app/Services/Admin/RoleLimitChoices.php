@@ -73,7 +73,7 @@ final class RoleLimitChoices implements PooledReader
     public function all(): LimitChoices
     {
         $this->ask();
-        if ($this->areasAsked === null || $this->programsAsked === null || $this->listsAsked === null) {
+        if ($this->programsAsked === null || $this->listsAsked === null) {
             throw new \LogicException('The choices were not asked.');
         }
 

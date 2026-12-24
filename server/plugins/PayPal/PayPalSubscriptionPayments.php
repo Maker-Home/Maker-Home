@@ -164,7 +164,7 @@ final readonly class PayPalSubscriptionPayments
         if (! is_string($key) || ! PaymentFields::isProviderReference($key)) {
             throw new PluginNonsense('A subscription\'s payment in PayPal\'s transaction search does not name its subscription.');
         }
-        $payer = is_array($detail) && is_array($detail['payer_info'] ?? null) ? $detail['payer_info'] : [];
+        $payer = is_array($detail['payer_info'] ?? null) ? $detail['payer_info'] : [];
         $address = $payer['email_address'] ?? null;
         $address = is_string($address) && PaymentFields::isWords($address) && filter_var($address, FILTER_VALIDATE_EMAIL) !== false ? $address : null;
 

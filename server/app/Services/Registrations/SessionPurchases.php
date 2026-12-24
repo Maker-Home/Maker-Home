@@ -183,7 +183,7 @@ final readonly class SessionPurchases
             return StandardRefusals::invalidArgument(['guestCount' => self::WALK_IN_NO_GUEST], 'A guest is asked with a walk-in code.');
         }
         $offer = $ask->waitlistEntry === null ? ($ask->buyer === null ? null : $this->waitlist->liveOfferOf($session, $ask->buyer)) : SessionWaitlistEntry::query()->whereKey($ask->waitlistEntry->id)->lockForUpdate()->firstOrFail();
-        if ($ask->waitlistEntry !== null && ($offer === null || ! $this->waitlist->offerLive($offer))) {
+        if ($ask->waitlistEntry !== null && ! $this->waitlist->offerLive($offer)) {
             return new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'The place holds no live offer.');
         }
         $earlier = $this->letGoEarlier($session, $ask);

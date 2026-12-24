@@ -286,7 +286,7 @@ final class FormFieldCount
     private function closeCondition(): void
     {
         $this->endBranch();
-        $largest = array_pop($this->largest) ?? [0, 0];
+        $largest = array_pop($this->largest);
         $around = array_pop($this->reading) ?? [0, 0];
         $this->reading[] = [$around[0] + $largest[0], $around[1] + $largest[1]];
     }

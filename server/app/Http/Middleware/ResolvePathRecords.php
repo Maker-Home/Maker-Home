@@ -18,7 +18,6 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\PracticeCall;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
-use App\Support\Api\StandardRefusals;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -105,7 +104,7 @@ final readonly class ResolvePathRecords
                 }
                 $record = is_string($value) && ! PracticeCall::names($value) && $practice === null ? $this->resolvers->resolverFor($name)->resolve($value, $records) : null;
                 if ($record === null) {
-                    $missing = $declared !== null && $declared->isPublic() ? $route->getMissing() : null;
+                    $missing = $declared->isPublic() ? $route->getMissing() : null;
                     if ($missing !== null) {
                         $answer = $missing($request);
                         if (! $answer instanceof Response) {
@@ -114,15 +113,15 @@ final readonly class ResolvePathRecords
 
                         return $answer;
                     }
-                    if ($declared === null || ! $declared->isPublic()) {
+                    if (! $declared->isPublic()) {
                         $this->refusals->countPermissionRefusal($caller->logName());
                     }
 
-                    return new RefusalResponse($declared === null ? StandardRefusals::notFound() : $this->records->missing($declared, $caller, $name, $records));
+                    return new RefusalResponse($this->records->missing($declared, $caller, $name, $records));
                 }
                 // An entry of a catalogue is the same for every caller and no record; an id the operation's own
                 // code reads for the caller is judged there.
-                if ($declared !== null && $declared->permission !== null && ! $record instanceof CatalogueEntryInPath && ! $record instanceof ReadByOperationInPath) {
+                if ($declared->permission !== null && ! $record instanceof CatalogueEntryInPath && ! $record instanceof ReadByOperationInPath) {
                     $refusal = $this->records->refusalFor($declared, $caller, $name, $record);
                     if ($refusal !== null) {
                         return new RefusalResponse($refusal);
@@ -135,7 +134,7 @@ final readonly class ResolvePathRecords
         }
         (new ResolvedPath($records, $ids))->keepOn($request);
         if ($practice !== null) {
-            $lapsed = $this->practice->lapsed(Caller::of($request), $declared?->permission);
+            $lapsed = $this->practice->lapsed(Caller::of($request), $declared->permission);
             if ($lapsed !== null) {
                 return new RefusalResponse($lapsed);
             }

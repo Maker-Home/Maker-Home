@@ -86,7 +86,7 @@ final readonly class FindListPerson
                 break;
             }
         }
-        if ($list === null || $filter === null) {
+        if ($list === null) {
             return $this->forms->noList(self::TITLE);
         }
         $words = TypedWords::sent($request);

@@ -91,7 +91,7 @@ final readonly class OrderRefund
         } elseif ($fromItem !== []) {
             $lines = array_map(static fn (array $line): OrderRefundRequestLines => new OrderRefundRequestLines($line['lineId'], $line['amount']), $fromItem);
         }
-        if ($faults !== [] || $amount === null) {
+        if ($faults !== []) {
             return $this->forms->notSent($request, ShowRefundForm::FORM, $backTo, $faults);
         }
         $ordered = $this->api->orderRefund($paymentId, new OrderRefundRequest(

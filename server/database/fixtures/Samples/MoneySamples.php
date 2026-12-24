@@ -354,7 +354,7 @@ final readonly class MoneySamples implements SampleChapter
         return new SampleAction(SampleSessions::invoicedAt($context, $class), $this->key(), function () use ($context, $sample, $class, $outside): int {
             $session = $context->sessions[$class] ?? null;
             $row = SampleSetWords::SESSIONS[explode(':', $class)[0]];
-            $program = SampleSetWords::PROGRAMS[(string) $row['program']];
+            $program = SampleSetWords::PROGRAMS[$row['program'] ?? throw new \LogicException("The class {$class} is of no program, so it has no price.")];
             $price = $sample->isCovered() ? $program[2] : (int) $program[3];
             if ($session === null || $price <= 0) {
                 return 0;

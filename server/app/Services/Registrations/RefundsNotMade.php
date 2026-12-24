@@ -157,7 +157,7 @@ final readonly class RefundsNotMade
                     $outside = $outside && $payment->plugin === null;
                 }
             }
-            $owing[$registration->id] = $owed > 0 && $first !== null ? ['owed' => new Money($owed, $currency), 'disputed' => $open, 'paidExternally' => $outside, 'paymentId' => $first] : null;
+            $owing[$registration->id] = $first !== null ? ['owed' => new Money($owed, $currency), 'disputed' => $open, 'paidExternally' => $outside, 'paymentId' => $first] : null;
         }
 
         return $owing;

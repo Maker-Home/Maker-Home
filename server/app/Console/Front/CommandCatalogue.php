@@ -108,7 +108,7 @@ final class CommandCatalogue
             $name = ArtisanCommand::PREFIX.implode(':', array_slice($words, 0, $count));
             if (isset($known[$name])) {
                 $rest = array_slice($arguments, $count);
-                if (($words[0] ?? '') === 'cron' && $count === 2) {
+                if ($words[0] === 'cron' && $count === 2) {
                     return [self::CRON[$words[1]][0], $rest];
                 }
 

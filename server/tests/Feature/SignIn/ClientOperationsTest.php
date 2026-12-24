@@ -94,7 +94,7 @@ final class ClientOperationsTest extends SignInTestCase
         $response->assertStatus(204);
         $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(404);
         $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(404);
-        $this->assertTrue((bool) DB::table('oauth_clients')->where('public_id', $client['client']->public_id)->value('revoked'), 'It is kept, revoked.');
+        $this->assertSame(1, DB::table('oauth_clients')->where('public_id', $client['client']->public_id)->where('revoked', true)->count(), 'It is kept, revoked.');
     }
 
     public function test_each_refuses_a_caller_without_the_permission_and_an_undeclared_field(): void

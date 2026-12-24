@@ -143,7 +143,7 @@ final readonly class NoShowSamples implements SampleChapter
         $classes = [];
         foreach ($context->planned as $row => $sessions) {
             $details = SampleSetWords::SESSIONS[$row];
-            if (($details['registration'] ?? 'none') !== SessionRegistration::Here->value || ! is_string($details['program'] ?? null) || ($details['audience'] ?? ProgramAudience::Everyone->value) !== ProgramAudience::Everyone->value) {
+            if ($details['registration'] !== SessionRegistration::Here->value || ! is_string($details['program'] ?? null) || ($details['audience'] ?? ProgramAudience::Everyone->value) !== ProgramAudience::Everyone->value) {
                 continue;
             }
             foreach ($sessions as $session) {

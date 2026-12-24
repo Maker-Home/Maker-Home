@@ -123,7 +123,7 @@ final readonly class WalkInCodeResources
             session: $answer,
             price: $price,
             creditApplied: $credit,
-            amountDue: $price === null || $credit === null ? null : MoneyResource::of(new Money($price->amount, $price->currency)->minus(new Money($credit->amount, $credit->currency))),
+            amountDue: $price === null ? null : MoneyResource::of(new Money($price->amount, $price->currency)->minus(new Money($credit->amount, $credit->currency))),
         );
     }
 

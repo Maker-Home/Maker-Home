@@ -146,10 +146,10 @@ final readonly class AccessCheck
 
         $record = $this->record(AccessAction::Start, $key, $person, $type, $result, $at, $place, $credentialKey, $integrationKeyId);
 
-        if ($scanOff && $lockedTool !== null) {
+        if ($scanOff) {
             $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
 
-            return new AccessCheckOutcome($result, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id, 0, $hardware?->typeOf());
+            return new AccessCheckOutcome($result, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id, 0, $hardware->typeOf());
         }
         $lines = AccessWords::of($result, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at));
         if ($lockedTool === null || $person === null || ! $result->allowed) {
@@ -158,11 +158,11 @@ final readonly class AccessCheck
         if ($session === null) {
             $opened = $this->sessions->open($lockedTool, $person, $key, $record, $at);
 
-            return new AccessCheckOutcome($result, $lines, $opened->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
+            return new AccessCheckOutcome($result, $lines, $opened->public_id, $lockedTool->sessionSeconds(), $hardware->typeOf());
         }
         $this->sessions->extend($session, $lockedTool, $key, $person, $at);
 
-        return new AccessCheckOutcome($result, $lines, $session->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
+        return new AccessCheckOutcome($result, $lines, $session->public_id, $lockedTool->sessionSeconds(), $hardware->typeOf());
     }
 
     /**

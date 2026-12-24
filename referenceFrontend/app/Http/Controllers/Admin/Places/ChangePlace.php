@@ -181,7 +181,7 @@ final readonly class ChangePlace
                 return $this->refused($request, $save, HoursInput::byRow($refused, $hours['rows']), 'setAreaHours', $backTo, $for);
             }
         }
-        if ($rows !== null && $area !== null) {
+        if ($rows !== null) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->requirements->setRequirements(HardwareLocationType::Area, $placeId, PlaceRequirements::own($area), $tag, RequirementRows::inputs($rows))));
             if ($refused !== null) {
                 return $this->refused($request, $save, $refused, 'setAreaRequirements', $backTo, $for);
