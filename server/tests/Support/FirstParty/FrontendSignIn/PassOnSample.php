@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 /**
  * A first-party operation that takes the key alone, in the layer's one transaction, and keeps a value in
  * the browser's session.
+ *
+ * The first-party step's tests call it to see what a call passed on is seen as; it answers that, and counts
+ * the call in the browser's session.
  */
 final readonly class PassOnSample
 {

@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 
 /**
  * A first-party operation that takes the person's token beside the key.
+ *
+ * The first-party step's tests call it to see that the person's token goes with the key; it answers what the
+ * call was seen as.
  */
 final readonly class ReadOwnSample
 {
