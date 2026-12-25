@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hooks;
 
-use App\ApiClient\AddedWebhookSubscription;
 use App\ApiClient\AddWebhookSubscriptionRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\HookName;
 use App\ApiClient\Refusal;
+use App\ApiClient\WebhookSubscription;
 use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListUrl;
@@ -84,22 +84,22 @@ final readonly class AddWebhookSubscription
      * The page for the operation's answer: the secret shown once, or the browser sent back with the
      * refusal, or sent to give the reauthentication.
      *
-     * @param  AddedWebhookSubscription|Refusal  $result  The answer.
+     * @param  WebhookSubscription|Refusal  $result  The answer.
      * @param  IntegrationScreenResponses  $responses  Settles a refusal.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again.
      */
-    public static function respond(AddedWebhookSubscription|Refusal $result, IntegrationScreenResponses $responses, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed): View|RedirectResponse
+    public static function respond(WebhookSubscription|Refusal $result, IntegrationScreenResponses $responses, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed): View|RedirectResponse
     {
-        if ($result instanceof AddedWebhookSubscription) {
+        if ($result instanceof WebhookSubscription) {
             return $views->make('admin.hooks.secret', [
-                'subscription' => $result->webhookSubscription,
+                'subscription' => $result,
                 'signingSecret' => $result->signingSecret,
                 'heading' => 'The webhook was added',
                 'again' => self::AGAIN,
                 'copied' => $urls->route('admin.webhooks.show', [
-                    'webhookSubscriptionId' => $result->webhookSubscription->id,
+                    'webhookSubscriptionId' => $result->id,
                     ListUrl::FIELD => $urls->route(WebhookSubscriptionList::ROUTE, [], false),
                 ]),
             ]);

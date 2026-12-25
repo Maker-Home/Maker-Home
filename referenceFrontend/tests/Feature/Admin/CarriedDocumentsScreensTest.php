@@ -627,7 +627,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'description' => '', 'body' => "Read it.\n",
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'programs' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'etag' => '"r597e2a758fac532766254fecdc72c81a"', 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'programs' => [], 'certifications' => [], ...$fields];
     }
 
     /**

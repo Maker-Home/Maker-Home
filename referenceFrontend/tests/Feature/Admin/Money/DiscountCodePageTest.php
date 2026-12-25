@@ -118,7 +118,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::path(), 200, self::code());
-        $this->api->respond('PATCH', self::path(), 200, B::discountCode('code', ['usesAllowed' => null, 'endsOn' => '2030-12-31']));
+        $this->api->respond('PATCH', self::path(), 200, ['etag' => '"r518f4489350697cedba64fb393702f86"', ...B::discountCode('code', ['usesAllowed' => null, 'endsOn' => '2030-12-31']), 'claims' => []]);
 
         $this->patch(self::page(), self::typed(['usesAllowed' => '', 'endsOn' => '2030-12-31']))->assertRedirect(self::page());
 
@@ -135,7 +135,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->api->respond('GET', self::path(), 200, self::code());
         $this->api->respond('GET', self::path(), 200, self::code());
         $this->api->respond('GET', self::path(), 200, self::code());
-        $this->api->respond('PATCH', self::path(), 200, B::discountCode('code', ['words' => 'Spring discount', 'usesPerPerson' => null, 'startsOn' => '2001-02-03']));
+        $this->api->respond('PATCH', self::path(), 200, ['etag' => '"r17e65486b79ecf493871f4fa6b5c1913"', ...B::discountCode('code', ['words' => 'Spring discount', 'usesPerPerson' => null, 'startsOn' => '2001-02-03']), 'claims' => []]);
 
         $this->patch(self::page(), self::typed([]))->assertRedirect(self::page());
         $this->assertSame('Nothing changed', session('admin.done'));
@@ -234,7 +234,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::path(), 200, self::code());
         $this->api->respond('GET', self::path(), 200, self::code(['endedAt' => A::MOMENT]));
-        $this->api->respond('PATCH', self::path(), 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
+        $this->api->respond('PATCH', self::path(), 200, ['etag' => '"rf98c5bace61d5d20f05a419f9fb50e24"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
 
         $live = self::dom((string) $this->get(self::page())->getContent());
         $end = $live->querySelector('#codeHead form[data-testid="endCode"], #codeHead [data-testid="endCode"] form');

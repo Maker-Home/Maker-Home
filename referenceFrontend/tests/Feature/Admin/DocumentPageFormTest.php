@@ -428,7 +428,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_files_press_names_its_own_parts_and_not_the_forms(): void
     {
         $this->signInHolding(self::DOCUMENTS);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['files' => [['id' => A::id('rulesFile'), 'etag' => '"ra26ce3e3409414fc525ab8fc4185a490"', 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]]]));
 
         $files = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), 'documentFiles');
 
@@ -441,7 +441,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_file_added_by_another_leaves_every_field_drawn_as_it_was_and_gives_the_page_the_new_tag(): void
     {
         $this->signInHolding(self::DOCUMENTS);
-        $file = ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 1500, 'putAt' => A::MOMENT];
+        $file = ['id' => A::id('mapFile'), 'etag' => '"ra33c5732b2e758aada0812396bc7779e"', 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 1500, 'putAt' => A::MOMENT];
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED, 'version' => 4, 'files' => [$file]]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'title' => 'Renamed by another']));
@@ -496,7 +496,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_the_forms_tag_key_and_token_stand_outside_every_section_and_the_files_card_carries_the_list_the_editor_reads(): void
     {
         $this->signInHolding(self::DOCUMENTS);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['files' => [['id' => A::id('mapFile'), 'etag' => '"ra33c5732b2e758aada0812396bc7779e"', 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]]]));
 
         $dom = self::dom((string) $this->get(self::page())->assertOk()->getContent());
         $form = $dom->getElementById('documentForm');

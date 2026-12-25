@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Contracts\TextResource;
-use App\Enums\Files\StoredFileType;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\Contract\Derived;
 use App\Support\Contract\IncludeDependent;
@@ -27,7 +26,8 @@ use Symfony\Component\HttpFoundation\Response;
  * SHA-256 of the record's fingerprint as 32 lowercase hex, the whole written as an HTTP entity-tag with its
  * quotes, unmarked (strong): `"r3f0c…"`. The fingerprint is the record's fields exactly as the writer
  * wrote them for that caller, encoded with {@see ResponseWriter::JSON_FLAGS}, without each field marked
- * {@see Derived} at every depth, each field marked {@see IncludeDependent}, and the `etag` of each nested
+ * {@see Derived} at every depth, each secret shown once (`#[\SensitiveParameter]`), each field marked
+ * {@see IncludeDependent}, and the `etag` of each nested
  * record, whose content stays in. It hashes what is in memory and reads nothing. Every record a read or a
  * list answers carries a tag, the same wherever it stands: a read, a row, a nested record, a record of an
  * include, a record a refusal carries. A resource class carries one where it has a public field `id`, or a
@@ -36,9 +36,9 @@ use Symfony\Component\HttpFoundation\Response;
  * from the return types of the controllers of the routes. The field `etag` is written right after `id`, or
  * right after the key, or first where the record has neither. A page of a list carries none, whether it is
  * a {@see Page} or a resource of its own whose field `items` holds the list and that has no `id` or key;
- * the items of such a list are records a list answers, and carry a tag as those of a page do. A file
- * carries none, whatever answers it: a resource that says what type of file its bytes are
- * ({@see StoredFileType}) is one, and the record that holds it names it. A webhook's body carries none.
+ * the items of such a list are records a list answers, and carry a tag as those of a page do. A file a record
+ * holds is a record of its own, and carries one. A webhook's body, shown as it was sent, is no record of the API
+ * and carries none.
  * One per process: what the reads answer is read the first time a record named by nothing of its own is
  * asked about, and once. The one the answer writer is given reads it from a map `mh api generate` writes
  * from the routes' controllers ({@see self::fromMap()}), so a request reflects no route; the contract's
@@ -279,7 +279,7 @@ final class RecordTag
      */
     private function placeOf(string $class): string|false|null
     {
-        if ($class === Page::class || ! class_exists($class) || self::isFile($class)) {
+        if ($class === Page::class || ! class_exists($class)) {
             return false;
         }
         $this->untagged ??= array_fill_keys($this->readUntagged === null ? [] : ($this->readUntagged)(), true);
@@ -302,23 +302,6 @@ final class RecordTag
         $key = $this->resources[$class];
 
         return $key !== null && self::hasField($class, $key) ? $key : null;
-    }
-
-    /**
-     * Whether a resource is a file: a public field that says what type of file its bytes are.
-     *
-     * @param  class-string  $class  The resource's class.
-     */
-    private static function isFile(string $class): bool
-    {
-        foreach ((new \ReflectionClass($class))->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
-            $type = $property->getType();
-            if (! $property->isStatic() && $type instanceof \ReflectionNamedType && $type->getName() === StoredFileType::class) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

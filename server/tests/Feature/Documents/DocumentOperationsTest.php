@@ -228,18 +228,21 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $first = $this->picture();
         $second = $this->picture();
 
-        $put = $this->putFile($names.'hall.png', $first, $as)->assertStatus(200)->assertJsonPath('name', 'hall.png')->assertJsonPath('type', 'png');
-        $id = (string) $put->json('id');
-        $this->putFile($names.'hall.png', $second, $this->withTagOf('/api/v1/documents/'.$document->public_id, $as))->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('sizeBytes', strlen($second));
+        $put = self::fileIn($this->putFile($names.'hall.png', $first, $as)->assertStatus(200), 'hall.png');
+        $this->assertSame('png', $put['type'] ?? null);
+        $id = (string) $put['id'];
+        $again = self::fileIn($this->putFile($names.'hall.png', $second, $this->withTagOf('/api/v1/documents/'.$document->public_id, $as))->assertStatus(200), 'hall.png');
+        $this->assertSame([$id, strlen($second)], [$again['id'] ?? null, $again['sizeBytes'] ?? null]);
         $this->assertSame($second, $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$id)->streamedContent());
         $this->assertSame(2, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'The file it replaced stays with the version that held it.');
 
         $this->putFile($names.'program.bin', "MZ\x90\x00\x03\x00\x00\x00".random_bytes(200), $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
-        $markup = $this->putFile($names.'notes.html', '<html><script>alert(1)</script></html>', $as)->assertStatus(200)->assertJsonPath('type', 'text');
-        $served = $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$markup->json('id'))->assertStatus(200);
+        $markup = self::fileIn($this->putFile($names.'notes.html', '<html><script>alert(1)</script></html>', $as)->assertStatus(200), 'notes.html');
+        $this->assertSame('text', $markup['type'] ?? null);
+        $served = $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$markup['id'])->assertStatus(200);
         $this->assertStringStartsWith('text/plain', (string) $served->headers->get('Content-Type'), 'Markup in a file is served as the text it is, never as a page.');
         $this->assertStringStartsWith('attachment;', (string) $served->headers->get('Content-Disposition'));
-        $this->callOperation('DELETE', $path.$markup->json('id'), headers: $as)->assertStatus(204);
+        $this->callOperation('DELETE', $path.$markup['id'], headers: $as)->assertStatus(204);
         $this->putFile($names.'..', $first, $as)->assertStatus(404);
         $this->putFile($names.'hall.png?name=other', $first, $as)->assertStatus(400);
 

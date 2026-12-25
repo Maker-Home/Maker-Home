@@ -27,7 +27,7 @@ final readonly class FieldPlan
      * @param  bool  $readAlone  Whether a row of a list leaves it out ({@see ReadAlone}).
      * @param  bool  $includeDependent  Whether only a read that sent `include` carries it ({@see IncludeDependent}).
      * @param  bool  $mayBeLeftOut  Whether it is left out where it is null ({@see MayBeLeftOut}).
-     * @param  bool  $derived  Whether the record's tag leaves it out ({@see Derived}).
+     * @param  bool  $derived  Whether the record's tag leaves it out: a field worked out at each read ({@see Derived}), or a secret shown once (`#[\SensitiveParameter]`).
      * @param  bool  $visibleOutsideClass  Whether a record read with its page may give it beyond its class ({@see VisibleOutsideClass}).
      * @param  ?VisibilityClass  $visibility  The visibility class of a person's private field ({@see Visibility}); null for none.
      * @param  ?list<Permission>  $shownWith  The permissions that show it, any one enough ({@see ShownWith}); null where it carries no such mark.
@@ -140,7 +140,7 @@ final readonly class FieldPlan
             $property->getAttributes(ReadAlone::class) !== [],
             $property->getAttributes(IncludeDependent::class) !== [],
             $property->getAttributes(MayBeLeftOut::class) !== [],
-            $property->getAttributes(Derived::class) !== [],
+            $property->getAttributes(Derived::class) !== [] || self::isSecret($property),
             $property->getAttributes(VisibleOutsideClass::class) !== [],
             $visibility === [] ? null : $visibility[0]->newInstance()->class,
             $shown?->permissions,
@@ -151,6 +151,27 @@ final readonly class FieldPlan
             FieldPresence::withholdsItsRecord($property, true),
             FieldPresence::withholdsItsRecord($property, false),
         );
+    }
+
+    /**
+     * Whether a field is a secret shown once, a promoted parameter marked `#[\SensitiveParameter]`: no part of the
+     * record's version, so the read that never gives it draws the same tag as the write that shows it.
+     *
+     * @param  \ReflectionProperty  $property  The field.
+     */
+    private static function isSecret(\ReflectionProperty $property): bool
+    {
+        $constructor = $property->getDeclaringClass()->getConstructor();
+        if (! $property->isPromoted() || $constructor === null) {
+            return false;
+        }
+        foreach ($constructor->getParameters() as $parameter) {
+            if ($parameter->getName() === $property->getName()) {
+                return $parameter->getAttributes(\SensitiveParameter::class) !== [];
+            }
+        }
+
+        return false;
     }
 
     /**

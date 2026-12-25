@@ -27,11 +27,11 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $id = (string) $response->json('webhookSubscription.id');
+        $id = (string) $response->json('id');
         $secret = (string) $response->json('signingSecret');
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $secret);
         $this->assertSame([$this->listener, ['person.created', 'role.granted'], null], [
-            $response->json('webhookSubscription.url'), $response->json('webhookSubscription.hooks'), $response->json('webhookSubscription.lastDeliveredAt'),
+            $response->json('url'), $response->json('hooks'), $response->json('lastDeliveredAt'),
         ]);
         $stored = (string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret');
         $this->assertStringStartsWith('{enc:', $stored, 'The secret is kept encrypted through the keyring.');

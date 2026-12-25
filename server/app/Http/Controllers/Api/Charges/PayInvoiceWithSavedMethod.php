@@ -10,6 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Requests\Charges\PayInvoiceWithSavedMethodRequest;
+use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Payments\PaymentsInvoicePayment;
@@ -157,9 +158,12 @@ final readonly class PayInvoiceWithSavedMethod
             return $paid;
         }
 
+        $view = $this->ledger->view($invoiceId->refresh());
+
         return new PaymentsInvoicePayment(
             $paid->charge === null ? null : PaymentsCharge::of($this->reader->chargeView($paid->charge)),
             new Money($paid->creditApplied, $invoiceId->currency),
+            LedgerInvoice::of($view, $this->charges->ofInvoice($view)),
         );
     }
 

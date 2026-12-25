@@ -3305,14 +3305,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setReferralCode(string $personId): ReferralCode|Refusal
+    public function setReferralCode(string $personId): Person|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/referralCode', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ReferralCode::fromArray(Decode::asObject($response->object()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5157,7 +5157,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeDiscountCode(string $discountCodeId, ChangeDiscountCodeRequest $body, string $ifMatch): DiscountCode|Refusal
+    public function changeDiscountCode(string $discountCodeId, ChangeDiscountCodeRequest $body, string $ifMatch): DiscountCodeWithClaims|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -5166,7 +5166,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return DiscountCode::fromArray(Decode::asObject($response->object()));
+        return DiscountCodeWithClaims::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -8135,7 +8135,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setProgramPayArrangement(string $programId, SetProgramPayArrangementRequest $body, string $ifMatch): PayArrangement|Refusal
+    public function setProgramPayArrangement(string $programId, SetProgramPayArrangementRequest $body, string $ifMatch): Program|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -8144,7 +8144,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PayArrangement::fromArray(Decode::asObject($response->object()));
+        return Program::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -8158,7 +8158,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setSessionPayArrangement(string $sessionId, SetSessionPayArrangementRequest $body, string $ifMatch): SessionPayArrangement|Refusal
+    public function setSessionPayArrangement(string $sessionId, SetSessionPayArrangementRequest $body, string $ifMatch): Session|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -8167,7 +8167,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return SessionPayArrangement::fromArray(Decode::asObject($response->object()));
+        return Session::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -8180,7 +8180,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearSessionPayArrangement(string $sessionId, string $ifMatch): SessionPayArrangement|Refusal
+    public function clearSessionPayArrangement(string $sessionId, string $ifMatch): Session|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -8189,7 +8189,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return SessionPayArrangement::fromArray(Decode::asObject($response->object()));
+        return Session::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -15211,7 +15211,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addDocumentFile(string $documentId, string $documentFileName, string $file, string $ifMatch): DocumentFile|Refusal
+    public function addDocumentFile(string $documentId, string $documentFileName, string $file, string $ifMatch): Document|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -15221,7 +15221,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return DocumentFile::fromArray(Decode::asObject($response->object()));
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -17982,14 +17982,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addWebhookSubscription(AddWebhookSubscriptionRequest $body): AddedWebhookSubscription|Refusal
+    public function addWebhookSubscription(AddWebhookSubscriptionRequest $body): WebhookSubscription|Refusal
     {
         $response = $this->transport->send('POST', '/api/v1/webhookSubscriptions', [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return AddedWebhookSubscription::fromArray(Decode::asObject($response->object()));
+        return WebhookSubscription::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -18022,7 +18022,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeWebhookSubscription(string $webhookSubscriptionId, ChangeWebhookSubscriptionRequest $body, string $ifMatch): ChangedWebhookSubscription|Refusal
+    public function changeWebhookSubscription(string $webhookSubscriptionId, ChangeWebhookSubscriptionRequest $body, string $ifMatch): WebhookSubscription|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -18031,7 +18031,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ChangedWebhookSubscription::fromArray(Decode::asObject($response->object()));
+        return WebhookSubscription::fromArray(Decode::asObject($response->object()));
     }
 
     /**

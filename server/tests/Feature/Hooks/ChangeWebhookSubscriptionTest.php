@@ -25,8 +25,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
         $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended', 'role.granted']], $as);
 
-        $response->assertStatus(200)->assertJsonPath('webhookSubscription.hooks', ['role.ended', 'role.granted'])
-            ->assertJsonPath('webhookSubscription.url', $this->listener)->assertJsonMissingPath('webhookSubscription.carriesPersonalData');
+        $response->assertStatus(200)->assertJsonPath('hooks', ['role.ended', 'role.granted'])
+            ->assertJsonPath('url', $this->listener)->assertJsonMissingPath('carriesPersonalData');
         $this->assertArrayNotHasKey('signingSecret', (array) $response->json(), 'No new secret without a new address.');
         $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
@@ -43,14 +43,16 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
         $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['url' => $this->otherListener], $as);
 
-        $response->assertStatus(200)->assertJsonPath('webhookSubscription.url', $this->otherListener);
+        $response->assertStatus(200)->assertJsonPath('url', $this->otherListener);
         $newSecret = $response->json('signingSecret');
         $this->assertIsString($newSecret);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $newSecret);
         $this->assertNotSame($oldSecret, $newSecret);
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
         $this->assertStringNotContainsString($newSecret, (string) DB::table('audit_entries')->where('record_public_id', $id)->get()->toJson(), 'The trail never holds the secret.');
-        $this->assertArrayNotHasKey('signingSecret', (array) $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(200)->json(), 'Shown this once.');
+        $read = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(200);
+        $this->assertArrayNotHasKey('signingSecret', (array) $read->json(), 'Shown this once.');
+        $this->assertSame($read->json('etag'), $response->json('etag'), 'The secret stays out of the tag, so the next change goes with the tag the change answered.');
         $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $call = $calls->callsTo($this->otherListener)[0] ?? null;

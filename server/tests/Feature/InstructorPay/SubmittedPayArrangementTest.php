@@ -119,7 +119,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
             ->assertJsonPath('error.fields.shares', 'Shares can only name the instructors this class had when its attendance was submitted.');
         $this->managed($session, $as)->assertJsonPath('payArrangement.type', null);
         $this->setSession($session, [...$hourly, 'shares' => [$share($second, 40), $share($first, 60)]], $as)->assertStatus(200)
-            ->assertJsonPath('type', 'hourly')->assertJsonPath('amount.amount', 3000)->assertJsonPath('fromProgram', false)->assertJsonPath('sharesEqual', false);
+            ->assertJsonPath('payArrangement.type', 'hourly')->assertJsonPath('payArrangement.amount.amount', 3000)->assertJsonPath('payArrangement.fromProgram', false)->assertJsonPath('payArrangement.sharesEqual', false);
         $this->assertTrue($classes->isTimed($this->fresh($session)), 'Timed once set to the hours taught.');
         $this->assertSame(0, DB::table('time_entries')->where('session_id', $session->id)->count(), 'Set after it was handed in, it has no times recorded: its scheduled times stand.');
 
@@ -155,8 +155,8 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->submitAttendance($session, $first);
         $this->teach($session, [$first, $second, $this->people->withSignIn()]);
 
-        $this->setSession($session, ['type' => 'perAttendee', 'amount' => $this->amount(800)], $as)->assertStatus(200)->assertJsonPath('sharesEqual', true)
-            ->assertJsonPath('shares', [['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 50]]);
+        $this->setSession($session, ['type' => 'perAttendee', 'amount' => $this->amount(800)], $as)->assertStatus(200)->assertJsonPath('payArrangement.sharesEqual', true)
+            ->assertJsonPath('payArrangement.shares', [['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 50]]);
         $this->assertSame([50, 50], array_map(intval(...), $this->stored(SubmittedPayShare::class)->where('session_id', $session->id)->orderBy('id')->pluck('percent')->all()));
     }
 
@@ -191,7 +191,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
 
         $this->managed($session, $as)->assertJsonPath('payArrangement.shares', [['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 100]]);
         $this->setSession($session, ['type' => 'none', 'shares' => [['personId' => $first->public_id, 'percent' => 100]]], $as)->assertStatus(200)
-            ->assertJsonPath('shares', [['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 100]])->assertJsonPath('sharesEqual', false);
+            ->assertJsonPath('payArrangement.shares', [['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 100]])->assertJsonPath('payArrangement.sharesEqual', false);
         $this->assertSame([[$first->id, 100], [$first->id, 0]], array_map(static fn (SubmittedPayShare $row): array => [$row->person_id, $row->percent], $this->stored(SubmittedPayShare::class)->where('session_id', $session->id)->orderBy('id')->get()->all()));
     }
 

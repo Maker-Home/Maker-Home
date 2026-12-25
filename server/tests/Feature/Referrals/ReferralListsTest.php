@@ -79,14 +79,14 @@ final class ReferralListsTest extends MembershipsTestCase
         $member = $this->member();
         $this->settings->set(ReferralSettings::ON, true);
         [, $as] = $this->signedIn(person: $member);
-        $code = (string) $this->callOperation('PUT', '/api/v1/people/'.$member->public_id.'/referralCode', null, $as)->assertStatus(200)->json('code');
+        $code = (string) $this->callOperation('PUT', '/api/v1/people/'.$member->public_id.'/referralCode', null, $as)->assertStatus(200)->json('referralCode.code');
         $made = $this->referral($member);
         $joiner = $this->stored(Person::class)->whereKey($made->referred_person_id)->sole();
         [, $admin] = $this->signedIn(self::ADMIN);
         [, $asJoiner] = $this->signedIn(person: $joiner);
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id, null, $as)->assertStatus(200)
-            ->assertJsonPath('referralCode', $code)->assertJsonPath('referrals', ['pending' => 1, 'rewarded' => 0, 'noReward' => 0])
+            ->assertJsonPath('referralCode.code', $code)->assertJsonPath('referrals', ['pending' => 1, 'rewarded' => 0, 'noReward' => 0])
             ->assertJsonMissingPath('referredBy');
         $this->callOperation('GET', '/api/v1/people/'.$joiner->public_id, null, $asJoiner)->assertStatus(200)
             ->assertJsonPath('referralCode', null)->assertJsonMissingPath('referredBy');

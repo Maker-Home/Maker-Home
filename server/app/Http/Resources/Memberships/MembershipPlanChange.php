@@ -12,6 +12,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Memberships\PlanChangeView;
 use App\Support\PublicId;
@@ -25,7 +26,8 @@ use App\Support\PublicId;
  * back to the payment method that paid the present term, its refund is followed by `refundOrderId`. A move down an admin lets the member finish the
  * paid term with is scheduled for the day after the paid-through day, and an admin can remove it until then
  * (removeMembershipPlanChange). It is part of the record of the person its membership belongs to: the account
- * class, which the payer and an admin who may see it read.
+ * class, which the payer and an admin who may see it read. The answer of the change itself holds the membership
+ * as its read gives it, with its new tag.
  */
 final readonly class MembershipPlanChange implements PersonRecordResource
 {
@@ -41,6 +43,7 @@ final readonly class MembershipPlanChange implements PersonRecordResource
      * @param  ?PublicId  $refundOrderId  The refund of the difference a move down made now ordered and confirmed to the payment method that paid the present term, to follow with readRefundOrder; null where none was ordered.
      * @param  \DateTimeInterface  $createdAt  When it was asked for.
      * @param  PublicId  $belongsTo  The person its membership belongs to now; not a field of the answer.
+     * @param  ?Membership  $membership  The membership as readMembership gives it, with its new tag, in the answer of the change; null where the change is given inside the membership.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
@@ -54,6 +57,8 @@ final readonly class MembershipPlanChange implements PersonRecordResource
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PublicId $refundOrderId,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         private PublicId $belongsTo,
+        /** @var ?Membership The membership as readMembership gives it, with its new tag, in the answer of the change; null where the change is given inside the membership. */
+        #[Visibility(VisibilityClass::Account)] #[ReadAlone] public ?Membership $membership = null,
     ) {}
 
     /**
@@ -76,6 +81,16 @@ final readonly class MembershipPlanChange implements PersonRecordResource
             $view->change->created_at,
             $view->belongsTo,
         );
+    }
+
+    /**
+     * The change with its membership, as the change's own answer gives it.
+     *
+     * @param  Membership  $membership  The membership as its read gives it now.
+     */
+    public function withMembership(Membership $membership): self
+    {
+        return new self($this->id, $this->membershipId, $this->fromPlan, $this->toPlan, $this->state, $this->effectiveOn, $this->invoiceId, $this->chargeId, $this->refundOrderId, $this->createdAt, $this->belongsTo, $membership);
     }
 
     /**

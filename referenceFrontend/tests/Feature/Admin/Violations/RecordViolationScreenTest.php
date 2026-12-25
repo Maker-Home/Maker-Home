@@ -55,7 +55,7 @@ final class RecordViolationScreenTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationCreate, PermissionKey::MembersViolationEdit, PermissionKey::MembersViolationTypeView);
         $this->api->respond('POST', self::PERSON.'/violations', 201, V::violation('newest', self::OTHER));
-        $this->api->respond('POST', '/api/v1/violations/'.A::id('newest').'/files', 201, ['id' => A::id('file'), 'type' => 'png', 'sizeBytes' => 8, 'createdAt' => self::at('-1 minute')]);
+        $this->api->respond('POST', '/api/v1/violations/'.A::id('newest').'/files', 201, ['id' => A::id('file'), 'etag' => '"rc4fdc43e187bb6b5f03744d242aabbc3"', 'type' => 'png', 'sizeBytes' => 8, 'createdAt' => self::at('-1 minute')]);
 
         $this->post('/admin/people/'.self::OTHER.'/violations', [
             'violationTypeId' => A::id('safety'), 'occurredAt' => '2030-01-10T10:00', 'happened' => "Ran the saw\r\nwith the guard off. ", 'wordsForPerson' => '', 'consequence' => '',

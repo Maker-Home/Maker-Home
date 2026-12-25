@@ -76,7 +76,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $page = '/admin/invoices/'.A::id('invoice');
         $kept = '?'.ListUrl::FIELD.'='.rawurlencode('/admin/invoices?state=open');
         $opened = $page.$kept;
-        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500), 'invoice' => M::invoice('invoice')]);
         $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/payments', 201, M::payment('recorded', ['method' => 'check']));
         $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/adjustments', 201, M::adjustment('adjustment', 'invoice', 'line', 'waive', 500));
 
@@ -144,7 +144,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Try again in a moment.'));
         $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]));
-        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500), 'invoice' => M::invoice('invoice')]);
 
         $this->post('/admin/credit-payouts/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('a', 32)]);
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD']);
@@ -159,7 +159,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::READER);
         $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
-        $this->api->respond('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500), 'invoice' => M::invoice('invoice')]);
 
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('a', 32), ChargeInvoice::SHOWN => '0 USD']);
 

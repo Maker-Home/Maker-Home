@@ -37,7 +37,7 @@ use Illuminate\Http\Request;
  * from the program changing, as the API says; its links, the list whole, where the card Links was drawn
  * and its rows differ from what it was drawn with; its picture, a file chosen set and the tick removing
  * it; and last how the instructors of every class of it are paid, the chosen type's fields alone, where
- * the group Instructor pay was drawn and changed, whose answer carries no tag of the program. Each part is
+ * the group Instructor pay was drawn and changed, whose answer is the program with its new tag. Each part is
  * sent only for a person who may make its call: the form draws each disabled for anyone else, so nothing
  * of it arrives, and a change of one posted anyway by a person known not to be allowed it is answered as
  * its disabled control would be, and nothing is sent. A program has no From the program, so a box posted
@@ -193,19 +193,18 @@ final readonly class ChangeProgram
     }
 
     /**
-     * Set the arrangement. Its answer carries no tag of the program, so the tag sent is answered back: it is
-     * the last call of the save, and nothing goes with it after.
+     * Set the arrangement.
      *
      * @param  string  $programId  The program.
      * @param  SetProgramPayArrangementRequest  $pay  The arrangement.
      * @param  string  $tag  The tag the call before answered.
-     * @return Refusal|string The refusal, its fields put on the group's; the tag sent where the arrangement was set.
+     * @return Refusal|string The refusal, its fields put on the group's; the program's new tag, which its answer carries.
      */
     private function setPay(string $programId, SetProgramPayArrangementRequest $pay, string $tag): Refusal|string
     {
         $set = $this->api->setProgramPayArrangement($programId, $pay, $tag);
 
-        return $set instanceof Refusal ? PayArrangementInput::onItsFields($set) : $tag;
+        return $set instanceof Refusal ? PayArrangementInput::onItsFields($set) : $set->etag;
     }
 
     /**

@@ -70,6 +70,7 @@ use App\Services\Permissions\RecordPermissions;
 use App\Services\Permissions\RoleAnnouncements;
 use App\Services\Permissions\RoleGrantPathResolver;
 use App\Services\Permissions\RoleGrantReader;
+use App\Services\Permissions\RoleGrantRecordResource;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleNeeds;
 use App\Services\Permissions\RoleNotices;
@@ -197,6 +198,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(RoleHolders::class);
         $this->app->singleton(PeopleStatusReader::class);
         $this->app->singleton(RoleRecordResource::class);
+        $this->app->singleton(RoleGrantRecordResource::class);
     }
 
     /**
@@ -234,6 +236,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $paths->register('roleId', fn (): PathRecordResolver => $this->app->make(RolePathResolver::class));
         $paths->registerResource(RoleRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RoleRecordResource::class));
         $paths->register('roleGrantId', fn (): PathRecordResolver => $this->app->make(RoleGrantPathResolver::class));
+        $paths->registerResource(RoleGrantRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RoleGrantRecordResource::class));
         $paths->register('permissionKey', fn (): PathRecordResolver => $this->app->make(PermissionKeyPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);
 

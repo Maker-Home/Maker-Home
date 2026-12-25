@@ -146,6 +146,25 @@ abstract class DocumentsTestCase extends MembershipsTestCase
     }
 
     /**
+     * A file of a document as a write answered the document, by its name; empty where the document holds none of
+     * that name.
+     *
+     * @param  TestResponse<Response>  $answer  The answer, the document as its read gives it.
+     * @param  string  $name  The file's name.
+     * @return array<string, mixed>
+     */
+    protected static function fileIn(TestResponse $answer, string $name): array
+    {
+        foreach ((array) $answer->json('files') as $file) {
+            if (is_array($file) && ($file['name'] ?? null) === $name) {
+                return $file;
+            }
+        }
+
+        return [];
+    }
+
+    /**
      * A person signed in with a membership of a standing, and the header that names them.
      *
      * @param  \Closure(): Membership  $membership  Makes the membership, held by the person.

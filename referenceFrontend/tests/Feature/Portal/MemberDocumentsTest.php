@@ -31,8 +31,8 @@ final class MemberDocumentsTest extends PortalTestCase
     {
         return ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'description' => '', 'body' => $body, 'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null,
             'version' => 2, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true],
-            'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1200, 'putAt' => A::MOMENT],
-                ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'putAt' => A::MOMENT]]];
+            'files' => [['id' => A::id('rulesFile'), 'etag' => '"rb7e12aaec862b8929fc73f01b35ab377"', 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1200, 'putAt' => A::MOMENT],
+                ['id' => A::id('mapFile'), 'etag' => '"r9d2e06ad628e10126ab89aaca07c4cb6"', 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'putAt' => A::MOMENT]]];
     }
 
     public function test_the_list_shows_the_documents_in_the_menu_the_person_may_read_from_one_call(): void

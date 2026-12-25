@@ -20,7 +20,7 @@ final class DocumentTagsTest extends SignedDocumentsTestCase
 
         $added = $this->putFile($path.'/fileNames/plan.png', $this->picture(), $as)->assertStatus(200);
         // A tag sent to a write that takes none is not looked at, as HTTP's servers commonly do.
-        $this->callOperation('DELETE', $path.'/files/'.$added->json('id'), headers: [...$as, 'If-Match' => '*'])->assertStatus(204);
+        $this->callOperation('DELETE', $path.'/files/'.self::fileIn($added, 'plan.png')['id'], headers: [...$as, 'If-Match' => '*'])->assertStatus(204);
 
         $this->assertSame([], $this->callOperation('GET', $path, headers: $as)->json('files'));
     }

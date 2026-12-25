@@ -9,6 +9,7 @@ use App\Http\Resources\Calendar\Session;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -46,7 +47,8 @@ final readonly class WalkInCode
         #[MayBeLeftOut] #[References('person')] public ?Reference $createdBy = null,
         #[MayBeLeftOut] public ?array $registrations = null,
         #[MayBeLeftOut] public ?WalkInCodeYours $yours = null,
-        #[MayBeLeftOut] public ?Session $session = null,
+        /** @var ?Session The session, as reading it by its id answers it, given by the read alone while the code lets the caller in; left out otherwise. */
+        #[MayBeLeftOut] #[ReadAlone] public ?Session $session = null,
         #[MayBeLeftOut] public ?Money $price = null,
         #[MayBeLeftOut] public ?Money $creditApplied = null,
         #[MayBeLeftOut] public ?Money $amountDue = null,

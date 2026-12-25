@@ -237,6 +237,7 @@ abstract class ApiTestCase extends TestCase
             'timeEntry' => ['/api/v1/sessions/'.$value('sessionId').'/timeEntries?limit=200', static fn (array $row): bool => is_array($row['instructor'] ?? null) && ($row['instructor']['id'] ?? null) === $value('personId')],
             'sessionRequestId' => ['/api/v1/people/'.DB::table('session_requests')->join('people', 'people.id', '=', 'session_requests.person_id')->where('session_requests.public_id', $value('sessionRequestId'))->value('people.public_id').'/sessionRequests?limit=200', $byId($value('sessionRequestId'))],
             'categoryId' => ['/api/v1/categories?limit=200', $byId($value('categoryId'))],
+            'roleGrantId' => ['/api/v1/roleGrants?limit=200', $byId($value('roleGrantId'))],
             'freeMonthGrantId' => ['/api/v1/memberships/'.DB::table('free_month_grants')->join('memberships', 'memberships.id', '=', 'free_month_grants.membership_id')->where('free_month_grants.public_id', $value('freeMonthGrantId'))->value('memberships.public_id').'/freeMonthGrants?limit=200', $byId($value('freeMonthGrantId'))],
             'programInstructor' => ['/api/v1/programs/'.$value('programId').'/instructors?limit=200', static fn (array $row): bool => is_array($row['person'] ?? null) && ($row['person']['id'] ?? null) === $value('personId')],
             'billerSwitch' => ['/api/v1/billerSwitches?limit=200', static fn (array $row): bool => is_array($row['membership'] ?? null) && ($row['membership']['id'] ?? null) === $value('membershipId')],

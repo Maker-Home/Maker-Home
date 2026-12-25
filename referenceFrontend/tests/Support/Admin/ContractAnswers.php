@@ -112,7 +112,7 @@ final class ContractAnswers
      */
     public static function organizationLogo(): array
     {
-        return ['id' => self::id('logo'), 'type' => 'png', 'sizeBytes' => 2048, 'width' => 320, 'height' => 80];
+        return ['id' => self::id('logo'), 'etag' => '"re2ce2044347d04345d4f7f826475b58d"', 'type' => 'png', 'sizeBytes' => 2048, 'width' => 320, 'height' => 80];
     }
 
     /**

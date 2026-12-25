@@ -86,7 +86,7 @@ final readonly class Hardware
         #[References('person')] public ?Reference $addedBy,
         #[References('integrationKey')] public ?Reference $addedByIntegrationKey = null,
         #[Derived] public ?HardwareUnlock $unlock = null,
-        #[Derived] #[References('event')] public ?Reference $unlockedFor = null,
+        #[Derived] #[References('session')] public ?Reference $unlockedFor = null,
         #[Derived] public ?CannotUnlockReason $cannotUnlockReason = null,
         public ?HardwareWebhookSubscription $webhookSubscription = null,
         public array $settings = [],

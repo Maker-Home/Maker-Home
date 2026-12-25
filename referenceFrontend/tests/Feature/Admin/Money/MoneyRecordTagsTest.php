@@ -60,7 +60,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, $payment);
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, $order);
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0), 'invoice' => M::invoice('invoice')]);
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
         $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
 

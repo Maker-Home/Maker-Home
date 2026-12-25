@@ -20,6 +20,7 @@ final readonly class PersonReferralDetails
      * @param  ?PublicId  $referredById  The referral they joined by; null where they joined by none.
      * @param  ?Person  $referrer  The member who referred them; null where they joined by none.
      * @param  ?ReferralStatus  $referredStatus  Where that referral stands; null where they joined by none.
+     * @param  ?string  $link  The frontend's join page with their code filled in; null where they have no code, or while no first-party frontend is registered.
      */
     public function __construct(
         public ?string $code,
@@ -27,6 +28,7 @@ final readonly class PersonReferralDetails
         public ?PublicId $referredById,
         public ?Person $referrer,
         public ?ReferralStatus $referredStatus,
+        public ?string $link = null,
     ) {}
 
     /**

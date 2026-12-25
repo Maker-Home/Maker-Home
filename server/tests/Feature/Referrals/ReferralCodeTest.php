@@ -39,11 +39,11 @@ final class ReferralCodeTest extends MembershipsTestCase
         [, $as] = $this->signedIn(person: $member);
 
         $first = $this->setCode($member, $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $code = (string) $first->json('code');
+        $code = (string) $first->json('referralCode.code');
 
         $this->assertMatchesRegularExpression('/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{8}$/', $code, 'Eight characters of Crockford\'s base32.');
-        $first->assertJsonPath('link', 'https://frontend.example.org/join?referral='.$code);
-        $this->setCode($member, $as)->assertStatus(200)->assertJsonPath('code', $code);
+        $first->assertJsonPath('referralCode.link', 'https://frontend.example.org/join?referral='.$code);
+        $this->setCode($member, $as)->assertStatus(200)->assertJsonPath('referralCode.code', $code);
         $this->assertSame(1, $this->stored(ReferralCode::class)->where('person_id', $member->id)->count(), 'A second ask makes nothing.');
         $this->assertStringNotContainsString($code, json_encode($log->entries(), JSON_THROW_ON_ERROR), 'The code is never logged.');
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'jobs', 'hook_outbox'], $code), 'The trail says the code was made and never holds it.');
@@ -55,7 +55,7 @@ final class ReferralCodeTest extends MembershipsTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
 
-        $this->setCode($member, $as)->assertStatus(200)->assertJsonPath('link', null);
+        $this->setCode($member, $as)->assertStatus(200)->assertJsonPath('referralCode.link', null);
     }
 
     public function test_a_member_in_grace_gets_one_and_a_person_who_is_not_a_member_or_whose_membership_lapsed_does_not_hold_the_permission(): void

@@ -507,7 +507,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
         $from = '/admin/invoices/'.A::id('invoice');
 
-        $again = $this->sendThroughReauthentication('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)], $from, 'POST', $from.'/charge',
+        $again = $this->sendThroughReauthentication('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0), 'invoice' => M::invoice('invoice')], $from, 'POST', $from.'/charge',
             ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '1800 USD'], 'payInvoiceWithSavedMethod', ['invoiceId' => A::id('invoice')]);
 
         $again->assertRedirect('http://localhost/admin/charges/'.A::id('charge').'?from='.rawurlencode('/admin/invoices/'.A::id('invoice')));
@@ -533,7 +533,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(1500), 'amountDue' => M::money(0)]));
         $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->assertSee('Pay with their credit');
         $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
-        $this->api->respond('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500), 'invoice' => M::invoice('invoice')]);
 
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD'])
             ->assertRedirect('http://localhost/admin/invoices/'.A::id('invoice'));

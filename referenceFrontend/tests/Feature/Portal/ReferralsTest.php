@@ -118,14 +118,13 @@ final class ReferralsTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-target="'.ShowReferrals::LINK.'"', $html);
         $this->assertSame([], $this->api->callsTo('PUT', $this->code()), 'Opening the page makes no code.');
 
-        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
+        $this->api->respond('PUT', $this->code(), 200, self::personResponse($this->personId, ['referralCode' => ['code' => self::CODE, 'link' => self::LINK]]));
         $this->call('PUT', '/portal/referrals/code', [], [], [], InPlace::pressed(ShowReferrals::LINK, url('/portal/referrals')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/referrals'));
         $this->assertCount(1, $this->api->callsTo('PUT', $this->code()));
 
         $this->drawAfresh();
-        $this->signIn(true, ['referralCode' => self::CODE]);
-        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
+        $this->signIn(true, ['referralCode' => ['code' => self::CODE, 'link' => self::LINK]]);
         $this->api->respond('GET', $this->referrals(), 200, A::list([]));
         $page = (string) $this->get('/portal/referrals', InPlace::read(ShowReferrals::LINK))->assertOk()->getContent();
 
@@ -140,8 +139,7 @@ final class ReferralsTest extends PortalTestCase
 
     public function test_where_the_server_gives_no_link_the_code_is_drawn_alone(): void
     {
-        $this->signIn(true, ['referralCode' => self::CODE]);
-        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => null]);
+        $this->signIn(true, ['referralCode' => ['code' => self::CODE, 'link' => null]]);
         $this->api->respond('GET', $this->referrals(), 200, A::list([]));
 
         $card = InPlace::part((string) $this->get('/portal/referrals')->assertOk()->getContent(), ShowReferrals::LINK);
@@ -149,12 +147,12 @@ final class ReferralsTest extends PortalTestCase
         $this->assertStringContainsString('<code data-testid="referralCode">'.self::CODE.'</code>', $card);
         $this->assertStringNotContainsString('data-mh-copy', $card);
         $this->assertStringNotContainsString('referralLinkAddress', $card);
+        $this->assertSame([], $this->api->callsTo('PUT', $this->code()), 'The code is drawn from the record, and drawing the page sends nothing.');
     }
 
     public function test_the_counts_and_each_referral_with_its_day_and_status_and_nobody_referred_drawn(): void
     {
-        $this->signIn(true, ['referralCode' => self::CODE, 'referrals' => ['pending' => 1, 'rewarded' => 1, 'noReward' => 1]]);
-        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
+        $this->signIn(true, ['referralCode' => ['code' => self::CODE, 'link' => self::LINK], 'referrals' => ['pending' => 1, 'rewarded' => 1, 'noReward' => 1]]);
         $this->api->respond('GET', $this->referrals(), 200, A::list([
             $this->referral('newest', 'pending', '-5 days'),
             $this->referral('middle', 'rewarded', '-120 days'),

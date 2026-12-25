@@ -25,6 +25,7 @@ final readonly class MembershipPlanChange
      * @param  string|null  $chargeId  The charge ordered for it, to follow with readCharge; null where nothing was charged.
      * @param  string|null  $refundOrderId  The refund of the difference a move down made now ordered and confirmed to the payment method that paid the present term, to follow with readRefundOrder; null where none was ordered.
      * @param  \DateTimeImmutable  $createdAt  When it was asked for.
+     * @param  Membership|null  $membership  The membership as readMembership gives it, with its new tag, in the answer of the change; null where the change is given inside the membership.
      */
     public function __construct(
         public string $id,
@@ -38,6 +39,7 @@ final readonly class MembershipPlanChange
         public ?string $chargeId,
         public ?string $refundOrderId,
         public \DateTimeImmutable $createdAt,
+        public ?Membership $membership,
     ) {}
 
     /**
@@ -61,6 +63,7 @@ final readonly class MembershipPlanChange
             chargeId: (Decode::field($data, 'chargeId')) === null ? null : Decode::asString(Decode::field($data, 'chargeId')),
             refundOrderId: (Decode::field($data, 'refundOrderId')) === null ? null : Decode::asString(Decode::field($data, 'refundOrderId')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
+            membership: ($data['membership'] ?? null) === null ? null : Membership::fromArray(Decode::asObject($data['membership'] ?? null)),
         );
     }
 
@@ -83,6 +86,7 @@ final readonly class MembershipPlanChange
         $fields['chargeId'] = $this->chargeId;
         $fields['refundOrderId'] = $this->refundOrderId;
         $fields['createdAt'] = Decode::moment($this->createdAt);
+        $fields['membership'] = $this->membership === null ? null : $this->membership->toArray();
 
         return $fields;
     }

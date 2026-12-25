@@ -16,10 +16,12 @@ final readonly class PaymentsInvoicePayment
      *
      * @param  PaymentsCharge|null  $charge  The charge ordered for what the credit left; null where the credit paid it in full.
      * @param  Money  $creditApplied  What of the payer's credit was spent on it; 0 where none was, or a charge already under way is answered.
+     * @param  LedgerInvoice  $invoice  The invoice as it now stands, as readInvoice gives it.
      */
     public function __construct(
         public ?PaymentsCharge $charge,
         public Money $creditApplied,
+        public LedgerInvoice $invoice,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class PaymentsInvoicePayment
         return new self(
             charge: (Decode::field($data, 'charge')) === null ? null : PaymentsCharge::fromArray(Decode::asObject(Decode::field($data, 'charge'))),
             creditApplied: Money::fromArray(Decode::asObject(Decode::field($data, 'creditApplied'))),
+            invoice: LedgerInvoice::fromArray(Decode::asObject(Decode::field($data, 'invoice'))),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class PaymentsInvoicePayment
         $fields = [];
         $fields['charge'] = $this->charge === null ? null : $this->charge->toArray();
         $fields['creditApplied'] = $this->creditApplied->toArray();
+        $fields['invoice'] = $this->invoice->toArray();
 
         return $fields;
     }

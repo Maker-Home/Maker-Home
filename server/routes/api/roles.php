@@ -124,7 +124,7 @@ Route::patch('/people/{personId}/roleGrants/{roleGrantId}', [ChangeRoleGrant::cl
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::LimitNotAllowed, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld),
-    RequireIfMatch::of('personId'),
+    RequireIfMatch::of('roleGrantId'),
 ]);
 Route::delete('/people/{personId}/roleGrants/{roleGrantId}', [EndRoleGrant::class, '__invoke'])->middleware([
     CheckPermission::allPermissions(addressesPerson: []),

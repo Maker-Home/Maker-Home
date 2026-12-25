@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangedWebhookSubscription;
 use App\ApiClient\ChangeWebhookSubscriptionRequest;
 use App\ApiClient\HookName;
 use App\ApiClient\Omitted;
@@ -169,14 +168,14 @@ final readonly class ChangeWebhookSubscription
      * sent back to the subscription's page with the refusal or to give the reauthentication over it, keeping
      * the page it was opened from.
      *
-     * @param  ChangedWebhookSubscription|Refusal  $result  The answer.
+     * @param  WebhookSubscription|Refusal  $result  The answer.
      * @param  string  $webhookSubscriptionId  The subscription's id.
      * @param  IntegrationScreenResponses  $responses  Settles a refusal.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again after a refusal.
      */
-    public static function respond(ChangedWebhookSubscription|Refusal $result, string $webhookSubscriptionId, Request $request, IntegrationScreenResponses $responses, FormOutcome $outcome, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
+    public static function respond(WebhookSubscription|Refusal $result, string $webhookSubscriptionId, Request $request, IntegrationScreenResponses $responses, FormOutcome $outcome, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
     {
         $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::keptOrSent($request)]);
         if ($result instanceof Refusal) {
@@ -184,7 +183,7 @@ final readonly class ChangeWebhookSubscription
         }
         if ($result->signingSecret !== null) {
             return $views->make('admin.hooks.secret', [
-                'subscription' => $result->webhookSubscription,
+                'subscription' => $result,
                 'signingSecret' => $result->signingSecret,
                 'heading' => 'The URL was changed. It has a new signing secret',
                 'again' => null,

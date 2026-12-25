@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Portal\Referrals;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
-use App\ApiClient\ReferralCode;
 use App\ApiClient\ReferralList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
@@ -26,9 +25,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /portal/referrals`: the member's referrals (REF-1, REF-4, SEC-10), drawn from their
  * own record (`readPerson`). Where the record holds no referral code, "Get my link" makes it in place
- * ({@see GetReferralLink}); where it holds one, its link is read with `setReferralCode`, which answers a
- * code made before as it is and makes nothing, and drawn with Copy, or the code alone where the server
- * gives no link. Under it, how many are pending and how many rewarded, from the record, and the referrals
+ * ({@see GetReferralLink}); where it holds one, its link, which the record's `referralCode` holds, is drawn
+ * with Copy, or the code alone where the server gives no link, for a person who may make their link. Under it, how many are pending and how many rewarded, from the record, and the referrals
  * they made (`listPersonReferrals`), the newest first, a page at a time: the day each joined and its status.
  * The person referred is never drawn. The page says that referrals are for members in good standing. For a
  * person the read of who is calling does not give the permission for their own referrals (the built-in
@@ -92,12 +90,10 @@ final readonly class ShowReferrals
         $refers = $this->caller->mayCallOnOwn('listPersonReferrals');
         $cursor = FormInput::query($request, 'cursor');
         $referrals = $refers ? $this->api->listPersonReferrals($record->id, null, $cursor, returnTotalSize: true) : null;
-        $link = $record->referralCode !== null && $this->caller->mayCallOnOwn('setReferralCode') ? $this->api->setReferralCode($record->id) : null;
 
         return new Response($this->views->make('portal.referrals.show', [
             'mayGetLink' => $this->caller->mayCallOnOwn('setReferralCode'),
-            'link' => $link instanceof ReferralCode ? $link : null,
-            'linkRefused' => $link instanceof Refusal ? $this->refusals->forPerson($link, 'setReferralCode') : null,
+            'link' => $this->caller->mayCallOnOwn('setReferralCode') ? $record->referralCode : null,
             'counts' => $record->referrals,
             'referrals' => $referrals instanceof ReferralList ? $referrals : null,
             'referralsRefused' => $referrals instanceof Refusal ? $this->refusals->forPerson($referrals, 'listPersonReferrals') : null,

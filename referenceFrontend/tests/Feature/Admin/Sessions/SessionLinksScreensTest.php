@@ -114,7 +114,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
 
         $this->api->respond('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE]));
         $this->api->respond('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_TWO]));
-        $this->api->respond('PUT', self::API.'/payArrangement', 200, self::pay());
+        $this->api->respond('PUT', self::API.'/payArrangement', 200, self::withLinks(['payArrangement' => self::pay()]));
         $form['note'] = 'Bring gloves.';
         $form['links'][0]['position'] = '2';
         $form['links'][1]['position'] = '1';
@@ -295,7 +295,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'payArrangement' => self::pay(), 'links' => $saved]));
         $this->api->respond('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE, 'links' => $saved]));
         $this->api->respond('PUT', self::API.'/payArrangement', 422, self::refused('currencyRefused', $words, ['amount' => $words]));
-        $this->api->respond('PUT', self::API.'/payArrangement', 200, self::pay());
+        $this->api->respond('PUT', self::API.'/payArrangement', 200, self::withLinks(['payArrangement' => self::pay()]));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][1]['url'] = 'https://video.example.org/saw-two';
         $form['pay']['flatAmount'] = '60';

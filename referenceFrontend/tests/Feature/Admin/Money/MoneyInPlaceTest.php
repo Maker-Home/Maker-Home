@@ -170,7 +170,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/invoices/'.A::id('invoice');
         $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
-        $this->api->respond('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
+        $this->api->respond('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0), 'invoice' => M::invoice('invoice')]);
         $this->api->respond('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
@@ -290,7 +290,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/discount-codes/'.A::id('code');
         $path = '/api/v1/discountCodes/'.A::id('code');
-        $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
+        $this->api->respond('PATCH', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
         $this->api->respond('GET', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
         $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
 
@@ -303,7 +303,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         // The save reads the code as the end left it, then the page reads it as the save left it.
-        $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
+        $this->api->respond('PATCH', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
         $this->api->respond('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
         $html = $this->pressed('PATCH', $page, ['etag' => '"r34fe921003864d9c64197d3beda3c039"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''], ShowDiscountCode::DETAILS, $page);
 

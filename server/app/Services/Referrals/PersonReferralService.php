@@ -21,8 +21,9 @@ final readonly class PersonReferralService implements PersonReferrals
 {
     /**
      * @param  ReferralStatusService  $referralStatus  Where each referral stands.
+     * @param  ReferralCodes  $codes  The link a code is handed on with.
      */
-    public function __construct(private ReferralStatusService $referralStatus) {}
+    public function __construct(private ReferralStatusService $referralStatus, private ReferralCodes $codes) {}
 
     /**
      * The facts of each of some people.
@@ -60,12 +61,14 @@ final readonly class PersonReferralService implements PersonReferrals
             $none = PersonReferralDetails::none();
             $referral = $byReferred[$key] ?? null;
             $code = $codes[$key] ?? null;
+            $code = is_string($code) ? $code : null;
             $details[$key] = new PersonReferralDetails(
-                is_string($code) ? $code : null,
+                $code,
                 array_replace($none->counts, $counts[$key] ?? []),
                 $referral?->publicId(),
                 $referral === null ? null : ($referrers[$referral->referrer_person_id] ?? null),
                 $referral === null ? null : $standings[$referral->id]->status,
+                $code === null ? null : $this->codes->linkOf($code),
             );
         }
 

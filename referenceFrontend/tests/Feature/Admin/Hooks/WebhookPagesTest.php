@@ -113,7 +113,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->patch(self::PAGE.'?'.$kept, $drawn)->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
 
-        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['hooks' => ['person.created']])]);
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, self::subscription(['hooks' => ['person.created']]));
         $this->patch(self::PAGE.'?'.$kept, ['hooks' => ['person.created']] + $drawn)
             ->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Webhook saved');
 
@@ -128,7 +128,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $drawn = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionForm');
         $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['hooks' => ['person.created']]));
-        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, self::subscription());
 
         $this->patch(self::PAGE, ['hooks' => ['membership.lapsed', 'person.created', 'person.updated']] + $drawn);
 
@@ -181,7 +181,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->api->always('GET', self::SUBSCRIPTION_PATH.'/neighbors', 200, self::neighbors('Subscription'));
         $drawn = self::fieldsOf((string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent(), 'subscriptionForm');
-        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['url' => 'https://new.example.org/in']), 'signingSecret' => self::SECRET]);
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, self::subscription(['url' => 'https://new.example.org/in', 'signingSecret' => self::SECRET]));
         $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
         $input = ['url' => 'https://new.example.org/in'] + $drawn;
 
@@ -227,7 +227,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $drawn = self::fieldsOf((string) $this->get($page)->assertOk()->getContent(), 'subscriptionForm');
         $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
-        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['url' => 'https://new.example.org/in']), 'signingSecret' => self::SECRET]);
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, self::subscription(['url' => 'https://new.example.org/in', 'signingSecret' => self::SECRET]));
 
         $this->from(url($page))->patch($page, ['url' => 'https://new.example.org/in'] + $drawn)->assertRedirect(url($page));
         $dialog = app(Reauthentications::class)->dialogFor(self::PAGE);
@@ -302,7 +302,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $this->holding(...self::MANAGES);
         $this->api->respond('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => self::SECRET]);
+        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 201, self::subscription(['signingSecret' => self::SECRET]));
 
         $list = (string) $this->get('/admin/webhooks')->assertOk()->getContent();
         $new = (string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
@@ -343,7 +343,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->api->respond('POST', '/api/v1/webhookSubscriptions', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
-        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => self::SECRET]);
+        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 201, self::subscription(['signingSecret' => self::SECRET]));
 
         $this->from(url('/admin/webhooks'))->post('/admin/webhooks/new', ['url' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])->assertRedirect('/admin/webhooks');
         $dialog = app(Reauthentications::class)->dialogFor('/admin/webhooks');

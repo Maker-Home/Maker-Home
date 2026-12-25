@@ -43,7 +43,7 @@ final readonly class Person
      * @param  Reference|null  $plan  The plan of the membership the status comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
      * @param  string|null  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
      * @param  \DateTimeImmutable|null  $registrationBlockedUntil  When the block from registering for missed sessions that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived.
-     * @param  string|null  $referralCode  Their referral code, which a member hands on with its link (setReferralCode makes it); null until they asked for one. Derived (REF-1).
+     * @param  ReferralCode|null  $referralCode  Their referral code with the link a member hands it on with (setReferralCode makes it); null until they asked for one. Derived (REF-1).
      * @param  ReferralCounts|null  $referrals  How many of the referrals they made stand each way now, worked out at each read (REF-4).
      * @param  ReferredBy|null  $referredBy  The referral they joined by, with the member who referred them and where it stands now, worked out at each read; null where they joined by none (REF-1, REF-4).
      * @param  Suspension|null  $suspension  The suspension that holds now.
@@ -94,7 +94,7 @@ final readonly class Person
         public ?Reference $plan,
         public ?string $paidThrough,
         public ?\DateTimeImmutable $registrationBlockedUntil,
-        public ?string $referralCode,
+        public ?ReferralCode $referralCode,
         public ?ReferralCounts $referrals,
         public ?ReferredBy $referredBy,
         public ?Suspension $suspension,
@@ -155,7 +155,7 @@ final readonly class Person
             plan: ($data['plan'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['plan'] ?? null)),
             paidThrough: ($data['paidThrough'] ?? null) === null ? null : Decode::asString($data['paidThrough'] ?? null),
             registrationBlockedUntil: ($data['registrationBlockedUntil'] ?? null) === null ? null : Decode::asMoment($data['registrationBlockedUntil'] ?? null),
-            referralCode: ($data['referralCode'] ?? null) === null ? null : Decode::asString($data['referralCode'] ?? null),
+            referralCode: ($data['referralCode'] ?? null) === null ? null : ReferralCode::fromArray(Decode::asObject($data['referralCode'] ?? null)),
             referrals: ($data['referrals'] ?? null) === null ? null : ReferralCounts::fromArray(Decode::asObject($data['referrals'] ?? null)),
             referredBy: ($data['referredBy'] ?? null) === null ? null : ReferredBy::fromArray(Decode::asObject($data['referredBy'] ?? null)),
             suspension: ($data['suspension'] ?? null) === null ? null : Suspension::fromArray(Decode::asObject($data['suspension'] ?? null)),
@@ -215,7 +215,7 @@ final readonly class Person
         $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();
         $fields['paidThrough'] = $this->paidThrough;
         $fields['registrationBlockedUntil'] = $this->registrationBlockedUntil === null ? null : Decode::moment($this->registrationBlockedUntil);
-        $fields['referralCode'] = $this->referralCode;
+        $fields['referralCode'] = $this->referralCode === null ? null : $this->referralCode->toArray();
         $fields['referrals'] = $this->referrals === null ? null : $this->referrals->toArray();
         $fields['referredBy'] = $this->referredBy === null ? null : $this->referredBy->toArray();
         $fields['suspension'] = $this->suspension === null ? null : $this->suspension->toArray();

@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\MembershipPlanChanges\ChangeMembershipPlanRequest;
+use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Http\Resources\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -17,6 +18,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Memberships\MembershipService;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
@@ -59,6 +61,7 @@ final readonly class ChangeMembershipPlan
     /**
      * @param  MembershipPlanChanges  $changes  Makes the change.
      * @param  MembershipPlans  $views  Reads it back for the answer.
+     * @param  MembershipService  $memberships  Reads the membership back for the answer.
      * @param  Authorizer  $permissions  Whether the caller may choose any plan, make a move down, and charge for another.
      * @param  ActedByCaller  $actors  Who asks: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records a change writes keep the key yet.
@@ -67,6 +70,7 @@ final readonly class ChangeMembershipPlan
     public function __construct(
         private MembershipPlanChanges $changes,
         private MembershipPlans $views,
+        private MembershipService $memberships,
         private Authorizer $permissions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
@@ -142,6 +146,6 @@ final readonly class ChangeMembershipPlan
         }
         $change = $this->changes->change($membershipId, $plan, $request->takesEffect(), $request->effectiveOn(), $refundAmount, $request->expectedTotal(), $by, $anyPlan, $mayMoveDown);
 
-        return $change instanceof Refusal ? $change : MembershipPlanChange::of($this->views->views([$change])[0]);
+        return $change instanceof Refusal ? $change : MembershipPlanChange::of($this->views->views([$change])[0])->withMembership(MembershipResource::of($this->memberships->views([$membershipId->refresh()])[0]));
     }
 }

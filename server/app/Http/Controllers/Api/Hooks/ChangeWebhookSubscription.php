@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\Hooks;
 
 use App\Contracts\Hooks\OutboundHttp;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
-use App\Http\Resources\Hooks\ChangedWebhookSubscription;
 use App\Http\Resources\Hooks\WebhookSubscription;
 use App\Models\Hooks\WebhookSubscription as WebhookSubscriptionRecord;
 use App\Services\Hooks\WebhookDeliveries;
@@ -15,8 +14,8 @@ use App\Support\Refusal;
 
 /**
  * Change an outgoing webhook subscription (INT-8, SEC-65), behind a reauthentication each time: only the
- * fields sent are changed. A new address gets a new signing secret, answered this once; otherwise the
- * secret stays as it is. A new address the server may not call now is refused with `addressRefused`.
+ * fields sent are changed. A new address gets a new signing secret, answered this once in the subscription;
+ * otherwise the secret stays as it is. It answers the subscription as its read gives it, with its new tag. A new address the server may not call now is refused with `addressRefused`.
  */
 final readonly class ChangeWebhookSubscription
 {
@@ -31,9 +30,9 @@ final readonly class ChangeWebhookSubscription
      * Change it.
      *
      * @param  WebhookSubscriptionRecord  $webhookSubscriptionId  One that holds.
-     * @return ChangedWebhookSubscription|Refusal A refusal with code `addressRefused`.
+     * @return WebhookSubscription|Refusal A refusal with code `addressRefused`.
      */
-    public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): ChangedWebhookSubscription|Refusal
+    public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): WebhookSubscription|Refusal
     {
         $url = $request->webhookUrl();
         if ($url !== null) {
@@ -45,9 +44,6 @@ final readonly class ChangeWebhookSubscription
         $changed = $this->subscriptions->change($webhookSubscriptionId, $url, $request->hooks());
         $subscription = $changed->subscription;
 
-        return new ChangedWebhookSubscription(
-            WebhookSubscription::of($subscription, $this->deliveries->lastDeliveredAt([$subscription->id])[$subscription->id] ?? null),
-            $changed->signingSecret,
-        );
+        return WebhookSubscription::of($subscription, $this->deliveries->lastDeliveredAt([$subscription->id])[$subscription->id] ?? null, $changed->signingSecret);
     }
 }

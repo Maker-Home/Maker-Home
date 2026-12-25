@@ -5,7 +5,7 @@
     in it in the server's words, and which is drawn disabled with the kit's sentence for a person who may
     not refer anyone, and Get my link drawn disabled where they may not make their link ($mayGetLink); then their link ($link) in a field to select, with Copy, which
     assets/copy.js shows and works (with script off it is not drawn), and the code beside it, or the code
-    alone where the server gives no link. A refusal of the link's read is drawn in its place ($linkRefused).
+    alone where the server gives no link, both from their own record.
     The card "Your referrals" (ShowReferrals::LIST), where the referrals were read, which they never are for
     a person who may not refer: "{n} pending, {n} rewarded" from their record ($counts), then the referrals
     they made ($referrals), the newest first, each with the day joined and its status, a page at a time, or
@@ -28,9 +28,7 @@
             <div class="mb-3" data-testid="referralLinkRefused"><x-refusal :refusal="$refusal" /></div>
         @endif
         <p data-testid="referralsForMembers">{{ ShowReferrals::FOR_MEMBERS }}</p>
-        @if ($linkRefused !== null)
-            <div data-testid="referralLinkReadRefused"><x-refusal :refusal="$linkRefused" /></div>
-        @elseif ($link !== null)
+        @if ($link !== null)
             @if ($link->link !== null)
                 <label class="form-label" for="referralLinkAddress">Your link</label>
                 <div class="input-group mb-2">

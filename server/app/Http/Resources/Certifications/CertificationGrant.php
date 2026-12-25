@@ -38,7 +38,7 @@ final readonly class CertificationGrant
         public ?string $note,
         public \DateTimeInterface $grantedAt,
         #[Format(StringFormat::Date)] public string $periodStartsOn,
-        #[References('event')] public ?Reference $sourceSession,
+        #[References('session')] public ?Reference $sourceSession,
         /** @var ?list<UnmetRequirement> The requirements the person did not meet when it was granted by hand past them, as they stood; null for a grant made with every one met. Given only to the holder and to a caller who may grant this certification; null to anyone else. */
         public ?array $unmetRequirements,
     ) {}

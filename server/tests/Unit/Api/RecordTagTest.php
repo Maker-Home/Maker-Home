@@ -19,6 +19,7 @@ use App\Support\Api\StoredResponse;
 use App\Support\Api\VisibleClasses;
 use App\Support\Contract\Derived;
 use App\Support\Contract\IncludeDependent;
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -66,6 +67,18 @@ final class RecordTagTest extends TestCase
 
         $this->assertSame(5, $open['seatsLeft']);
         $this->assertSame($full['etag'], $open['etag']);
+    }
+
+    public function test_a_secret_shown_once_is_written_and_does_not_move_the_tag(): void
+    {
+        $writer = $this->writer();
+
+        $shown = $writer->fields($this->subscription('sample-secret'), $this->caller);
+        $read = $writer->fields($this->subscription(null), $this->caller);
+
+        $this->assertSame('sample-secret', $shown['secret']);
+        $this->assertArrayNotHasKey('secret', $read);
+        $this->assertSame($read['etag'], $shown['etag'], 'The write that shows the secret answers the tag its read gives.');
     }
 
     public function test_a_nested_records_change_moves_its_own_tag_and_its_parents_and_its_tag_is_no_part_of_the_parents(): void
@@ -166,7 +179,7 @@ final class RecordTagTest extends TestCase
         $this->assertSame(['etag', 'state'], array_keys((array) $writer->fields(new Page([$row], null, null, null, null), $this->caller)['items'][0]), 'The row of a list, named by nothing of its own.');
     }
 
-    public function test_a_nested_record_named_by_nothing_a_page_and_a_file_carry_no_tag(): void
+    public function test_a_nested_record_named_by_nothing_and_a_page_carry_no_tag_and_a_file_carries_one(): void
     {
         $nested = $this->unnamed('Nested');
         $holder = new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), $nested)
@@ -193,7 +206,7 @@ final class RecordTagTest extends TestCase
         $this->assertArrayHasKey('etag', $written);
         $this->assertSame(['state'], array_keys((array) $written['part']));
         $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys($page));
-        $this->assertSame(['id', 'type'], array_keys($writer->fields($file, $this->caller)));
+        $this->assertSame(['id', 'etag', 'type'], array_keys($writer->fields($file, $this->caller)), 'A file is a record of its own.');
     }
 
     public function test_an_answer_of_one_record_carries_its_tag_as_etag_and_a_page_carries_none(): void
@@ -239,6 +252,23 @@ final class RecordTagTest extends TestCase
              * @param  int  $seatsLeft  Worked out at each read.
              */
             public function __construct(public PublicId $id, public string $name, #[Derived] public int $seatsLeft) {}
+        };
+    }
+
+    /**
+     * A record that carries a secret shown once, in the answer of the write that made it alone.
+     *
+     * @param  ?string  $secret  The secret; null for any other answer.
+     */
+    private function subscription(?string $secret): object
+    {
+        return new readonly class(PublicId::fromBytes(str_repeat("\11", 16)), $secret)
+        {
+            /**
+             * @param  PublicId  $id  Its id.
+             * @param  ?string  $secret  Shown once.
+             */
+            public function __construct(public PublicId $id, #[MayBeLeftOut, \SensitiveParameter] public ?string $secret) {}
         };
     }
 

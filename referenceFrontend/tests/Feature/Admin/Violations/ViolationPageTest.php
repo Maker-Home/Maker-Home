@@ -30,7 +30,7 @@ final class ViolationPageTest extends AdminTestCase
     {
         $this->holding(...self::EVERY);
         $this->api->respond('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, [
-            'links' => ['https://example.org/photo'], 'files' => [['id' => A::id('file'), 'type' => 'pdf', 'sizeBytes' => 2048, 'createdAt' => self::at('-1 day')]],
+            'links' => ['https://example.org/photo'], 'files' => [['id' => A::id('file'), 'etag' => '"r57ed2f0d35c9d2f808bdf3f417c4f1c9"', 'type' => 'pdf', 'sizeBytes' => 2048, 'createdAt' => self::at('-1 day')]],
         ]));
         $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Jordan Ellis']));
         $this->api->respond('GET', self::API.A::id('saw').'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => ['id' => A::id('next'), 'etag' => V::TAG, 'name' => 'Next one'], 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true]);
@@ -56,7 +56,7 @@ final class ViolationPageTest extends AdminTestCase
     public function test_an_admin_who_may_only_read_violations_finds_save_withdraw_add_remove_and_review_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationView);
-        $this->api->respond('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, ['files' => [['id' => A::id('file'), 'type' => 'png', 'sizeBytes' => 10, 'createdAt' => self::at('-1 day')]]]));
+        $this->api->respond('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, ['files' => [['id' => A::id('file'), 'etag' => '"r57ed2f0d35c9d2f808bdf3f417c4f1c9"', 'type' => 'png', 'sizeBytes' => 10, 'createdAt' => self::at('-1 day')]]]));
         $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
 
         $page = $this->get('/admin/violations/'.A::id('saw'))->assertOk();

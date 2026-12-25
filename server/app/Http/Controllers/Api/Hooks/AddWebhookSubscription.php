@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\Hooks;
 
 use App\Contracts\Hooks\OutboundHttp;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
-use App\Http\Resources\Hooks\AddedWebhookSubscription;
 use App\Http\Resources\Hooks\WebhookSubscription;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
@@ -30,9 +29,9 @@ final readonly class AddWebhookSubscription
     /**
      * Subscribe it.
      *
-     * @return AddedWebhookSubscription|Refusal A refusal with code `addressRefused`.
+     * @return WebhookSubscription|Refusal A refusal with code `addressRefused`.
      */
-    public function __invoke(AddWebhookSubscriptionRequest $request): AddedWebhookSubscription|Refusal
+    public function __invoke(AddWebhookSubscriptionRequest $request): WebhookSubscription|Refusal
     {
         $address = $request->webhookUrl();
         $checked = $this->http->check($address);
@@ -41,6 +40,6 @@ final readonly class AddWebhookSubscription
         }
         $added = $this->subscriptions->add($address, $request->hooks());
 
-        return new AddedWebhookSubscription(WebhookSubscription::of($added->subscription, null), $added->signingSecret);
+        return WebhookSubscription::of($added->subscription, null, $added->signingSecret);
     }
 }

@@ -32,7 +32,7 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
         $second = $this->callOperation('POST', $path.'/versions', ['title' => 'Made by a key', 'body' => "Again.\n"], $headers)->assertStatus(201);
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $put = $this->putFile($path.'/fileNames/hall.png', $this->picture(), ['MH-Integration-Key' => $made->text->text()])->assertStatus(200);
-        $this->callOperation('DELETE', $path.'/files/'.$put->json('id'), headers: ['MH-Integration-Key' => $made->text->text()])->assertStatus(204);
+        $this->callOperation('DELETE', $path.'/files/'.self::fileIn($put, 'hall.png')['id'], headers: ['MH-Integration-Key' => $made->text->text()])->assertStatus(204);
 
         $documentKey = $this->stored(Document::class)->where('public_id', $created->json('id'))->value('id');
         $versions = $this->stored(DocumentVersion::class)->where('document_id', $documentKey)->orderBy('number')->get();

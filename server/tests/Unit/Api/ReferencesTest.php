@@ -109,6 +109,44 @@ final class ReferencesTest extends TestCase
         $this->assertSame([], $pairs, 'A record mentioned by its id with its name beside it is given as one reference.');
     }
 
+    public function test_no_shape_gives_an_id_beside_the_record_it_names_but_one_read_alone(): void
+    {
+        $this->assertSame([], self::idsBesideTheirRecord(self::schemas()), 'A shape that names a record gives it once: by its id, or whole where its read alone gives it.');
+    }
+
+    public function test_the_walk_fails_an_id_beside_its_record_and_passes_one_beside_a_record_read_alone(): void
+    {
+        $schemas = [
+            'sketch' => ['properties' => ['sessionId' => ['type' => 'string'], 'session' => ['$ref' => '#/components/schemas/session']]],
+            'sketchReadAlone' => ['properties' => ['sessionId' => ['type' => 'string'], 'session' => ['$ref' => '#/components/schemas/session', 'x-readAlone' => true]]],
+        ];
+
+        $this->assertSame(['sketch.sessionId+session'], self::idsBesideTheirRecord($schemas));
+    }
+
+    /**
+     * The shapes that give `<name>Id` beside `<name>`, but where `<name>` is marked `x-readAlone`: the record's
+     * read gives it whole, and its rows only the id.
+     *
+     * @param  array<string, array<string, mixed>>  $schemas  The named shapes.
+     * @return list<string>
+     */
+    private static function idsBesideTheirRecord(array $schemas): array
+    {
+        $pairs = [];
+        foreach ($schemas as $name => $schema) {
+            $properties = (array) ($schema['properties'] ?? []);
+            foreach ($properties as $field => $property) {
+                $stem = str_ends_with((string) $field, 'Id') ? substr((string) $field, 0, -2) : '';
+                if ($stem !== '' && array_key_exists($stem, $properties) && (((array) $properties[$stem])['x-readAlone'] ?? null) !== true) {
+                    $pairs[] = $name.'.'.$field.'+'.$stem;
+                }
+            }
+        }
+
+        return $pairs;
+    }
+
     /**
      * The committed contract's named shapes.
      *

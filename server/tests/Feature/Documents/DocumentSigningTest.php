@@ -159,8 +159,8 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
         $this->callOperation('PATCH', self::pathOf($document), ['audience' => ['set' => 'goodStanding']], $this->withTagOf(self::pathOf($document), $as))->assertStatus(200)
             ->assertJsonPath('audience.set', 'goodStanding');
-        $this->putFile(self::pathOf($document).'/fileNames/rules.png', $this->picture(), $as)->assertStatus(200)->assertJsonPath('name', 'rules.png');
-        $map = (string) $this->putFile(self::pathOf($document).'/fileNames/map.png', $this->picture(), $as)->assertStatus(200)->json('id');
+        $this->assertNotSame([], self::fileIn($this->putFile(self::pathOf($document).'/fileNames/rules.png', $this->picture(), $as)->assertStatus(200), 'rules.png'));
+        $map = (string) self::fileIn($this->putFile(self::pathOf($document).'/fileNames/map.png', $this->picture(), $as)->assertStatus(200), 'map.png')['id'];
         $this->callOperation('DELETE', self::pathOf($document).'/files/'.$map, headers: $as)->assertStatus(204);
         $this->callOperation('PATCH', self::pathOf($document), ['audience' => null, 'inMenu' => false], $this->withTagOf(self::pathOf($document), $as))->assertStatus(200)
             ->assertJsonPath('inMenu', false)->assertJsonPath('audience', null);

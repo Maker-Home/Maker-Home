@@ -108,7 +108,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $grant = $this->grantRoleTo($person);
         $headers = $this->headersOf($made);
 
-        $this->callOperation('PATCH', $this->grantPath($person->public_id, $grant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers))->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $this->grantPath($person->public_id, $grant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $headers)->assertStatus(200);
         $this->assertActorIsTheKey($grant->public_id, $made);
         $this->callOperation('DELETE', $this->grantPath($person->public_id, $grant), headers: $headers)->assertStatus(204);
 
@@ -125,7 +125,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $makersGrant = $this->grantRoleTo($maker, $role);
 
         $this->grantThrough($maker->public_id, $this->plainRole(), $headers)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
-        $this->callOperation('PATCH', $this->grantPath($maker->public_id, $makersGrant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $this->withTagOf('/api/v1/people/'.$maker->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperationFromRead('PATCH', $this->grantPath($maker->public_id, $makersGrant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $headers)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('DELETE', $this->grantPath($maker->public_id, $makersGrant), headers: $headers)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissions' => ['events.session.view', 'events.session.edit']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
 

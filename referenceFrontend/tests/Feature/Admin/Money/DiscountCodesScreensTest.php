@@ -242,8 +242,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code');
         $this->api->fallback('GET', $path, 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
-        $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
-        $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
+        $this->api->respond('PATCH', $path, 200, ['etag' => '"rb7200b7dc86bb1e144486b41ad4937a5"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
+        $this->api->respond('PATCH', $path, 200, ['etag' => '"r8ecff08afb0dd6a74c3e6ee1eded8f72"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
 
         $this->get('/admin/discount-codes/'.A::id('code').'/edit')->assertNotFound();
         $this->patch('/admin/discount-codes/'.A::id('code'), ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])

@@ -14,7 +14,6 @@ use App\ApiClient\RepeatedSessions;
 use App\ApiClient\RepeatSessionRequest;
 use App\ApiClient\Session;
 use App\ApiClient\SessionAccessInput;
-use App\ApiClient\SessionPayArrangement;
 use App\ApiClient\SessionRange;
 use App\ApiClient\SessionState;
 use App\ApiClient\SetSessionLinksRequest;
@@ -49,7 +48,7 @@ use Illuminate\Http\Request;
  * a range the person may not set every session of, drawn at the choice; how the instructors of a session
  * of a class are paid, where the group Instructor pay was drawn and changed, and only while This session
  * is chosen, the chosen type's fields alone and each instructor's percent set, or the session's own
- * cleared where From the program was ticked, whose answer carries no tag of the session; and last how it
+ * cleared where From the program was ticked, whose answer is the session with its new tag; and last how it
  * repeats, where a rule is chosen on a session of no run, so its repeats take everything above, with the
  * form's idempotency key, which takes no tag, a session of a run drawing its rule disabled. For a session
  * of a run, the facts, the access, the times and the links go to this session, this and following
@@ -192,7 +191,7 @@ final readonly class ChangeSession
         }
         if ($pay !== null) {
             $operation = $pay->fromProgram ? 'clearSessionPayArrangement' : 'setSessionPayArrangement';
-            $refused = $save->call(fn (string $tag): Refusal|string => self::payTagOf($pay->fromProgram ? $this->api->clearSessionPayArrangement($sessionId, $tag) : $this->api->setSessionPayArrangement($sessionId, $pay->toSession(), $tag), $tag));
+            $refused = $save->call(fn (string $tag): Refusal|string => self::payTagOf($pay->fromProgram ? $this->api->clearSessionPayArrangement($sessionId, $tag) : $this->api->setSessionPayArrangement($sessionId, $pay->toSession(), $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $refused, $operation, $form, $timesSaved);
             }
@@ -444,15 +443,13 @@ final readonly class ChangeSession
 
     /**
      * What a call of the pay answers the save: its refusal, its fields put on the group's; or, where the pay
-     * was saved, the tag it was sent with, since its answer carries no tag of the session. Only the repeat, which
-     * takes no tag, follows it.
+     * was saved, the session's new tag, which its answer carries.
      *
-     * @param  SessionPayArrangement|Refusal  $result  The API's answer.
-     * @param  string  $sent  The tag the call was sent with.
+     * @param  Session|Refusal  $result  The API's answer.
      */
-    private static function payTagOf(SessionPayArrangement|Refusal $result, string $sent): Refusal|string
+    private static function payTagOf(Session|Refusal $result): Refusal|string
     {
-        return $result instanceof Refusal ? PayArrangementInput::onItsFields($result) : $sent;
+        return $result instanceof Refusal ? PayArrangementInput::onItsFields($result) : $result->etag;
     }
 
     /**

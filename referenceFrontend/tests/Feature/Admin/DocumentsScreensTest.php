@@ -76,7 +76,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function file(string $word, string $name, string $type): array
     {
-        return ['id' => A::id($word), 'name' => $name, 'type' => $type, 'sizeBytes' => 1500, 'putAt' => A::MOMENT];
+        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'name' => $name, 'type' => $type, 'sizeBytes' => 1500, 'putAt' => A::MOMENT];
     }
 
     /**
@@ -642,8 +642,8 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $pdf = "%PDF-1.7\nsample";
-        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/Shop-rules-final.pdf', 200, self::file('newFile', 'Shop-rules-final.pdf', 'pdf'));
-        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/rules.pdf', 200, self::file('rulesFile', 'rules.pdf', 'pdf'));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/Shop-rules-final.pdf', 200, self::document(['files' => [self::file('newFile', 'Shop-rules-final.pdf', 'pdf')]]));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/rules.pdf', 200, self::document(['files' => [self::file('rulesFile', 'rules.pdf', 'pdf')]]));
 
         $this->post('/admin/documents/'.A::id('page').'/files', ['name' => '', 'etag' => self::TAG, 'file' => UploadedFile::fake()->createWithContent('Shop rules (final).pdf', $pdf)])
             ->assertRedirect('/admin/documents/'.A::id('page'));
@@ -705,7 +705,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $shown = url('/admin/documents/'.A::id('page'));
-        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/plan.pdf', 200, self::file('planFile', 'plan.pdf', 'pdf'));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/plan.pdf', 200, self::document(['files' => [self::file('planFile', 'plan.pdf', 'pdf')]]));
 
         $this->call('POST', '/admin/documents/'.A::id('page').'/files', ['name' => '', 'etag' => self::TAG], [], ['file' => UploadedFile::fake()->createWithContent('plan.pdf', "%PDF-1.7\nsample")], InPlace::fromModal($shown))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $shown);
@@ -757,7 +757,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([
-            self::version(1, ['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900]]]),
+            self::version(1, ['files' => [['id' => A::id('rulesFile'), 'etag' => '"r264b4e2a2c0c50b08e4f293e76776021"', 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900]]]),
             self::version(2, ['madeByPersonId' => null, 'madeByIntegrationKey' => ['id' => A::id('key'), 'etag' => '"r563acde3a50074ecdd337f66c5bcf70c"', 'name' => 'Sample Key']]),
         ], 'moreVersions'));
 
@@ -865,8 +865,8 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $body = '![old map](file:'.A::id('mapFile').') and [rules](file:'.A::id('rulesFile').")\n";
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, self::version(2, ['body' => $body, 'files' => [
-            ['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900],
-            ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 2500000],
+            ['id' => A::id('rulesFile'), 'etag' => '"r264b4e2a2c0c50b08e4f293e76776021"', 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900],
+            ['id' => A::id('mapFile'), 'etag' => '"r98057a24727789fcacdeecdc1328090a"', 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 2500000],
         ]]));
 
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());

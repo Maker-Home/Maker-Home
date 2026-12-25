@@ -1113,6 +1113,8 @@ final readonly class RouteWalk
             'resetCalendarFeedUrl' => 'A calendar feed\'s secret reads the person\'s own calendar alone and signs nobody in; making a new one ends the old.',
             'addWebhookSubscription' => 'A subscription\'s secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
             'changeWebhookSubscription' => 'A subscription\'s new secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
+            'listWebhookSubscriptions' => 'A subscription carries its secret only in the answer of the write that made it; a list leaves it out.',
+            'readWebhookSubscription' => 'A subscription carries its secret only in the answer of the write that made it; a read leaves it out.',
         ];
     }
 

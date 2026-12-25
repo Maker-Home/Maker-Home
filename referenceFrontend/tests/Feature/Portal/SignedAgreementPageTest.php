@@ -70,7 +70,7 @@ final class SignedAgreementPageTest extends PortalTestCase
         $this->signInAsMember();
         $this->standing([self::signature('older', 1)]);
         $this->api->respond('GET', '/api/v1/documents/liabc48a/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '![the bench](file:'.A::id('benchFile').")\n", 'markdown', [
-            'files' => [['id' => A::id('benchFile'), 'name' => 'bench.png', 'type' => 'png', 'sizeBytes' => 900]],
+            'files' => [['id' => A::id('benchFile'), 'etag' => '"r0de7159d1e9d479423d4cd85e03be343"', 'name' => 'bench.png', 'type' => 'png', 'sizeBytes' => 900]],
         ]));
 
         $main = $this->main((string) $this->get('/portal/profile/agreements/'.A::id('older'))->assertOk()->getContent());

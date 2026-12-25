@@ -17,6 +17,7 @@ use App\Enums\People\StatedAge;
 use App\Http\Resources\Ledger\LedgerBalance;
 use App\Http\Resources\Memberships\Membership;
 use App\Http\Resources\Reference;
+use App\Http\Resources\Referrals\ReferralCode;
 use App\Http\Resources\Referrals\ReferralCounts;
 use App\Http\Resources\Referrals\ReferredBy;
 use App\Http\Resources\Roles\RoleGrant;
@@ -174,9 +175,9 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[Visibility(VisibilityClass::Account)] #[Derived]
     public ?\DateTimeInterface $registrationBlockedUntil;
 
-    /** @var ?string Their referral code, which a member hands on with its link (setReferralCode makes it); null until they asked for one. Derived (REF-1). */
+    /** @var ?ReferralCode Their referral code with the link a member hands it on with (setReferralCode makes it); null until they asked for one. Derived (REF-1). */
     #[Visibility(VisibilityClass::Account)] #[Derived]
-    public ?string $referralCode;
+    public ?ReferralCode $referralCode;
 
     /** @var ?ReferralCounts How many of the referrals they made stand each way now, worked out at each read (REF-4). */
     #[Visibility(VisibilityClass::Account)] #[Derived]
@@ -310,7 +311,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
         $this->plan = $view->plan === null ? null : Reference::of($view->plan);
         $this->paidThrough = $view->paidThrough;
         $this->registrationBlockedUntil = $view->registrationBlockedUntil;
-        $this->referralCode = $view->referrals?->code;
+        $this->referralCode = $view->referrals !== null && $view->referrals->code !== null ? new ReferralCode($view->referrals->code, $view->referrals->link) : null;
         $this->referrals = $view->referrals === null ? null : ReferralCounts::of($view->referrals);
         $this->referredBy = ReferredBy::of($view->referrals);
         $this->suspension = Suspension::of($view->suspension, $view->suspendedBy, $view->suspendedByIntegrationKey);

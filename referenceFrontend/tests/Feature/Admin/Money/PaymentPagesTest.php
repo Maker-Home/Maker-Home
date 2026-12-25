@@ -234,7 +234,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::TREASURER, 'money.invoice.pay']);
         $invoice = '/admin/invoices/'.A::id('invoice').'?cursor=here';
-        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0), 'invoice' => M::invoice('invoice')]);
         $this->api->respond('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]));
 
         $pressed = $this->from('http://localhost'.$invoice)->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '1800 USD']);

@@ -145,7 +145,7 @@ abstract class HooksTestCase extends ApiTestCase
             'url' => $address ?? $this->listener,
             'hooks' => array_map(static fn (HookName $hook): string => $hook->value, $hooks),
         ], $as)->assertStatus(201);
-        $id = (string) $response->json('webhookSubscription.id');
+        $id = (string) $response->json('id');
         $this->permissions->authorize($adminId, $id);
         // Making it is announced; its jobs are worked now, so the test's own hooks are the only work waiting.
         $this->workAll();

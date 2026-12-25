@@ -20279,6 +20279,9 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
@@ -32351,7 +32354,7 @@
                     "referrals"
                 ],
                 "summary": "Make or read a person's referral code",
-                "description": "It makes the person's code where they have none, and answers the one they have otherwise, with the link to the join page that carries it. A repeat makes nothing and answers the same code, so it takes no version tag and no idempotency key. The code is random and tells nothing of the person. A member in good standing or grace gets their own; a role or an integration key that carries the permission gets anyone's. Another person's id is answered as one that names nobody.",
+                "description": "It makes the person's code where they have none, and answers the one they have otherwise. It answers the person as their read gives it, whose `referralCode` holds the code and the link to the join page that carries it. A repeat makes nothing and answers the same code, so it takes no version tag and no idempotency key. The code is random and tells nothing of the person. A member in good standing or grace gets their own; a role or an integration key that carries the permission gets anyone's. Another person's id is answered as one that names nobody.",
                 "operationId": "setReferralCode",
                 "x-permission": "members.referralCode.edit",
                 "x-builtIn": {
@@ -32398,12 +32401,15 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/referralCode"
+                                    "$ref": "#/components/schemas/person"
                                 }
                             }
                         }
@@ -47839,7 +47845,7 @@
                     "pricing"
                 ],
                 "summary": "Change a discount code's words, limits and end, never what it takes off",
-                "description": "A limit lowered below the uses already claimed leaves those uses standing and refuses the next. To end a code after a day, its last day is set; to stop it at once, as a code that leaked is stopped, it is ended now, and no quote or claim takes it from then on. An ended code is never begun again.",
+                "description": "A limit lowered below the uses already claimed leaves those uses standing and refuses the next. To end a code after a day, its last day is set; to stop it at once, as a code that leaked is stopped, it is ended now, and no quote or claim takes it from then on. An ended code is never begun again. It answers the code as its read gives it, with its claims and its new tag.",
                 "operationId": "changeDiscountCode",
                 "x-permission": "money.discountCode.edit",
                 "x-rateLimitClass": "admin",
@@ -47909,7 +47915,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/discountCode"
+                                    "$ref": "#/components/schemas/discountCodeWithClaims"
                                 }
                             }
                         }
@@ -66288,7 +66294,7 @@
                     "payArrangements"
                 ],
                 "summary": "Set how the instructors of every session of a program are paid",
-                "description": "The events role or the treasurer sends the type and what it needs, whole, in place of what the program had. Every session of it that states no arrangement of its own follows it from then on. The audit trail keeps what stood before.",
+                "description": "The events role or the treasurer sends the type and what it needs, whole, in place of what the program had. Every session of it that states no arrangement of its own follows it from then on. The audit trail keeps what stood before. It answers the program as its read gives it, with its new tag.",
                 "operationId": "setProgramPayArrangement",
                 "x-permission": "money.payArrangement.edit",
                 "x-rateLimitClass": "admin",
@@ -66350,12 +66356,15 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/payArrangement"
+                                    "$ref": "#/components/schemas/program"
                                 }
                             }
                         }
@@ -66484,7 +66493,7 @@
                     "payArrangements"
                 ],
                 "summary": "Set how the instructors of one session are paid, in place of what its program says",
-                "description": "The events role or the treasurer sends the type and what it needs, and each instructor's percent or none for equal parts, whole. Refused once the session is canceled, and once its attendance is submitted but for one set of a session submitted with none set, which writes what the session keeps. The audit trail keeps what stood before.",
+                "description": "The events role or the treasurer sends the type and what it needs, and each instructor's percent or none for equal parts, whole. Refused once the session is canceled, and once its attendance is submitted but for one set of a session submitted with none set, which writes what the session keeps. The audit trail keeps what stood before. It answers the session as its read gives it, with its new tag.",
                 "operationId": "setSessionPayArrangement",
                 "x-permission": "money.payArrangement.edit",
                 "x-rateLimitClass": "admin",
@@ -66546,12 +66555,15 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/sessionPayArrangement"
+                                    "$ref": "#/components/schemas/session"
                                 }
                             }
                         }
@@ -66696,7 +66708,7 @@
                     "payArrangements"
                 ],
                 "summary": "Clear a session's own pay arrangement and its shares, so it follows its program's again with equal parts",
-                "description": "Refused as setting one is. The answer is what is in force then.",
+                "description": "Refused as setting one is. The answer is the session as its read gives it, with what is in force then and its new tag.",
                 "operationId": "clearSessionPayArrangement",
                 "x-permission": "money.payArrangement.delete",
                 "x-rateLimitClass": "admin",
@@ -66748,12 +66760,15 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/sessionPayArrangement"
+                                    "$ref": "#/components/schemas/session"
                                 }
                             }
                         }
@@ -108886,7 +108901,7 @@
                     "documents"
                 ],
                 "summary": "Put a file on a document at a name",
-                "description": "A picture, a document or plain text, its bytes the body of the call. Its type is decided from its bytes and it is held to the size a document's file may have. A file put at a name the document has already replaces that file and keeps its id, so the document's body still names it. It is kept for the document, outside the web root, and reached only through the document. Putting a file is a change to the document, so the document stands at its next version, which lists its files and who put this one; the bytes of a file it replaces are not kept.",
+                "description": "A picture, a document or plain text, its bytes the body of the call. Its type is decided from its bytes and it is held to the size a document's file may have. A file put at a name the document has already replaces that file and keeps its id, so the document's body still names it. It is kept for the document, outside the web root, and reached only through the document. Putting a file is a change to the document, so the document stands at its next version, which lists its files and who put this one; the bytes of a file it replaces are not kept. It answers the document as its read gives it, with its files and its new tag.",
                 "operationId": "addDocumentFile",
                 "x-permission": "messages.document.edit",
                 "x-builtIn": {
@@ -108956,12 +108971,15 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/documentFile"
+                                    "$ref": "#/components/schemas/document"
                                 }
                             }
                         }
@@ -116730,8 +116748,8 @@
                     "roles"
                 ],
                 "x-ifMatch": {
-                    "of": "personId",
-                    "readOperationId": "readPerson"
+                    "of": "roleGrantId",
+                    "readOperationId": "listRoleGrants"
                 },
                 "security": [
                     {
@@ -125299,12 +125317,15 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/addedWebhookSubscription"
+                                    "$ref": "#/components/schemas/webhookSubscription"
                                 }
                             }
                         }
@@ -125493,7 +125514,7 @@
                     "hooks"
                 ],
                 "summary": "Change an outgoing webhook subscription, behind a reauthentication each time",
-                "description": "Only the fields sent are changed. A new address gets a new signing secret, answered this once; otherwise the secret stays as it is. A new address the server may not call now is refused with `addressRefused`.",
+                "description": "Only the fields sent are changed. A new address gets a new signing secret, answered this once in the subscription; otherwise the secret stays as it is. It answers the subscription as its read gives it, with its new tag. A new address the server may not call now is refused with `addressRefused`.",
                 "operationId": "changeWebhookSubscription",
                 "x-permission": "system.webhookSubscription.edit",
                 "x-rateLimitClass": "admin",
@@ -125555,12 +125576,15 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/changedWebhookSubscription"
+                                    "$ref": "#/components/schemas/webhookSubscription"
                                 }
                             }
                         }
@@ -137135,24 +137159,6 @@
                     }
                 }
             },
-            "addedWebhookSubscription": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "webhookSubscription",
-                    "signingSecret"
-                ],
-                "description": "A subscription just made, with its signing secret: the one answer that ever carries the secret.",
-                "properties": {
-                    "webhookSubscription": {
-                        "$ref": "#/components/schemas/webhookSubscription"
-                    },
-                    "signingSecret": {
-                        "type": "string",
-                        "description": "The secret each delivery is signed with. Shown this once and never again."
-                    }
-                }
-            },
             "addressVoucher": {
                 "type": "string",
                 "enum": [
@@ -141736,7 +141742,7 @@
                             }
                         ],
                         "description": "The session it came from, by its title, a session's from its program, for one granted by completing a session; null for any other.",
-                        "x-references": "event"
+                        "x-references": "session"
                     },
                     "unmetRequirements": {
                         "type": [
@@ -144271,23 +144277,6 @@
                         },
                         "minItems": 1,
                         "maxItems": 200
-                    }
-                }
-            },
-            "changedWebhookSubscription": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "webhookSubscription"
-                ],
-                "description": "A subscription just changed, with the new signing secret where its address changed: the one answer, beside the one that adds a subscription, that ever carries a secret.",
-                "properties": {
-                    "webhookSubscription": {
-                        "$ref": "#/components/schemas/webhookSubscription"
-                    },
-                    "signingSecret": {
-                        "type": "string",
-                        "description": "The new secret each delivery is signed with, made because the address changed. Present only then, shown this once and never again."
                     }
                 }
             },
@@ -149735,6 +149724,7 @@
                 "additionalProperties": false,
                 "required": [
                     "id",
+                    "etag",
                     "name",
                     "type",
                     "sizeBytes",
@@ -149745,6 +149735,10 @@
                     "id": {
                         "$ref": "#/components/schemas/id",
                         "description": "The file's id, which a document's body names it by."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
                     "name": {
                         "type": "string",
@@ -150036,6 +150030,7 @@
                 "additionalProperties": false,
                 "required": [
                     "id",
+                    "etag",
                     "name",
                     "type",
                     "sizeBytes"
@@ -150045,6 +150040,10 @@
                     "id": {
                         "$ref": "#/components/schemas/id",
                         "description": "The id the file had on the document, which the version's body names it by."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
                     "name": {
                         "type": "string",
@@ -151835,7 +151834,7 @@
                             }
                         ],
                         "description": "The session its place is kept unlocked for now, where that is what the unlock names and the caller may read the session; null otherwise. Lock does not end it.",
-                        "x-references": "event"
+                        "x-references": "session"
                     },
                     "cannotUnlockReason": {
                         "oneOf": [
@@ -158824,6 +158823,19 @@
                         "format": "date-time",
                         "description": "When it was asked for.",
                         "x-visibility": "account"
+                    },
+                    "membership": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/membership"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "The membership as readMembership gives it, with its new tag, in the answer of the change; null where the change is given inside the membership.",
+                        "x-visibility": "account",
+                        "x-readAlone": true
                     }
                 }
             },
@@ -161156,6 +161168,7 @@
                 "additionalProperties": false,
                 "required": [
                     "id",
+                    "etag",
                     "type",
                     "sizeBytes",
                     "width",
@@ -161166,6 +161179,10 @@
                     "id": {
                         "$ref": "#/components/schemas/id",
                         "description": "The logo's id."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
                     "type": {
                         "$ref": "#/components/schemas/storedFileType",
@@ -162344,7 +162361,8 @@
                 "additionalProperties": false,
                 "required": [
                     "charge",
-                    "creditApplied"
+                    "creditApplied",
+                    "invoice"
                 ],
                 "description": "A payment of an older invoice by its payer's saved method, as the API gives it: what of the payer's credit was spent on it first, and the charge ordered for what the credit left, still to settle, which the client reads until it is; none where the credit paid it in full.",
                 "properties": {
@@ -162362,6 +162380,10 @@
                     "creditApplied": {
                         "$ref": "#/components/schemas/money",
                         "description": "What of the payer's credit was spent on it; 0 where none was, or a charge already under way is answered."
+                    },
+                    "invoice": {
+                        "$ref": "#/components/schemas/ledgerInvoice",
+                        "description": "The invoice as it now stands, as readInvoice gives it."
                     }
                 }
             },
@@ -163285,11 +163307,15 @@
                         "x-visibility": "account"
                     },
                     "referralCode": {
-                        "type": [
-                            "string",
-                            "null"
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/referralCode"
+                            },
+                            {
+                                "type": "null"
+                            }
                         ],
-                        "description": "Their referral code, which a member hands on with its link (setReferralCode makes it); null until they asked for one. Derived (REF-1).",
+                        "description": "Their referral code with the link a member hands it on with (setReferralCode makes it); null until they asked for one. Derived (REF-1).",
                         "x-visibility": "account"
                     },
                     "referrals": {
@@ -186007,6 +186033,7 @@
                 "additionalProperties": false,
                 "required": [
                     "id",
+                    "etag",
                     "type",
                     "sizeBytes",
                     "createdAt"
@@ -186016,6 +186043,10 @@
                     "id": {
                         "$ref": "#/components/schemas/id",
                         "description": "The file's id."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
                     "type": {
                         "$ref": "#/components/schemas/storedFileType",
@@ -186540,7 +186571,8 @@
                     },
                     "session": {
                         "$ref": "#/components/schemas/session",
-                        "description": "The session, as reading it by its id answers it whole, a session for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for a session that is a draft or private."
+                        "description": "The session, as reading it by its id answers it, given by the read alone while the code lets the caller in; left out otherwise.",
+                        "x-readAlone": true
                     },
                     "price": {
                         "$ref": "#/components/schemas/money",
@@ -186829,7 +186861,7 @@
                     "updatedAt",
                     "lastDeliveredAt"
                 ],
-                "description": "An outgoing webhook subscription, as the API gives it: never with its signing secret, which is shown once, when it is made or its address changed.",
+                "description": "An outgoing webhook subscription, as the API gives it.",
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id"
@@ -186867,6 +186899,10 @@
                         ],
                         "format": "date-time",
                         "description": "When a delivery on it was last taken; null before the first. Derived."
+                    },
+                    "signingSecret": {
+                        "type": "string",
+                        "description": "The secret each delivery is signed with: given only by the write that made it, adding the subscription or changing its address, shown that once and never again, and left out of every other answer."
                     }
                 }
             },

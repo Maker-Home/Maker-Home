@@ -92,10 +92,10 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $program = $this->programOf($session);
         [, $setter] = $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsProgramView]);
 
-        $this->setProgram($program, ['type' => 'perAttendee', 'amount' => $this->amount(900)], $setter)->assertStatus(200)->assertJsonPath('type', 'perAttendee');
+        $this->setProgram($program, ['type' => 'perAttendee', 'amount' => $this->amount(900)], $setter)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
         $this->program($program, $setter)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
         $this->managed($session, $setter)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee')->assertJsonPath('payArrangement.fromProgram', true);
-        $this->clearSession($session, $setter)->assertStatus(200)->assertJsonPath('type', 'perAttendee');
+        $this->clearSession($session, $setter)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
         // Every page is followed: the programs other tests of the run left come before this one.
         $listed = null;
         $cursor = null;

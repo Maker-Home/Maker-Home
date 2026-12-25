@@ -37,7 +37,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
 
         foreach ($types as $body) {
             $whole = [...['type' => $body['type'], 'amount' => null, 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ...$body];
-            $this->assertSame($whole, $this->setProgram($program, $body, $as)->assertStatus(200)->json(), $body['type']);
+            $this->assertSame($whole, $this->setProgram($program, $body, $as)->assertStatus(200)->json('payArrangement'), $body['type']);
             $this->assertSame($whole, $this->program($program, $as)->assertStatus(200)->json('payArrangement'), $body['type'].' read on the program');
             $this->assertSame($body['type'], $this->managed($session, $as)->json('payArrangement.type'));
         }
@@ -81,14 +81,14 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->managed($session, $as)->assertJsonPath('payArrangement.type', 'perAttendee')->assertJsonPath('payArrangement.amount.amount', 1200)->assertJsonPath('payArrangement.fromProgram', true);
 
         $this->setSession($session, ['type' => 'flat', 'amount' => $this->amount(9000)], $as)->assertStatus(200)
-            ->assertJsonPath('type', 'flat')->assertJsonPath('fromProgram', false);
+            ->assertJsonPath('payArrangement.type', 'flat')->assertJsonPath('payArrangement.fromProgram', false);
         $this->managed($session, $as)->assertJsonPath('payArrangement.amount.amount', 9000)->assertJsonPath('payArrangement.fromProgram', false);
         $this->setProgram($program, ['type' => 'none'], $as)->assertStatus(200);
         $this->managed($session, $as)->assertJsonPath('payArrangement.type', 'flat');
 
-        $this->clearSession($session, $as)->assertStatus(200)->assertJsonPath('type', 'none')->assertJsonPath('fromProgram', true);
+        $this->clearSession($session, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', 'none')->assertJsonPath('payArrangement.fromProgram', true);
         $this->assertSame(0, $this->stored(SessionPayArrangement::class)->where('session_id', $session->id)->count());
-        $this->clearSession($session, $as)->assertStatus(200)->assertJsonPath('type', 'none');
+        $this->clearSession($session, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', 'none');
 
         $general = $this->sessions->event('Open night', [$this->category], SessionFixture::area($this->ground->area()), $this->at(4), ['registration' => SessionRegistration::None]);
         $this->managed($general, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', null)->assertJsonPath('payArrangement.fromProgram', false)->assertJsonPath('payArrangement.shares', []);
@@ -101,12 +101,12 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $flat = ['type' => 'flat', 'amount' => $this->amount(20000)];
         $share = static fn (Person $person, int $percent): array => ['personId' => $person->public_id, 'percent' => $percent];
 
-        $answer = $this->setSession($session, $flat, $as)->assertStatus(200)->assertJsonPath('sharesEqual', true)->json('shares');
+        $answer = $this->setSession($session, $flat, $as)->assertStatus(200)->assertJsonPath('payArrangement.sharesEqual', true)->json('payArrangement.shares');
         $this->assertSame([['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 50]], ApiTestCase::withoutTags($answer));
         $this->assertSame(0, $this->stored(SessionPayShare::class)->where('session_id', $session->id)->count(), 'Equal parts are worked out, never stored.');
 
         $this->setSession($session, [...$flat, 'shares' => [$share($second, 30), $share($first, 70)]], $as)->assertStatus(200)
-            ->assertJsonPath('sharesEqual', false)->assertJsonPath('shares.0.percent', 70)->assertJsonPath('shares.1.percent', 30);
+            ->assertJsonPath('payArrangement.sharesEqual', false)->assertJsonPath('payArrangement.shares.0.percent', 70)->assertJsonPath('payArrangement.shares.1.percent', 30);
         $this->setSession($session, [...$flat, 'shares' => [$share($first, 60), $share($second, 30)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
         $this->setSession($session, [...$flat, 'shares' => [$share($first, 100)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
         $this->setSession($session, [...$flat, 'shares' => [$share($first, 50), $share($first, 50)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
@@ -131,11 +131,11 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         // One taken off: equal parts, the one left with the whole.
         $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$second]));
         $this->managed($session, $as)->assertJsonPath('payArrangement.sharesEqual', true)->assertJsonPath('payArrangement.shares', [['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 100]]);
-        $this->setSession($session, [...$flat, 'shares' => [$share($second, 100)]], $as)->assertStatus(200)->assertJsonPath('sharesEqual', false)->assertJsonPath('shares.0.percent', 100);
+        $this->setSession($session, [...$flat, 'shares' => [$share($second, 100)]], $as)->assertStatus(200)->assertJsonPath('payArrangement.sharesEqual', false)->assertJsonPath('payArrangement.shares.0.percent', 100);
         $this->assertSame([$second->id], array_map(intval(...), $this->stored(SessionPayShare::class)->where('session_id', $session->id)->pluck('person_id')->all()), 'The share of the one taken off is removed once the shares are sent again.');
 
         // Left out again: equal parts, nothing stored.
-        $this->setSession($session, $flat, $as)->assertStatus(200)->assertJsonPath('sharesEqual', true);
+        $this->setSession($session, $flat, $as)->assertStatus(200)->assertJsonPath('payArrangement.sharesEqual', true);
         $this->assertSame(0, $this->stored(SessionPayShare::class)->where('session_id', $session->id)->count());
     }
 
@@ -154,7 +154,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->managed($set, $as)->assertJsonPath('payArrangement.type', 'perAttendee')->assertJsonPath('payArrangement.fromProgram', true);
 
         $this->clearSession($unset, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
-        $this->setSession($unset, $body, $as)->assertStatus(200)->assertJsonPath('type', 'flat');
+        $this->setSession($unset, $body, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', 'flat');
         $this->setSession($unset, ['type' => 'none'], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->clearSession($unset, $as)->assertStatus(409);
         $this->managed($unset, $as)->assertJsonPath('payArrangement.type', 'flat');

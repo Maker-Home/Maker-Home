@@ -23,9 +23,9 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
         $first = $this->picture();
         $second = $this->picture().'and more';
 
-        $hall = (string) $this->putFile($path.'/fileNames/hall.png', $first, $as)->assertStatus(200)->json('id');
+        $hall = (string) self::fileIn($this->putFile($path.'/fileNames/hall.png', $first, $as)->assertStatus(200), 'hall.png')['id'];
         $this->putFile($path.'/fileNames/notes.txt', "Bring a lamp.\n", $as)->assertStatus(200);
-        $this->putFile($path.'/fileNames/hall.png', $second, $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('id', $hall);
+        $this->assertSame($hall, self::fileIn($this->putFile($path.'/fileNames/hall.png', $second, $this->withTagOf($path, $as))->assertStatus(200), 'hall.png')['id'] ?? null);
         $notes = (string) $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $as)->json('files.1.id');
         $this->callOperation('DELETE', $path.'/files/'.$notes, headers: $as)->assertStatus(204);
 
