@@ -45,10 +45,10 @@ final class SignedAgreementPageTest extends PortalTestCase
         $this->assertStringContainsString('<p class=""># not a heading</p>', $plain);
         $this->assertStringContainsString('<p class="">- not a list</p>', $plain);
         $this->assertStringContainsString('<p class="mb-0">*not emphasis*</p>', $plain);
-        foreach (['<h3', '<li>', '<em>'] as $mark) {
+        foreach (['<h2 class="mt-3"', '<li>', '<em>'] as $mark) {
             $this->assertStringNotContainsString($mark, $plain, 'A version kept as typed reads no mark.');
         }
-        $this->assertStringContainsString('<h3 class="mt-3">A heading</h3>', $marks);
+        $this->assertStringContainsString('<h2 class="mt-3">A heading</h2>', $marks);
         $this->assertStringContainsString('<li>An item</li>', $marks);
         $this->assertStringContainsString('<em>emphasis</em>', $marks);
     }

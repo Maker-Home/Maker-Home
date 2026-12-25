@@ -29,7 +29,7 @@
         @endif
         <section class="card mb-3" aria-label="{{ $title }}" data-testid="agreementText">
             <div class="card-body">
-                <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" />
+                <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" :level="1" />
             </div>
         </section>
         @if (! $signed)

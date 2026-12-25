@@ -186,7 +186,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $text = $this->part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'agreementText');
 
         $this->assertInOrder($text, ['<p class=""># not a heading</p>', '<p class="">- not a list</p>', '<p class="">*not emphasis*</p>', '<p class="mb-0">[not a link](https://example.org)</p>']);
-        foreach (['<h3', '<li>', '<em>', '<a '] as $mark) {
+        foreach (['<h2 class="mt-3"', '<li>', '<em>', '<a '] as $mark) {
             $this->assertStringNotContainsString($mark, $text, 'Nothing typed is read as a mark.');
         }
     }
@@ -198,7 +198,7 @@ final class SignAgreementPageTest extends PortalTestCase
 
         $text = $this->part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'agreementText');
 
-        $this->assertInOrder($text, ['<h3 class="mt-3">Before you start</h3>', '<li>Wear eye protection</li>', 'Read <em>all</em> of it.']);
+        $this->assertInOrder($text, ['<h2 class="mt-3">Before you start</h2>', '<li>Wear eye protection</li>', 'Read <em>all</em> of it.']);
     }
 
     public function test_a_version_given_as_a_pdf_draws_its_title_size_and_link_directly_above_the_form_and_no_text(): void

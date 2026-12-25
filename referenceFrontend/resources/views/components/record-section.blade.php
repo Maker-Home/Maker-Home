@@ -16,12 +16,16 @@
     Where the first card of its slot has the section's title, the card is the landmark of that name and the
     section is given no name of its own, so the page holds no two landmarks named alike; with script on the
     open section is named by its tab. The section's heading is then not drawn either: the card's title
-    stands, so the tab's words are not said twice over one card.
+    stands, so the tab's words are not said twice over one card, and it is drawn at the section's own level,
+    h2, whatever level the card was given, so the page's headings skip no level.
 --}}
 @props(['id', 'title', 'side' => null, 'card' => false, 'flush' => false, 'testid' => null, 'reviewed' => false])
 @php
     $cardTitled = ! $card && preg_match('~<h([2-4]) class="(?:card-title|mh-card__title)" id="([^"]+)">(.*?)</h\1>~s', (string) $slot, $first) === 1
         && trim(html_entity_decode(strip_tags($first[3]), ENT_QUOTES | ENT_HTML5)) === (string) $title;
+    $column = $cardTitled && $first[1] !== '2'
+        ? new \Illuminate\Support\HtmlString(preg_replace('~<h'.$first[1].'( class="(?:card-title|mh-card__title)" id="'.preg_quote($first[2], '~').'">.*?)</h'.$first[1].'>~s', '<h2$1</h2>', (string) $slot, 1))
+        : $slot;
 @endphp
 <section {{ $attributes->class(['mh-record-section']) }} id="{{ $id }}"@unless ($cardTitled) aria-labelledby="{{ $id }}Title"@endunless data-mh-record-section @if ($reviewed) data-mh-record-review @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
     @if ($card)
@@ -41,7 +45,7 @@
         @endunless
         @php($hasSide = $side !== null && trim((string) $side) !== '')
         <div @class(['mh-record-section__cards', 'mh-record-section__cards--two' => $hasSide])>
-            <div class="mh-record-section__column">{{ $slot }}</div>
+            <div class="mh-record-section__column">{{ $column }}</div>
             @if ($hasSide)
                 <div class="mh-record-section__column">{{ $side }}</div>
             @endif
