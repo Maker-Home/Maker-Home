@@ -13,8 +13,8 @@
 // - Any other page of the portal opened with no network: the badge page, so the installed portal opens
 //   as the badge. With the network, the page as the frontend answers it, untouched.
 // - A file under /assets/ or /organization/logos/ (the organization's logo and the icons made from it,
-//   which the page's header and head name) that it keeps: from its store. Any other file: from the
-//   network, untouched.
+//   which the page's header and head name, and the fonts and images the page's stylesheets load) that it
+//   keeps: from its store. Any other file: from the network, untouched.
 // - Anything else, another method or another origin among it: not touched at all.
 //
 // The version in the worker's own address is the shell's (App\Support\Portal\PortalShell): a changed
@@ -51,6 +51,31 @@ function assetsOf(html) {
 }
 
 /**
+ * The files a stylesheet loads, by `url()`, on this origin under the folders the worker keeps.
+ *
+ * @param {string} css The stylesheet.
+ * @param {string} address The stylesheet's own address, which a relative `url()` is read against.
+ * @returns {string[]} Their addresses, each once, as paths.
+ */
+function filesOf(css, address) {
+    var found = [];
+    var pattern = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/g;
+    var match = pattern.exec(css);
+    while (match !== null) {
+        var reference = match[1] || match[2] || match[3] || '';
+        if (reference !== '' && reference.indexOf('data:') !== 0) {
+            var resolved = new URL(reference, self.location.origin + address);
+            var path = resolved.pathname;
+            if (resolved.origin === self.location.origin && /^\/(?:assets|organization\/logos)\//.test(path) && found.indexOf(path) === -1) {
+                found.push(path);
+            }
+        }
+        match = pattern.exec(css);
+    }
+    return found;
+}
+
+/**
  * Fetch a file to keep, with no cookie and past the browser's own store.
  *
  * @param {string} address The file's address on this origin.
@@ -66,6 +91,28 @@ function fetchToKeep(address) {
 }
 
 /**
+ * Keep one file, and where it is a stylesheet, the files it loads.
+ *
+ * @param {Cache} store The store.
+ * @param {string} address The file's address.
+ * @returns {Promise<void>}
+ */
+function keepFile(store, address) {
+    return fetchToKeep(address).then(function (file) {
+        var loaded = /\.css(?:\?|$)/.test(address)
+            ? file.clone().text().then(function (css) {
+                return Promise.all(filesOf(css, address).map(function (one) {
+                    return keepFile(store, one);
+                }));
+            })
+            : Promise.resolve();
+        return loaded.then(function () {
+            return store.put(address, file);
+        });
+    });
+}
+
+/**
  * Keep one page, once the files it loads are kept.
  *
  * @param {Cache} store The store.
@@ -76,9 +123,7 @@ function keepPage(store, address) {
     return fetchToKeep(address).then(function (page) {
         return page.clone().text().then(function (html) {
             return Promise.all(assetsOf(html).map(function (asset) {
-                return fetchToKeep(asset).then(function (file) {
-                    return store.put(asset, file);
-                });
+                return keepFile(store, asset);
             })).then(function () {
                 return store.put(address, page);
             });
