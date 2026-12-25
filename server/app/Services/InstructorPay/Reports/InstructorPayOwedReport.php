@@ -22,9 +22,10 @@ use App\Support\Reports\ReportRowValues;
 /**
  * Instructor pay owed at the end of a day (INS-8, INS-5, INS-6, PAY-79, REP-2): for each
  * instructor and class, what its approved lines on no payment came to then, pay and reimbursements each a row
- * of its own with its type, as the part's reader states
- * each line's status at that moment ({@see PersonEarningReader::ofStatusAt()}). A row whose lines come
- * to nothing is left out. It asks the permission that reads instructor pay, so an instructor who holds it
+ * of its own with its type, as the part's reader states each line's status at that moment
+ * ({@see PersonEarningReader::ofStatusAt()}). A reimbursement whose request names no class is a row with
+ * no class and no class date, since it is owed all the same (INS-4). A row whose lines come to nothing is
+ * left out. It asks the permission that reads instructor pay, so an instructor who holds it
  * for their own reads their own rows, and it names each instructor, so it holds personal data. A row tells
  * what its instructor is owed, which is of the class `money`.
  */
@@ -224,8 +225,8 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
 
     /**
      * What each instructor was owed for each class at the query's moment, as pay and as reimbursements, in
-     * each currency, where it is not nothing. A reimbursement line that names no class is not counted here
-     * (PAY-79).
+     * each currency, where it is not nothing; a reimbursement line that names no class under a class key of
+     * nothing.
      *
      * @param  ReportQuery  $query  The day.
      * @return list<array{personKey: int, sessionKey: int, type: string, currency: string, amount: int}>
@@ -233,12 +234,13 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     private function owed(ReportQuery $query): array
     {
         $sums = [];
-        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->whereNotNull('session_id')->toBase()->get(['person_id', 'session_id', 'type', 'currency', 'amount'])->all();
+        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->toBase()->get(['person_id', 'session_id', 'type', 'currency', 'amount'])->all();
         foreach ($lines as $line) {
-            /** @var object{person_id: int|string, session_id: int|string, type: string, currency: string, amount: int|string} $line */
+            /** @var object{person_id: int|string, session_id: int|string|null, type: string, currency: string, amount: int|string} $line */
             $type = $line->type === PersonEarningType::Reimbursement->value ? PersonEarningType::Reimbursement->value : PersonEarningType::Pay->value;
-            $key = "{$line->person_id}\0{$line->session_id}\0{$type}\0{$line->currency}";
-            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'sessionKey' => (int) $line->session_id, 'type' => $type, 'currency' => $line->currency, 'amount' => 0];
+            $sessionKey = $line->session_id === null ? 0 : (int) $line->session_id;
+            $key = "{$line->person_id}\0{$sessionKey}\0{$type}\0{$line->currency}";
+            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'sessionKey' => $sessionKey, 'type' => $type, 'currency' => $line->currency, 'amount' => 0];
             $sums[$key]['amount'] += (int) $line->amount;
         }
 

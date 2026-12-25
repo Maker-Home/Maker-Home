@@ -52,17 +52,19 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $firstDay = $this->today();
         $this->assertSame($this->sorted([$this->nameOf($first) => 5000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $firstDay), 'A line waiting for approval is not owed.');
         $this->assertSame($this->day($first->starts_at), $this->cellsOf('instructorPayOwed', $firstDay, $firstDay, [$teacher])[0]['classDate']);
+        $this->approvedReimbursementOfNoClass($teacher, 1200);
+        $this->assertSame($this->sorted(['' => 1200, $this->nameOf($first) => 5000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $firstDay), 'A reimbursement naming no class is owed, with no class.');
 
         $this->later(1);
         [, $as] = $this->treasurer();
         $paymentId = (string) $this->record($teacher, [$firstLine], $as, ['paidOn' => $firstDay])->assertStatus(201)->json('id');
         $before = $this->ownTotal($this->today());
 
-        $this->assertSame($this->sorted([$this->nameOf($first) => 5000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $firstDay), 'Recorded after that day ended, so it was owed then.');
-        $this->assertSame([$this->nameOf($second) => 3000], $this->owedTo($teacher, $this->today()));
+        $this->assertSame($this->sorted(['' => 1200, $this->nameOf($first) => 5000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $firstDay), 'Recorded after that day ended, so it was owed then.');
+        $this->assertSame($this->sorted(['' => 1200, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $this->today()));
 
         $this->voidPayment($paymentId, $as)->assertStatus(201);
-        $this->assertSame($this->sorted([$this->nameOf($first) => 5000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $this->today()), 'A voided payment\'s lines are owed again.');
+        $this->assertSame($this->sorted(['' => 1200, $this->nameOf($first) => 5000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $this->today()), 'A voided payment\'s lines are owed again.');
         $this->assertSame(5000, $this->ownTotal($this->today()) - $before, 'The total, in its currency, moves by the line.');
     }
 
@@ -386,6 +388,22 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
             new PersonEarningApproval(['person_earning_id' => $other->id, 'approved_by_person_id' => $treasurer->id])->save();
 
             return $other;
+        });
+    }
+
+    /**
+     * An approved reimbursement line of the instructor's whose request names no class.
+     *
+     * @param  Person  $teacher  The instructor.
+     * @param  int  $amount  Its amount, in the organization's currency.
+     */
+    private function approvedReimbursementOfNoClass(Person $teacher, int $amount): void
+    {
+        [$treasurer] = $this->treasurer();
+        DB::transaction(static function () use ($teacher, $amount, $treasurer): void {
+            $line = new PersonEarning(['person_id' => $teacher->id, 'session_id' => null, 'type' => PersonEarningType::Reimbursement, 'amount' => $amount, 'currency' => 'USD', 'made_by_person_id' => $treasurer->id, 'worked_out' => false]);
+            $line->save();
+            new PersonEarningApproval(['person_earning_id' => $line->id, 'approved_by_person_id' => $treasurer->id])->save();
         });
     }
 
