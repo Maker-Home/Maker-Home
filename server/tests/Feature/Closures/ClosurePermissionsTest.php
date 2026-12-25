@@ -74,20 +74,25 @@ final class ClosurePermissionsTest extends ClosuresTestCase
         $this->answered($this->declareClosure($this->closureBody(), $plain), 403, 'a member declaring');
     }
 
-    public function test_a_key_reads_closures_and_never_declares_or_lifts_one(): void
+    public function test_a_key_does_what_its_permissions_allow_reading_declaring_and_lifting_a_closure(): void
     {
         $session = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
         $reading = [Permission::EventsClosureView, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish];
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::EventsClosureCreate, Permission::EventsClosureLift, ...$reading]);
-        $made = $this->answered($this->makeKey($admin, $reading), 201, 'a key given the reading');
-        $key = ['MH-Integration-Key' => (string) $made->json('key')];
+        $declaring = [Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete];
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$declaring, ...$reading]);
+        $readingKey = ['MH-Integration-Key' => (string) $this->answered($this->makeKey($admin, $reading), 201, 'a key given the reading')->json('key')];
+        $declaringKey = ['MH-Integration-Key' => (string) $this->answered($this->makeKey($admin, [...$reading, ...$declaring]), 201, 'a key given the declaring')->json('key')];
 
-        $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $key), 200, 'a key reading')->assertJsonPath('id', $id);
-        $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $key), 403, 'a key declaring')->assertJsonPath('error.code', 'permissionMissing');
-        $this->answered($this->lift($id, $key), 403, 'a key lifting')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $readingKey), 200, 'a key reading')->assertJsonPath('id', $id);
+        $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $readingKey), 403, 'a key without the permission declaring')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->lift($id, $readingKey), 403, 'a key without the permission lifting')->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
-        $this->assertSame(0, $this->closureHooks(HookName::ClosureLifted, $id));
+
+        $declared = (string) $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $declaringKey), 201, 'a key with the permission declaring')->json('id');
+        $this->assertNotNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
+        $this->answered($this->lift($declared, $declaringKey), 200, 'a key with the permission lifting');
+        $this->assertSame(1, $this->closureHooks(HookName::ClosureLifted, $declared));
     }
 
     public function test_an_id_that_names_no_closure_is_not_found(): void

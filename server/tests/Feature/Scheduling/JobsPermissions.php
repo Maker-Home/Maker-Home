@@ -21,8 +21,7 @@ use Tests\Support\Permissions\GrantsOneKey;
  * scheduled jobs and tasks a person reaches, and anything not said is refused.
  *
  * It answers the questions the record step asks without stamping a use by the same rules, for a test that binds it in
- * place of the permission function's, shows no field of a person, and refuses the permissions that schedule and remove
- * a job to a caller with no person, whatever the test gave the key.
+ * place of the permission function's, and shows no field of a person.
  */
 final class JobsPermissions implements Authorizer, GrantsOneKey
 {
@@ -33,9 +32,6 @@ final class JobsPermissions implements Authorizer, GrantsOneKey
 
     /** @var array<string, list<string>> A person's public id to the ids of the records they reach. */
     private array $authorized = [];
-
-    /** @var list<Permission> The permissions this fake refuses to a caller with no person. */
-    private const array PERSON_ONLY = [Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete];
 
     /**
      * Give a person or a key a permission.
@@ -70,9 +66,6 @@ final class JobsPermissions implements Authorizer, GrantsOneKey
     #[\Override]
     public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
-        if ($caller->personId === null && in_array($permission, self::PERSON_ONLY, true)) {
-            return StandardRefusals::permissionMissing($permission);
-        }
         $holder = $caller->personId->value ?? $caller->integrationKeyId->value ?? '';
 
         return in_array($permission, $this->granted[$holder] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);

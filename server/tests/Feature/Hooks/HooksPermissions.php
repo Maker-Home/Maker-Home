@@ -19,8 +19,7 @@ use Tests\Support\Permissions\GrantsOneKey;
 /**
  * The permission function for the hooks part's tests: the test says which permissions a person or a key
  * holds, and which subscriptions and deliveries a person reaches. Anything not said is refused, and no
- * field of a person is shown. Managing subscriptions is for a person only (PRM-14), so it is refused to a
- * caller with no person, whatever the test gave the key.
+ * field of a person is shown.
  */
 final class HooksPermissions implements Authorizer, GrantsOneKey
 {
@@ -31,9 +30,6 @@ final class HooksPermissions implements Authorizer, GrantsOneKey
 
     /** @var array<string, list<string>> A person's public id to the public ids of the records they reach. */
     private array $authorized = [];
-
-    /** @var list<Permission> The permissions for a person only, which no key alone holds (PRM-14). */
-    private const array PERSON_ONLY = [Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit];
 
     /**
      * Give a person or a key a permission.
@@ -66,9 +62,6 @@ final class HooksPermissions implements Authorizer, GrantsOneKey
     #[\Override]
     public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
-        if ($caller->personId === null && in_array($permission, self::PERSON_ONLY, true)) {
-            return StandardRefusals::permissionMissing($permission);
-        }
         $holder = $caller->personId->value ?? $caller->integrationKeyId->value ?? '';
 
         return in_array($permission, $this->granted[$holder] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
