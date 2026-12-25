@@ -33,6 +33,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
@@ -73,6 +74,7 @@ Route::post('/tokens/current/requestReauthentication', [RequestReauthentication:
     ...$current(),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked, RefusalCode::RedirectUriRefused),
     SetResponseStatus::using(201),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 

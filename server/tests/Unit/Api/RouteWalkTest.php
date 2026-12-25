@@ -228,6 +228,17 @@ final class RouteWalkTest extends TestCase
         $this->assertContains("GET|HEAD api/v1/markedWithAnotherWord: declares its rate limit class with the word 'countsEverything', where it takes only countsMarkedResponses", $findings);
     }
 
+    public function test_the_walk_fails_a_key_kept_on_a_put_a_record_made_with_none_and_a_secret_shown_once_kept(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('PUT api/v1/keptOnPut: declares KeepIdempotency on a PUT, which is safe to repeat by what it is: only a POST takes an idempotency key', $findings);
+        $this->assertContains('readSampleStatus: makes a record and does not keep idempotency, so a second press makes a second one', $findings);
+        $this->assertContains('makeSampleFeedUrl: keeps idempotency, and its answer CalendarFeedUrl carries a value marked SensitiveParameter, a secret shown once, which a kept answer would hold', $findings);
+    }
+
     public function test_the_walk_fails_an_operation_open_to_a_personal_token_that_answers_a_secret_or_acts_on_the_callers_own_sign_in(): void
     {
         $walk = new RouteWalk($this->app);

@@ -31,6 +31,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
@@ -61,6 +62,7 @@ Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     SetResponseStatus::using(201),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/roles/{roleId}', [ReadRole::class, '__invoke'])->middleware([
@@ -113,6 +115,7 @@ Route::post('/people/{personId}/roleGrants', [GrantRole::class, '__invoke'])->mi
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRoles, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld, RefusalCode::LimitNotAllowed, RefusalCode::Unavailable),
     SetResponseStatus::using(201),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/people/{personId}/roleGrants/{roleGrantId}', [ChangeRoleGrant::class, '__invoke'])->middleware([

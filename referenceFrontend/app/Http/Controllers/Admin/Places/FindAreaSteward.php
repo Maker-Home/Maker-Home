@@ -12,6 +12,7 @@ use App\Services\Admin\AreaStewardRoles;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
@@ -29,7 +30,8 @@ use Illuminate\Http\Response;
  * at a time by its own cursor, only once enough is typed. With script the combobox asks it by POST and
  * picks a row into the form; with script off Search opens it by GET with the whole form, and it draws the
  * form again with the people found under the box, each with Add. The area is read with the search, for its
- * name.
+ * name. The form carries an idempotency key, the one it last sent where that sending's outcome is not
+ * known, so a second press of Add gives the role once (API-4).
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindAreaSteward
@@ -45,6 +47,7 @@ final readonly class FindAreaSteward
      * @param  AreaStewardRoles  $roles  The roles a steward can be given.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  AdminResponses  $pages  The page when the API refuses the area or the roles.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(
         private ApiPool $pool,
@@ -53,6 +56,7 @@ final readonly class FindAreaSteward
         private RefusalsForPeople $refusals,
         private AdminResponses $pages,
         private Factory $views,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
@@ -87,6 +91,7 @@ final readonly class FindAreaSteward
             'words' => $words->text,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,
+            'idempotencyKey' => $this->keys->forForm($request, AddAreaSteward::FORM),
         ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

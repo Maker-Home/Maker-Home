@@ -8,8 +8,7 @@
     with $saveWhyOff where the person may change nothing, and Delete in More; a deleted certification takes no
     change, so its head draws no Save and no Delete and its fields are disabled. The form (#certificationForm,
     the part #certificationFields) acts in place and redraws ShowCertification::DETAILS, with $etag, the
-    version tag as the page read it, $idempotencyKey, the key the save of what it carries sends, kept from a
-    sending whose outcome was not known or that came back refused, and $othersSaved, what a save of two calls
+    version tag as the page read it, and $othersSaved, what a save of two calls
     saved before the second was refused. Its groups open as $open says
     (App\Http\Controllers\Admin\Certifications\CertificationScreen), each drawn disabled with the kit's
     sentence where closed: Details (admin.certifications.fields, with $fieldsDrawn, the digest of the fields
@@ -88,7 +87,6 @@
                 @else
                     @method('PATCH')
                     <x-record-tag :etag="$etag" />
-                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     @foreach ($fromList as $field => $value)
                         <input type="hidden" name="{{ $field }}" value="{{ $value }}">
                     @endforeach

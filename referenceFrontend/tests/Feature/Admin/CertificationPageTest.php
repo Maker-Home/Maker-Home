@@ -209,12 +209,13 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->api->respond('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
         $page = 'http://localhost/admin/certifications/'.self::id();
 
-        $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1', 'idempotencyKey' => str_repeat('k', 32)]))->assertRedirect($page);
+        $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
 
         $set = $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions');
         $changed = $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id());
         $this->assertSame(['permissions' => ['members.identityCheck.view'], 'within' => 'everywhere'], $set[0]['body']);
-        $this->assertSame([self::TAG, str_repeat('k', 32)], [$set[0]['headers']['If-Match'] ?? null, $set[0]['headers']['Idempotency-Key'] ?? null]);
+        $this->assertSame(self::TAG, $set[0]['headers']['If-Match'] ?? null);
+        $this->assertArrayNotHasKey('Idempotency-Key', $set[0]['headers'], 'A PUT is the same sent twice, and takes no key.');
         $this->assertSame(self::SET_TAG, $changed[0]['headers']['If-Match'] ?? null, 'The fields go with the tag the first call answered.');
         $this->assertSame('Laser engraver two', $changed[0]['body']['name'] ?? null);
         $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
@@ -268,11 +269,11 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->api->respond('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
 
         $this->throughDialog('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]),
-            $page, 'PATCH', $page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1', 'idempotencyKey' => str_repeat('k', 32)]), 'setCertificationPermissions', ['certificationId' => self::id()])
+            $page, 'PATCH', $page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1']), 'setCertificationPermissions', ['certificationId' => self::id()])
             ->assertRedirect('http://localhost'.$page);
 
         $set = $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions');
-        $this->assertSame(str_repeat('k', 32), $set[1]['headers']['Idempotency-Key'] ?? null, 'The sending after the dialog carries the review\'s key.');
+        $this->assertSame(self::TAG, $set[1]['headers']['If-Match'] ?? null, 'The sending after the dialog carries the tag the page was drawn with.');
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id()), 'The fields are sent once.');
         $this->assertSame(self::SET_TAG, $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id())[0]['headers']['If-Match'] ?? null);
     }
@@ -374,25 +375,26 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/certifications/'.self::id().'/neighbors'));
     }
 
-    public function test_after_an_answer_whose_outcome_is_not_known_the_same_press_sends_the_same_key(): void
+    public function test_after_an_answer_whose_outcome_is_not_known_the_same_press_sends_the_same_tag_and_no_key(): void
     {
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification());
         $page = 'http://localhost/admin/certifications/'.self::id();
-        $key = str_repeat('a', 32);
         $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
         $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
         $this->api->respond('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 200, ['holdersNow' => 0, 'gained' => ['members.identityCheck.view'], 'lost' => []]);
 
-        $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view'], 'reviewed' => '1', 'idempotencyKey' => $key]))->assertRedirect($page);
+        $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
         $again = (string) $this->get($page)->assertOk()->getContent();
-        $this->assertStringContainsString('name="idempotencyKey" value="'.$key.'"', $again, 'The page keeps the key it sent.');
-        $review = $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view'], 'idempotencyKey' => $key]))->assertOk();
-        $review->assertSee('name="idempotencyKey" value="'.$key.'"', false);
-        $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view'], 'reviewed' => '1', 'idempotencyKey' => $key]))->assertRedirect($page);
+        $this->assertStringContainsString('name="etag" value="'.e(self::TAG).'"', $again, 'The page keeps the tag it sent.');
+        $this->assertStringNotContainsString('name="idempotencyKey"', InPlace::part($again, ShowCertification::FORM_PART), 'The form carries no key.');
+        $review = $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view']]))->assertOk();
+        $review->assertDontSee('name="idempotencyKey"', false);
+        $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
 
         $sent = $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions');
-        $this->assertSame([$key, $key], [$sent[0]['headers']['Idempotency-Key'] ?? null, $sent[1]['headers']['Idempotency-Key'] ?? null]);
+        $this->assertSame([self::TAG, self::TAG], [$sent[0]['headers']['If-Match'] ?? null, $sent[1]['headers']['If-Match'] ?? null]);
+        $this->assertSame([false, false], [isset($sent[0]['headers']['Idempotency-Key']), isset($sent[1]['headers']['Idempotency-Key'])]);
     }
 
     public function test_where_what_it_carries_saves_and_the_fields_are_refused_the_page_says_so_and_a_second_save_sends_the_fields_alone(): void

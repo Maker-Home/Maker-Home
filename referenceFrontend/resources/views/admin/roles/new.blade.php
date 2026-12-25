@@ -1,6 +1,7 @@
 {{--
     The form that makes a role (PRM-3, PRM-7), a page of its own that the list of roles opens in a modal. A
-    refusal comes back here in the server's words with what was typed.
+    refusal comes back here in the server's words with what was typed. The form carries $idempotencyKey, so a
+    second press makes one role.
 --}}
 <x-layouts.admin title="New role">
     <x-slot:scripts>
@@ -12,6 +13,7 @@
                   :action="route('admin.roles.create')"
                   :refusal="app(\App\Services\Admin\AdminFeedback::class)->refusal()">
         <x-slot:line>You may be asked to confirm it is you.</x-slot:line>
+        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div>
             @include('admin.roles.fields', ['form' => \App\Http\Controllers\Admin\Roles\CreateRole::FORM, 'role' => null, 'grid' => $grid, 'chips' => $chips, 'needChoices' => $needChoices, 'level' => 2])
         </div>

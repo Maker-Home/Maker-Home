@@ -4,6 +4,8 @@
     runs on a schedule or once now, then how often, as plain choices, each fixed time shown as the
     organization's own; a date and time for a job that runs once at a time; and a field for each option the job
     takes, a yes or no as plain choices. One Save sends it; the API may ask the person to confirm it is them.
+    The form carries $idempotencyKey, so a second press schedules the job once, and $drawnAt, the moment a job
+    run now is scheduled at, kept with the key.
 --}}
 @php
     $fieldError = static fn (string $field): ?string => $refusal?->fields[$field] ?? null;
@@ -25,6 +27,8 @@
                       :action="route('admin.jobs.scheduleJob', ['job' => $jobKey])"
                       :refusal="$refusal">
             <x-slot:line>{{ $job->description }}</x-slot:line>
+            <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Jobs\ScheduleJob::DRAWN_AT }}" value="{{ $drawnAt }}">
             <x-choices name="runNow" id="runNow" label="When" class="mb-3" :choices="['0' => 'On a schedule', '1' => 'Once, now']" :value="old('runNow', '0') === '1' ? '1' : '0'" />
             <x-choices class="mb-3" name="schedule" id="schedule" label="How often, on a schedule" stacked :hide-label="false" :value="$chosen" :choices="$schedules" :error="$fieldError('schedule')" />
             <x-field field="runAt" id="runAt" label="Date and time to run once" type="datetime-local" width="medium" :value="old('runAt', '')" :error="$fieldError('runAt')" hint="Times are local time. A job set to run once is removed from the schedule after it runs." />

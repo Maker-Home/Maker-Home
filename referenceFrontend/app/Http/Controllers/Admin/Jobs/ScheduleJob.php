@@ -15,6 +15,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -29,10 +30,16 @@ use Psr\Clock\ClockInterface;
  * has passed, in the background, and removes it. A time to run once is typed in the organization's time
  * zone and sent in UTC. Each parameter goes as the type the job declares: a number as a number, a yes or
  * no as true or false; a parameter left empty is not sent, and the API checks the rest against what the
- * job declares.
+ * job declares. It goes with the idempotency key the form carries, so a second press schedules the job
+ * once (API-4); a job run now is scheduled at the moment the form was drawn, which the form keeps with its
+ * key, so a press again after an answer whose outcome is not known is the same call. A one-off job whose
+ * time has passed runs at once.
  */
 final readonly class ScheduleJob implements ProvenAction
 {
+    /** The form's field that carries the moment the form was drawn, at which a job run now is scheduled. */
+    public const string DRAWN_AT = 'drawnAt';
+
     /**
      * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
@@ -53,8 +60,8 @@ final readonly class ScheduleJob implements ProvenAction
      * Send the schedule.
      *
      * @param  Request  $request  The form: `schedule`, `runAt`, `parameters[name]` with `types[name]`,
-     *                            and `runNow`, 1 where it runs once now. A refused form is put back as
-     *                            it was chosen, `runNow` and `schedule` both.
+     *                            `runNow`, 1 where it runs once now, and the idempotency key. A refused
+     *                            form is put back as it was chosen, `runNow`, `schedule` and the key.
      * @param  string  $job  The job's key, from the path.
      */
     public function __invoke(Request $request, string $job): RedirectResponse
@@ -64,9 +71,10 @@ final readonly class ScheduleJob implements ProvenAction
         $schedule = is_string($schedule) ? $schedule : '';
         $typedRunAt = $request->input('runAt');
         $typedRunAt = is_string($typedRunAt) ? $typedRunAt : '';
-        $runAt = $runNow ? $this->clock->now() : ($schedule === Schedule::Once->value ? $this->time->fromField($typedRunAt, 'runAt') : null);
+        $runAt = $runNow ? $this->drawnAt($request) : ($schedule === Schedule::Once->value ? $this->time->fromField($typedRunAt, 'runAt') : null);
         $parameters = [];
-        $input = ['runNow' => $runNow ? '1' : '0', 'schedule' => $request->string('schedule')->toString(), 'runAt' => $typedRunAt];
+        $key = FormInput::filled($request, IdempotencyKeys::FIELD);
+        $input = ['runNow' => $runNow ? '1' : '0', 'schedule' => $request->string('schedule')->toString(), 'runAt' => $typedRunAt, IdempotencyKeys::FIELD => $key ?? '', self::DRAWN_AT => FormInput::text($request, self::DRAWN_AT)];
         $given = $request->input('parameters');
         $types = $request->input('types');
         foreach (is_array($given) ? $given : [] as $name => $value) {
@@ -87,7 +95,7 @@ final readonly class ScheduleJob implements ProvenAction
             $request,
             'scheduleJob',
             [],
-            ['job' => $job, 'schedule' => $schedule, 'runAt' => $runAt?->format(\DateTimeInterface::ATOM), 'parameters' => $parameters, 'runNow' => $runNow],
+            ['job' => $job, 'schedule' => $schedule, 'runAt' => $runAt?->format(\DateTimeInterface::ATOM), 'parameters' => $parameters, 'runNow' => $runNow, 'idempotencyKey' => $key],
             $input,
             $page,
             $this->urls->route('admin.jobs'),
@@ -97,7 +105,8 @@ final readonly class ScheduleJob implements ProvenAction
     /**
      * Make the call.
      *
-     * @param  array<string, mixed>  $data  `job`, `schedule`, `runAt` (ISO 8601 or null), `parameters` and `runNow`.
+     * @param  array<string, mixed>  $data  `job`, `schedule`, `runAt` (ISO 8601 or null), `parameters`, `runNow`
+     *                                      and `idempotencyKey`, null where none was sent.
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
@@ -115,12 +124,25 @@ final readonly class ScheduleJob implements ProvenAction
             $schedule === Schedule::Once ? $runAt : Omitted::Field,
             $parameters === [] ? Omitted::Field : $parameters,
         );
-        $scheduled = $this->api->scheduleJob($request);
+        $scheduled = $this->api->scheduleJob($request, is_string($data['idempotencyKey'] ?? null) ? $data['idempotencyKey'] : null);
         if ($scheduled instanceof Refusal) {
             return $this->refusals->forPerson($scheduled, 'scheduleJob');
         }
 
         return ($data['runNow'] ?? false) === true ? 'Job started' : 'Job scheduled';
+    }
+
+    /**
+     * The moment the form was drawn, as it sent it; now where it sent none that reads as a moment.
+     *
+     * @param  Request  $request  The form.
+     */
+    private function drawnAt(Request $request): \DateTimeImmutable
+    {
+        $sent = FormInput::text($request, self::DRAWN_AT);
+        $drawn = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $sent);
+
+        return $drawn === false ? $this->clock->now() : $drawn;
     }
 
     /**

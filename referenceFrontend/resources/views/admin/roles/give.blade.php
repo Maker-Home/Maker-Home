@@ -1,7 +1,8 @@
 {{--
     The form that gives a person a role (PRM-4, PRM-5, PRM-6, PRM-7), a page of its own that the person's
     roles open in a modal. The person's name is drawn where the caller may read it, and a refusal comes back
-    here in the server's words with what was typed.
+    here in the server's words with what was typed. The form carries $idempotencyKey, so a second press gives
+    the role once.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -16,6 +17,7 @@
         @if ($name !== null)
             <x-slot:line>For {{ $name }}</x-slot:line>
         @endif
+        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <x-field field="roleId" id="giveRoleId" label="Role" type="select" required :error="$refused?->fields['roleId'] ?? null">
             <option value="">Choose a role</option>
             @foreach ($roles as $role)

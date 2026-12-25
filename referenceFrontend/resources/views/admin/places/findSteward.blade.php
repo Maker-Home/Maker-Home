@@ -8,10 +8,12 @@
     not give roles, or where no role can be limited to an area, which the page says. With script the combobox
     asks this page by POST as a person types and picks a row into the form; with script off Search draws the
     form again with the role and the words kept. A refused search is drawn in place of the rows and a refused
-    Add at the top, each in the server's words.
+    Add at the top, each in the server's words. The form carries $idempotencyKey, so a second press of Add
+    gives the role once.
 --}}
 @use('App\Http\Controllers\Admin\Places\AddAreaSteward')
 @use('App\Http\Controllers\Admin\Places\FindAreaSteward')
+@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Search\TypedWords')
 @php
     $form = AddAreaSteward::FORM;
@@ -23,6 +25,7 @@
                   :back="route('admin.areas.show', ['placeId' => $placeId])" :action="route('admin.areas.stewards.add', ['placeId' => $placeId])"
                   :refusal="$faults->refusalFor($form)" :save-disabled="$roles === [] ? 'No role can be limited to an area yet.' : null">
         <x-slot:line>The role chosen is given limited to {{ $areaName }} and every area inside it.</x-slot:line>
+        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @if ($roles === [])
             <p data-testid="noStewardRole">No role can be limited to an area yet. A system admin makes one on the Roles page.</p>
         @else

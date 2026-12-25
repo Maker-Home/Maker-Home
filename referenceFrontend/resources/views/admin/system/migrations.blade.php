@@ -5,7 +5,7 @@
     steps in a row under it, and Try again on one whose deferred steps failed, drawn disabled with the
     kit's sentence where the person may not schedule a job; its refusal ($rowRefusal, for $refusedFor) is
     drawn under that migration. $cursor and $kept carry the page and the filters for the pager and for Try
-    again.
+    again, and $retries, by the migration's name, the idempotency key and the moment each Try again sends.
 --}}
 @php
     use App\Support\Admin\Lists\ListDeclaration;
@@ -61,6 +61,8 @@
                                         @foreach ($carried as $field => $value)
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
                                         @endforeach
+                                        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $retries[$migration->name]['key'] }}">
+                                        <input type="hidden" name="{{ \App\Http\Controllers\Admin\System\RetryMigrationSteps::DRAWN_AT }}" value="{{ $retries[$migration->name]['drawnAt'] }}">
                                         <x-button small :of="$migration->name" :testid="'retry-'.$migration->name">Try again</x-button>
                                     </form>
                                 </x-permitted-action>

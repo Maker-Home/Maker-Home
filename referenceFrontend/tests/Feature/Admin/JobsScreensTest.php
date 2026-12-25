@@ -212,6 +212,33 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame('Job started', session('admin.done'));
     }
 
+    public function test_running_now_again_after_an_answer_whose_outcome_is_not_known_sends_the_same_key_and_moment(): void
+    {
+        $this->signInHolding(PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
+        $this->organizationIn();
+        $this->refuse('POST', '/api/v1/scheduledJobs', 503, 'unavailable', 'The member system did not answer in time.');
+        $this->respond('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'once'));
+        $this->respond('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
+        $form = (string) $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $form, $key));
+        $this->assertSame(1, preg_match('/name="drawnAt" value="([^"]+)"/', $form, $drawn));
+        $key = $key[1] ?? '';
+        $drawn = $drawn[1] ?? '';
+        $this->travel(5)->minutes();
+
+        $sending = ['runNow' => '1', 'schedule' => 'weekly', 'idempotencyKey' => $key, 'drawnAt' => $drawn];
+        $this->from('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', $sending);
+        $again = (string) $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertOk()->getContent();
+        $this->assertStringContainsString('name="idempotencyKey" value="'.$key.'"', $again, 'The form keeps the key it sent.');
+        $this->assertStringContainsString('name="drawnAt" value="'.$drawn.'"', $again, 'And the moment, so the same press is the same call.');
+        $this->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', $sending)->assertRedirect('http://localhost/admin/jobs');
+
+        $sent = $this->sent('POST', '/api/v1/scheduledJobs');
+        $this->assertSame([$key, $key], [$sent[0]->header('Idempotency-Key')[0] ?? null, $sent[1]->header('Idempotency-Key')[0] ?? null]);
+        $this->assertSame(self::bodyOf($sent[0]), self::bodyOf($sent[1]));
+        $this->assertSame(Carbon::parse($drawn)->utc()->format('Y-m-d\TH:i:s\Z'), self::bodyOf($sent[0])['runAt'] ?? null, 'It runs at the moment the form was drawn, which has passed, so at once.');
+    }
+
     public function test_scheduling_from_the_modal_closes_it_on_a_save_and_redraws_it_refused_with_what_was_chosen(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);

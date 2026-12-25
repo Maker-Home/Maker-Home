@@ -311,6 +311,36 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->assertSame(1, substr_count($html, 'The deferred steps of that migration are running now.'), 'Said once, beside its control.');
     }
 
+    public function test_try_again_after_an_answer_whose_outcome_is_not_known_sends_the_same_key_and_moment(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
+        $this->refuse('POST', '/api/v1/scheduledJobs', 503, 'unavailable', 'The member system did not answer in time.');
+        $this->respond('POST', '/api/v1/scheduledJobs', 201, self::scheduled());
+        $page = 'http://localhost/admin/system';
+        $failed = static fn (): array => ['items' => [self::migration(self::APPLIED), self::migration(self::FAILED, 'applied', 7, true, 'failed', [self::step(1, 'failed', 'Ran out of disk.')])], 'previousCursor' => null, 'nextCursor' => null];
+        $this->respond('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsFailed' => [self::FAILED]], plugins: false));
+        $this->respond('GET', '/api/v1/migrations', 200, $failed());
+        $drawn = (string) $this->get($page)->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $drawn, $key));
+        $this->assertSame(1, preg_match('/name="drawnAt" value="([^"]+)"/', $drawn, $at));
+        $key = $key[1] ?? '';
+        $at = $at[1] ?? '';
+        $this->travel(5)->minutes();
+
+        $sending = ['idempotencyKey' => $key, 'drawnAt' => $at];
+        $this->call('POST', '/admin/system/migrations/'.self::FAILED.'/retry', $sending, [], [], InPlace::pressed(ShowSystemStatus::RETRY_TARGET, $page))->assertRedirect($page);
+        $this->respond('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsFailed' => [self::FAILED]], plugins: false));
+        $this->respond('GET', '/api/v1/migrations', 200, $failed());
+        $again = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ListBar::RESULTS);
+        $this->assertStringContainsString('name="idempotencyKey" value="'.$key.'"', $again, 'Its Try again keeps the key it sent.');
+        $this->assertStringContainsString('name="drawnAt" value="'.$at.'"', $again, 'And the moment, so the same press is the same call.');
+        $this->call('POST', '/admin/system/migrations/'.self::FAILED.'/retry', $sending, [], [], InPlace::pressed(ShowSystemStatus::RETRY_TARGET, $page))->assertNoContent();
+
+        $calls = $this->sent('POST', '/api/v1/scheduledJobs');
+        $this->assertSame([$key, $key], [$calls[0]->header('Idempotency-Key')[0] ?? null, $calls[1]->header('Idempotency-Key')[0] ?? null]);
+        $this->assertSame(self::bodyOf($calls[0]), self::bodyOf($calls[1]));
+    }
+
     public function test_the_page_drawn_without_the_permissions_to_schedule_or_see_more_draws_each_control_disabled(): void
     {
         $drawing = 0;

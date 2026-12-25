@@ -6,13 +6,12 @@
     would gain and lose from the server's preview ($preview), by area, row and single permission in the
     catalogue's words from $grid (admin.roles.permissionsChange). Who this affects: how many hold it now, what was
     ticked and is not kept since the reach can't carry it ($carried->dropped), and what it would carry after
-    saving. Its one form carries the whole of the page's form as it was typed ($typed, <x-kept-fields>), the key
-    the permissions' save sends ($idempotencyKey) and the mark that it was reviewed, back to the page's own
+    saving. Its one form carries the whole of the page's form as it was typed ($typed, <x-kept-fields>) and the
+    mark that it was reviewed, back to the page's own
     address ($action): Save sends what it carries and then its other fields, and may ask the person to confirm
     it is them; Go back without saving draws the page again with what was typed, and saves nothing.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\ChangeCertification')
-@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\Roles\PowerWords')
 @php
     $holders = $preview->holdersNow === 1 ? '1 person holds this now' : $preview->holdersNow.' people hold this now';
@@ -73,7 +72,6 @@
         @csrf
         @method('PATCH')
         <x-kept-fields :values="$typed" />
-        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ ChangeCertification::REVIEWED }}" value="1">
         <p class="form-hint">You may be asked to confirm it is you.</p>
         <div class="btn-list">

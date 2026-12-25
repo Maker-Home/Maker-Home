@@ -12,6 +12,7 @@ use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -20,6 +21,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/system`: the System status page (ADM-17, OPS-12, SEC-59), where the database's migrations
@@ -35,7 +37,9 @@ use Illuminate\Http\Response;
  * migration whose deferred steps failed redraws RETRY_TARGET. The cards show the status as read when the
  * page was loaded, and the browser's reload reads it again. What Try again left is said as the notice; a
  * refusal of it is drawn beside the migration's Try again where the list shows that row, and as the
- * notice otherwise.
+ * notice otherwise. Each Try again carries an idempotency key of its own and the moment the page was
+ * drawn, at which the steps are scheduled; after an answer whose outcome is not known, the migration's
+ * Try again carries again the key and the moment it sent, so a press again is the same call (API-4).
  */
 final readonly class ShowSystemStatus
 {
@@ -60,6 +64,8 @@ final readonly class ShowSystemStatus
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Which lines the person may read.
+     * @param  IdempotencyKeys  $keys  The key each Try again carries.
+     * @param  ClockInterface  $clock  Now, the moment the page is drawn.
      */
     public function __construct(
         private ApiPool $pool,
@@ -70,6 +76,8 @@ final readonly class ShowSystemStatus
         private RefusalsForPeople $refusals,
         private Factory $views,
         private CurrentPerson $access,
+        private IdempotencyKeys $keys,
+        private ClockInterface $clock,
     ) {}
 
     /** The page, with the list's filters and its cursor read from the request's query. */
@@ -104,6 +112,14 @@ final readonly class ShowSystemStatus
         $refusedFor = $request->old(self::MIGRATION);
         $besideRow = $refusal !== null && is_string($refusedFor) && in_array($refusedFor, array_map(static fn (Migration $row): string => $row->name, $rows), true) ? $refusedFor : null;
         $refused = $statusRefused ?? $listRefused;
+        $now = $this->clock->now()->format(\DateTimeInterface::ATOM);
+        $keptKey = $besideRow === null ? null : $this->keys->forForm($request, null);
+        $keptAt = $request->old(RetryMigrationSteps::DRAWN_AT);
+        $retries = [];
+        foreach ($rows as $row) {
+            $kept = $row->name === $besideRow && $keptKey === $request->old(IdempotencyKeys::FIELD) && is_string($keptAt) && $keptAt !== '';
+            $retries[$row->name] = $kept ? ['key' => (string) $keptKey, 'drawnAt' => (string) $keptAt] : ['key' => $this->keys->fresh(), 'drawnAt' => $now];
+        }
 
         return new Response($this->views->make('admin.system.index', [
             'status' => $status instanceof Refusal ? null : $status,
@@ -122,6 +138,7 @@ final readonly class ShowSystemStatus
             'refusal' => $besideRow === null ? $refusal : null,
             'rowRefusal' => $besideRow === null ? null : $refusal,
             'refusedFor' => $besideRow,
+            'retries' => $retries,
         ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

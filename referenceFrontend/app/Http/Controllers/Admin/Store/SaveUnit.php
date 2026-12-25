@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\RefererPage;
@@ -21,6 +22,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/store/{itemId}/units` and `PATCH /admin/store/units/{itemUnitId}`: add a unit to an item, free
  * from then on, or save a unit's page, which is its form (SVC-1).
+ *
+ * An add goes with the idempotency key its form carries, so a second press adds one unit (API-4).
  *
  * A change is sent only where the number or the location differs from what the page was drawn with, kept in
  * hidden fields, with the tag the page was drawn with. A refusal, such as a number another unit has, goes
@@ -53,11 +56,11 @@ final readonly class SaveUnit
     /**
      * Add the unit.
      *
-     * @param  Request  $request  The form, with `number` and `location`.
+     * @param  Request  $request  The form, with `number`, `location` and the idempotency key.
      */
     public function add(Request $request, string $itemId): RedirectResponse
     {
-        $added = $this->api->addItemUnit($itemId, new AddItemUnitRequest(FormInput::text($request, 'number'), FormInput::text($request, 'location')));
+        $added = $this->api->addItemUnit($itemId, new AddItemUnitRequest(FormInput::text($request, 'number'), FormInput::text($request, 'location')), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'addItemUnit', self::FORM, $this->urls->route('admin.store.units.new', ['itemId' => $itemId]));
         }

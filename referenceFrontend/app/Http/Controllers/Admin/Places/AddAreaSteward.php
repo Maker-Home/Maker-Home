@@ -13,6 +13,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RoleGrantLimitInput;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,8 @@ use Illuminate\Http\Request;
  * The person is the one a row's Add names, where the form was drawn with the people found, or else the one
  * the combobox picked; none picked is refused beside the field with nothing sent. A refusal sends the
  * browser back to the form, drawn again in the modal, in the server's words; done, the area's page draws
- * its Stewards card again.
+ * its Stewards card again. It goes with the idempotency key the form carries, so a second press gives the
+ * role once (API-4).
  */
 final readonly class AddAreaSteward
 {
@@ -55,7 +57,7 @@ final readonly class AddAreaSteward
     /**
      * Give the role.
      *
-     * @param  Request  $request  The form: the role's id and the person's.
+     * @param  Request  $request  The form: the role's id, the person's and the idempotency key.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -66,7 +68,7 @@ final readonly class AddAreaSteward
         if ($personId === '') {
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was sent. Choose the person to make a steward.', [self::PERSON => 'Find the person and pick them.']), self::FORM, $backTo);
         }
-        $given = $this->api->grantRole($personId, new GrantRoleRequest(trim(FormInput::text($request, self::ROLE)), Omitted::Field, new RoleGrantLimitInput(HoldingLimitType::Area, $placeId)));
+        $given = $this->api->grantRole($personId, new GrantRoleRequest(trim(FormInput::text($request, self::ROLE)), Omitted::Field, new RoleGrantLimitInput(HoldingLimitType::Area, $placeId)), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($given instanceof Refusal) {
             return $this->outcome->refused($request, $given, 'grantRole', self::FORM, $backTo, ['personId' => $personId]);
         }

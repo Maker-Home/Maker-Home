@@ -29520,6 +29520,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -29595,6 +29598,8 @@
                     "409": {
                         "description": "Conflict.",
                         "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight",
                             "unitNumberTaken"
                         ],
                         "headers": {
@@ -44562,6 +44567,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -44614,6 +44622,28 @@
                             "secondFactorNeeded",
                             "addressBlocked",
                             "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -47727,6 +47757,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -47799,6 +47832,8 @@
                     "409": {
                         "description": "Conflict.",
                         "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight",
                             "codeTaken"
                         ],
                         "headers": {
@@ -49249,6 +49284,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -49318,6 +49356,28 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/notFound"
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
                     },
                     "413": {
                         "$ref": "#/components/responses/requestTooLarge"
@@ -92690,9 +92750,6 @@
                 ],
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/idempotencyKey"
-                    },
-                    {
                         "name": "If-Match",
                         "in": "header",
                         "required": true,
@@ -92775,28 +92832,6 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/notFound"
-                    },
-                    "409": {
-                        "description": "Conflict.",
-                        "x-refusalCodes": [
-                            "idempotencyKeyReused",
-                            "idempotencyKeyInFlight"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
                     },
                     "412": {
                         "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
@@ -94411,7 +94446,7 @@
                     "accessCards"
                 ],
                 "summary": "Assign an access card to a person, or replace one of theirs with it",
-                "description": "The number is a blank card's as a desk reader or a person typed it. A person may hold several cards, and a new one unassigns no other unless it names the one it replaces, which is unassigned in the same step. A card assigned to someone else is refused in words that do not say to whom, and a child on a plan who has never signed in is given none. The person is told on every channel they have, and the caller is kept as the person who assigned it, or the integration key that did. It takes no idempotency key: a repeat for the same person answers the card as it stands and does nothing twice.",
+                "description": "The number is a blank card's as a desk reader or a person typed it. A person may hold several cards, and a new one unassigns no other unless it names the one it replaces, which is unassigned in the same step. A card assigned to someone else is refused in words that do not say to whom, and a child on a plan who has never signed in is given none. The person is told on every channel they have, and the caller is kept as the person who assigned it, or the integration key that did. It keeps an idempotency key, so a repeat is answered with the first result and the person is told once.",
                 "operationId": "assignAccessCard",
                 "x-permission": "access.accessCard.create",
                 "x-rateLimitClass": "admin",
@@ -94437,6 +94472,9 @@
                     }
                 ],
                 "parameters": [
+                    {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
                     {
                         "$ref": "#/components/parameters/callerAddress"
                     },
@@ -94514,6 +94552,8 @@
                     "409": {
                         "description": "Conflict.",
                         "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight",
                             "accessCardTaken"
                         ],
                         "headers": {
@@ -116597,6 +116637,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -116673,6 +116716,8 @@
                     "409": {
                         "description": "Conflict.",
                         "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight",
                             "roleAlreadyHeld"
                         ],
                         "headers": {
@@ -117603,6 +117648,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -117656,6 +117704,28 @@
                             "reauthenticationNeeded",
                             "addressBlocked",
                             "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -126311,6 +126381,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -126364,6 +126437,28 @@
                             "reauthenticationNeeded",
                             "addressBlocked",
                             "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -127703,6 +127798,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -127755,6 +127853,28 @@
                             "secondFactorNeeded",
                             "addressBlocked",
                             "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -130034,6 +130154,9 @@
                 ],
                 "parameters": [
                     {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
                         "$ref": "#/components/parameters/callerAddress"
                     },
                     {
@@ -130110,6 +130233,8 @@
                     "409": {
                         "description": "Conflict.",
                         "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight",
                             "runInProgress"
                         ],
                         "headers": {
@@ -132491,7 +132616,7 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "none": "makesRecord"
+                    "none": "safeToRepeat"
                 },
                 "security": [
                     {

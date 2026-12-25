@@ -10,6 +10,7 @@ use App\ApiClient\Person;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,8 @@ use Illuminate\Http\Response;
  * It names the person, with their message address and sign-in address where the caller may see them, the
  * source and the record's reference, and says what the link does: the source is then in charge of the
  * person's details at every later run. Only the confirm's form sends the link, so nothing is sent before
- * the person is shown. A person the API does not give the caller is its refusal.
+ * the person is shown. A person the API does not give the caller is its refusal. The form carries an
+ * idempotency key, so a second press links the record once (API-4).
  */
 final readonly class ConfirmImportLink
 {
@@ -32,12 +34,14 @@ final readonly class ConfirmImportLink
      * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminResponses  $pages  The one refused page.
      * @param  Factory  $views  Blade.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenResponses $responses,
         private AdminResponses $pages,
         private Factory $views,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
@@ -68,6 +72,7 @@ final readonly class ConfirmImportLink
             'sourceName' => FindPersonToLink::sourceName($this->api, $run),
             'sourceReference' => $sourceReference,
             'person' => $person,
+            'idempotencyKey' => $this->keys->forForm($request, null),
         ])->render());
     }
 }

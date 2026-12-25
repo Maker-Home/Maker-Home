@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Roles\LimitChoice;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -22,7 +23,8 @@ use Illuminate\Http\Request;
  * the one area, program or mailing list chosen (`grantRole`, PRM-4, PRM-5, PRM-6, PRM-7), which asks for a
  * reauthentication each time. A choice that is not one, and an end that is not a moment, are refused before
  * the API is asked. A refusal sends the browser back to the form's own page, never to the person's page it
- * was opened over, so a form sent from a modal is drawn again in the modal.
+ * was opened over, so a form sent from a modal is drawn again in the modal. It goes with the idempotency key
+ * the form carries, so a second press gives the role once (API-4).
  */
 final readonly class GrantRole
 {
@@ -45,7 +47,7 @@ final readonly class GrantRole
     /**
      * Give the role.
      *
-     * @param  Request  $request  The form.
+     * @param  Request  $request  The form, with the idempotency key.
      * @param  string  $personId  The person's id.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
@@ -59,7 +61,7 @@ final readonly class GrantRole
         if ($limit instanceof ShownRefusal) {
             return $this->outcome->refusedShown($request, $limit, self::FORM, $backTo);
         }
-        $given = $this->api->grantRole($personId, new GrantRoleRequest(FormInput::text($request, 'roleId'), $endsAt ?? Omitted::Field, $limit ?? Omitted::Field));
+        $given = $this->api->grantRole($personId, new GrantRoleRequest(FormInput::text($request, 'roleId'), $endsAt ?? Omitted::Field, $limit ?? Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($given instanceof Refusal) {
             return $this->outcome->refused($request, $given, 'grantRole', self::FORM, $backTo, ['personId' => $personId]);
         }

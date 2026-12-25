@@ -12,6 +12,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * addTaxRate): the tax's name, its rate typed as a percentage and sent in millionths, and its first day. A
  * field that cannot be sent sends nothing, and the form says which. It asks a recent reauthentication, so
  * the first answer may draw the dialog that confirms it is you, and its one answer sends the form again.
- * On to the table; a refusal goes back to the form in the API's words.
+ * It goes with the idempotency key the form carries, so a second press adds one rate (API-4). On to the
+ * table; a refusal goes back to the form in the API's words.
  */
 final readonly class AddTaxRate
 {
@@ -43,7 +45,7 @@ final readonly class AddTaxRate
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `name`, `rate` and `startsOn`.
+     * @param  Request  $request  The form, with `name`, `rate`, `startsOn` and the idempotency key.
      * @param  string  $taxClassKey  The class's key, from the path.
      */
     public function __invoke(Request $request, string $taxClassKey): RedirectResponse
@@ -63,7 +65,7 @@ final readonly class AddTaxRate
         if ($name === '' || $rate === null || $startsOn === null) {
             return $this->fields->notSent($request, ShowAddTaxRate::FORM, $backTo, $faults);
         }
-        $added = $this->api->addTaxRate($taxClassKey, new AddTaxRateRequest($name, $rate, $startsOn));
+        $added = $this->api->addTaxRate($taxClassKey, new AddTaxRateRequest($name, $rate, $startsOn), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'addTaxRate', ShowAddTaxRate::FORM, $backTo, ['taxClassKey' => $taxClassKey]);
         }

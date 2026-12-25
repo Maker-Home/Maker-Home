@@ -16,6 +16,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,8 @@ use Illuminate\Http\Request;
  * that cannot be sent sends nothing, and the form says which. It may be limited to an affiliation
  * type, and apply to it by itself (MEM-23). The Create of the new code's page
  * ({@see ShowCreateDiscountCode}), sent as a page: on to the code's page; a refusal, a code taken already
- * among them, goes back to the new code's page in the API's words, with what was typed.
+ * among them, goes back to the new code's page in the API's words, with what was typed. It goes with the
+ * idempotency key the form carries, so a second press makes one code (API-4).
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateDiscountCode
@@ -50,7 +52,7 @@ final readonly class CreateDiscountCode
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `code`, `words`, `lineType`, `off`, `amountOff` or `shareOff`, the limits and the currency.
+     * @param  Request  $request  The form, with `code`, `words`, `lineType`, `off`, `amountOff` or `shareOff`, the limits, the currency and the idempotency key.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -90,7 +92,7 @@ final readonly class CreateDiscountCode
             $limits->endsOn,
             EligibleAffiliationInput::affiliationTypeId($request) ?? Omitted::Field,
             EligibleAffiliationInput::byItself($request) ? true : Omitted::Field,
-        ));
+        ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($created instanceof Refusal) {
             return $this->outcome->refused($request, $created, 'createDiscountCode', ShowCreateDiscountCode::FORM, $backTo);
         }

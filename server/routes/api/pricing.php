@@ -29,6 +29,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
@@ -80,6 +81,7 @@ Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])-
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     SetResponseStatus::using(201),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/discountCodes', [ListDiscountCodes::class, '__invoke'])->middleware([
@@ -95,6 +97,7 @@ Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middlewa
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::CodeTaken),
     SetResponseStatus::using(201),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([

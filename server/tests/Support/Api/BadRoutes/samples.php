@@ -9,7 +9,8 @@
  * reauthentication or takes an idempotency key; a first-party operation that takes an idempotency key; a
  * first-party declaration given a value; a limit counted by target on a class that counts none, and one
  * counted by a field inside the input; a rate limit class given a second word that is not the one it takes; an idempotency key required where none is kept; an idempotency
- * key kept for an operation whose answer may be a stored file; a write given the person its path
+ * key kept for an operation whose answer may be a stored file, and one kept on a PUT; a POST that makes a record
+ * and keeps no idempotency, and one that keeps it whose answer carries a secret shown once; a write given the person its path
  * names that does not say it names them; a list with a filter that says nothing of what it reads; a page of a
  * list answered by an operation not named for a list, which takes none of the page's fields; and,
  * open to a personal token, an operation whose answer carries a secret and one that acts on the caller's own
@@ -154,3 +155,12 @@ Route::get('/ifMatchOnRead', ReadSampleStatus::class)->middleware([...$keyAlone,
 Route::post('/ifMatchTwice', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::of('sampleId'), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
 Route::post('/ifMatchOutOfForm', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::class.':none,whenever']);
 Route::post('/ifMatchOwnTransactions', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS, RequireIfMatch::of('signInState')]);
+Route::put('/keptOnPut', ReadSampleStatus::class)->middleware([...$keyAlone, KeepIdempotency::class, RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
+Route::post('/recordNotKept', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::MakesRecord)]);
+Route::post('/sampleSecretsKept', MakeSampleFeedUrl::class)->middleware([
+    CheckPermission::byPath(resource: 'person'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
+]);

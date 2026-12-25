@@ -53,5 +53,5 @@ Route::post('/searchState/rebuild', [StartSearchRebuild::class, '__invoke'])->mi
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::SearchRunInProgress),
     SetResponseStatus::using(202),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

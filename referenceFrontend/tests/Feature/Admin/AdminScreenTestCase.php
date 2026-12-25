@@ -386,9 +386,11 @@ abstract class AdminScreenTestCase extends TestCase
         $this->assertSame(A::REAUTHENTICATION_ACTION, $dialog['action'], 'The dialog says in the server\'s words what is about to be done.');
         $state = $dialog['state'];
         $this->assertIsString($state);
+        // The state is random bytes in base64, which may hold any short value by chance, and no typed text.
+        $shown = (string) json_encode(array_diff_key($dialog, ['state' => true]));
         foreach ($input as $typed) {
             if (is_string($typed) && $typed !== '') {
-                $this->assertStringNotContainsString($typed, (string) json_encode($dialog), 'What was typed is never in the dialog.');
+                $this->assertStringNotContainsString($typed, $shown, 'What was typed is never in the dialog.');
             }
         }
 

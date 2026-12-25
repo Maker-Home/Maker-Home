@@ -97,7 +97,6 @@ Route::put('/certifications/{certificationId}/permissions', [SetCertificationPer
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::GlobalAdminOnCertification, RefusalCode::LimitNotAllowed, RefusalCode::OwnRoles),
-    KeepIdempotency::class,
     RequireIfMatch::of('certificationId'),
 ]);
 Route::post('/certifications/{certificationId}/permissions/preview', [PreviewCertificationPermissions::class, '__invoke'])->middleware([

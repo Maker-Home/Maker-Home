@@ -3,6 +3,7 @@
     is, by name and by the addresses the API gives the caller, the import plugin and the record's reference,
     and what the link does. Its one form sends the link; the API then asks for a reauthentication. It is the
     last step of several, so it is a page of its own and never a modal, and its form is marked so (data-mh-page).
+    The form carries $idempotencyKey, so a second press links the record once.
 --}}
 <x-layouts.admin title="Link a record" width="reading">
     <x-page-header :title="'Link the record to '.$person->displayName.'?'" :back="route('admin.plugins.runs.show', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" back-label="The import run" />
@@ -29,6 +30,7 @@
             @csrf
             <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
             <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
+            <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             <div class="btn-list">
                 <x-button :href="route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $sourceReference])">Choose someone else</x-button>
                 <x-button variant="primary">Link to {{ $person->displayName }}</x-button>

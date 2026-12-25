@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\LinkImportedRecordRequest;
 use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
  * It is sent only from the confirm that named the person, reached by finding them, so no typed id is ever
  * sent. The form names the source and the record as the run listed them. The operation asks for a
  * reauthentication each time, for that person, so the dialog that confirms it is you asks it, and its one
- * answer sends the form. Done or refused, the browser goes back to the run's page, a refusal in the API's
+ * answer sends the form. It goes with the idempotency key the form carries, so a second press links the
+ * record once (API-4). Done or refused, the browser goes back to the run's page, a refusal in the API's
  * words.
  */
 final readonly class LinkImportedRecord
@@ -39,7 +41,7 @@ final readonly class LinkImportedRecord
     /**
      * Link the record.
      *
-     * @param  Request  $request  The form: `pluginId` and `sourceReference`.
+     * @param  Request  $request  The form: `pluginId`, `sourceReference` and the idempotency key.
      * @param  string  $pluginId  The import source's id.
      * @param  string  $importRunId  The run whose page the record is on.
      * @param  string  $personId  The person the confirm named.
@@ -49,7 +51,7 @@ final readonly class LinkImportedRecord
         $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
         $pluginId = FormInput::sent($request, 'pluginId') ?? '';
         $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
-        $answer = $this->api->linkImportedRecord($personId, new LinkImportedRecordRequest($pluginId, $sourceReference));
+        $answer = $this->api->linkImportedRecord($personId, new LinkImportedRecordRequest($pluginId, $sourceReference), FormInput::filled($request, IdempotencyKeys::FIELD));
 
         return $this->responses->settle(
             $answer,

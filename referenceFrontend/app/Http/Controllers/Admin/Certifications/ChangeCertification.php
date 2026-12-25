@@ -17,7 +17,6 @@ use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\CertificationPermissionsForm;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Permissions\PermissionGrid;
 use App\Support\Admin\RecordTags;
@@ -38,9 +37,9 @@ use Illuminate\Http\Response;
  * nothing was ({@see CertificationScreen} decides which group a save reads). The certification's own fields,
  * its requirements and its documents go in one changeCertification call with the tag the page was drawn with
  * ({@see CertificationInput}). Where what it carries changed, nothing is saved at first: the answer is the
- * review, which carries the whole form as typed and the key the page drew, kept after an answer whose outcome
- * was not known (API-4); its Save comes back marked {@see REVIEWED} and sends setCertificationPermissions
- * with that key, then changeCertification where a field changed too, with the tag the first call answered
+ * review, which carries the whole form as typed; its Save comes back marked {@see REVIEWED} and sends
+ * setCertificationPermissions, a PUT that is the same sent twice, guarded by the page's tag (API-4, API-26),
+ * then changeCertification where a field changed too, with the tag the first call answered
  * ({@see SeveralCallSave}), and its {@see BACK} draws the page again with what was typed and saves nothing.
  * Both operations ask the person to confirm it is them, through the kit's dialog whose answer sends the kept
  * form once. A group the person is known not to be allowed is refused before anything is sent, and only where
@@ -65,7 +64,6 @@ final readonly class ChangeCertification
      * @param  CertificationScreen  $screen  Which groups the save reads.
      * @param  RefusalsForPeople  $refusals  A refusal after a call saved, as the page shows it.
      * @param  PermissionCatalogue  $catalogue  What a reach can carry, and the words of the review.
-     * @param  IdempotencyKeys  $keys  The key of the permissions' save.
      * @param  AdminResponses  $responses  The page when a read of the review is refused.
      * @param  Factory  $views  Blade.
      */
@@ -76,7 +74,6 @@ final readonly class ChangeCertification
         private CertificationScreen $screen,
         private RefusalsForPeople $refusals,
         private PermissionCatalogue $catalogue,
-        private IdempotencyKeys $keys,
         private AdminResponses $responses,
         private Factory $views,
     ) {}
@@ -138,9 +135,8 @@ final readonly class ChangeCertification
         $save = new SeveralCallSave($etag, ($carried === null ? 0 : 1) + ($fieldsChanged ? 1 : 0));
         $name = null;
         if ($carried !== null) {
-            $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, CreateCertification::FORM);
-            $refused = $save->call(function (string $tag) use ($certificationId, $carried, $key, &$name): Refusal|string {
-                $set = $this->api->setCertificationPermissions($certificationId, new SetCertificationPermissionsRequest($carried->permissions, $carried->within), $tag, $key);
+            $refused = $save->call(function (string $tag) use ($certificationId, $carried, &$name): Refusal|string {
+                $set = $this->api->setCertificationPermissions($certificationId, new SetCertificationPermissionsRequest($carried->permissions, $carried->within), $tag);
                 if ($set instanceof Refusal) {
                     return $set;
                 }
@@ -203,9 +199,8 @@ final readonly class ChangeCertification
      * (PRM-7): the server's preview of the set (previewCertificationPermissions), how many hold it now and
      * what they would gain and lose, by area, row and single permission in the catalogue's words, what was
      * ticked that the reach can't carry, and what it would carry after saving; beside the name as it stands
-     * and as typed. Its one form carries the whole of the page's form as it was typed, with the key the
-     * page sent, which the page keeps after an answer whose outcome was not known, so a second press sets them once. A refusal of the preview goes back to the
-     * page in the server's words with what was typed.
+     * and as typed. Its one form carries the whole of the page's form as it was typed. A refusal of the
+     * preview goes back to the page in the server's words with what was typed.
      *
      * @param  Request  $request  The page's form.
      * @param  string  $certificationId  The certification.
@@ -231,8 +226,7 @@ final readonly class ChangeCertification
             'preview' => $preview,
             'grid' => $grid,
             // The form alone: the list the page was opened from stays in the action's own query.
-            'typed' => array_diff_key($request->request->all(), array_flip(['_token', '_method', IdempotencyKeys::FIELD, self::REVIEWED, self::BACK])),
-            'idempotencyKey' => FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, CreateCertification::FORM),
+            'typed' => array_diff_key($request->request->all(), array_flip(['_token', '_method', self::REVIEWED, self::BACK])),
             'action' => $page,
         ])->render());
     }

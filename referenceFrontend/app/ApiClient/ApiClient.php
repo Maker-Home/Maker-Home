@@ -2821,12 +2821,17 @@ final readonly class ApiClient
      *
      * @param  string  $itemId  The item's id.
      * @param  AddItemUnitRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addItemUnit(string $itemId, AddItemUnitRequest $body): ItemUnit|Refusal
+    public function addItemUnit(string $itemId, AddItemUnitRequest $body, ?string $idempotencyKey = null): ItemUnit|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/items/{itemId}/units', ['{itemId}' => rawurlencode((string) $itemId)]), [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/items/{itemId}/units', ['{itemId}' => rawurlencode((string) $itemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4568,12 +4573,17 @@ final readonly class ApiClient
      * `POST /api/v1/tokens/current/requestReauthentication`, built in for own.
      *
      * @param  RequestReauthenticationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function requestReauthentication(RequestReauthenticationRequest $body): ReauthenticationRequest|Refusal
+    public function requestReauthentication(RequestReauthenticationRequest $body, ?string $idempotencyKey = null): ReauthenticationRequest|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/tokens/current/requestReauthentication', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/tokens/current/requestReauthentication', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5122,12 +5132,17 @@ final readonly class ApiClient
      * `POST /api/v1/discountCodes`, permission money.discountCode.create.
      *
      * @param  CreateDiscountCodeRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createDiscountCode(CreateDiscountCodeRequest $body): DiscountCode|Refusal
+    public function createDiscountCode(CreateDiscountCodeRequest $body, ?string $idempotencyKey = null): DiscountCode|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/discountCodes', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/discountCodes', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5315,12 +5330,17 @@ final readonly class ApiClient
      *
      * @param  string  $taxClassKey  The tax class's key.
      * @param  AddTaxRateRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addTaxRate(string $taxClassKey, AddTaxRateRequest $body): TaxRate|Refusal
+    public function addTaxRate(string $taxClassKey, AddTaxRateRequest $body, ?string $idempotencyKey = null): TaxRate|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/taxClasses/{taxClassKey}/taxes', ['{taxClassKey}' => rawurlencode((string) $taxClassKey)]), [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/taxClasses/{taxClassKey}/taxes', ['{taxClassKey}' => rawurlencode((string) $taxClassKey)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12482,17 +12502,13 @@ final readonly class ApiClient
      *
      * @param  string  $certificationId  The certification's id.
      * @param  SetCertificationPermissionsRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setCertificationPermissions(string $certificationId, SetCertificationPermissionsRequest $body, string $ifMatch, ?string $idempotencyKey = null): Certification|Refusal
+    public function setCertificationPermissions(string $certificationId, SetCertificationPermissionsRequest $body, string $ifMatch): Certification|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/certifications/{certificationId}/permissions', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
@@ -12841,12 +12857,17 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  AssignAccessCardRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function assignAccessCard(string $personId, #[\SensitiveParameter] AssignAccessCardRequest $body): AccessCard|Refusal
+    public function assignAccessCard(string $personId, #[\SensitiveParameter] AssignAccessCardRequest $body, ?string $idempotencyKey = null): AccessCard|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -16460,12 +16481,17 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  GrantRoleRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function grantRole(string $personId, GrantRoleRequest $body): RoleGrant|Refusal
+    public function grantRole(string $personId, GrantRoleRequest $body, ?string $idempotencyKey = null): RoleGrant|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/roleGrants', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/roleGrants', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -16655,12 +16681,17 @@ final readonly class ApiClient
      * `POST /api/v1/roles`, permission system.globalAdmin.
      *
      * @param  CreateRoleRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createRole(CreateRoleRequest $body): Role|Refusal
+    public function createRole(CreateRoleRequest $body, ?string $idempotencyKey = null): Role|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/roles', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/roles', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -18176,12 +18207,17 @@ final readonly class ApiClient
      * `POST /api/v1/scheduledJobs`, permission system.scheduledJob.create.
      *
      * @param  ScheduleJobRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function scheduleJob(ScheduleJobRequest $body): ScheduledJob|Refusal
+    public function scheduleJob(ScheduleJobRequest $body, ?string $idempotencyKey = null): ScheduledJob|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/scheduledJobs', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/scheduledJobs', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -18547,12 +18583,17 @@ final readonly class ApiClient
      * `POST /api/v1/blockedAddresses`, permission system.blockedAddress.create.
      *
      * @param  BlockAddressRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function blockAddress(BlockAddressRequest $body): BlockedAddress|Refusal
+    public function blockAddress(BlockAddressRequest $body, ?string $idempotencyKey = null): BlockedAddress|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/blockedAddresses', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/blockedAddresses', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -18956,12 +18997,17 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  LinkImportedRecordRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function linkImportedRecord(string $personId, LinkImportedRecordRequest $body): ImportedRecordLink|Refusal
+    public function linkImportedRecord(string $personId, LinkImportedRecordRequest $body, ?string $idempotencyKey = null): ImportedRecordLink|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/importLinks', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/importLinks', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

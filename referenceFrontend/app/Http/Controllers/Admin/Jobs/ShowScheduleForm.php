@@ -13,16 +13,22 @@ use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/jobs/schedulable/{job}`: the form that puts one schedulable job on a schedule, or runs it once
  * now, with a field for each parameter it declares (OPS-12).
  *
  * The job is found in the list of schedulable jobs, the only answer that holds its parameters. Scheduling
- * asks for a reauthentication each time (SEC-59), which the API says when the form is sent.
+ * asks for a reauthentication each time (SEC-59), which the API says when the form is sent. The form carries
+ * an idempotency key, the one it last sent where that sending's outcome is not known, so a second press
+ * schedules the job once (API-4). It carries the moment it was drawn, kept with its key, at which a job run
+ * now is scheduled ({@see ScheduleJob}).
  */
 final readonly class ShowScheduleForm
 {
@@ -37,6 +43,8 @@ final readonly class ShowScheduleForm
      * @param  OrganizationTime  $time  The organization's time zone, in which a time to run is typed.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  ClockInterface  $clock  Now, the moment the form is drawn.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -45,17 +53,23 @@ final readonly class ShowScheduleForm
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private Factory $views,
+        private IdempotencyKeys $keys,
+        private ClockInterface $clock,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the form's last sending left.
      * @param  string  $job  The job's key, from the path.
      */
-    public function __invoke(string $job): Response
+    public function __invoke(Request $request, string $job): Response
     {
         $this->access->token();
         $found = $this->find($job);
+        $key = $this->keys->forForm($request, null);
+        $kept = $request->old(ScheduleJob::DRAWN_AT);
+        $drawnAt = $key === $request->old(IdempotencyKeys::FIELD) && is_string($kept) && $kept !== '' ? $kept : $this->clock->now()->format(\DateTimeInterface::ATOM);
 
         return new Response($this->views->make('admin.jobs.schedule', [
             'jobKey' => $job,
@@ -63,6 +77,8 @@ final readonly class ShowScheduleForm
             'findRefusal' => $found instanceof ShownRefusal ? $found : null,
             'zone' => $this->time->zone(),
             'refusal' => $this->feedback->refusal(),
+            'idempotencyKey' => $key,
+            'drawnAt' => $drawnAt,
         ])->render(), $found instanceof ShownRefusal ? AdminResponses::statusOf($found) : 200);
     }
 

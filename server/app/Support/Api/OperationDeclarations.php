@@ -88,7 +88,8 @@ use Illuminate\Validation\Rules\In;
  * aimed at ({@see CountTarget}) is a problem on a rate limit class that counts no target, and where it
  * names a field the form request does not declare or a parameter the path does not have. An idempotency
  * key the operation is refused without ({@see RequireIdempotencyKey}) is a problem on an operation that
- * does not keep idempotency, and keeping idempotency ({@see KeepIdempotency}) is a problem on an
+ * does not keep idempotency, and keeping idempotency ({@see KeepIdempotency}) is a problem on any method
+ * but a POST, since a GET, a PUT and a DELETE are safe to repeat by what they are (API-4), and on an
  * operation whose answer may be a stored file ({@see StoredFileDownload}), which is streamed and cannot
  * be kept. A field a limit is counted by is one of one spelling at the top of the input, never a secret,
  * and always has a value ({@see self::fieldTargetProblems()}). A write declares whether it takes its
@@ -399,6 +400,9 @@ final readonly class OperationDeclarations
         }
         if ($found['ifMatchOf'] !== null && $found['keepsOwnTransactions']) {
             $found['problems'][] = 'declares '.class_basename(RequireIfMatch::class).' of '.$found['ifMatchOf'].' beside KeepsOwnTransactions, and the tag is compared under the record\'s lock in the layer\'s one transaction';
+        }
+        if ($found['takesIdempotencyKey'] && ! in_array('POST', $route->methods(), true)) {
+            $found['problems'][] = 'declares '.class_basename(KeepIdempotency::class).' on a '.$route->methods()[0].', which is safe to repeat by what it is: only a POST takes an idempotency key';
         }
         if ($found['takesIdempotencyKey'] && $this->respondsWithFile($route)) {
             $found['problems'][] = 'declares '.class_basename(KeepIdempotency::class).', and its answer may be a stored file, whose bytes are streamed and cannot be kept to answer a repeat';

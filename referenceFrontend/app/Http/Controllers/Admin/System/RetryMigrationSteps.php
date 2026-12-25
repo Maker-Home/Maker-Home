@@ -12,6 +12,7 @@ use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -29,12 +30,18 @@ use Psr\Clock\ClockInterface;
  * reauthentication each time (SEC-59), through the one dialog that confirms it is you.
  * It goes back to the System status page as it was pressed on: the form carries the list's filters, its
  * page and the open view, read again by the list's reader. A refusal keeps the migration's name for that
- * page, which draws the refusal beside its Try again.
+ * page, which draws the refusal beside its Try again. It goes with the idempotency key the form carries, and
+ * schedules the steps at the moment the page was drawn, which the form keeps with its key, so a press again
+ * after an answer whose outcome is not known is the same call and schedules them once (API-4); a one-off job
+ * whose time has passed runs at once.
  */
 final readonly class RetryMigrationSteps implements ProvenAction
 {
     /** The schedulable job that runs a migration's deferred steps. */
     public const string JOB = 'database.deferredSteps';
+
+    /** The form's field that carries the moment the page was drawn, at which the steps are scheduled. */
+    public const string DRAWN_AT = 'drawnAt';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -65,19 +72,28 @@ final readonly class RetryMigrationSteps implements ProvenAction
         $view = $asked !== '' && $this->bars->namesView($list, $asked) ? $asked : null;
         $page = $this->bars->url($list, $query, $view);
 
-        return $this->responses->carryOut($this, $request, 'scheduleJob', [], ['migration' => $migration], [ShowSystemStatus::MIGRATION => $migration], $page, $page);
+        $key = FormInput::filled($request, IdempotencyKeys::FIELD);
+        $sent = FormInput::text($request, self::DRAWN_AT);
+        $drawn = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $sent);
+
+        return $this->responses->carryOut($this, $request, 'scheduleJob', [],
+            ['migration' => $migration, 'idempotencyKey' => $key, 'runAt' => $drawn === false ? $this->clock->now() : $drawn],
+            [ShowSystemStatus::MIGRATION => $migration, IdempotencyKeys::FIELD => $key ?? '', self::DRAWN_AT => $sent], $page, $page);
     }
 
     /**
      * Make the call.
      *
-     * @param  array<string, mixed>  $data  `migration`, its name.
+     * @param  array<string, mixed>  $data  `migration`, its name; `idempotencyKey`, null where none was sent;
+     *                                      and `runAt`, the moment it is scheduled at.
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
     {
         $migration = is_string($data['migration'] ?? null) ? $data['migration'] : '';
-        $scheduled = $this->api->scheduleJob(new ScheduleJobRequest(self::JOB, Schedule::Once, $this->clock->now(), ['migration' => $migration]));
+        $runAt = ($data['runAt'] ?? null) instanceof \DateTimeImmutable ? $data['runAt'] : $this->clock->now();
+        $key = is_string($data['idempotencyKey'] ?? null) ? $data['idempotencyKey'] : null;
+        $scheduled = $this->api->scheduleJob(new ScheduleJobRequest(self::JOB, Schedule::Once, $runAt, ['migration' => $migration]), $key);
 
         return $scheduled instanceof Refusal
             ? $this->refusals->forPerson($scheduled, 'scheduleJob')

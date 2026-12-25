@@ -200,7 +200,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/discount-codes/new');
         self::assertAdminPage($form);
-        $form->assertSee('New discount code')->assertSee('value="'.M::DAY.'"', false);
+        $form->assertSee('New discount code')->assertSee('value="'.M::DAY.'"', false)->assertSee('name="idempotencyKey"', false);
 
         $this->post('/admin/discount-codes', ['code' => 'ab', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10', 'usesAllowed' => 'none'])
             ->assertRedirect('http://localhost/admin/discount-codes/new');
@@ -208,8 +208,9 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->assertCount(0, $this->api->callsTo('POST', '/api/v1/discountCodes'));
 
         $this->post('/admin/discount-codes', ['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'off' => 'amount', 'amountOff' => '10.00',
-            'currency' => 'USD', 'usesAllowed' => '10', 'usesPerPerson' => '', 'startsOn' => M::DAY, 'endsOn' => ''])
+            'currency' => 'USD', 'usesAllowed' => '10', 'usesPerPerson' => '', 'startsOn' => M::DAY, 'endsOn' => '', 'idempotencyKey' => str_repeat('d', 32)])
             ->assertRedirect('http://localhost/admin/discount-codes/'.A::id('new'));
+        $this->assertSame(str_repeat('d', 32), $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['headers']['Idempotency-Key'] ?? null, 'It goes with the key the form carries.');
         $this->assertSame(['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'amountOff' => ['amount' => 1000, 'currency' => 'USD'],
             'usesAllowed' => 10, 'usesPerPerson' => null, 'startsOn' => M::DAY, 'endsOn' => null], $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body']);
         $this->assertNull(session('admin.done'));

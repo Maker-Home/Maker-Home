@@ -10,11 +10,13 @@
     is typed in, $today the first day offered, and $affiliationTypes the affiliation types not retired. The code,
     what it is, the type of line it applies to, an amount or a percentage off (the fields of the one not
     chosen hidden, <x-fits>), whom it applies to (admin.money.discountCodes.eligibleAffiliations), and its limits
-    (admin.money.discountCodes.limits). Create leads to the new code's page.
+    (admin.money.discountCodes.limits). The form carries $idempotencyKey, so a second press makes one code.
+    Create leads to the new code's page.
 --}}
 @use('App\ApiClient\CreateDiscountCodeRequestLineType')
 @use('App\Http\Controllers\Admin\Money\DiscountCodes\ShowCreateDiscountCode')
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
+@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyWords')
 @php
     $form = ShowCreateDiscountCode::FORM;
@@ -35,6 +37,7 @@
         <form id="{{ ShowCreateDiscountCode::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.discountCodes.store') }}" data-mh-page data-testid="createCodeForm">
             @csrf
             <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $currency }}">
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             @if ($faults->refusalFor($form) !== null)
                 <div class="mh-record__refusal" data-testid="createCodeRefused"><x-refusal :refusal="$faults->refusalFor($form)" /></div>
             @endif

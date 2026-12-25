@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RequireIfMatch;
@@ -126,7 +127,7 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...$this->idempotencyFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
             ...(new PermissionRuleWalk($operations))->findings($routes, $everyRoute)];
     }
 
@@ -253,6 +254,41 @@ final readonly class RouteWalk
             }
             if (in_array($declared->permission, [Permission::MembersSignInMineCreate, Permission::MembersSignInMineDelete, Permission::MembersSignInMineEdit, Permission::MembersSignInMineRequestReauthentication, Permission::MembersPersonalTokenMineCreate], true) && $declared->method !== 'GET') {
                 $findings[] = "{$declared->operationId}: acts on the caller's own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason";
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * What is wrong with which operations keep idempotency (API-4): a POST that makes a record, by its reason for no
+     * tag or by its 201, keeps idempotency, unless it is first-party, whose operations take no key; and an operation
+     * whose answer carries a value marked `#[\SensitiveParameter]`, a secret shown once, keeps none, since a kept
+     * answer would hold a working secret to give again.
+     *
+     * @param  OperationDeclarations  $operations  Reads each operation.
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function idempotencyFindings(OperationDeclarations $operations, array $routes): array
+    {
+        $findings = [];
+        foreach ($routes as $route) {
+            if (! $operations->isOperation($route)) {
+                continue;
+            }
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            $secret = self::respondsWithSecret($declared->controller);
+            if ($secret !== null && $declared->takesIdempotencyKey) {
+                $findings[] = "{$declared->operationId}: keeps idempotency, and its answer {$secret} carries a value marked SensitiveParameter, a secret shown once, which a kept answer would hold";
+            }
+            $makesRecord = $declared->noIfMatch === NoIfMatch::MakesRecord || $declared->responseStatus === 201;
+            if ($declared->method === 'POST' && $makesRecord && ! $declared->firstParty && $secret === null && ! $declared->takesIdempotencyKey) {
+                $findings[] = "{$declared->operationId}: makes a record and does not keep idempotency, so a second press makes a second one";
             }
         }
 

@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
@@ -21,6 +22,7 @@ use Illuminate\Http\Request;
  * `POST /admin/roles`: make a role, with the certifications it needs where the form drew them (`createRole`,
  * PRM-3, PRM-7), which asks for a reauthentication each time. A refusal sends the browser back to the form's
  * own page, never to the page it was opened over, so a form sent from a modal is drawn again in the modal.
+ * It goes with the idempotency key the form carries, so a second press makes one role (API-4).
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateRole
@@ -42,7 +44,7 @@ final readonly class CreateRole
     /**
      * Make the role.
      *
-     * @param  Request  $request  The form.
+     * @param  Request  $request  The form, with the idempotency key.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -55,7 +57,7 @@ final readonly class CreateRole
             FormInput::text($request, 'name'),
             RoleForm::permissions($request),
             RoleNeeds::sent($request),
-        ));
+        ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createRole', self::FORM, $backTo, []);
         }

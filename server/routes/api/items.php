@@ -149,6 +149,7 @@ Route::post('/items/{itemId}/units', [AddItemUnit::class, '__invoke'])->middlewa
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ItemNotNumbered, RefusalCode::UnitNumberTaken),
     SetResponseStatus::using(201),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/itemUnits/{itemUnitId}', [ChangeItemUnit::class, '__invoke'])->middleware([

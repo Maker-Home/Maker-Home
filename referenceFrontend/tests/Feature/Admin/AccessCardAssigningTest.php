@@ -108,7 +108,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->api->respond('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Card', ['assignedAt' => self::at('-1 second')]));
         $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::NEW_CARD, 'Blue fob')]));
 
-        $this->call('POST', self::PAGE.'/access-cards', ['cardNumber' => self::NUMBER, 'name' => 'Blue fob'], [], [], InPlace::fromModal(self::ACCESS))
+        $this->call('POST', self::PAGE.'/access-cards', ['cardNumber' => self::NUMBER, 'name' => 'Blue fob', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::fromModal(self::ACCESS))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::ACCESS.'#access');
         $after = (string) $this->get(self::ACCESS, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent();
         $this->from(self::ACCESS)->post(self::PAGE.'/access-cards', ['cardNumber' => 'ab12CD', 'name' => ''])->assertRedirect(self::ACCESS.'#access');
@@ -116,6 +116,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $sent = $this->api->callsTo('POST', self::PERSON.'/accessCards');
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Blue fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
+        $this->assertSame(str_repeat('c', 32), $sent[0]['headers']['Idempotency-Key'] ?? null, 'It goes with the key the form carries.');
         $this->assertStringContainsString('Blue fob', InPlace::part($after, 'personAccessCards'));
         $this->assertStringNotContainsString('data-testid="done"', $after);
         $this->assertNumberKeptNowhere(self::NUMBER, $after);

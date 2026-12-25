@@ -11,7 +11,9 @@ use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\RoleLimitChoices;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -21,7 +23,8 @@ use Illuminate\Http\Response;
  * the form names nobody. A person the API does not find is not found here either, so the form is never drawn
  * for an id nobody has. Reaches offers Everything, or one of the areas the caller may see, drawn as their
  * tree, the programs or the mailing lists the API answers; a group whose read is refused says so. Which limit
- * the role can take is the API's to say when it is given.
+ * the role can take is the API's to say when it is given. The form carries an idempotency key, the one it
+ * last sent where that sending's outcome is not known, so a second press gives the role once (API-4).
  */
 final readonly class ShowGiveRole
 {
@@ -35,6 +38,7 @@ final readonly class ShowGiveRole
      * @param  AdminResponses  $responses  The page when the API refuses the roles.
      * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(
         private ApiPool $pool,
@@ -43,14 +47,16 @@ final readonly class ShowGiveRole
         private AdminResponses $responses,
         private RoleLimitChoices $limits,
         private Factory $views,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
      * The form.
      *
+     * @param  Request  $request  The request, with what the form's last sending left.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         $this->caller->token();
         $this->organization->ask();
@@ -72,6 +78,7 @@ final readonly class ShowGiveRole
             'name' => $person instanceof Refusal ? null : $person->displayName,
             'roles' => $roles->items,
             'limits' => $this->limits->all(),
+            'idempotencyKey' => $this->keys->forForm($request, GrantRole::FORM),
         ])->render());
     }
 }

@@ -14,6 +14,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,7 @@ use Illuminate\Http\Request;
  * which a box on the form sends. The form is a page of its own, which the blocked addresses' page opens in
  * a modal. A refusal goes back to that page, whatever page it was sent from, with what was typed, so the
  * modal draws the form again with the API's words; the blocked addresses' page is where a block that was
- * made leads.
+ * made leads. It goes with the idempotency key the form carries, so a second press blocks once (API-4).
  */
 final readonly class BlockAddress
 {
@@ -50,6 +51,8 @@ final readonly class BlockAddress
 
     /**
      * Block it.
+     *
+     * @param  Request  $request  The form, with the idempotency key.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -62,7 +65,7 @@ final readonly class BlockAddress
             FormInput::text($request, 'reason'),
             $endsAt ?? Omitted::Field,
             FormInput::ticked($request, 'confirmOwnAddress') ? true : Omitted::Field,
-        ));
+        ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($blocked instanceof Refusal) {
             $next = $this->reauthentications->roundTrip($this->refusals->forPerson($blocked, 'blockAddress'), 'blockAddress', [], $request);
 

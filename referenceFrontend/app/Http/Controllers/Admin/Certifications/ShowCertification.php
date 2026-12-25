@@ -13,7 +13,6 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -79,7 +78,6 @@ final readonly class ShowCertification
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
-     * @param  IdempotencyKeys  $keys  The key the save of what it carries sends.
      */
     public function __construct(
         private ApiPool $pool,
@@ -95,7 +93,6 @@ final readonly class ShowCertification
         private Stepping $stepping,
         private UrlGenerator $urls,
         private Factory $views,
-        private IdempotencyKeys $keys,
     ) {}
 
     /**
@@ -158,7 +155,6 @@ final readonly class ShowCertification
             'fieldsDrawn' => CertificationInput::drawnDigest($certification, $drawn['open']['areas'], $drawn['open']['fields'] && $drawn['agreementsRefused'] === null),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             // The key the save of what it carries sends, kept where an answer's outcome was not known (API-4).
-            'idempotencyKey' => $this->keys->forForm($request, CreateCertification::FORM),
             'holders' => $holders,
             'bar' => $bar,
             'cursor' => $query?->get(ListDeclaration::CURSOR),
