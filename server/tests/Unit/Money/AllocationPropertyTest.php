@@ -12,7 +12,7 @@ use Random\Randomizer;
 
 /**
  * What holds of every allocation, over 2,000 cases drawn from a fixed seed and the edges
- * (docs/codingStandards.md, Database and data).
+ * (docs/reference/ledger.md, Money).
  */
 final class AllocationPropertyTest extends TestCase
 {

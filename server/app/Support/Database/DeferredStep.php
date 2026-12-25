@@ -7,7 +7,7 @@ namespace App\Support\Database;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * One deferred step of a database migration (docs/codingStandards.md, Database changes): SQL, SQL run
+ * One deferred step of a database migration (docs/reference/records.md, Database changes): SQL, SQL run
  * again until it changes no row, or a closure for work that needs logic.
  *
  * A step is safe to run again and runs outside any transaction. Work on a large table goes in chunks of

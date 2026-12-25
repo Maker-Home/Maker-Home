@@ -16,7 +16,8 @@ use Illuminate\Console\Command;
  *
  * It changes nothing, so it names nobody, and it exits with a failure while anything waits, so an update
  * or a monitor can run it. With `--once-whole` it checks only once the phase is declared whole, and
- * otherwise says so and succeeds: `mh update` runs it so.
+ * otherwise says so and succeeds: `mh update` runs it so. The whole of what it reads, each type of purchase
+ * that no part sells among them, is the header of {@see WaitingStubs}.
  *
  *     mh stubs waiting
  *     mh stubs waiting --once-whole

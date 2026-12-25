@@ -41,7 +41,7 @@ use App\Support\Tasks\TaskListDeclarations;
  * registered for, each type of link nobody owns, each type of link whose records no part finds, each
  * type of order that claims discount codes no part answers for, each task list of the catalogue no part
  * declares, each type of record a holding can be limited to that no part answers for, each group of
- * search no part offers a source for, and each notice
+ * search no part offers a source for, each type of purchase no part sells, and each notice
  * of the phase in hand that may go by text and that no notification declares with the text channel. It is
  * given every contract as the container binds it, so what it reads is what every caller is handed; and since
  * every contract is resolved before it is made, every default made by then is in the record it reads. `mh

@@ -1,6 +1,6 @@
 # The ledger
 
-How money moves through the member system: why the ledger is append-only and what that buys, how a payer's billing is one view worked out from it, what a payment plugin promises and how a charge crosses that boundary, how a renewal travels from the schedule to a receipt, how a change of plan is prorated, what happens when a charge fails, how sales tax is worked out, and how a reimbursement is paid back. The rules are the PAY and QBO ids in `requirements/payments.md`; this page explains how they fit together and why, and cites them.
+How money moves through the member system: why the ledger is append-only and what that buys, how a payer's billing is one view worked out from it, what a payment plugin promises and how a charge crosses that boundary, how a renewal travels from the schedule to a receipt, how a change of plan is prorated, what happens when a charge fails, how sales tax is worked out, how a reimbursement is paid back, and how an amount is held, rounded and divided. The rules are the PAY and QBO ids in `requirements/payments.md`; this page explains how they fit together and why, and cites them.
 
 ## The ledger is only ever added to
 
@@ -75,6 +75,16 @@ What follows a payment never refuses it. Everything that could refuse, a seat, a
 ## Sales tax
 
 Tax is worked out here, from a table the treasurer keeps, and no payment company and no tax service is asked (PAY-65). Each type of line is in a tax class; a class is taxed or not and names its taxes, each with a name, a rate and a start day, and two can apply together because that is how a state and a county rate are made up and reported (PAY-66). Tax is worked out line by line, each tax its rate of the line's amount before tax rounded to the nearest minor unit, shown under its name on the invoice and the receipt, and included in the one total the company is told to charge (PAY-68). A priced line carries the key of the class it was priced in and its taxes by name and rate, so a refund returns the tax the line really carried and the tax report reads each line as it was priced, not the table as it stands later (PAY-69). Everything starts untaxed: a type of charge is taxed because the treasurer's table says so, on the accountant's advice, never because of code (PAY-72).
+
+## Money
+
+An amount is `Money`: a whole count of its currency's minor units and the ISO 4217 code (`codingStandards.md`, Database and data). Arithmetic on money is `Money`'s: `plus`, `minus`, `negated`, `multipliedBy` a whole number, `compareTo`, `isZero`, and `fraction(numerator, denominator, Rounding)`. Each refuses two currencies and a result too large for an integer, as a caller's mistake, and no float touches money. The largest amount an operation takes is `Money::LARGEST`, 100,000,000 minor units, so that a product of two amounts fits an integer.
+
+A division states its rounding, one of three. `HalfUp`, nearest with a half away from nothing, is for a rate of an amount: a tax, a share off, pay by the hour. `Floor` and `Ceiling` are used only where a requirement gives a direction, each in one named function: proration, charged down and given back up (PAY-38); a cancel's share, up (EVT-7); the price's part of a line paid in part, down (INS-3); a payment's share of an order a payment company reports, toward nothing (below).
+
+Dividing an amount among parts is `Allocation::of`, and the parts always add up to the amount. Each part is given the amount times its weight over the sum of the weights, rounded down. The units left over go to the parts in the order the caller states, each taking as many as its limit allows. Where no limits are stated, a part's limit is one unit above its rounded-down share, so the units go one each. A part of no weight is given nothing. The order is a fact of the parts, a price or a row key, never position alone.
+
+One reading divides otherwise: a payment plugin that reads in an order its company reports, with the order's tax or other amount and the payments that paid it, shares the amount among the payments by their amounts toward nothing, the rest to the last, in one named function. The amount may be below nothing and the last payment may carry none, which `Allocation::of` refuses, and each payment is read in by itself, so its share is worked out alone and must stay what earlier readings recorded.
 
 ## Reimbursements
 

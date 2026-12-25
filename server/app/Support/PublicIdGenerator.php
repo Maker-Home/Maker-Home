@@ -8,7 +8,7 @@ use App\Contracts\RandomSource;
 
 /**
  * Makes new public ids from the system's random source: the one maker of ids, for records, audit entries, log
- * lines, deliveries, queue items and request ids alike (docs/codingStandards.md, Database and data).
+ * lines, deliveries, queue items and request ids alike (docs/reference/records.md, Public ids).
  *
  * No draw is checked against the ids already kept. The unique index on each table's `public_id` is the one
  * guard: a draw that a row already carries fails that one write, which is repeated.

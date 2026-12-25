@@ -7,8 +7,8 @@ namespace App\Support\Money;
 use App\Support\Memberships\Money;
 
 /**
- * An amount of money divided among parts, so that the parts always add up to it (docs/codingStandards.md,
- * Database and data): an amount off across the lines it applies to, a session's earnings among its
+ * An amount of money divided among parts, so that the parts always add up to it (docs/reference/ledger.md,
+ * Money): an amount off across the lines it applies to, a session's earnings among its
  * instructors.
  *
  * Each part is given the amount times its weight over the sum of the weights, rounded down. The units left

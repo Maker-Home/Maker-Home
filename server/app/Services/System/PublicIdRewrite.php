@@ -16,7 +16,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Gives every id that is not {@see PublicId::LENGTH} characters a new one of that length, once, in one
- * transaction (docs/codingStandards.md, Database and data; `mh oneoff rewrite-public-ids`). Nothing
+ * transaction (docs/reference/records.md, Public ids; `mh oneoff rewrite-public-ids`). Nothing
  * resolves an old id afterwards.
  *
  * It runs as a migration's work ({@see MigrationWindow::during()}), since it writes every table and the

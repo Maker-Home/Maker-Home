@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * An amount divided among parts by weight, rounded down, the units left over in the order stated
- * (docs/codingStandards.md, Database and data).
+ * (docs/reference/ledger.md, Money).
  */
 final class AllocationTest extends TestCase
 {
