@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/applications/{instructorApplicationId}`: Withdraw, on a row of "Your
- * applications" (`withdrawInstructorApplication`, EVT-41), behind the kit's "are you sure".
+ * applications" (`endInstructorApplication`, EVT-41), behind the kit's "are you sure".
  * The Teaching page comes back and says "Application withdrawn" once; a refusal is shown at its top, in the
  * server's words.
  */
@@ -49,11 +49,11 @@ final readonly class WithdrawInstructorApplication
         $teaching = $this->urls->route('portal.teaching');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'withdrawInstructorApplication', self::FORM, $teaching);
+            return $this->outcome->untagged($request, 'endInstructorApplication', self::FORM, $teaching);
         }
-        $withdrawn = $this->api->withdrawInstructorApplication($instructorApplicationId, $etag);
+        $withdrawn = $this->api->endInstructorApplication($instructorApplicationId, $etag);
         if ($withdrawn instanceof Refusal) {
-            return $this->outcome->refused($request, $withdrawn, 'withdrawInstructorApplication', self::FORM, $teaching);
+            return $this->outcome->refused($request, $withdrawn, 'endInstructorApplication', self::FORM, $teaching);
         }
 
         return $this->outcome->done($request, $teaching, self::WITHDRAWN);

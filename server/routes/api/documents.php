@@ -25,7 +25,6 @@ use App\Http\Controllers\Api\Documents\AddDocumentFile;
 use App\Http\Controllers\Api\Documents\ChangeDocument;
 use App\Http\Controllers\Api\Documents\ClearDocumentSigning;
 use App\Http\Controllers\Api\Documents\CreateDocument;
-use App\Http\Controllers\Api\Documents\DeleteDocumentVersion;
 use App\Http\Controllers\Api\Documents\ListDocuments;
 use App\Http\Controllers\Api\Documents\ListDocumentVersions;
 use App\Http\Controllers\Api\Documents\PublishDocumentVersion;
@@ -36,6 +35,7 @@ use App\Http\Controllers\Api\Documents\ReadDocumentVersion;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersionFile;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersionPdf;
 use App\Http\Controllers\Api\Documents\RemoveDocumentFile;
+use App\Http\Controllers\Api\Documents\RemoveDocumentVersion;
 use App\Http\Controllers\Api\Documents\RetireDocument;
 use App\Http\Controllers\Api\Documents\SetDocumentSigning;
 use App\Http\Middleware\AlsoAsks;
@@ -175,7 +175,7 @@ Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocu
 // as publishing one is for whoever manages agreements and a certification's stewards; a signed one never is
 // (AGR-1). Taking it from the document's versions leaves the version the document stands at, and its tag, as
 // they were.
-Route::delete('/documents/{documentId}/versions/{documentVersionNumber}', [DeleteDocumentVersion::class, '__invoke'])->middleware([
+Route::delete('/documents/{documentId}/versions/{documentVersionNumber}', [RemoveDocumentVersion::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'documentVersion', alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

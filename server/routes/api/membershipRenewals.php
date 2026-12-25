@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\MembershipRenewals\ClearRenewalByInvoice;
-use App\Http\Controllers\Api\MembershipRenewals\ResumeRenewal;
+use App\Http\Controllers\Api\MembershipRenewals\ClearRenewalHold;
 use App\Http\Controllers\Api\MembershipRenewals\SetRenewalByInvoice;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -29,7 +29,7 @@ Route::delete('/memberships/{membershipId}/renewalByInvoice', [ClearRenewalByInv
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('membershipId'),
 ]);
-Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, '__invoke'])->middleware([
+Route::delete('/memberships/{membershipId}/renewalHold', [ClearRenewalHold::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'membershipRenewal'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

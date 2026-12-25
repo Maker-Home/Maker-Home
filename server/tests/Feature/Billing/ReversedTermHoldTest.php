@@ -107,7 +107,7 @@ final class ReversedTermHoldTest extends BillingTestCase
         $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
         $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('renewalHoldReasons', []);
-        $this->assertContains(['recent', 'resumeRenewal'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
+        $this->assertContains(['recent', 'clearRenewalHold'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
         $this->assertSame(0, $this->stored(RenewalResumption::class)->where('membership_id', $membership->id)->count(), 'A membership not held writes nothing.');
     }
 

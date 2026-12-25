@@ -7,7 +7,7 @@
     a modal, and a current card's row has Replace, the same form for a card in its place; each is drawn
     disabled, with words that say why, for a caller who may not assign cards (assignAccessCard). A current card's
     row has Unassign, behind an "are you sure", drawn disabled for a caller who may not unassign cards
-    (unassignAccessCard), with its refusal beside it. The card is the part personAccessCards, drawn empty where
+    (revokeAccessCard), with its refusal beside it. The card is the part personAccessCards, drawn empty where
     there is no card, which Assign card, Replace and Unassign redraw in place (PersonAccessReader::CARDS); the
     pager redraws both paged cards (ShowPerson::PAGED).
 --}}
@@ -55,7 +55,7 @@
                                 <x-permitted-action operation="assignAccessCard" label="Replace" testid="replaceAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
                                     <x-button small :href="route('admin.people.accessCards.replacement', ['personId' => $person->id, 'accessCardId' => $card->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\PersonAccessReader::CARDS" testid="replaceAccessCard">Replace</x-button>
                                 </x-permitted-action>
-                                <x-permitted-action operation="unassignAccessCard" :relationships="$relationships" label="Unassign" testid="unassignAccessCard" small>
+                                <x-permitted-action operation="revokeAccessCard" :relationships="$relationships" label="Unassign" testid="unassignAccessCard" small>
                                     <x-confirm-action :id="'unassign-'.$card->id" testid="unassignAccessCard" label="Unassign" confirm="Unassign" small level="3"
                                                       :title="'Unassign '.$card->name.'?'"
                                                       :action="route('admin.people.accessCards.unassign', ['personId' => $person->id, 'accessCardId' => $card->id, ...($fromList ?? [])])"

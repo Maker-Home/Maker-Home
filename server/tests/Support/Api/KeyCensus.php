@@ -33,9 +33,9 @@ final class KeyCensus
         ['revokeCurrentToken', 'app/Http/Controllers/Api/SignIn/RevokeCurrentToken.php', 'fact'],
         ['signAgreement', 'app/Http/Controllers/Api/Agreements/SignAgreement.php', 'fact'],
         ['takeItem', 'app/Http/Controllers/Api/RecurringItems/TakeItem.php', 'fact'],
-        ['withdrawSessionChangeRequest', 'app/Http/Controllers/Api/SessionChangeRequests/WithdrawSessionChangeRequest.php', 'fact'],
-        ['withdrawInstructorApplication', 'app/Http/Controllers/Api/InstructorApplications/WithdrawInstructorApplication.php', 'fact'],
-        ['withdrawTeachingOffer', 'app/Http/Controllers/Api/TeachingOffers/WithdrawTeachingOffer.php', 'fact'],
+        ['endSessionChangeRequest', 'app/Http/Controllers/Api/SessionChangeRequests/EndSessionChangeRequest.php', 'fact'],
+        ['endInstructorApplication', 'app/Http/Controllers/Api/InstructorApplications/EndInstructorApplication.php', 'fact'],
+        ['endTeachingOffer', 'app/Http/Controllers/Api/TeachingOffers/EndTeachingOffer.php', 'fact'],
     ];
 
     /** @var array<string, int> The most rows of each type the table may hold: as many as it held when it was written. */

@@ -13,7 +13,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Undo a link of a source's record to a person made by mistake, with a standing reauthentication (MIG-3).
+ * Remove a link of a source's record to a person made by mistake, with a standing reauthentication (MIG-3).
  *
  * Every record of that source that leads to the person stops leading there, and so do the links of those
  * records' memberships. The person's details stay as they stand, the source stops being in charge of
@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * leads to now stay as they are and are answered, for an admin to settle. A person the caller may not
  * reach is refused; one no record of the source leads to is answered as not found.
  */
-final readonly class UnlinkImportedRecord
+final readonly class RemoveImportLink
 {
     /**
      * @param  HandLinks  $links  Undoes the link.

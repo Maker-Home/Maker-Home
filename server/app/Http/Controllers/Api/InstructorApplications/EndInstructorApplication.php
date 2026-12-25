@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\InstructorApplications;
 
 use App\Contracts\People\PersonRepository;
-use App\Http\Requests\InstructorApplications\WithdrawInstructorApplicationRequest;
+use App\Http\Requests\InstructorApplications\EndInstructorApplicationRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\InstructorApplications\InstructorApplication as InstructorApplicationRecord;
 use App\Services\InstructorApplications\InstructorApplicationResources;
@@ -15,10 +15,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Withdraw an instructor application (EVT-41): the person who applied withdraws their own, and it ends as
+ * End an instructor application (EVT-41): the person who applied withdraws their own, and it ends as
  * withdrawn. One ended already is answered as it stands.
  */
-final readonly class WithdrawInstructorApplication
+final readonly class EndInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Withdraws it.
@@ -36,14 +36,14 @@ final readonly class WithdrawInstructorApplication
     /**
      * Withdraw it.
      *
-     * @param  WithdrawInstructorApplicationRequest  $request  Nothing more.
+     * @param  EndInstructorApplicationRequest  $request  Nothing more.
      * @param  InstructorApplicationRecord  $instructorApplicationId  The application the path names.
      * @return InstructorApplication|Refusal A refusal with code `permissionMissing` for another person's
      *                                       application, as for an id of none.
      *
      * @throws \LogicException When no person calls, which the permission step never lets through.
      */
-    public function __invoke(WithdrawInstructorApplicationRequest $request, InstructorApplicationRecord $instructorApplicationId): InstructorApplication|Refusal
+    public function __invoke(EndInstructorApplicationRequest $request, InstructorApplicationRecord $instructorApplicationId): InstructorApplication|Refusal
     {
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = ($signedIn === null ? null : $this->people->find($signedIn->value))

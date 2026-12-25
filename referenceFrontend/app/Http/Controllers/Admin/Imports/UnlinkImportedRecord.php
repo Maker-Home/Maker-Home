@@ -50,8 +50,8 @@ final readonly class UnlinkImportedRecord
         $sourceReference = FormInput::sent($request, ShowImportRun::RECORD);
 
         return $this->responses->settleShown(
-            $this->api->unlinkImportedRecord($personId, $pluginId),
-            'unlinkImportedRecord',
+            $this->api->removeImportLink($personId, $pluginId),
+            'removeImportLink',
             $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId, ...($cursor === null || $cursor === '' ? [] : [ShowImportRun::CURSOR => $cursor])]),
             ShowImportRun::RECORDS,
             new ReauthenticationFor(['personId' => $personId, 'pluginId' => $pluginId], $request),

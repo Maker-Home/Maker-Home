@@ -15,13 +15,13 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Withdraw a reimbursement request (PAY-74): the person who asked takes it back while it
+ * End a reimbursement request (PAY-74): the person who asked withdraws it while it
  * waits, and it leaves the treasurer's list. Twice is the same as once. Another person's request is refused
  * exactly as one that is not there is refused them (SEC-10), by the permission, which the relationship own
  * alone gives. The answer is the request, withdrawn, with its
  * new tag.
  */
-final readonly class WithdrawReimbursementRequest
+final readonly class EndReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Withdraws it.

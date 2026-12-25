@@ -41,9 +41,9 @@ final readonly class DeleteDocumentVersion
     public function __invoke(Request $request, string $documentId, string $versionNumber): RedirectResponse
     {
         $page = $this->urls->route('admin.documents.show', ['documentId' => $documentId, ...ShowDocument::fromList($request)]);
-        $deleted = $this->api->deleteDocumentVersion($documentId, $versionNumber);
+        $deleted = $this->api->removeDocumentVersion($documentId, $versionNumber);
         if ($deleted instanceof Refusal) {
-            return $this->outcome->refused($request, $deleted, 'deleteDocumentVersion', self::FORM, $page);
+            return $this->outcome->refused($request, $deleted, 'removeDocumentVersion', self::FORM, $page);
         }
 
         return $this->outcome->shown($request, $page, ShowDocument::VERSIONS);

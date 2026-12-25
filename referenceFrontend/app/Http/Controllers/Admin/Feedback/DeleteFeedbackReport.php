@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/feedback/reports/{feedbackReportId}`: Delete on a feedback report's page (ADM-19,
- * deleteFeedbackReport), in More behind a confirm: the report and its screenshot and recording
+ * removeFeedbackReport), in More behind a confirm: the report and its screenshot and recording
  * are gone. On to the page the report's page was opened from, where it is believed, and to the list
  * otherwise; a refusal goes back to the report's page in the API's words, keeping that place.
  */
@@ -41,11 +41,11 @@ final readonly class DeleteFeedbackReport
         $backTo = $this->urls->route('admin.feedback.show', ['feedbackReportId' => $feedbackReportId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'deleteFeedbackReport', ShowFeedbackReport::DELETE_FORM, $backTo);
+            return $this->outcome->untagged($request, 'removeFeedbackReport', ShowFeedbackReport::DELETE_FORM, $backTo);
         }
-        $deleted = $this->api->deleteFeedbackReport($feedbackReportId, $etag);
+        $deleted = $this->api->removeFeedbackReport($feedbackReportId, $etag);
         if ($deleted instanceof Refusal) {
-            return $this->outcome->refused($request, $deleted, 'deleteFeedbackReport', ShowFeedbackReport::DELETE_FORM, $backTo);
+            return $this->outcome->refused($request, $deleted, 'removeFeedbackReport', ShowFeedbackReport::DELETE_FORM, $backTo);
         }
 
         $list = $this->urls->route(FeedbackList::ROUTE, [], false);

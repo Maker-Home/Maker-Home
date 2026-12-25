@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Leave a session's waitlist (EVT-31): the place ends as left. With a seat offered this says
+ * End a place on a session's waitlist (EVT-31): the place ends as left. With a seat offered this says
  * no to it, and the seat passes on at once. An admin of events removes a place this way. One ended is
  * answered as it stands.
  *
@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
  * key as who ended it (API-22). A key is refused `unavailable` while the place cannot keep it. A link's
  * token of an address, which names no person, ends the place in nobody's name.
  */
-final readonly class LeaveSessionWaitlist
+final readonly class EndSessionWaitlistEntry
 {
     /**
      * @param  Waitlists  $waitlists  Leaves it.

@@ -47,7 +47,7 @@
             @endif
         </x-slot:act>
         <x-slot:actions>
-            <x-permitted-action item operation="deleteFeedbackReport" label="Delete" testid="deleteReport">
+            <x-permitted-action item operation="removeFeedbackReport" label="Delete" testid="deleteReport">
                 <x-confirm-action item id="deleteReport" testid="deleteReport" label="Delete" method="delete" page
                                   title="Delete this report?" confirm="Delete"
                                   :action="route('admin.feedback.delete', ['feedbackReportId' => $report->id, ...$kept])"

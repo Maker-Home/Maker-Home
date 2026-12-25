@@ -45,16 +45,16 @@ final readonly class ResumeRenewal
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
         $backTo = $this->presses->backTo($request, $membershipId);
-        if ($this->presses->knownNotPermitted('resumeRenewal', $membershipId)) {
+        if ($this->presses->knownNotPermitted('clearRenewalHold', $membershipId)) {
             return $this->outcome->notPermitted($request, self::FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'resumeRenewal', self::FORM, $backTo);
+            return $this->outcome->untagged($request, 'clearRenewalHold', self::FORM, $backTo);
         }
-        $resumed = $this->api->resumeRenewal($membershipId, $etag);
+        $resumed = $this->api->clearRenewalHold($membershipId, $etag);
         if ($resumed instanceof Refusal) {
-            return $this->outcome->refused($request, $resumed, 'resumeRenewal', self::FORM, $backTo, ['membershipId' => $membershipId]);
+            return $this->outcome->refused($request, $resumed, 'clearRenewalHold', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }
 
         return $this->outcome->shown($request, $backTo, ShowMembership::FROM_HEAD);

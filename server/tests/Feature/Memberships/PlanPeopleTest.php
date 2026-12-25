@@ -28,7 +28,7 @@ use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * addMembershipPerson, removeMembershipPerson, sendMembershipPersonSetUpLink and cancelMembershipInvitation, and what a
+ * addMembershipPerson, removeMembershipPerson, sendMembershipPersonSetUpLink and revokeMembershipInvitation, and what a
  * membership's read gains, with no money moved and the same answer whatever the address (MEM-2, MEM-20, AGE-1, AGE-8,
  * PAY-43, SEC-10, SEC-16).
  */

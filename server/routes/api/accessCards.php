@@ -16,7 +16,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\AccessCards\AssignAccessCard;
 use App\Http\Controllers\Api\AccessCards\ListAccessCards;
-use App\Http\Controllers\Api\AccessCards\UnassignAccessCard;
+use App\Http\Controllers\Api\AccessCards\RevokeAccessCard;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -48,7 +48,7 @@ Route::post('/people/{personId}/accessCards', [AssignAccessCard::class, '__invok
 ]);
 // Only a caller unassigning another person's card is asked a recent reauthentication: a member unassigns
 // their own lost card at any hour.
-Route::delete('/people/{personId}/accessCards/{accessCardId}', [UnassignAccessCard::class, '__invoke'])->middleware([
+Route::delete('/people/{personId}/accessCards/{accessCardId}', [RevokeAccessCard::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),

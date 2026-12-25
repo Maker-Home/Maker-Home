@@ -13,12 +13,12 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Cancel an invitation to take a place on a plan (MEM-2): the payer, or an admin acting for them,
- * cancels it. Its link stops working and its place is free again. One answered or canceled already is left
+ * Revoke an invitation to take a place on a plan (MEM-2): the payer, or an admin acting for them,
+ * revokes it. Its link stops working and its place is free again. One answered or canceled already is left
  * as it is, so a repeat is one. Nothing is left to show, so the answer has no body. An integration key given the
  * permission cancels one as an admin does (API-22).
  */
-final readonly class CancelMembershipInvitation
+final readonly class RevokeMembershipInvitation
 {
     /**
      * @param  MembershipInvitations  $invitations  Cancels it.

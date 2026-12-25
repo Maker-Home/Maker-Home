@@ -13,8 +13,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\BlockedAddresses\BlockAddress;
+use App\Http\Controllers\Api\BlockedAddresses\EndBlockedAddress;
 use App\Http\Controllers\Api\BlockedAddresses\ListBlockedAddresses;
-use App\Http\Controllers\Api\BlockedAddresses\UnblockAddress;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -41,7 +41,7 @@ Route::get('/blockedAddresses', [ListBlockedAddresses::class, '__invoke'])->midd
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::delete('/blockedAddresses/{blockedAddressId}', [UnblockAddress::class, '__invoke'])->middleware([
+Route::delete('/blockedAddresses/{blockedAddressId}', [EndBlockedAddress::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

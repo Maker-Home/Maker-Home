@@ -16,14 +16,14 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Let a membership renew again whose last term was refunded whole or voided whole (PAY-6,
+ * Clear the renewal hold of a membership whose last term was refunded whole or voided whole (PAY-6,
  * PAY-10), once an admin has decided the member goes on. From then on the billing schedule invoices the term at its
  * next run. A membership not held for a term given back is answered as it stands, and nothing is written,
  * so a repeat is one resumption. The answer is the membership as its read gives it. An
  * integration key given the permission resumes one too, and the resumption names the key (API-22); until
  * the migration that keeps the key has run, a key is refused as unavailable.
  */
-final readonly class ResumeRenewal
+final readonly class ClearRenewalHold
 {
     /**
      * @param  RenewalResumptions  $resumptions  Writes the resumption.

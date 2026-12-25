@@ -392,7 +392,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
             'readPersonPhoto' => ['GET', '/photo', null],
             'listPersonNotificationPreferences' => ['GET', '/notificationPreferences?limit=1', null],
             'readPersonTextConsent' => ['GET', '/textConsent', null],
-            'withdrawTextConsent' => ['DELETE', '/textConsent', null],
+            'clearTextConsent' => ['DELETE', '/textConsent', null],
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $this->assertAnsweredAsForNobody($operation, $method, $hidden, $tail, $body, $as, $admin);

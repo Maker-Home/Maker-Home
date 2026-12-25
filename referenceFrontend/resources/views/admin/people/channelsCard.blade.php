@@ -3,7 +3,7 @@
     the API answered the contact points (of the profile class): the channel, or the chat service for a chat
     account, the address, Working or Not working with the reason, and how a chat account was linked. Link
     chat account opens its form in a modal, and each chat account's row has Unlink, behind an "are you
-    sure"; each is drawn disabled for a caller who may not make its call (tieChatAccount, untieChatAccount). The card is the
+    sure"; each is drawn disabled for a caller who may not make its call (tieChatAccount, removeChatAccount). The card is the
     part personChannels, drawn empty and hidden where there is no card, which the link's save and Unlink
     redraw in place (PersonMessagesReader::CHANNELS), a refusal in the card.
 --}}
@@ -47,7 +47,7 @@
                             <span class="text-secondary small" data-testid="linkedBy">{{ match ($point->linkedBy) { LinkedBy::Hand => 'Linked by an admin', LinkedBy::Match => 'Matched by email', LinkedBy::Import => 'Imported' } }}</span>
                         @endif
                         @if ($point->plugin !== null)
-                            <x-permitted-action operation="untieChatAccount" label="Unlink" testid="untieChat" small>
+                            <x-permitted-action operation="removeChatAccount" label="Unlink" testid="untieChat" small>
                                 <x-confirm-action :id="'untieChat-'.$point->plugin->id" testid="untieChat" label="Unlink" confirm="Unlink" small level="3"
                                                   :title="'Unlink '.$point->address.'?'"
                                                   :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->plugin->id, ...($fromList ?? [])])"

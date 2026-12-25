@@ -46,8 +46,8 @@ use App\Http\Controllers\Api\Registrations\ReadWalkInCode;
 use App\Http\Controllers\Api\Registrations\RegisterForSession;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForSession;
 use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
-use App\Http\Controllers\Api\Registrations\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Registrations\RemoveCheckIn;
+use App\Http\Controllers\Api\Registrations\RemoveSessionCheckInTablet;
 use App\Http\Controllers\Api\Registrations\SearchSessionRegistrations;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SetRegistrationNoShow;
@@ -385,7 +385,7 @@ Route::post('/sessions/{sessionId}/checkInTablets', [PointCheckInTablet::class, 
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // A tablet that does not reach this class is answered the same, and nothing is written.
-Route::delete('/sessions/{sessionId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
+Route::delete('/sessions/{sessionId}/checkInTablets/{hardwareId}', [RemoveSessionCheckInTablet::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

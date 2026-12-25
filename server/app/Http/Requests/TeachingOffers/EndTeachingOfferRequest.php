@@ -10,7 +10,7 @@ use App\Http\Requests\ApiRequest;
  * The input of withdrawing one's own offer to teach (EVT-18): none, so a field sent is
  * refused.
  */
-final class WithdrawTeachingOfferRequest extends ApiRequest
+final class EndTeachingOfferRequest extends ApiRequest
 {
     /**
      * No field.

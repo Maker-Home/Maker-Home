@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/discount-codes/{discountCodeId}/claims/{discountCodeClaimId}/release`: free a use of a
  * discount code that an order holds and will never charge nor end (PAY-17,
- * releaseDiscountCodeClaim). The order is not changed. The API asks a recent reauthentication, so the
+ * endDiscountCodeClaim). The order is not changed. The API asks a recent reauthentication, so the
  * first answer may draw the dialog that confirms it is you, and its one answer sends the press again.
  * Back on the code's page, where a refusal is drawn above the claims in the API's words, with the list of
  * its claims as the person had it, its filter and its page ({@see MoneyForms::backToList()}). So the press
@@ -49,12 +49,12 @@ final readonly class ReleaseDiscountCodeClaim
     {
         $backTo = MoneyForms::backToList($request, $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]))
             ?? $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
-        if ($this->access->knownNotPermitted('releaseDiscountCodeClaim')) {
+        if ($this->access->knownNotPermitted('endDiscountCodeClaim')) {
             return $this->outcome->notPermitted($request, ShowDiscountCode::RELEASE_FORM, $backTo);
         }
-        $released = $this->api->releaseDiscountCodeClaim($discountCodeClaimId);
+        $released = $this->api->endDiscountCodeClaim($discountCodeClaimId);
         if ($released instanceof Refusal) {
-            return $this->outcome->refused($request, $released, 'releaseDiscountCodeClaim', ShowDiscountCode::RELEASE_FORM, $backTo, ['discountCodeClaimId' => $discountCodeClaimId]);
+            return $this->outcome->refused($request, $released, 'endDiscountCodeClaim', ShowDiscountCode::RELEASE_FORM, $backTo, ['discountCodeClaimId' => $discountCodeClaimId]);
         }
 
         return $this->outcome->shown($request, $backTo, ShowDiscountCode::CLAIMS);

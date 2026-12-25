@@ -13,11 +13,11 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Delete a certification (CERT-1): it is granted to nobody from now on and takes no change, and it is
- * kept, read and listed, with every holding of it, since they name it. One deleted already is answered as
+ * Retire a certification (CERT-1): it is granted to nobody from now on and takes no change, and it is
+ * kept, read and listed, with every holding of it, since they name it. One retired already is answered as
  * it is. One a tool or an area requires, or one an item includes units with, is refused.
  */
-final readonly class DeleteCertification
+final readonly class RetireCertification
 {
     /** The certifications and their answers. */
     public function __construct(

@@ -486,7 +486,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->from('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->delete($action, ['pluginId' => self::SOURCE_ID])->assertRedirect();
         $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
-        $this->assertSame(['unlinkImportedRecord', ['personId' => self::LINKED_ID, 'pluginId' => self::SOURCE_ID]], [$body['operationId'], $body['pathParameters']]);
+        $this->assertSame(['removeImportLink', ['personId' => self::LINKED_ID, 'pluginId' => self::SOURCE_ID]], [$body['operationId'], $body['pathParameters']]);
         $this->api->respond('DELETE', $path, 200, ['personId' => self::LINKED_ID, 'sourceReferences' => ['source-4713'], 'membershipIds' => [], 'householdId' => null]);
 
         $this->sendAgainAfterTheReauthentication('DELETE', $action)

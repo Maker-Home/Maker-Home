@@ -168,11 +168,11 @@ final readonly class CheckInTabletsCard
      */
     public function release(Request $request, string $sessionId, string $hardwareId): RedirectResponse
     {
-        $released = $this->api->releaseCheckInTablet($sessionId, $hardwareId);
+        $released = $this->api->removeSessionCheckInTablet($sessionId, $hardwareId);
 
         return $released === true
             ? $this->outcome->shown($request, $this->back($request, $sessionId), self::PART)
-            : $this->outcome->refused($request, $released, 'releaseCheckInTablet', self::form($hardwareId), $this->back($request, $sessionId));
+            : $this->outcome->refused($request, $released, 'removeSessionCheckInTablet', self::form($hardwareId), $this->back($request, $sessionId));
     }
 
     /** The page the press was made on, by the route's default. */

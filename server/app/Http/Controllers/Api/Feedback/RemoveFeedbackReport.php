@@ -8,10 +8,10 @@ use App\Models\Feedback\FeedbackReport;
 use App\Services\Feedback\FeedbackReports;
 
 /**
- * Delete a feedback report with its screenshot and recording (ADM-19). It cannot be brought
+ * Remove a feedback report with its screenshot and recording (ADM-19). It cannot be brought
  * back.
  */
-final readonly class DeleteFeedbackReport
+final readonly class RemoveFeedbackReport
 {
     /**
      * Holds what the operation needs.

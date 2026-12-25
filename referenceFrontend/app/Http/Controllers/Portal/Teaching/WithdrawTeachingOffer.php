@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/offers/{teachingOfferId}`: Withdraw, on an open offer of the person's under its
- * program in "Programs you teach" (`withdrawTeachingOffer`, EVT-18), behind the kit's
+ * program in "Programs you teach" (`endTeachingOffer`, EVT-18), behind the kit's
  * "are you sure". The Teaching page comes back and says "Offer withdrawn" once; a refusal is shown at its top, in
  * the server's words.
  */
@@ -49,11 +49,11 @@ final readonly class WithdrawTeachingOffer
         $teaching = $this->urls->route('portal.teaching');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'withdrawTeachingOffer', self::FORM, $teaching);
+            return $this->outcome->untagged($request, 'endTeachingOffer', self::FORM, $teaching);
         }
-        $withdrawn = $this->api->withdrawTeachingOffer($teachingOfferId, $etag);
+        $withdrawn = $this->api->endTeachingOffer($teachingOfferId, $etag);
         if ($withdrawn instanceof Refusal) {
-            return $this->outcome->refused($request, $withdrawn, 'withdrawTeachingOffer', self::FORM, $teaching);
+            return $this->outcome->refused($request, $withdrawn, 'endTeachingOffer', self::FORM, $teaching);
         }
 
         return $this->outcome->done($request, $teaching, self::WITHDRAWN);

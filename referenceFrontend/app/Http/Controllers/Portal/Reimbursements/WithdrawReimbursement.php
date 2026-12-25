@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /portal/payments/reimbursements/{reimbursementRequestId}`, on Billing, and
  * `DELETE /portal/teaching/{sessionId}/reimbursements/{reimbursementRequestId}`, on a class's card: Withdraw,
- * beside a reimbursement request that waits (`withdrawReimbursementRequest`, PAY-74), behind the
+ * beside a reimbursement request that waits (`endReimbursementRequest`, PAY-74), behind the
  * kit's "are you sure". The person's requests are drawn again where they were pressed, the one withdrawn reading
  * Withdrawn; a refusal is shown in that part, in the server's words. It goes with the request's version tag as
  * the page drew it ({@see RecordTags}).
@@ -60,11 +60,11 @@ final readonly class WithdrawReimbursement
         $form = self::form($reimbursementRequestId);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'withdrawReimbursementRequest', $form, $page);
+            return $this->outcome->untagged($request, 'endReimbursementRequest', $form, $page);
         }
-        $withdrawn = $this->api->withdrawReimbursementRequest($reimbursementRequestId, $etag);
+        $withdrawn = $this->api->endReimbursementRequest($reimbursementRequestId, $etag);
         if ($withdrawn instanceof Refusal) {
-            return $this->outcome->refused($request, $withdrawn, 'withdrawReimbursementRequest', $form, $page);
+            return $this->outcome->refused($request, $withdrawn, 'endReimbursementRequest', $form, $page);
         }
 
         return $this->outcome->shown($request, $page, $sessionId === null ? ShowPayments::REIMBURSEMENTS : ShowTeachingCard::REIMBURSEMENTS);

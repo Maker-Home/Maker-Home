@@ -9,10 +9,10 @@ use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation unblockAddress: a block is lifted in one step, audited, and one the caller cannot reach is answered
+ * The operation endBlockedAddress: a block is lifted in one step, audited, and one the caller cannot reach is answered
  * exactly as one that does not exist (SEC-7, SEC-29, SEC-10).
  */
-final class UnblockAddressTest extends RateLimitsTestCase
+final class EndBlockedAddressTest extends RateLimitsTestCase
 {
     public function test_a_lifted_block_answers_again_is_audited_and_cannot_be_lifted_twice(): void
     {

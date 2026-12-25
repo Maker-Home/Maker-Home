@@ -146,14 +146,14 @@ final readonly class PracticeAnswerer
             'endTimeEntry' => $this->time($instructor, 'ended'),
             'submitSessionAttendance' => $this->submit($instructor),
             'requestSessionChange' => $this->requestChange($instructor, $input),
-            'withdrawSessionChangeRequest' => $this->withdrawChange($instructor, $id('sessionChangeRequestId')),
+            'endSessionChangeRequest' => $this->withdrawChange($instructor, $id('sessionChangeRequestId')),
             'messageSession' => $this->sessionMessage($instructor),
             'sendRegistrationMessage' => $this->reply($instructor, $id('registrationId'), $input),
             'setSessionLinks' => $this->links($instructor, $input),
             'changeProgramText' => $this->programText($instructor, $input),
             'setProgramPicture' => $this->resources->program($this->pressed($instructor, static fn (array $state): array => $state)),
             'createReimbursementRequest' => $this->reimburse($instructor, $input),
-            'withdrawReimbursementRequest' => $this->withdrawReimbursement($instructor, $id('reimbursementRequestId')),
+            'endReimbursementRequest' => $this->withdrawReimbursement($instructor, $id('reimbursementRequestId')),
             default => null,
         };
     }

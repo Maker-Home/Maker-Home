@@ -63,7 +63,7 @@
                 <x-slot:line><x-status tone="neutral" data-testid="certificationDeleted">Deleted {{ $moments->show($certification->retiredAt) }}</x-status></x-slot:line>
             @else
                 <x-slot:actions>
-                    <x-permitted-action item operation="deleteCertification" label="Delete" testid="deleteCertification">
+                    <x-permitted-action item operation="retireCertification" label="Delete" testid="deleteCertification">
                         <x-confirm-action item id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete" method="delete" target="certificationDeleteRefusal"
                                           :action="route('admin.certifications.delete', ['certificationId' => $certification->id, ...$fromList])"
                                           :etag="RecordTags::forForm(request(), DeleteCertification::FORM, $certification->etag)">

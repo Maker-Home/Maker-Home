@@ -284,7 +284,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(200);
 
         $entry = DB::table('audit_entries')->where('record_type', 'accessCard')->where('record_public_id', $card->public_id)->where('action', 'updated')->sole();
-        $this->assertSame([$admin['person']->public_id, 'unassignAccessCard'], [$entry->actor_person_id, $entry->operation_id]);
+        $this->assertSame([$admin['person']->public_id, 'revokeAccessCard'], [$entry->actor_person_id, $entry->operation_id]);
     }
 
     public function test_a_card_under_another_persons_path_is_not_found_and_one_at_another_persons_path_refused_and_both_left_as_they_are(): void

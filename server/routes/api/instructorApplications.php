@@ -17,9 +17,9 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\InstructorApplications\AcceptInstructorApplication;
 use App\Http\Controllers\Api\InstructorApplications\ApplyToTeach;
 use App\Http\Controllers\Api\InstructorApplications\DeclineInstructorApplication;
+use App\Http\Controllers\Api\InstructorApplications\EndInstructorApplication;
 use App\Http\Controllers\Api\InstructorApplications\ListInstructorApplications;
 use App\Http\Controllers\Api\InstructorApplications\ListPersonInstructorApplications;
-use App\Http\Controllers\Api\InstructorApplications\WithdrawInstructorApplication;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -81,7 +81,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/decline', [Declin
     RequireIfMatch::of('instructorApplicationId'),
 ]);
 // The person alone withdraws their own; another person's application is answered as one that is not there.
-Route::delete('/instructorApplications/{instructorApplicationId}', [WithdrawInstructorApplication::class, '__invoke'])->middleware([
+Route::delete('/instructorApplications/{instructorApplicationId}', [EndInstructorApplication::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

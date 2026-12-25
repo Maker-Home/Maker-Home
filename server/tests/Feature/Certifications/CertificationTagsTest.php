@@ -105,7 +105,7 @@ final class CertificationTagsTest extends KeyActsTestCase
 
         return [
             'changeCertification' => ['record' => $certification, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['description' => 'Changed.'], $headers), 'meanwhile' => $rename, 'stored' => $stored],
-            'deleteCertification' => ['record' => $certification, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $rename, 'stored' => $stored],
+            'retireCertification' => ['record' => $certification, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $rename, 'stored' => $stored],
             'setCertificationPermissions' => [
                 'record' => $certification,
                 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/permissions', ['permissions' => ['members.person.view'], 'within' => 'everywhere'], $headers),

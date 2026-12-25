@@ -17,12 +17,12 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\SessionChangeRequests\ApproveSessionChangeRequest;
 use App\Http\Controllers\Api\SessionChangeRequests\DeclineSessionChangeRequest;
+use App\Http\Controllers\Api\SessionChangeRequests\EndSessionChangeRequest;
 use App\Http\Controllers\Api\SessionChangeRequests\ListChangeRequests;
 use App\Http\Controllers\Api\SessionChangeRequests\ListSessionChangeRequests;
 use App\Http\Controllers\Api\SessionChangeRequests\ReadSessionChangeRequest;
 use App\Http\Controllers\Api\SessionChangeRequests\ReadSessionChangeRequestNeighbors;
 use App\Http\Controllers\Api\SessionChangeRequests\RequestSessionChange;
-use App\Http\Controllers\Api\SessionChangeRequests\WithdrawSessionChangeRequest;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -71,7 +71,7 @@ Route::get('/sessionChangeRequests', [ListChangeRequests::class, '__invoke'])->m
     CheckScope::using(TokenScope::Everything),
 ]);
 // A request another instructor of the class asked is answered as one that is not there.
-Route::delete('/sessionChangeRequests/{sessionChangeRequestId}', [WithdrawSessionChangeRequest::class, '__invoke'])->middleware([
+Route::delete('/sessionChangeRequests/{sessionChangeRequestId}', [EndSessionChangeRequest::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

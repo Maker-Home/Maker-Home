@@ -306,13 +306,19 @@ final readonly class RouteWalk
     /** The first words no id begins with: the HTTP methods' and the guide's own, and `batch`. */
     public const array BARRED_WORDS = ['get', 'update', 'delete', 'patch', 'put', 'batch'];
 
+    /** The first words a DELETE's id begins with, by what becomes of the record: gone, kept retired, a credential revoked, ended and kept, or a part cleared. */
+    public const array DELETE_WORDS = ['remove', 'retire', 'revoke', 'end', 'clear'];
+
+    /** The ids the rule of ids lets through, each with its reason: a census that only shrinks. */
+    public const array IDS_LET_THROUGH = ['withdrawSessionRequest' => 'A DELETE that takes a reason: it becomes the custom method POST /sessionRequests/{sessionRequestId}/withdraw, whose id its verb begins.'];
+
     /** The methods whose ids the rule of ids holds. */
-    public const array ID_METHODS = ['POST', 'PUT', 'PATCH'];
+    public const array ID_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
     /**
      * What is wrong with operations' ids (the coding standards, **Names, answers and lists**): a PATCH's begins `change`, and a PUT's `set`, but for a PUT that
-     * makes a record, by name; a custom method's begins with the first word of its path's verb; and none begins with a
-     * barred word.
+     * makes a record, by name; a DELETE's begins with one of {@see DELETE_WORDS}; a custom method's begins with the first word of its path's verb; and
+     * none begins with a barred word. The ids of {@see IDS_LET_THROUGH} are let through.
      *
      * @param  OperationDeclarations  $operations  Reads each operation.
      * @param  list<Route>  $routes  The routes.
@@ -330,10 +336,13 @@ final readonly class RouteWalk
             } catch (\LogicException) {
                 continue;
             }
-            if (! in_array($declared->method, self::ID_METHODS, true)) {
+            if (! in_array($declared->method, self::ID_METHODS, true) || isset(self::IDS_LET_THROUGH[$declared->operationId])) {
                 continue;
             }
             $first = self::firstWord($declared->operationId);
+            if ($declared->method === 'DELETE' && ! in_array($first, self::DELETE_WORDS, true)) {
+                $findings[] = "{$declared->operationId}: the id of a DELETE begins ".implode(', ', self::DELETE_WORDS);
+            }
             $verb = RoutePermission::verbOf($declared->method, $declared->path);
             $wanted = $verb !== null ? self::firstWord($verb->value) : (in_array($declared->operationId, self::PUTS_THAT_MAKE, true) ? null : (self::METHOD_WORDS[$declared->method] ?? null));
             if ($wanted !== null && $first !== $wanted) {
@@ -1089,7 +1098,7 @@ final readonly class RouteWalk
             'readWebsiteDirectoryPhoto' => 'The website directory shows a listed member\'s photo to every member in good standing, who may see no one\'s name by a role, so the website directory itself decides whose photo it gives (DIR-1 to DIR-4).',
             'changeSavedView' => 'A saved view is reached only by the person who saved it, by the relationship own, so the step for records answers anyone else\'s view as not found and its maker always sees their own name.',
             'readSessionWaitlistEntry' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
-            'leaveSessionWaitlist' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
+            'endSessionWaitlistEntry' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
             'acceptWaitlistOffer' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
             'readPersonCalendarFeed' => 'A calendar program cannot sign in, so a person\'s private feed is public and its credential is the secret in its address: a person whose secret the call does not hold is answered as an id that names nobody, and the feed gives no field of the person (EVT-14, API-23).',
             'setRegistrationNoShow' => 'A class\'s roster names each person registered to whoever takes its attendance, an instructor of the class among them, who may see no one\'s name by a role, so the roster itself decides whom it gives; the registration is reached as a record of its class (EVT-9, EVT-11).',
@@ -1104,7 +1113,7 @@ final readonly class RouteWalk
             'readFeedbackReportVideo' => 'A feedback report is what a person typed about the system, and the permission to view feedback reports shows it whole, its sender\'s name with it, to whoever holds that permission, whatever else they may see of the sender (ADM-19).',
             'closeFeedbackReport' => 'A feedback report is what a person typed about the system, and the permission to view feedback reports shows it whole, its sender\'s name with it, to whoever holds that permission, whatever else they may see of the sender (ADM-19).',
             'reopenFeedbackReport' => 'A feedback report is what a person typed about the system, and the permission to view feedback reports shows it whole, its sender\'s name with it, to whoever holds that permission, whatever else they may see of the sender (ADM-19).',
-            'deleteFeedbackReport' => 'A feedback report is what a person typed about the system, and the permission to view feedback reports shows it whole, its sender\'s name with it, to whoever holds that permission, whatever else they may see of the sender (ADM-19).',
+            'removeFeedbackReport' => 'A feedback report is what a person typed about the system, and the permission to view feedback reports shows it whole, its sender\'s name with it, to whoever holds that permission, whatever else they may see of the sender (ADM-19).',
         ];
     }
 }

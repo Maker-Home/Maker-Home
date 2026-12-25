@@ -13,8 +13,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\ItemWaitlists\EndItemWaitlistEntry;
 use App\Http\Controllers\Api\ItemWaitlists\JoinItemWaitlist;
-use App\Http\Controllers\Api\ItemWaitlists\LeaveItemWaitlist;
 use App\Http\Controllers\Api\ItemWaitlists\ListItemWaitlistEntries;
 use App\Http\Controllers\Api\ItemWaitlists\ListPersonItemWaitlistEntries;
 use App\Http\Controllers\Api\ItemWaitlists\ReadItemWaitlistEntry;
@@ -58,7 +58,7 @@ Route::get('/itemWaitlistEntries/{itemWaitlistEntryId}', [ReadItemWaitlistEntry:
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::delete('/itemWaitlistEntries/{itemWaitlistEntryId}', [LeaveItemWaitlist::class, '__invoke'])->middleware([
+Route::delete('/itemWaitlistEntries/{itemWaitlistEntryId}', [EndItemWaitlistEntry::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

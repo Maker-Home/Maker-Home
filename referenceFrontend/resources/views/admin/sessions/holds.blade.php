@@ -32,7 +32,7 @@
                         <td><x-moment :at="$hold->expiresAt" /></td>
                         <td>{{ $hold->paymentUnderWay ? 'Yes' : 'No' }}</td>
                         <td>
-                            <x-permitted-action operation="cancelSessionPurchase" label="Release" testid="letHoldGo" small>
+                            <x-permitted-action operation="endSessionPurchase" label="Release" testid="letHoldGo" small>
                                 <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Release" title="Release these seats?"
                                                   confirm="Release the seats" small :keep="route('admin.sessions.show', ['sessionId' => $session->id, ...\App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request())], false)"
                                                   :action="route('admin.sessions.holds.cancel', ['sessionId' => $session->id, 'purchaseId' => $hold->id, ...\App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request())])" :target="\App\Http\Controllers\Admin\Sessions\ShowSession::HOLDS">

@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `DELETE /waitlist/{sessionWaitlistEntryId}`: "No thanks" or "Leave the list" on the page a waiting list's link
- * opens, behind the kit's "are you sure" box (EVT-31, SEC-32, `leaveSessionWaitlist`).
+ * opens, behind the kit's "are you sure" box (EVT-31, SEC-32, `endSessionWaitlistEntry`).
  *
  * With the link's token it ends that one place; with a seat offered this declines it, and the server passes the
  * seat on at once. The browser goes back to the place's page, which draws it ended; a press made in place
@@ -54,12 +54,12 @@ final readonly class LeaveWaitlistPlace
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'leaveSessionWaitlist', ShowWaitlistPlace::FORM, $place);
+            return $this->outcome->untagged($request, 'endSessionWaitlistEntry', ShowWaitlistPlace::FORM, $place);
         }
-        $left = $this->links->client($token)->leaveSessionWaitlist($sessionWaitlistEntryId, $etag);
+        $left = $this->links->client($token)->endSessionWaitlistEntry($sessionWaitlistEntryId, $etag);
 
         return $left instanceof Refusal
-            ? $this->outcome->refused($request, $left, 'leaveSessionWaitlist', ShowWaitlistPlace::FORM, $place)
+            ? $this->outcome->refused($request, $left, 'endSessionWaitlistEntry', ShowWaitlistPlace::FORM, $place)
             : $this->outcome->shown($request, $place, ShowWaitlistPlace::PART);
     }
 }

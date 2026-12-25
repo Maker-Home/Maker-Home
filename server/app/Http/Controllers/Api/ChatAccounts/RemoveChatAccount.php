@@ -11,10 +11,10 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Untie a person's account at a chat transport (SLK-2). Nothing is sent there to
+ * Remove a person's account at a chat transport (SLK-2), untying it. Nothing is sent there to
  * them after, and the match by email never ties that account to them again; a tie of it by hand does.
  */
-final readonly class UntieChatAccount
+final readonly class RemoveChatAccount
 {
     /**
      * @param  ChatAccounts  $chatAccounts  The chat accounts.

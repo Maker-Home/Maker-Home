@@ -301,7 +301,7 @@ final class ContractGeneratorTest extends TestCase
             'refreshPersonFromImport' => 'people', 'readPersonImportRefresh' => 'people',
             'readPaymentSettings' => 'settings',
             'listSessionAccessRecords' => 'registrations',
-            'listSessionCheckInTablets' => 'registrations', 'pointCheckInTablet' => 'registrations', 'releaseCheckInTablet' => 'registrations', 'createHardwareSignatureRequest' => 'registrations',
+            'listSessionCheckInTablets' => 'registrations', 'pointCheckInTablet' => 'registrations', 'removeSessionCheckInTablet' => 'registrations', 'createHardwareSignatureRequest' => 'registrations',
             'listPersonSignatureRequests' => 'agreements', 'createPersonSignatureRequest' => 'agreements',
             'correctTimeEntry' => 'instructorPay',
             'readPersonRequirements' => 'people',

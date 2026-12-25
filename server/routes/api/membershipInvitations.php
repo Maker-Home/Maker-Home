@@ -13,9 +13,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\MembershipInvitations\AcceptMembershipInvitation;
-use App\Http\Controllers\Api\MembershipInvitations\CancelMembershipInvitation;
 use App\Http\Controllers\Api\MembershipInvitations\DeclineMembershipInvitation;
 use App\Http\Controllers\Api\MembershipInvitations\ReadMembershipInvitation;
+use App\Http\Controllers\Api\MembershipInvitations\RevokeMembershipInvitation;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -24,7 +24,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembershipInvitation::class, '__invoke'])->middleware([
+Route::delete('/membershipInvitations/{membershipInvitationId}', [RevokeMembershipInvitation::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

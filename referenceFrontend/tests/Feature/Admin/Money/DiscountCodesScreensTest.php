@@ -186,7 +186,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $from = '/admin/discount-codes/'.A::id('code');
 
         $again = $this->sendThroughReauthentication('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
-            $from, 'POST', $from.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], 'releaseDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
+            $from, 'POST', $from.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], 'endDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
 
         $again->assertRedirect('http://localhost'.$from);
         $this->assertNull(session('admin.done'));

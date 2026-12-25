@@ -16,10 +16,10 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\TeachingOffers\AcceptTeachingOffer;
 use App\Http\Controllers\Api\TeachingOffers\DeclineTeachingOffer;
+use App\Http\Controllers\Api\TeachingOffers\EndTeachingOffer;
 use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
 use App\Http\Controllers\Api\TeachingOffers\ListTeachingOffers;
 use App\Http\Controllers\Api\TeachingOffers\OfferToTeach;
-use App\Http\Controllers\Api\TeachingOffers\WithdrawTeachingOffer;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -79,7 +79,7 @@ Route::post('/teachingOffers/{teachingOfferId}/decline', [DeclineTeachingOffer::
     RequireIfMatch::of('teachingOfferId'),
 ]);
 // Its instructor alone withdraws their own; another person's offer is answered as one that is not there.
-Route::delete('/teachingOffers/{teachingOfferId}', [WithdrawTeachingOffer::class, '__invoke'])->middleware([
+Route::delete('/teachingOffers/{teachingOfferId}', [EndTeachingOffer::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

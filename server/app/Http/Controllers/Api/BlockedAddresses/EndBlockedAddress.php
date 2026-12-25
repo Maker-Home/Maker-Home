@@ -8,10 +8,10 @@ use App\Models\RateLimits\BlockedAddress;
 use App\Services\RateLimits\BlockedAddresses;
 
 /**
- * Lift a block (SEC-7, SEC-29): it ends now, and requests from its range are answered
+ * End a block (SEC-7, SEC-29): it ends now, and requests from its range are answered
  * again.
  */
-final readonly class UnblockAddress
+final readonly class EndBlockedAddress
 {
     /**
      * @param  BlockedAddresses  $blocks  The blocks.

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/{sessionId}/change-requests/{sessionChangeRequestId}`: Withdraw, in the notice of a
- * request still waiting on the class's card (`withdrawSessionChangeRequest`, EVT-11), behind
+ * request still waiting on the class's card (`endSessionChangeRequest`, EVT-11), behind
  * the kit's "are you sure". The card comes back and says "Request withdrawn" once; a refusal is shown at
  * its top, in the server's words. It goes with the request's version tag as the card drew it ({@see
  * RecordTags}), empty where the card could not read the class's requests.
@@ -47,11 +47,11 @@ final readonly class WithdrawChangeRequest
         $card = $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'withdrawSessionChangeRequest', self::FORM, $card);
+            return $this->outcome->untagged($request, 'endSessionChangeRequest', self::FORM, $card);
         }
-        $withdrawn = $this->api->withdrawSessionChangeRequest($sessionChangeRequestId, $etag);
+        $withdrawn = $this->api->endSessionChangeRequest($sessionChangeRequestId, $etag);
         if ($withdrawn instanceof Refusal) {
-            return $this->outcome->refused($request, $withdrawn, 'withdrawSessionChangeRequest', self::FORM, $card);
+            return $this->outcome->refused($request, $withdrawn, 'endSessionChangeRequest', self::FORM, $card);
         }
 
         return $this->outcome->done($request, $card, self::WITHDRAWN);

@@ -67,7 +67,7 @@
                 </x-permitted-action>
             @endif
             @if ($heldFor !== null)
-                <x-permitted-action item operation="resumeRenewal" label="Resume renewal" testid="resumeRenewalForm">
+                <x-permitted-action item operation="clearRenewalHold" label="Resume renewal" testid="resumeRenewalForm">
                     @include('admin.memberships.resumeRenewalForm')
                 </x-permitted-action>
             @endif

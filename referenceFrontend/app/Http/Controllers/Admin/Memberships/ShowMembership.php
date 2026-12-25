@@ -123,7 +123,7 @@ final readonly class ShowMembership
                 CancelMembership::FORM => $cancelable && $this->access->mayCallAs('cancelMembership', $relationships),
                 EndMembership::FORM => $endable && $this->access->mayCall('endMembership'),
                 GiveFreeMonths::FORM => $notGivable === null && $this->access->mayCall('giveFreeMonths'),
-                ResumeRenewal::FORM => $heldFor !== null && $this->access->mayCall('resumeRenewal'),
+                ResumeRenewal::FORM => $heldFor !== null && $this->access->mayCall('clearRenewalHold'),
             ],
             'planPeople' => $this->planPeople->values($request, $membership, false, $askedPlan),
             'grants' => $grants instanceof FreeMonthGrantList ? $grants : null,

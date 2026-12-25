@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\TeachingOffers;
 
 use App\Contracts\People\PersonRepository;
-use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
+use App\Http\Requests\TeachingOffers\EndTeachingOfferRequest;
 use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\TeachingOffers\TeachingOffer as TeachingOfferRecord;
 use App\Services\Permissions\RecordPermissions;
@@ -15,10 +15,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Withdraw an offer to teach (EVT-18): its instructor withdraws their own, and it ends as withdrawn. One
+ * End an offer to teach (EVT-18): its instructor withdraws their own, and it ends as withdrawn. One
  * ended already is answered as it stands.
  */
-final readonly class WithdrawTeachingOffer
+final readonly class EndTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Withdraws it.
@@ -36,14 +36,14 @@ final readonly class WithdrawTeachingOffer
     /**
      * Withdraw it.
      *
-     * @param  WithdrawTeachingOfferRequest  $request  Nothing more.
+     * @param  EndTeachingOfferRequest  $request  Nothing more.
      * @param  TeachingOfferRecord  $teachingOfferId  The offer the path names.
      * @return TeachingOffer|Refusal A refusal with code `permissionMissing` for another person's offer, as for
      *                               an id of none.
      *
      * @throws \LogicException When no person calls, which the permission step never lets through.
      */
-    public function __invoke(WithdrawTeachingOfferRequest $request, TeachingOfferRecord $teachingOfferId): TeachingOffer|Refusal
+    public function __invoke(EndTeachingOfferRequest $request, TeachingOfferRecord $teachingOfferId): TeachingOffer|Refusal
     {
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = ($signedIn === null ? null : $this->people->find($signedIn->value))

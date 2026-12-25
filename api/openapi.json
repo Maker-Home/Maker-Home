@@ -25539,9 +25539,9 @@
                 "tags": [
                     "membershipInvitations"
                 ],
-                "summary": "Cancel an invitation to take a place on a plan",
-                "description": "The payer, or an admin acting for them, cancels it. Its link stops working and its place is free again. One answered or canceled already is left as it is, so a repeat is one. Nothing is left to show, so the answer has no body. An integration key given the permission cancels one as an admin does.",
-                "operationId": "cancelMembershipInvitation",
+                "summary": "Revoke an invitation to take a place on a plan",
+                "description": "The payer, or an admin acting for them, revokes it. Its link stops working and its place is free again. One answered or canceled already is left as it is, so a repeat is one. Nothing is left to show, so the answer has no body. An integration key given the permission cancels one as an admin does.",
+                "operationId": "revokeMembershipInvitation",
                 "x-permission": "members.membershipInvitation.delete",
                 "x-builtIn": {
                     "for": [
@@ -31744,9 +31744,9 @@
                 "tags": [
                     "itemWaitlists"
                 ],
-                "summary": "Leave the waitlist of an item",
+                "summary": "End an entry on the waitlist of an item",
                 "description": "The entry ends as left, whether its person leaves, turns an offer down or an admin removes it. With a unit offered this declines it, and the unit is offered on at once. One ended is answered as it stands.\n\nAn integration key given the permission removes any entry as an admin does, and the entry records the key as who ended it. Until the migration that keeps the key has run, a key is refused as unavailable.",
-                "operationId": "leaveItemWaitlist",
+                "operationId": "endItemWaitlistEntry",
                 "x-permission": "members.itemWaitlistEntry.delete",
                 "x-builtIn": {
                     "for": [
@@ -49347,9 +49347,9 @@
                 "tags": [
                     "discountCodeClaims"
                 ],
-                "summary": "Release a claim of a discount code, so the use its order holds is free again",
+                "summary": "End a claim of a discount code, releasing it, so the use its order holds is free again",
                 "description": "For a claim whose order will never be charged and never ends. It is audited as every change is, and a claim released already is answered as it is. The order is not changed: an order charged after its claim is released is charged at the price it was given.",
-                "operationId": "releaseDiscountCodeClaim",
+                "operationId": "endDiscountCodeClaim",
                 "x-permission": "money.discountCodeClaim.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "recent",
@@ -55140,9 +55140,9 @@
                 "tags": [
                     "membershipRenewals"
                 ],
-                "summary": "Let a membership renew again whose last term was refunded whole or voided whole, once an admin has decided the member goes on",
+                "summary": "Clear the renewal hold of a membership whose last term was refunded whole or voided whole, once an admin has decided the member goes on",
                 "description": "From then on the billing schedule invoices the term at its next run. A membership not held for a term given back is answered as it stands, and nothing is written, so a repeat is one resumption. The answer is the membership as its read gives it. An integration key given the permission resumes one too, and the resumption names the key; until the migration that keeps the key has run, a key is refused as unavailable.",
-                "operationId": "resumeRenewal",
+                "operationId": "clearRenewalHold",
                 "x-permission": "money.membershipRenewal.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "recent",
@@ -65292,9 +65292,9 @@
                 "tags": [
                     "reimbursements"
                 ],
-                "summary": "Withdraw a reimbursement request",
-                "description": "The person who asked takes it back while it waits, and it leaves the treasurer's list. Twice is the same as once. Another person's request is refused exactly as one that is not there is refused them, by the permission, which the relationship own alone gives. The answer is the request, withdrawn, with its new tag.",
-                "operationId": "withdrawReimbursementRequest",
+                "summary": "End a reimbursement request",
+                "description": "The person who asked withdraws it while it waits, and it leaves the treasurer's list. Twice is the same as once. Another person's request is refused exactly as one that is not there is refused them, by the permission, which the relationship own alone gives. The answer is the request, withdrawn, with its new tag.",
+                "operationId": "endReimbursementRequest",
                 "x-builtIn": {
                     "for": [
                         "own"
@@ -77911,9 +77911,9 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Release a check-in tablet from a session sooner than the session's window ends",
-                "description": "It is idle at once, and its key reaches nothing. Whoever may point a tablet at the session may release it. A tablet that does not reach this session is answered the same, and nothing is written.",
-                "operationId": "releaseCheckInTablet",
+                "summary": "Remove a check-in tablet from a session sooner than the session's window ends",
+                "description": "It is idle at once, and its key reaches nothing. Whoever may point a tablet at the session may remove it. A tablet that does not reach this session is answered the same, and nothing is written.",
+                "operationId": "removeSessionCheckInTablet",
                 "x-permission": "events.checkInTablet.delete",
                 "x-builtIn": {
                     "for": [
@@ -80119,9 +80119,9 @@
                 "tags": [
                     "sessionPurchases"
                 ],
-                "summary": "Let a hold of seats at a session go, as an admin",
+                "summary": "End a hold of seats at a session, as an admin",
                 "description": "The purchase is canceled, so its seats are free at once and what was typed is deleted. One not open is answered as it stands. A purchase that is not one of this session's is answered not found, as an id that names nothing.",
-                "operationId": "cancelSessionPurchase",
+                "operationId": "endSessionPurchase",
                 "x-permission": "events.sessionPurchase.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -80500,9 +80500,9 @@
                 "tags": [
                     "sessionWaitlistEntries"
                 ],
-                "summary": "Leave a session's waitlist",
+                "summary": "End a place on a session's waitlist",
                 "description": "The place ends as left. With a seat offered this says no to it, and the seat passes on at once. An admin of events removes a place this way. One ended is answered as it stands.\n\nAn integration key given the permission removes any place as an admin does, and the place records the key as who ended it. A key is refused `unavailable` while the place cannot keep it. A link's token of an address, which names no person, ends the place in nobody's name.",
-                "operationId": "leaveSessionWaitlist",
+                "operationId": "endSessionWaitlistEntry",
                 "x-permission": "events.sessionWaitlistEntry.delete",
                 "x-builtIn": {
                     "for": [
@@ -83260,9 +83260,9 @@
                 "tags": [
                     "teachingOffers"
                 ],
-                "summary": "Withdraw an offer to teach",
+                "summary": "End an offer to teach",
                 "description": "Its instructor withdraws their own, and it ends as withdrawn. One ended already is answered as it stands.",
-                "operationId": "withdrawTeachingOffer",
+                "operationId": "endTeachingOffer",
                 "x-builtIn": {
                     "for": [
                         "own"
@@ -83994,9 +83994,9 @@
                 "tags": [
                     "instructorApplications"
                 ],
-                "summary": "Withdraw an instructor application",
+                "summary": "End an instructor application",
                 "description": "The person who applied withdraws their own, and it ends as withdrawn. One ended already is answered as it stands.",
-                "operationId": "withdrawInstructorApplication",
+                "operationId": "endInstructorApplication",
                 "x-builtIn": {
                     "for": [
                         "own"
@@ -85136,9 +85136,9 @@
                 "tags": [
                     "sessionChangeRequests"
                 ],
-                "summary": "Withdraw a request to move or cancel a session",
-                "description": "The instructor who asked takes it back while it waits, and it leaves the events role's list. A request another instructor of the session asked is refused exactly as one that is not there is refused them. The answer is the request as its read gives it, withdrawn, with its new tag.",
-                "operationId": "withdrawSessionChangeRequest",
+                "summary": "End a request to move or cancel a session",
+                "description": "The instructor who asked withdraws it while it waits, and it leaves the events role's list. A request another instructor of the session asked is refused exactly as one that is not there is refused them. The answer is the request as its read gives it, withdrawn, with its new tag.",
+                "operationId": "endSessionChangeRequest",
                 "x-builtIn": {
                     "for": [
                         "instructor"
@@ -92225,9 +92225,9 @@
                 "tags": [
                     "certifications"
                 ],
-                "summary": "Delete a certification",
-                "description": "It is granted to nobody from now on and takes no change, and it is kept, read and listed, with every holding of it, since they name it. One deleted already is answered as it is. One a tool or an area requires, or one an item includes units with, is refused.",
-                "operationId": "deleteCertification",
+                "summary": "Retire a certification",
+                "description": "It is granted to nobody from now on and takes no change, and it is kept, read and listed, with every holding of it, since they name it. One retired already is answered as it is. One a tool or an area requires, or one an item includes units with, is refused.",
+                "operationId": "retireCertification",
                 "x-permission": "certifications.certification.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -94660,9 +94660,9 @@
                 "tags": [
                     "accessCards"
                 ],
-                "summary": "Unassign an access card",
-                "description": "The card stops being the person's now, and the row is never assigned again; a second unassign answers as the first and changes nothing. A card of another person than the path's is not found. The person is told on every channel they have.",
-                "operationId": "unassignAccessCard",
+                "summary": "Revoke an access card",
+                "description": "The card stops being the person's now, and the row is never assigned again; a second revoke answers as the first and changes nothing. A card of another person than the path's is not found. The person is told on every channel they have.",
+                "operationId": "revokeAccessCard",
                 "x-permission": "access.accessCard.delete",
                 "x-builtIn": {
                     "for": [
@@ -105453,9 +105453,9 @@
                 "tags": [
                     "chatAccounts"
                 ],
-                "summary": "Untie a person's account at a chat transport",
+                "summary": "Remove a person's account at a chat transport, untying it",
                 "description": "Nothing is sent there to them after, and the match by email never ties that account to them again; a tie of it by hand does.",
-                "operationId": "untieChatAccount",
+                "operationId": "removeChatAccount",
                 "x-permission": "messages.chatAccount.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -105891,9 +105891,9 @@
                 "tags": [
                     "textConsents"
                 ],
-                "summary": "Withdraw a person's consent to texts",
+                "summary": "Clear a person's consent to texts, withdrawing it",
                 "description": "No text is sent to them from then on, the next message of a sequence included. The person withdraws their own; an admin who may withdraw it for them can too. The consent is kept, ended, as evidence; with none standing nothing changes, so the call may be repeated.",
-                "operationId": "withdrawTextConsent",
+                "operationId": "clearTextConsent",
                 "x-permission": "messages.textConsent.delete",
                 "x-builtIn": {
                     "for": [
@@ -110348,9 +110348,9 @@
                 "tags": [
                     "documents"
                 ],
-                "summary": "Delete a version of a document",
+                "summary": "Remove a version of a document",
                 "description": "One nobody has signed and that is not current, with the files it held and its PDF. A signed version is never deleted, whatever has become of the signature since, and the current one is not, so a new version is published first. The numbers of the other versions stay. It is asked of whoever may publish a version of the document, and recorded in the audit as every delete is. A version deleted already is not found, so a delete sent again changes nothing.",
-                "operationId": "deleteDocumentVersion",
+                "operationId": "removeDocumentVersion",
                 "x-permission": "messages.documentVersion.delete",
                 "x-builtIn": {
                     "for": [
@@ -127877,9 +127877,9 @@
                 "tags": [
                     "blockedAddresses"
                 ],
-                "summary": "Lift a block",
+                "summary": "End a block",
                 "description": "It ends now, and requests from its range are answered again.",
-                "operationId": "unblockAddress",
+                "operationId": "endBlockedAddress",
                 "x-permission": "system.blockedAddress.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -130244,9 +130244,9 @@
                 "tags": [
                     "importLinks"
                 ],
-                "summary": "Undo a link of a source's record to a person made by mistake, with a standing reauthentication",
+                "summary": "Remove a link of a source's record to a person made by mistake, with a standing reauthentication",
                 "description": "Every record of that source that leads to the person stops leading there, and so do the links of those records' memberships. The person's details stay as they stand, the source stops being in charge of them, and the record waits to be linked again by hand, to the right person; the next run then places its memberships afresh for that person. The person leaves a household the source brought, and the answer names it: their place closes today. One who pays for it stays, and the answer names it as theirs still, until a run gives it another payer and takes them out. A chat account the import tied to them from those records is untied; one tied by hand stays theirs. The memberships no record of the source leads to now stay as they are and are answered, for an admin to settle. A person the caller may not reach is refused; one no record of the source leads to is answered as not found.",
-                "operationId": "unlinkImportedRecord",
+                "operationId": "removeImportLink",
                 "x-permission": "system.importLink.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "recent",
@@ -133146,9 +133146,9 @@
                 "tags": [
                     "feedback"
                 ],
-                "summary": "Delete a feedback report with its screenshot and recording",
+                "summary": "Remove a feedback report with its screenshot and recording",
                 "description": "It cannot be brought back.",
-                "operationId": "deleteFeedbackReport",
+                "operationId": "removeFeedbackReport",
                 "x-permission": "system.feedbackReport.delete",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -149982,7 +149982,7 @@
                     },
                     "signed": {
                         "type": "boolean",
-                        "description": "Whether anyone has signed it, whatever has become of the signature since. A signed version is never deleted, and one nobody signed may be, but for the current one (deleteDocumentVersion). Given to a caller who reads every document or who may delete a version of this one, whoever manages agreements and a certification's stewards among them, as the document is asked.",
+                        "description": "Whether anyone has signed it, whatever has become of the signature since. A signed version is never deleted, and one nobody signed may be, but for the current one (removeDocumentVersion). Given to a caller who reads every document or who may delete a version of this one, whoever manages agreements and a certification's stewards among them, as the document is asked.",
                         "x-shownWith": [
                             "messages.document.view",
                             "messages.documentVersion.delete",
@@ -150106,7 +150106,7 @@
                     },
                     "mayDeleteVersions": {
                         "type": "boolean",
-                        "description": "Whether the caller may delete a version of it nobody signed that is not current (`deleteDocumentVersion`)."
+                        "description": "Whether the caller may delete a version of it nobody signed that is not current (`removeDocumentVersion`)."
                     },
                     "inAudience": {
                         "type": "boolean",
@@ -153257,7 +153257,7 @@
                     },
                     "mayUnlinkRecords": {
                         "type": "boolean",
-                        "description": "Whether the caller may undo such a link (`unlinkImportedRecord`)."
+                        "description": "Whether the caller may undo such a link (`removeImportLink`)."
                     },
                     "maySettleGoneRecords": {
                         "type": "boolean",
@@ -158295,7 +158295,7 @@
                         "items": {
                             "$ref": "#/components/schemas/renewalHoldReason"
                         },
-                        "description": "Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.",
+                        "description": "Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (clearRenewalHold) or the membership ends.",
                         "x-visibility": "admin"
                     },
                     "renewsByInvoice": {

@@ -26,7 +26,7 @@ use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on discount codes: listDiscountCodes and readDiscountCode under the permission to view them,
- * createDiscountCode, changeDiscountCode and releaseDiscountCodeClaim under the permission to manage them, with what a
+ * createDiscountCode, changeDiscountCode and endDiscountCodeClaim under the permission to manage them, with what a
  * code takes off never changed and its uses counted from its claims (PAY-17, MEM-11).
  */
 final class DiscountCodeOperationsTest extends PricingTestCase
@@ -290,7 +290,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $released->assertJsonPath('id', $claim->public_id)->assertJsonPath('discountCodeId', $code->public_id)->assertJsonPath('payerId', $payer->public_id)->assertJsonPath('counts', false);
         $this->assertIsString($released->json('releasedAt'));
         $entry = DB::table('audit_entries')->where('record_type', 'discountRedemption')->where('record_public_id', $claim->public_id)->where('action', 'updated')->sole();
-        $this->assertSame([$admin->public_id, 'releaseDiscountCodeClaim'], [$entry->actor_person_id, $entry->operation_id]);
+        $this->assertSame([$admin->public_id, 'endDiscountCodeClaim'], [$entry->actor_person_id, $entry->operation_id]);
         $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $as)->assertJsonPath('uses', 0)->assertJsonPath('claims', []);
         $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('releasedAt', $released->json('releasedAt'));
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $this->people->person(), $this->order(), $this->fixture->day(0))));

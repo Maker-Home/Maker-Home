@@ -264,6 +264,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('readSampleStatus: the id of a PATCH begins change', $findings);
         $this->assertContains("readSampleStatus: a custom method's id begins with the first word of its path's verb merge, merge", $findings);
         $this->assertContains('putSketchPicture: no id begins put', $findings);
+        $this->assertContains('forgetSamplePerson: the id of a DELETE begins remove, retire, revoke, end, clear', $findings);
     }
 
     public function test_the_walk_fails_an_operation_open_to_a_personal_token_that_answers_a_secret_or_acts_on_the_callers_own_sign_in(): void
@@ -465,7 +466,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither addressesPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
         $letOff = array_keys(RouteWalk::notNamingPerson());
         sort($letOff);
-        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'closeFeedbackReport', 'deleteFeedbackReport', 'leaveSessionWaitlist', 'readFeedbackReport', 'readFeedbackReportNeighbors', 'readFeedbackReportScreenshot', 'readFeedbackReportVideo', 'readPersonCalendarFeed', 'readRegistrationPhoto', 'readSessionInstructorPhoto', 'readSessionWaitlistEntry', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryPhoto', 'removeSavedView', 'reopenFeedbackReport', 'setRegistrationNoShow'], $letOff, 'Only the website directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, three marks of a class\'s roster, and the four reads of a feedback report, each proven by its own test, are let off naming their path\'s person.');
+        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'closeFeedbackReport', 'endSessionWaitlistEntry', 'readFeedbackReport', 'readFeedbackReportNeighbors', 'readFeedbackReportScreenshot', 'readFeedbackReportVideo', 'readPersonCalendarFeed', 'readRegistrationPhoto', 'readSessionInstructorPhoto', 'readSessionWaitlistEntry', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryPhoto', 'removeFeedbackReport', 'removeSavedView', 'reopenFeedbackReport', 'setRegistrationNoShow'], $letOff, 'Only the website directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, three marks of a class\'s roster, and the four reads of a feedback report, each proven by its own test, are let off naming their path\'s person.');
     }
 
     public function test_the_walk_fails_a_filter_of_a_list_that_says_neither_what_it_reads_nor_is_on_the_list_of_those_everyone_sees(): void

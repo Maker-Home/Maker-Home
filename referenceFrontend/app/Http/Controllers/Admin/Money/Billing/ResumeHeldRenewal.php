@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/billing/memberships/{membershipId}/resume`: resume a renewal held for a
- * term refunded or voided (PAY-7, PAY-10, resumeRenewal), once the admin has decided the member goes
+ * term refunded or voided (PAY-7, PAY-10, clearRenewalHold), once the admin has decided the member goes
  * on: the billing schedule invoices the term at its next run. The API asks a recent reauthentication, so
  * the first answer may draw the dialog that confirms it is you over the payer's billing page, and its one
  * answer sends the press again. Back on that page, where a refusal is drawn beside the membership's row.
@@ -49,16 +49,16 @@ final readonly class ResumeHeldRenewal
     public function __invoke(Request $request, string $personId, string $membershipId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]).'#'.PersonSections::BILLING;
-        if ($this->access->knownNotPermitted('resumeRenewal')) {
+        if ($this->access->knownNotPermitted('clearRenewalHold')) {
             return $this->outcome->notPermitted($request, PayerBillingReader::formFor($membershipId), $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'resumeRenewal', PayerBillingReader::formFor($membershipId), $backTo);
+            return $this->outcome->untagged($request, 'clearRenewalHold', PayerBillingReader::formFor($membershipId), $backTo);
         }
-        $resumed = $this->api->resumeRenewal($membershipId, $etag);
+        $resumed = $this->api->clearRenewalHold($membershipId, $etag);
         if ($resumed instanceof Refusal) {
-            return $this->outcome->refused($request, $resumed, 'resumeRenewal', PayerBillingReader::formFor($membershipId), $backTo, ['membershipId' => $membershipId]);
+            return $this->outcome->refused($request, $resumed, 'clearRenewalHold', PayerBillingReader::formFor($membershipId), $backTo, ['membershipId' => $membershipId]);
         }
 
         return $this->outcome->shown($request, $backTo, PayerBillingReader::BILLED);

@@ -9,12 +9,12 @@ use App\Models\Pricing\DiscountRedemption;
 use App\Services\Pricing\DiscountRedemptions;
 
 /**
- * Release a claim of a discount code (PAY-17), so the use its order holds is free again: for a claim
+ * End a claim of a discount code (PAY-17), releasing it, so the use its order holds is free again: for a claim
  * whose order will never be charged and never ends. It is audited as every change is, and a claim released
  * already is answered as it is. The order is not changed: an order charged after its claim is released is
  * charged at the price it was given.
  */
-final readonly class ReleaseDiscountCodeClaim
+final readonly class EndDiscountCodeClaim
 {
     /**
      * @param  DiscountRedemptions  $redemptions  The claims.

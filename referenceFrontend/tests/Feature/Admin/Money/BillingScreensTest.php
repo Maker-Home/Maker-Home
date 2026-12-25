@@ -216,7 +216,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $from = '/admin/people/'.A::id('payer');
         $action = $from.'/billing/memberships/'.A::id('membership').'/resume';
 
-        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership(), $from, 'POST', $action, ['etag' => '"rTestTag"'], 'resumeRenewal', ['membershipId' => A::id('membership')]);
+        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership(), $from, 'POST', $action, ['etag' => '"rTestTag"'], 'clearRenewalHold', ['membershipId' => A::id('membership')]);
 
         $again->assertRedirect('http://localhost'.$from.'#billing');
         $this->assertNull(session('admin.done'));

@@ -21,7 +21,6 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Certifications\ChangeCertification;
 use App\Http\Controllers\Api\Certifications\CreateCertification;
 use App\Http\Controllers\Api\Certifications\CreateCertificationDocument;
-use App\Http\Controllers\Api\Certifications\DeleteCertification;
 use App\Http\Controllers\Api\Certifications\GrantCertification;
 use App\Http\Controllers\Api\Certifications\ListCertificationGrants;
 use App\Http\Controllers\Api\Certifications\ListCertificationHoldings;
@@ -31,6 +30,7 @@ use App\Http\Controllers\Api\Certifications\PreviewCertificationPermissions;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
 use App\Http\Controllers\Api\Certifications\ReadCertificationNeighbors;
+use App\Http\Controllers\Api\Certifications\RetireCertification;
 use App\Http\Controllers\Api\Certifications\RevokeCertificationHolding;
 use App\Http\Controllers\Api\Certifications\SetCertificationPermissions;
 use App\Http\Middleware\AlsoAsks;
@@ -90,7 +90,7 @@ Route::post('/certifications/{certificationId}/documents', [CreateCertificationD
     SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::CertificationInUse), RequireIfMatch::of('certificationId')]);
+Route::delete('/certifications/{certificationId}', [RetireCertification::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::CertificationInUse), RequireIfMatch::of('certificationId')]);
 Route::put('/certifications/{certificationId}/permissions', [SetCertificationPermissions::class, '__invoke'])->middleware([
     CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),

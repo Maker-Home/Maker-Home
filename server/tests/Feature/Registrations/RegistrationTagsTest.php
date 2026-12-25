@@ -124,7 +124,7 @@ final class RegistrationTagsTest extends AttendanceTestCase
             },
             'changeCheckIn' => fn (): array => $ofCheckIn('PATCH', ['late' => true], true),
             'removeCheckIn' => fn (): array => $ofCheckIn('DELETE', null, false),
-            'leaveSessionWaitlist' => function () use ($full): array {
+            'endSessionWaitlistEntry' => function () use ($full): array {
                 $id = $this->joined($full);
                 $person = (int) DB::table('session_waitlist_entries')->where('public_id', $id)->value('person_id');
 

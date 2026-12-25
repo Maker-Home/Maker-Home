@@ -16,7 +16,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Leave the waitlist of an item (SVC-10): the entry ends as left, whether its person leaves, turns an
+ * End an entry on the waitlist of an item (SVC-10): the entry ends as left, whether its person leaves, turns an
  * offer down or an admin removes it. With a unit offered this declines it, and the unit is offered on at
  * once. One ended is answered as it stands.
  *
@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
  * key as who ended it (API-22). Until the migration that keeps the key has run, a key is refused as
  * unavailable.
  */
-final readonly class LeaveItemWaitlist
+final readonly class EndItemWaitlistEntry
 {
     /**
      * @param  ItemWaitlists  $waitlists  Leaves it.

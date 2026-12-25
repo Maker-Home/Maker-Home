@@ -17,7 +17,7 @@ final readonly class ImportRunsSection
      * @param  string  $pluginId  The import source's id, which the runs are filtered by.
      * @param  bool  $mayStartRuns  Whether the caller may start a run (`startImportRun`).
      * @param  bool  $mayLinkRecords  Whether the caller may link a record a run could not place to a person (`linkImportedRecord`).
-     * @param  bool  $mayUnlinkRecords  Whether the caller may undo such a link (`unlinkImportedRecord`).
+     * @param  bool  $mayUnlinkRecords  Whether the caller may undo such a link (`removeImportLink`).
      * @param  bool  $maySettleGoneRecords  Whether the caller may settle a record gone from the source (`settleGoneImportRecord`).
      * @param  bool  $mayRefreshPeople  Whether the caller may bring one person up to date from the source (`refreshPersonFromImport`).
      * @param  int  $waitingForAPerson  How many records the newest finished run of the whole source left waiting for a person: one it could not place that nobody has linked since, and one gone from the source that nobody has settled. Worked out as it is read.

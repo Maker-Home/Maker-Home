@@ -89,7 +89,7 @@
                                     </x-permitted-action>
                                 @endif
                                 @if (array_filter($reasons ?? [], static fn (RenewalHoldReason|string $reason): bool => BillingWords::holdIsResumed($reason)) !== [])
-                                    <x-permitted-action operation="resumeRenewal" label="Resume renewal" testid="resumeRenewal" small>
+                                    <x-permitted-action operation="clearRenewalHold" label="Resume renewal" testid="resumeRenewal" small>
                                         <x-confirm-action :id="'resume'.$thing->forId" testid="resumeRenewal" label="Resume renewal" tone="primary" small
                                                           :title="'Resume renewal of '.$thing->words.'?'" confirm="Resume renewal"
                                                           :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId, ...($fromList ?? [])])" :target="\App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED"

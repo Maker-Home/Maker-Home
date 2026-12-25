@@ -50,7 +50,7 @@ final class ItemWaitlistTagsTest extends ItemWaitlistsTestCase
         [, $as] = $this->signedIn(person: $member);
         [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
-        $this->assertStaleRefusedAndCurrentTaken(['leaveItemWaitlist' => [
+        $this->assertStaleRefusedAndCurrentTaken(['endItemWaitlistEntry' => [
             'record' => fn (): string => '/api/v1/itemWaitlistEntries/'.$this->joined($this->fullItem(), $member)->public_id,
             'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers),
             'meanwhile' => function (string $read) use ($admin): void {

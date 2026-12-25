@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /sessions/{sessionId}/waitlist-entries/{sessionWaitlistEntryId}`: the person signed in leaves a session's
  * waiting list, from the session's panel or from their page of registrations, behind an "are you sure" box (EVT-31,
- * `leaveSessionWaitlist`).
+ * `endSessionWaitlistEntry`).
  *
  * With a seat offered this declines it, and the server passes it on at once. The browser goes back to the page the
  * press was made on: the page of registrations where the request's Referer from this frontend names it, and
@@ -51,12 +51,12 @@ final readonly class LeaveSessionWaitlist
         $backTo = $this->backTo($request, $sessionId);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'leaveSessionWaitlist', MemberSide::WAITLIST_FORM, $backTo);
+            return $this->outcome->untagged($request, 'endSessionWaitlistEntry', MemberSide::WAITLIST_FORM, $backTo);
         }
-        $left = $this->api->leaveSessionWaitlist($sessionWaitlistEntryId, $etag);
+        $left = $this->api->endSessionWaitlistEntry($sessionWaitlistEntryId, $etag);
 
         return $left instanceof Refusal
-            ? $this->outcome->refused($request, $left, 'leaveSessionWaitlist', MemberSide::WAITLIST_FORM, $backTo)
+            ? $this->outcome->refused($request, $left, 'endSessionWaitlistEntry', MemberSide::WAITLIST_FORM, $backTo)
             : $this->outcome->done($request, $backTo, WaitlistWords::LEFT);
     }
 

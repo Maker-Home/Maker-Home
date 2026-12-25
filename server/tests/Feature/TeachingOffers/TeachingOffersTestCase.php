@@ -9,9 +9,9 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Calendar\ListSessionsRequest;
 use App\Http\Requests\TeachingOffers\AcceptTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\DeclineTeachingOfferRequest;
+use App\Http\Requests\TeachingOffers\EndTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\ListTeachingOffersRequest;
 use App\Http\Requests\TeachingOffers\OfferToTeachRequest;
-use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -38,7 +38,7 @@ use Tests\Feature\Demand\DemandTestCase;
 abstract class TeachingOffersTestCase extends DemandTestCase
 {
     /** The form requests the operations called here bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, DeclineTeachingOfferRequest::class, WithdrawTeachingOfferRequest::class, ListSessionsRequest::class];
+    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, DeclineTeachingOfferRequest::class, EndTeachingOfferRequest::class, ListSessionsRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.

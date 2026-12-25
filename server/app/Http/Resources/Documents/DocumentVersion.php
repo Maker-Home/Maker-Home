@@ -49,7 +49,7 @@ final readonly class DocumentVersion implements ShownForRecord
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  bool  $signed  Whether anyone has signed it, whatever has become of the signature since. A signed
      *                        version is never deleted, and one nobody signed may be, but for the current one
-     *                        (deleteDocumentVersion). Given to a caller who reads every document or who may delete
+     *                        (removeDocumentVersion). Given to a caller who reads every document or who may delete
      *                        a version of this one, whoever manages agreements and a certification's stewards
      *                        among them, as the document is asked.
      * @param  ?object  $document  The document as a path names it, which a field shown with a permission is asked of;

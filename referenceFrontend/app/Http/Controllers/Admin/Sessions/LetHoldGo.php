@@ -46,9 +46,9 @@ final readonly class LetHoldGo
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.sessions.show', ['sessionId' => $sessionId, ...ChangeProgram::listOf($request)]);
-        $canceled = $this->api->cancelSessionPurchase($sessionId, $purchaseId);
+        $canceled = $this->api->endSessionPurchase($sessionId, $purchaseId);
         if ($canceled instanceof Refusal) {
-            return $this->outcome->refused($request, $canceled, 'cancelSessionPurchase', self::FORM, $backTo);
+            return $this->outcome->refused($request, $canceled, 'endSessionPurchase', self::FORM, $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, ShowSession::HOLDS);

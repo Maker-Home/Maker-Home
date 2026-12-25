@@ -25,7 +25,7 @@ use Tests\Support\Purchases\TestPurchaseType;
  * Deleting a version of a document: a version nobody signed that is not current goes, its PDF with it, and the
  * current one and a signed one are refused (AGR-1).
  */
-final class DeleteDocumentVersionTest extends SignedDocumentsTestCase
+final class RemoveDocumentVersionTest extends SignedDocumentsTestCase
 {
     public function test_it_asks_publishings_permission_and_a_version_nobody_signed_goes_with_its_pdf_once(): void
     {

@@ -13,8 +13,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\SessionWaitlistEntries\EndSessionWaitlistEntry;
 use App\Http\Controllers\Api\SessionWaitlistEntries\JoinSessionWaitlist;
-use App\Http\Controllers\Api\SessionWaitlistEntries\LeaveSessionWaitlist;
 use App\Http\Controllers\Api\SessionWaitlistEntries\ListPersonSessionWaitlistEntries;
 use App\Http\Controllers\Api\SessionWaitlistEntries\ListSessionWaitlistEntries;
 use App\Http\Controllers\Api\SessionWaitlistEntries\ReadSessionWaitlistEntry;
@@ -48,7 +48,7 @@ Route::get('/people/{personId}/sessionWaitlistEntries', [ListPersonSessionWaitli
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::delete('/sessionWaitlistEntries/{sessionWaitlistEntryId}', [LeaveSessionWaitlist::class, '__invoke'])->middleware([
+Route::delete('/sessionWaitlistEntries/{sessionWaitlistEntryId}', [EndSessionWaitlistEntry::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

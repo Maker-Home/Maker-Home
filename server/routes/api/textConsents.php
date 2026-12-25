@@ -12,9 +12,9 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\TextConsents\ClearTextConsent;
 use App\Http\Controllers\Api\TextConsents\ReadPersonTextConsent;
 use App\Http\Controllers\Api\TextConsents\SetTextConsent;
-use App\Http\Controllers\Api\TextConsents\WithdrawTextConsent;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -29,7 +29,7 @@ Route::get('/people/{personId}/textConsent', [ReadPersonTextConsent::class, '__i
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__invoke'])->middleware([
+Route::delete('/people/{personId}/textConsent', [ClearTextConsent::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

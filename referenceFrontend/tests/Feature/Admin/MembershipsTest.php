@@ -607,7 +607,7 @@ final class MembershipsTest extends AdminTestCase
         self::assertNothingInline($page);
         $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($reauthentication);
-        $this->assertSame(['resumeRenewal', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
+        $this->assertSame(['clearRenewalHold', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
         $this->assertCount(2, $this->api->callsTo('DELETE', $path.'/renewalHold'));
     }
 

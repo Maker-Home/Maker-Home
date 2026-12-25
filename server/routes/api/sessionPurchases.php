@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\SessionPurchases\CancelSessionPurchase;
+use App\Http\Controllers\Api\SessionPurchases\EndSessionPurchase;
 use App\Http\Controllers\Api\SessionPurchases\ListSessionPurchases;
 use App\Http\Controllers\Api\SessionPurchases\StartSessionPurchase;
 use App\Http\Middleware\AlsoAsks;
@@ -34,7 +34,7 @@ Route::get('/sessions/{sessionId}/purchases', [ListSessionPurchases::class, '__i
     CheckScope::using(TokenScope::Everything),
 ]);
 // A purchase of another event's is not found, as an id that names nothing.
-Route::delete('/sessions/{sessionId}/purchases/{purchaseId}', [CancelSessionPurchase::class, '__invoke'])->middleware([
+Route::delete('/sessions/{sessionId}/purchases/{purchaseId}', [EndSessionPurchase::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'sessionPurchase'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

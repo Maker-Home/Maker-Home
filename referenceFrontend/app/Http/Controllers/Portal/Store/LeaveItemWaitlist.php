@@ -65,11 +65,11 @@ final readonly class LeaveItemWaitlist
             : $this->urls->route('portal.store', [], false);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'leaveItemWaitlist', self::FORM, $backTo);
+            return $this->outcome->untagged($request, 'endItemWaitlistEntry', self::FORM, $backTo);
         }
-        $left = $this->api->leaveItemWaitlist($itemWaitlistEntryId, $etag);
+        $left = $this->api->endItemWaitlistEntry($itemWaitlistEntryId, $etag);
         if ($left instanceof Refusal) {
-            return $this->outcome->refused($request, $left, 'leaveItemWaitlist', self::FORM, $backTo);
+            return $this->outcome->refused($request, $left, 'endItemWaitlistEntry', self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $backTo, FormInput::text($request, self::TURNED_DOWN) === '1' ? StoreWords::TURNED_DOWN : StoreWords::LEFT_WAITLIST);

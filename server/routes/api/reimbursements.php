@@ -19,12 +19,12 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Reimbursements\ApproveReimbursementRequest;
 use App\Http\Controllers\Api\Reimbursements\CreateReimbursementRequest;
 use App\Http\Controllers\Api\Reimbursements\DeclineReimbursementRequest;
+use App\Http\Controllers\Api\Reimbursements\EndReimbursementRequest;
 use App\Http\Controllers\Api\Reimbursements\ListPersonReimbursementRequests;
 use App\Http\Controllers\Api\Reimbursements\ListReimbursementRequests;
 use App\Http\Controllers\Api\Reimbursements\ReadReimbursementReceipt;
 use App\Http\Controllers\Api\Reimbursements\ReadReimbursementRequest;
 use App\Http\Controllers\Api\Reimbursements\VoidReimbursementRequest;
-use App\Http\Controllers\Api\Reimbursements\WithdrawReimbursementRequest;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -99,7 +99,7 @@ Route::post('/reimbursementRequests/{reimbursementRequestId}/decline', [DeclineR
     RequireIfMatch::of('reimbursementRequestId'),
 ]);
 // Only the person who asked withdraws one, while it waits; twice is the same as once.
-Route::delete('/reimbursementRequests/{reimbursementRequestId}', [WithdrawReimbursementRequest::class, '__invoke'])->middleware([
+Route::delete('/reimbursementRequests/{reimbursementRequestId}', [EndReimbursementRequest::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

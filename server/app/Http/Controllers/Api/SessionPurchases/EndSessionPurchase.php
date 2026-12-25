@@ -12,11 +12,11 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Let a hold of seats at a session go, as an admin (EVT-6, SEC-13): the purchase is
+ * End a hold of seats at a session, as an admin (EVT-6, SEC-13): the purchase is
  * canceled, so its seats are free at once and what was typed is deleted. One not open is answered as it
  * stands. A purchase that is not one of this session's is answered not found, as an id that names nothing.
  */
-final readonly class CancelSessionPurchase
+final readonly class EndSessionPurchase
 {
     /**
      * @param  SessionHolds  $holds  The purchases of the session.

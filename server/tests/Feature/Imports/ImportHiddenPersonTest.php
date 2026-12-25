@@ -36,7 +36,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
             'refreshPersonFromImport' => ['POST', '/importRefreshes', null],
             'readPersonImportRefresh' => ['GET', '/importRefreshes/'.$run->publicId->value, null],
             'linkImportedRecord' => ['POST', '/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'h2']],
-            'unlinkImportedRecord' => ['DELETE', '/importLinks/'.$source->id->value, null],
+            'removeImportLink' => ['DELETE', '/importLinks/'.$source->id->value, null],
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $rows = $this->rowCounts();

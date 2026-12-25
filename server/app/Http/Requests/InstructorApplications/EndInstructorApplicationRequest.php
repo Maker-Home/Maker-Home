@@ -10,7 +10,7 @@ use App\Http\Requests\ApiRequest;
  * The input of withdrawing one's own instructor application (EVT-41): none, so a field sent
  * is refused.
  */
-final class WithdrawInstructorApplicationRequest extends ApiRequest
+final class EndInstructorApplicationRequest extends ApiRequest
 {
     /**
      * No field.

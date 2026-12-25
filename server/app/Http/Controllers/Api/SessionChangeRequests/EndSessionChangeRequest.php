@@ -16,12 +16,12 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Withdraw a request to move or cancel a session (EVT-11): the instructor who asked takes it back while it
+ * End a request to move or cancel a session (EVT-11): the instructor who asked withdraws it while it
  * waits, and it leaves the events role's list. A request another instructor of the session asked is refused
  * exactly as one that is not there is refused them (SEC-10). The answer is the request as its read gives it,
  * withdrawn, with its new tag.
  */
-final readonly class WithdrawSessionChangeRequest
+final readonly class EndSessionChangeRequest
 {
     /**
      * @param  SessionChangeRequests  $requests  Withdraws it.

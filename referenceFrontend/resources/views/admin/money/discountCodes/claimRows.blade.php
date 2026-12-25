@@ -37,7 +37,7 @@
         </td>
         <td>
             @if ($claim->counts)
-                <x-permitted-action operation="releaseDiscountCodeClaim" label="Release" testid="releaseClaim" small>
+                <x-permitted-action operation="endDiscountCodeClaim" label="Release" testid="releaseClaim" small>
                     <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
                                       title="Release this use?" confirm="Release"
                                       :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id, ...$fromList])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::CLAIMS">

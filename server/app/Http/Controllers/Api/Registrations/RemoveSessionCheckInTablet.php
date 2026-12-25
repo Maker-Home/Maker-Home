@@ -10,11 +10,11 @@ use App\Support\Hardware\HardwareAtSession;
 use App\Support\Refusal;
 
 /**
- * Release a check-in tablet from a session sooner than the session's window ends (HW-11): it is
- * idle at once, and its key reaches nothing. Whoever may point a tablet at the session may release it. A
+ * Remove a check-in tablet from a session sooner than the session's window ends (HW-11): it is
+ * idle at once, and its key reaches nothing. Whoever may point a tablet at the session may remove it. A
  * tablet that does not reach this session is answered the same, and nothing is written.
  */
-final readonly class ReleaseCheckInTablet
+final readonly class RemoveSessionCheckInTablet
 {
     /**
      * @param  HardwarePointing  $pointing  Releases it.

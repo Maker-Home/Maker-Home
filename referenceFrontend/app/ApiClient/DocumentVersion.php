@@ -27,7 +27,7 @@ final readonly class DocumentVersion
      * @param  Reference|null  $madeByIntegrationKey  The integration key that made it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      * @param  string|null  $signAgainBy  The day by which everyone who signed an earlier version of the document must sign this one. From that day, in the organization's time zone, a signature of an earlier version does not count. Null where earlier signatures still count.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
-     * @param  bool|null  $signed  Whether anyone has signed it, whatever has become of the signature since. A signed version is never deleted, and one nobody signed may be, but for the current one (deleteDocumentVersion). Given to a caller who reads every document or who may delete a version of this one, whoever manages agreements and a certification's stewards among them, as the document is asked.
+     * @param  bool|null  $signed  Whether anyone has signed it, whatever has become of the signature since. A signed version is never deleted, and one nobody signed may be, but for the current one (removeDocumentVersion). Given to a caller who reads every document or who may delete a version of this one, whoever manages agreements and a certification's stewards among them, as the document is asked.
      */
     public function __construct(
         public string $etag,

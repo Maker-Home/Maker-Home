@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/certifications/{certificationId}`: delete a certification (CERT-1, deleteCertification). It
+ * `DELETE /admin/certifications/{certificationId}`: delete a certification (CERT-1, retireCertification). It
  * is kept on record with its holdings, takes no change and is granted to nobody; one still required by a tool
  * or an area is refused in the API's words, drawn on its page beside Delete.
  */
@@ -51,11 +51,11 @@ final readonly class DeleteCertification
         $backTo = $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'deleteCertification', self::FORM, $backTo);
+            return $this->outcome->untagged($request, 'retireCertification', self::FORM, $backTo);
         }
-        $deleted = $this->api->deleteCertification($certificationId, $etag);
+        $deleted = $this->api->retireCertification($certificationId, $etag);
         if ($deleted instanceof Refusal) {
-            return $this->outcome->refused($request, $deleted, 'deleteCertification', self::FORM, $backTo, ['certificationId' => $certificationId]);
+            return $this->outcome->refused($request, $deleted, 'retireCertification', self::FORM, $backTo, ['certificationId' => $certificationId]);
         }
 
         return $this->responses->to($this->urls->route('admin.certifications.index'));

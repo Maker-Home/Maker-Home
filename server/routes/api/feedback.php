@@ -15,12 +15,12 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Feedback\CloseFeedbackReport;
-use App\Http\Controllers\Api\Feedback\DeleteFeedbackReport;
 use App\Http\Controllers\Api\Feedback\ListFeedbackReports;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReport;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReportNeighbors;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReportScreenshot;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReportVideo;
+use App\Http\Controllers\Api\Feedback\RemoveFeedbackReport;
 use App\Http\Controllers\Api\Feedback\ReopenFeedbackReport;
 use App\Http\Controllers\Api\Feedback\SendFeedbackReport;
 use App\Http\Middleware\CheckPermission;
@@ -94,7 +94,7 @@ Route::post('/feedbackReports/{feedbackReportId}/reopen', [ReopenFeedbackReport:
     KeepIdempotency::class,
     RequireIfMatch::of('feedbackReportId'),
 ]);
-Route::delete('/feedbackReports/{feedbackReportId}', [DeleteFeedbackReport::class, '__invoke'])->middleware([
+Route::delete('/feedbackReports/{feedbackReportId}', [RemoveFeedbackReport::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

@@ -71,7 +71,7 @@ final class BillingTagsTest extends BillingTestCase
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
 
         $this->assertGuardedFor($this->writes()['setRenewalByInvoice'], $token, 'A personal token');
-        $this->assertGuardedFor($this->writes()['resumeRenewal'], $key, 'An integration key');
+        $this->assertGuardedFor($this->writes()['clearRenewalHold'], $key, 'An integration key');
     }
 
     public function test_a_token_its_person_narrowed_is_asked_the_tag_where_it_reads_the_membership_and_none_where_it_does_not(): void
@@ -138,7 +138,7 @@ final class BillingTagsTest extends BillingTestCase
                 'meanwhile' => $renamed,
                 'stored' => $stored,
             ],
-            'resumeRenewal' => ['record' => fn (): string => '/api/v1/memberships/'.$this->held()->public_id, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/renewalHold', null, $headers), 'meanwhile' => $renamed, 'stored' => $stored],
+            'clearRenewalHold' => ['record' => fn (): string => '/api/v1/memberships/'.$this->held()->public_id, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/renewalHold', null, $headers), 'meanwhile' => $renamed, 'stored' => $stored],
         ];
     }
 

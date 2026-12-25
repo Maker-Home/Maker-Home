@@ -2208,7 +2208,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Cancel an invitation to take a place on a plan.
+     * Revoke an invitation to take a place on a plan.
      *
      * `DELETE /api/v1/membershipInvitations/{membershipInvitationId}`, permission members.membershipInvitation.delete.
      *
@@ -2217,7 +2217,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelMembershipInvitation(string $membershipInvitationId, string $ifMatch): true|Refusal
+    public function revokeMembershipInvitation(string $membershipInvitationId, string $ifMatch): true|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -3182,7 +3182,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Leave the waitlist of an item.
+     * End an entry on the waitlist of an item.
      *
      * `DELETE /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlistEntry.delete.
      *
@@ -3191,7 +3191,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function leaveItemWaitlist(string $itemWaitlistEntryId, string $ifMatch): ItemWaitlistEntry|Refusal
+    public function endItemWaitlistEntry(string $itemWaitlistEntryId, string $ifMatch): ItemWaitlistEntry|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -5343,7 +5343,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Release a claim of a discount code, so the use its order holds is free again.
+     * End a claim of a discount code, releasing it, so the use its order holds is free again.
      *
      * `DELETE /api/v1/discountCodeClaims/{discountCodeClaimId}`, permission money.discountCodeClaim.delete.
      *
@@ -5351,7 +5351,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function releaseDiscountCodeClaim(string $discountCodeClaimId): DiscountCodeClaim|Refusal
+    public function endDiscountCodeClaim(string $discountCodeClaimId): DiscountCodeClaim|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/discountCodeClaims/{discountCodeClaimId}', ['{discountCodeClaimId}' => rawurlencode((string) $discountCodeClaimId)]), [], null, []);
         if (! $response->successful()) {
@@ -6191,7 +6191,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Let a membership renew again whose last term was refunded whole or voided whole, once an admin has decided the member goes on.
+     * Clear the renewal hold of a membership whose last term was refunded whole or voided whole, once an admin has decided the member goes on.
      *
      * `DELETE /api/v1/memberships/{membershipId}/renewalHold`, permission money.membershipRenewal.delete.
      *
@@ -6200,7 +6200,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function resumeRenewal(string $membershipId, string $ifMatch): Membership|Refusal
+    public function clearRenewalHold(string $membershipId, string $ifMatch): Membership|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -7994,7 +7994,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Withdraw a reimbursement request.
+     * End a reimbursement request.
      *
      * `DELETE /api/v1/reimbursementRequests/{reimbursementRequestId}`, built in for own.
      *
@@ -8003,7 +8003,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawReimbursementRequest(string $reimbursementRequestId, string $ifMatch): ReimbursementRequest|Refusal
+    public function endReimbursementRequest(string $reimbursementRequestId, string $ifMatch): ReimbursementRequest|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -9951,7 +9951,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Release a check-in tablet from a session sooner than the session's window ends.
+     * Remove a check-in tablet from a session sooner than the session's window ends.
      *
      * `DELETE /api/v1/sessions/{sessionId}/checkInTablets/{hardwareId}`, permission events.checkInTablet.delete.
      *
@@ -9960,7 +9960,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function releaseCheckInTablet(string $sessionId, string $hardwareId): true|Refusal
+    public function removeSessionCheckInTablet(string $sessionId, string $hardwareId): true|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/sessions/{sessionId}/checkInTablets/{hardwareId}', ['{sessionId}' => rawurlencode((string) $sessionId), '{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
         if (! $response->successful()) {
@@ -10355,7 +10355,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Let a hold of seats at a session go, as an admin.
+     * End a hold of seats at a session, as an admin.
      *
      * `DELETE /api/v1/sessions/{sessionId}/purchases/{purchaseId}`, permission events.sessionPurchase.delete.
      *
@@ -10364,7 +10364,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelSessionPurchase(string $sessionId, string $purchaseId): Purchase|Refusal
+    public function endSessionPurchase(string $sessionId, string $purchaseId): Purchase|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/sessions/{sessionId}/purchases/{purchaseId}', ['{sessionId}' => rawurlencode((string) $sessionId), '{purchaseId}' => rawurlencode((string) $purchaseId)]), [], null, []);
         if (! $response->successful()) {
@@ -10430,7 +10430,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Leave a session's waitlist.
+     * End a place on a session's waitlist.
      *
      * `DELETE /api/v1/sessionWaitlistEntries/{sessionWaitlistEntryId}`, permission events.sessionWaitlistEntry.delete.
      *
@@ -10439,7 +10439,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function leaveSessionWaitlist(string $sessionWaitlistEntryId, string $ifMatch): WaitlistEntry|Refusal
+    public function endSessionWaitlistEntry(string $sessionWaitlistEntryId, string $ifMatch): WaitlistEntry|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -10941,7 +10941,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Withdraw an offer to teach.
+     * End an offer to teach.
      *
      * `DELETE /api/v1/teachingOffers/{teachingOfferId}`, built in for own.
      *
@@ -10950,7 +10950,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawTeachingOffer(string $teachingOfferId, string $ifMatch): TeachingOffer|Refusal
+    public function endTeachingOffer(string $teachingOfferId, string $ifMatch): TeachingOffer|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -11056,7 +11056,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Withdraw an instructor application.
+     * End an instructor application.
      *
      * `DELETE /api/v1/instructorApplications/{instructorApplicationId}`, built in for own.
      *
@@ -11065,7 +11065,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawInstructorApplication(string $instructorApplicationId, string $ifMatch): InstructorApplication|Refusal
+    public function endInstructorApplication(string $instructorApplicationId, string $ifMatch): InstructorApplication|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -11250,7 +11250,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Withdraw a request to move or cancel a session.
+     * End a request to move or cancel a session.
      *
      * `DELETE /api/v1/sessionChangeRequests/{sessionChangeRequestId}`, built in for instructor.
      *
@@ -11259,7 +11259,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawSessionChangeRequest(string $sessionChangeRequestId, string $ifMatch): SessionChangeRequest|Refusal
+    public function endSessionChangeRequest(string $sessionChangeRequestId, string $ifMatch): SessionChangeRequest|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -12398,7 +12398,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Delete a certification.
+     * Retire a certification.
      *
      * `DELETE /api/v1/certifications/{certificationId}`, permission certifications.certification.delete.
      *
@@ -12407,7 +12407,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function deleteCertification(string $certificationId, string $ifMatch): Certification|Refusal
+    public function retireCertification(string $certificationId, string $ifMatch): Certification|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -12859,7 +12859,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Unassign an access card.
+     * Revoke an access card.
      *
      * `DELETE /api/v1/people/{personId}/accessCards/{accessCardId}`, permission access.accessCard.delete.
      *
@@ -12868,7 +12868,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function unassignAccessCard(string $personId, string $accessCardId): AccessCard|Refusal
+    public function revokeAccessCard(string $personId, string $accessCardId): AccessCard|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/accessCards/{accessCardId}', ['{personId}' => rawurlencode((string) $personId), '{accessCardId}' => rawurlencode((string) $accessCardId)]), [], null, []);
         if (! $response->successful()) {
@@ -14623,7 +14623,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Untie a person's account at a chat transport.
+     * Remove a person's account at a chat transport, untying it.
      *
      * `DELETE /api/v1/people/{personId}/chatAccounts/{pluginId}`, permission messages.chatAccount.delete.
      *
@@ -14632,7 +14632,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function untieChatAccount(string $personId, string $pluginId): true|Refusal
+    public function removeChatAccount(string $personId, string $pluginId): true|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/chatAccounts/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], null, []);
         if (! $response->successful()) {
@@ -14685,7 +14685,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Withdraw a person's consent to texts.
+     * Clear a person's consent to texts, withdrawing it.
      *
      * `DELETE /api/v1/people/{personId}/textConsent`, permission messages.textConsent.delete.
      *
@@ -14694,7 +14694,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function withdrawTextConsent(string $personId, string $ifMatch): NotificationTextConsent|Refusal
+    public function clearTextConsent(string $personId, string $ifMatch): NotificationTextConsent|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -15413,7 +15413,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Delete a version of a document.
+     * Remove a version of a document.
      *
      * `DELETE /api/v1/documents/{documentId}/versions/{documentVersionNumber}`, permission messages.documentVersion.delete.
      *
@@ -15422,7 +15422,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function deleteDocumentVersion(string $documentId, string $documentVersionNumber): true|Refusal
+    public function removeDocumentVersion(string $documentId, string $documentVersionNumber): true|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}/versions/{documentVersionNumber}', ['{documentId}' => rawurlencode((string) $documentId), '{documentVersionNumber}' => rawurlencode((string) $documentVersionNumber)]), [], null, []);
         if (! $response->successful()) {
@@ -18565,7 +18565,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Lift a block.
+     * End a block.
      *
      * `DELETE /api/v1/blockedAddresses/{blockedAddressId}`, permission system.blockedAddress.delete.
      *
@@ -18573,7 +18573,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function unblockAddress(string $blockedAddressId): true|Refusal
+    public function endBlockedAddress(string $blockedAddressId): true|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/blockedAddresses/{blockedAddressId}', ['{blockedAddressId}' => rawurlencode((string) $blockedAddressId)]), [], null, []);
         if (! $response->successful()) {
@@ -18979,7 +18979,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Undo a link of a source's record to a person made by mistake, with a standing reauthentication.
+     * Remove a link of a source's record to a person made by mistake, with a standing reauthentication.
      *
      * `DELETE /api/v1/people/{personId}/importLinks/{pluginId}`, permission system.importLink.delete.
      *
@@ -18988,7 +18988,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function unlinkImportedRecord(string $personId, string $pluginId): UndoneImportLinks|Refusal
+    public function removeImportLink(string $personId, string $pluginId): UndoneImportLinks|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/importLinks/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], null, []);
         if (! $response->successful()) {
@@ -19524,7 +19524,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Delete a feedback report with its screenshot and recording.
+     * Remove a feedback report with its screenshot and recording.
      *
      * `DELETE /api/v1/feedbackReports/{feedbackReportId}`, permission system.feedbackReport.delete.
      *
@@ -19533,7 +19533,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function deleteFeedbackReport(string $feedbackReportId, string $ifMatch): true|Refusal
+    public function removeFeedbackReport(string $feedbackReportId, string $ifMatch): true|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;

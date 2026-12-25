@@ -134,7 +134,7 @@ final class ChargeMattersTest extends PaymentsTestCase
             }
         }
         $holders = [];
-        foreach (['chargeAccountNow', 'resumeRenewal', 'assignItem', 'takeItem'] as $operationId) {
+        foreach (['chargeAccountNow', 'clearRenewalHold', 'assignItem', 'takeItem'] as $operationId) {
             $permission = $declared[$operationId] ?? null;
             $this->assertInstanceOf(Permission::class, $permission, "{$operationId} declares a permission.");
             $holders[$operationId] = [$permission->value, ...array_values(array_filter(
@@ -145,7 +145,7 @@ final class ChargeMattersTest extends PaymentsTestCase
 
         $this->assertSame([
             'chargeAccountNow' => ['money.account.chargeDue', 'Treasurer'],
-            'resumeRenewal' => ['money.membershipRenewal.delete', 'Treasurer'],
+            'clearRenewalHold' => ['money.membershipRenewal.delete', 'Treasurer'],
             'assignItem' => ['members.recurringItem.create', StartingRoles::MEMBERSHIP],
             // A member's own: no role gives it, and an admin it charges another person's method for asks the
             // item's matter beside it, as the items' own test of a household shows.

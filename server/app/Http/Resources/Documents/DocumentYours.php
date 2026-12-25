@@ -21,7 +21,7 @@ final readonly class DocumentYours
      * @param  bool  $mayPublish  Whether the caller may publish a new version of it (`publishDocumentVersion`).
      * @param  bool  $mayRetire  Whether the caller may retire it (`retireDocument`).
      * @param  bool  $mayDeleteVersions  Whether the caller may delete a version of it nobody signed that is not
-     *                                   current (`deleteDocumentVersion`).
+     *                                   current (`removeDocumentVersion`).
      * @param  bool  $inAudience  Whether the caller is in the document's audience, by the audience alone: true for a
      *                            document for everyone, false for a caller with no person and for a retired document.
      */

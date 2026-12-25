@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/notifications/texts`: withdraw the consent to texts (MSG-9,
- * `withdrawTextConsent`), from the "are you sure" on the Notifications page. No text is sent from then on.
+ * `clearTextConsent`), from the "are you sure" on the Notifications page. No text is sent from then on.
  * Withdrawing a consent that does not stand changes nothing. Either way the browser goes back to the
  * page, which says so, or shows the API's refusal in the consent's card. It goes with the version tag of
  * the consent the box was drawn with ({@see RecordTags}).
@@ -48,11 +48,11 @@ final readonly class WithdrawTextConsent
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'withdrawTextConsent', ShowNotifications::TEXT_FORM, $page);
+            return $this->outcome->untagged($request, 'clearTextConsent', ShowNotifications::TEXT_FORM, $page);
         }
-        $withdrawn = $this->api->withdrawTextConsent($token->person->id, $etag);
+        $withdrawn = $this->api->clearTextConsent($token->person->id, $etag);
         if ($withdrawn instanceof Refusal) {
-            return $this->outcome->refused($request, $withdrawn, 'withdrawTextConsent', ShowNotifications::TEXT_FORM, $page);
+            return $this->outcome->refused($request, $withdrawn, 'clearTextConsent', ShowNotifications::TEXT_FORM, $page);
         }
 
         return $this->outcome->shown($request, $page, ShowNotifications::TEXTS_AND_GROUPS);

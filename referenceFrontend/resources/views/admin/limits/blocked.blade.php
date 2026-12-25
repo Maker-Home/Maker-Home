@@ -27,7 +27,7 @@
                         <td>{{ $moments->show($block->createdAt) }}</td>
                         <td>{{ $block->endsAt === null ? 'Stays until an admin unblocks it' : $moments->show($block->endsAt) }}</td>
                         <td>
-                            <x-permitted-action operation="unblockAddress" label="Unblock" :testid="'lift-'.$block->id" small>
+                            <x-permitted-action operation="endBlockedAddress" label="Unblock" :testid="'lift-'.$block->id" small>
                                 <x-confirm-action :id="'lift-'.$block->id" :testid="'lift-'.$block->id" tone="primary" small :label="'Unblock'" :title="'Unblock '.$block->range.'?'" confirm="Unblock" :action="route('admin.limits.unblock', ['blockedAddressId' => $block->id])" method="delete" target="blockedList">
                                     <p class="mb-0">It can reach the site again. The usual limits still apply.</p>
                                 </x-confirm-action>
