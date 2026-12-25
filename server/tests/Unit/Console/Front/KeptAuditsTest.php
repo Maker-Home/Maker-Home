@@ -10,7 +10,7 @@ use Symfony\Component\Clock\MockClock;
 
 /**
  * A kept report of the check of the dependencies is fresh for a day while the lock files are as they were
- * (docs/codingStandards.md, Enforcement and review).
+ * (SEC-27).
  */
 final class KeptAuditsTest extends TestCase
 {

@@ -7,8 +7,7 @@ namespace App\Console\Front;
 use Psr\Clock\ClockInterface;
 
 /**
- * The reports of the check of the dependencies kept for a day (docs/codingStandards.md, Enforcement and
- * review), so `mh lint` asks the advisory databases once a day and not on every run.
+ * The reports of the check of the dependencies kept for a day (SEC-27), so `mh lint` asks the advisory databases once a day and not on every run.
  *
  * The three audits, Composer's of the server's and the frontend's lock files and npm's of the browser tests', are kept under
  * {@see FOLDER}, in a folder named by the hashes of the three lock files, each report as its tool wrote it.

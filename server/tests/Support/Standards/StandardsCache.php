@@ -6,7 +6,7 @@ namespace Tests\Support\Standards;
 
 /**
  * What the standards test found in each file when it last read it, so that a run reads again only the files
- * that changed (docs/codingStandards.md, Enforcement and review). It is kept in one file under the server's
+ * that changed ({@see StandardsChecker}). It is kept in one file under the server's
  * `storage/framework/cache/standards/`, as the code checker keeps its own under `storage/framework/cache/`.
  *
  * A file's entry is found by its path and the hash of its contents. A PHP file's entry holds its findings and

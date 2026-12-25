@@ -2,8 +2,8 @@
 
 /*
  * Finds the integration tests that prove again, on one endpoint, a step the pipeline does once and a rule
- * test or a census already holds (docs/codingStandards.md, What every change needs, and the reviewer's
- * checklist), outside the critical areas, and lists each with its file and the test that already holds it.
+ * test or a census already holds (docs/codingStandards.md, What every change needs), outside the critical
+ * areas, and lists each with its file and the test that already holds it.
  * With --delete it deletes them, and then every private method, constant and method of data sets of the class that
  * nothing names any more; a file left with no test is deleted. It is re-runnable: a second run finds nothing.
  *

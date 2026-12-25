@@ -19,7 +19,9 @@ use PhpParser\PrettyPrinter\Standard;
  *
  * Every PHP file in the repository is parsed: each file ending `.php`, and each file with no suffix that opens as PHP
  * (`mh`, each app's `artisan`), in both Laravel apps and anywhere else, but for what {@see SKIPPED} names, installed
- * packages and any folder whose name begins with a dot.
+ * packages and any folder whose name begins with a dot. What it found in each file is kept under
+ * `storage/framework/cache/standards/`, so a run parses only the files that changed, the rules across files still
+ * running over every file, and a change to the checker's own code empties the cache ({@see StandardsCache}).
  *
  * The rules, by code:
  *

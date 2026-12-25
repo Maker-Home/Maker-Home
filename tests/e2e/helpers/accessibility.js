@@ -1,4 +1,4 @@
-// The automated accessibility check (codingStandards.md, Browser tests): axe, through
+// The automated accessibility check (tests/e2e/README.md): axe, through
 // @axe-core/playwright, with every rule it runs by default, which take in WCAG 2.1 A and AA, any violation
 // failing the test, each named with the elements it was found on and what axe found there, such as the
 // contrast it measured and the two colors.

@@ -6,7 +6,7 @@ namespace App\Console\Front;
 
 /**
  * The PHPUnit configuration of one run of the integration suite: the server's own, with its one suite
- * holding only the run's classes (docs/codingStandards.md, How tests are run).
+ * holding only the run's classes ({@see FeatureRuns}).
  *
  * It is written in a folder below the server's, and PHPUnit reads a configuration's paths from the folder
  * the configuration is in, so every relative path the server's holds, the bootstrap's and those of the

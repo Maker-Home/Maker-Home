@@ -13,7 +13,9 @@ use Illuminate\Console\Command;
  * vulnerabilities (SEC-27), each run whatever the one before found, so one run shows everything.
  *
  * It fails when any of them does. The check of the dependencies is handed the kept reports the front
- * found fresh, and a report of npm's that `mh` made where npm is ({@see DependenciesCommand}).
+ * found fresh, and a report of npm's that `mh` made where npm is ({@see DependenciesCommand}). The advisory
+ * databases are asked once a day: a report kept under `storage/testing/dependencies/` for the lock files as
+ * they are, less than a day old, is read in place of asking; the front's `KeptAudits` keeps them.
  */
 #[Signature('mh:lint {--fix : Let Pint rewrite the files} {--npm-report= : The browser tests\' npm audit report, made where npm is, for the check of the dependencies} {--kept=* : An audit whose kept report the front found fresh, for the check of the dependencies}')]
 #[Description('Check the code: Pint, Larastan, the standards test and the dependencies')]

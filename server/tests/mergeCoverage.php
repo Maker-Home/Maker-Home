@@ -2,7 +2,7 @@
 
 /*
  * The one coverage report of a whole run whose integration suite ran as several runs beside each other
- * (docs/codingStandards.md, How tests are run): every `.cov` file under the given folder, at any depth, so
+ * ({@see \App\Console\Front\FeatureRuns}): every `.cov` file under the given folder, at any depth, so
  * that a folder holding the runs of several slices merges as one, merged by PHPUnit's own code coverage
  * library, and written to the report's folder as HTML and as Cobertura XML, `cobertura.xml`, which the
  * README's coverage badge is read from. It runs where the code the coverage names
