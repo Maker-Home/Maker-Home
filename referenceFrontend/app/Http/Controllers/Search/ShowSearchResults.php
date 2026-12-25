@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/search` and `GET /portal/search`, and the same by POST: the results page of the search box
- * (ADM-13, searchRecords). It holds the box at full width, and under it the groups that have lines,
+ * (ADM-13, listSearchGroups, whose one page holds every group). It holds the box at full width, and under it the groups that have lines,
  * under their headings in the server's fixed order, each cut to its own limit with past lines last,
  * each line a link to its record's own page in the same area where the frontend
  * has one, and a last line, "See all", where the group has more than is drawn. Then
@@ -65,9 +65,9 @@ final readonly class ShowSearchResults
         $found = null;
         $refusal = null;
         if ($words->askable()) {
-            $result = $this->api->searchRecords($words->text, $area->groupsAsked(), ResultsGroup::ASKED);
+            $result = $this->api->listSearchGroups($words->text, $area->groupsAsked(), ResultsGroup::ASKED);
             if ($result instanceof Refusal) {
-                $refusal = $this->refusals->forPerson($result, 'searchRecords');
+                $refusal = $this->refusals->forPerson($result, 'listSearchGroups');
             } else {
                 $found = [];
                 foreach ($result->items as $item) {

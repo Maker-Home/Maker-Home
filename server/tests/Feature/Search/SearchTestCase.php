@@ -6,9 +6,9 @@ namespace Tests\Feature\Search;
 
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\SearchGroup;
+use App\Http\Requests\Search\ListSearchGroupsRequest;
 use App\Http\Requests\Search\ListSearchResultsRequest;
 use App\Http\Requests\Search\RebuildSearchRequest;
-use App\Http\Requests\Search\SearchRecordsRequest;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Search\NoSearchEngine;
 use App\Support\Audit\ChangedRecordsListeners;
@@ -89,7 +89,7 @@ abstract class SearchTestCase extends MembershipsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        $this->app->forgetInstance(SearchRecordsRequest::class);
+        $this->app->forgetInstance(ListSearchGroupsRequest::class);
         $this->app->forgetInstance(ListSearchResultsRequest::class);
         $this->app->forgetInstance(RebuildSearchRequest::class);
 
@@ -106,7 +106,7 @@ abstract class SearchTestCase extends MembershipsTestCase
      */
     protected function search(string $words, array $caller, array $query = []): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/search?'.http_build_query(['search' => $words, ...$query]), null, $caller);
+        return $this->callOperation('GET', '/api/v1/searchGroups?'.http_build_query(['search' => $words, ...$query]), null, $caller);
     }
 
     /**

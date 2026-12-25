@@ -140,17 +140,17 @@ final class CheckInTabletTest extends TestCase
 
             $this->assertSame('', trim(strip_tags($matches)), "{$typed} draws nothing.");
         }
-        $this->assertSame([], $this->api->callsTo('GET', self::path('registrationSearch')));
+        $this->assertSame([], $this->api->callsTo('GET', self::path('registrationMatches')));
     }
 
     public function test_from_the_third_letter_each_match_is_a_large_button_with_the_name_alone_that_checks_them_in(): void
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->respond('GET', self::path('registrationSearch'), 200, ['items' => [['etag' => '"r53569698c1ac2aa87b7b3e69d6aee7f7"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived'], ['etag' => '"rb0bb8c44d0873ea0f7bb10a4eafbdc6f"', 'registrationId' => A::id('arlo'), 'name' => 'Arlo Arrives']]]);
+        $this->api->respond('GET', self::path('registrationMatches'), 200, ['items' => [['etag' => '"r53569698c1ac2aa87b7b3e69d6aee7f7"', 'registration' => ['id' => A::id('amy'), 'etag' => '"r729b378bab7fc925e8865e75fc6f04cc"', 'name' => 'Amy Arrived']], ['etag' => '"rb0bb8c44d0873ea0f7bb10a4eafbdc6f"', 'registration' => ['id' => A::id('arlo'), 'etag' => '"rc5181c7629ca88db3e99b64217b974c5"', 'name' => 'Arlo Arrives']]]]);
 
         $page = $this->post(self::screen(), ['search' => ' '.self::TYPED.' '])->assertOk();
 
-        $this->assertSame(['name' => self::TYPED], $this->api->callsTo('GET', self::path('registrationSearch'))[0]['query'], 'What was typed is sent trimmed, in the call alone.');
+        $this->assertSame(['name' => self::TYPED], $this->api->callsTo('GET', self::path('registrationMatches'))[0]['query'], 'What was typed is sent trimmed, in the call alone.');
         $document = self::document($page);
         $forms = iterator_to_array($document->querySelectorAll('#'.ShowTabletSession::MATCHES.' form'));
         $this->assertCount(2, $forms);
@@ -167,7 +167,7 @@ final class CheckInTabletTest extends TestCase
     public function test_no_match_says_to_ask_the_instructor(): void
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->respond('GET', self::path('registrationSearch'), 200, ['items' => []]);
+        $this->api->respond('GET', self::path('registrationMatches'), 200, ['items' => []]);
 
         $matches = InPlace::part((string) $this->post(self::screen(), ['search' => self::TYPED])->assertOk()->getContent(), ShowTabletSession::MATCHES);
 
@@ -355,8 +355,8 @@ final class CheckInTabletTest extends TestCase
         foreach ([[201, self::checkInResponse()], [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]], [500, A::refusal('unexpected', 'The member system failed.')]] as [$status, $answer]) {
             $this->api->respond('POST', self::path('checkIns'), $status, $answer);
         }
-        $this->api->respond('GET', self::path('registrationSearch'), 200, ['items' => []]);
-        $this->api->respond('GET', self::path('registrationSearch'), 503, A::refusal('unavailable', 'The member system could not be reached just now.'));
+        $this->api->respond('GET', self::path('registrationMatches'), 200, ['items' => []]);
+        $this->api->respond('GET', self::path('registrationMatches'), 503, A::refusal('unavailable', 'The member system could not be reached just now.'));
 
         $pages = [];
         for ($scan = 0; $scan < 3; $scan++) {
@@ -451,7 +451,7 @@ final class CheckInTabletTest extends TestCase
      */
     public static function current(?array $pointedAt): array
     {
-        return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.checkIn.create', 'events.registrationSearch.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
+        return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.checkIn.create', 'events.registrationMatch.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
             'id' => A::id('doorTablet'), 'name' => 'Door tablet', 'type' => 'checkInTablet', 'pointedAt' => $pointedAt, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null,
         ])];
     }

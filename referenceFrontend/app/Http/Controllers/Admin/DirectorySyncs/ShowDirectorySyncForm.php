@@ -96,6 +96,7 @@ final readonly class ShowDirectorySyncForm
             'services' => $services,
             'channels' => self::byService($services, $read['channels']),
             'channelsShown' => $read['shown'],
+            'unreachable' => $read['unreachable'],
             'sets' => $sets,
             'records' => $records,
             'fixed' => $this->withProgramChoices(DirectorySyncInput::fixed($request, $sets, $records)),
@@ -140,7 +141,7 @@ final readonly class ShowDirectorySyncForm
     {
         return new Response($this->views->make('admin.directorySyncs.form', [
             'unread' => $unread, 'noService' => $unread === null,
-            'services' => [], 'channels' => [], 'channelsShown' => null, 'sets' => [], 'records' => [], 'fixed' => null, 'idempotencyKey' => '',
+            'services' => [], 'channels' => [], 'channelsShown' => null, 'unreachable' => [], 'sets' => [], 'records' => [], 'fixed' => null, 'idempotencyKey' => '',
             'steps' => $steps, 'query' => [], 'saveWhyOff' => null,
         ])->render());
     }
@@ -182,13 +183,16 @@ final readonly class ShowDirectorySyncForm
      * Every channel the chat plugins in use list, page after page, or the refusal of a read. The first read
      * asks for the list's total: where the API says the chat services hold more than it read
      * (totalSizeIsMore), `shown` is that total, the count of channels the list holds; otherwise null.
+     * `unreachable` names each chat plugin the API could not ask, whose channels are left out, as the pages
+     * name them (`unreachable`).
      *
-     * @return array{channels: list<ChatChannel>, shown: ?int}|ShownRefusal
+     * @return array{channels: list<ChatChannel>, shown: ?int, unreachable: list<string>}|ShownRefusal
      */
     private function chatChannels(): array|ShownRefusal
     {
         $channels = [];
         $shown = null;
+        $unreachable = [];
         $cursor = null;
         for ($read = 0; $read < self::PAGES; $read++) {
             $page = $this->api->listChatChannels(cursor: $cursor, limit: MailingListChoices::MOST, returnTotalSize: $read === 0 ? true : null);
@@ -199,12 +203,15 @@ final readonly class ShowDirectorySyncForm
                 $shown = $page->totalSize;
             }
             array_push($channels, ...$page->items);
+            foreach ($page->unreachable as $plugin) {
+                $unreachable[$plugin->id] = $plugin->name;
+            }
             $cursor = $page->nextCursor;
             if ($cursor === null) {
                 break;
             }
         }
 
-        return ['channels' => $channels, 'shown' => $shown];
+        return ['channels' => $channels, 'shown' => $shown, 'unreachable' => array_values($unreachable)];
     }
 }

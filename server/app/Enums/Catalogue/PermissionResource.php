@@ -68,9 +68,9 @@ enum PermissionResource: string
 
     case EventsRegistrationBlock = 'events.registrationBlock';
 
-    case EventsRegistrationMessage = 'events.registrationMessage';
+    case EventsRegistrationMatch = 'events.registrationMatch';
 
-    case EventsRegistrationSearch = 'events.registrationSearch';
+    case EventsRegistrationMessage = 'events.registrationMessage';
 
     case EventsRoster = 'events.roster';
 
@@ -392,8 +392,8 @@ enum PermissionResource: string
             self::EventsProgramText => 'programs',
             self::EventsRegistration => 'registrations',
             self::EventsRegistrationBlock => 'noShows',
+            self::EventsRegistrationMatch => 'registrations',
             self::EventsRegistrationMessage => 'registrationMessages',
-            self::EventsRegistrationSearch => 'registrations',
             self::EventsRoster => 'registrations',
             self::EventsSession => 'sessions',
             self::EventsSessionArea => 'sessions',

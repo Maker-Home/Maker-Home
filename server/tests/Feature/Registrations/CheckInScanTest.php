@@ -159,7 +159,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->registered($session, $person);
         $this->travelTo($session->starts_at);
         [, $theirs] = $this->signedIn(person: $outsider);
-        [, $admin] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $phone = $this->phoneOf($person);
         $code = $this->codeOf($phone, $person);
 
@@ -178,7 +178,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $registration = $this->registered($session, $person);
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        [, $another] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $another] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $phone = $this->phoneOf($person);
         $number = $this->settings->integer(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn));
         $checkedIn = fn (): int => $this->stored(CheckIn::class)->where('registration_id', $registration->id)->count();
@@ -235,7 +235,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->travelTo($session->starts_at);
         [, $theirs] = $this->signedIn(person: $teacher);
         $this->checkIn($session, $tapped, $theirs)->assertStatus(201);
-        [, $blind] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $blind] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
 
         $responses = [
             $this->scan($session, $this->codeOf($this->phoneOf($member), $member), $blind),
@@ -256,7 +256,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $guest = $this->registrations->registered($session, $this->people->person(name: 'Sample Guest One'))->registrations[0];
         $tapped = $this->registered($session);
         $this->travelTo($session->starts_at);
-        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->grantPermissionsTo($admin, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $pass = $this->passOf($guest);
         $path = '/api/v1/sessions/'.$session->public_id.'/checkIns';
@@ -287,7 +287,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->assertTrue(DB::transaction(static fn (): bool => $other->save()));
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        [, $readsAll] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $readsAll] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsCheckInSignatureRequestCreate]);
         $pass = $this->passOf($elsewhere);
 
         $this->scan($session, $pass, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
@@ -360,7 +360,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->app->make(BadgeEnrollments::class)->revoke($old['enrollment']);
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        [, $blind] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $blind] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $phone = $this->phoneOf($waiting);
 
         $this->scan($session, $this->codeOf($old, $revoked), $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'enrollmentRevoked');
@@ -431,7 +431,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $session = $this->aClass();
         $registration = $this->registered($session);
         $this->travelTo($session->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $path = '/api/v1/sessions/'.$session->public_id.'/checkIns';
 
         $this->callOperation('POST', $path, ['late' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');

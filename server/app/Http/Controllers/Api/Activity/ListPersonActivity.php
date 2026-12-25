@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Activity;
 
 use App\Http\Requests\Activity\ListPersonActivityRequest;
-use App\Http\Resources\Activity\PersonActivity;
+use App\Http\Resources\Activity\PersonActivityLineList;
 use App\Models\People\Person;
 use App\Services\Activity\ActivityReader;
 use App\Support\Api\Caller;
@@ -30,12 +30,12 @@ final readonly class ListPersonActivity
     /**
      * One page of the person's activity.
      *
-     * @return PersonActivity|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return PersonActivityLineList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function __invoke(ListPersonActivityRequest $request, Person $personId): PersonActivity|Refusal
+    public function __invoke(ListPersonActivityRequest $request, Person $personId): PersonActivityLineList|Refusal
     {
         $page = $this->reader->page(Caller::of($request), $personId, $request->types(), $request->cursor(), $request->limit(), $request->returnTotalSize());
 
-        return $page instanceof Refusal ? $page : PersonActivity::of($page);
+        return $page instanceof Refusal ? $page : PersonActivityLineList::of($page);
     }
 }

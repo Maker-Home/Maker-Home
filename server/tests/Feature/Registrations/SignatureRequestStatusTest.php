@@ -43,7 +43,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     public function test_an_admins_role_ended_ends_theirs(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $made = $this->press($at['checkInId'], $as)->assertStatus(201);
         $this->assertSame('open', $this->statusOf($made));
 
@@ -73,7 +73,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
         $this->assertSame('ended', $this->statusOf($made), 'Submitted.');
 
         $canceled = $this->arrivedWaiting();
-        [, $admin] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $code = $this->press($canceled['checkInId'], $admin)->assertStatus(201);
         $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($this->stored(Session::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
         $this->assertSame('ended', $this->statusOf($code), 'Canceled.');

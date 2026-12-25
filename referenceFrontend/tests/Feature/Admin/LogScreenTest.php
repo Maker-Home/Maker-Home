@@ -76,7 +76,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
         $html = (string) $this->get('/admin/log?from=2001-01-01&to=2001-02-01&level=error&personId='.self::PERSON_ID.'&id=Line0000')->assertOk()->getContent();
 
-        $this->assertSame(['from' => '2001-01-01T05:00:00Z', 'to' => '2001-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'id' => 'Line0000', 'level' => 'error', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertSame(['from' => '2001-01-01T05:00:00Z', 'to' => '2001-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'logEntryId' => 'Line0000', 'level' => 'error', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
         $this->assertStringContainsString('>When: Jan 1, 2001 – Jan 31, 2001<', $html);
         $this->assertStringContainsString('>Level: Error and above<', $html);
         $this->assertStringContainsString('>Done by: '.self::PERSON_ID.'<', $html);
@@ -107,7 +107,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/audit?requestId=Request0">In the audit trail</a>', $log);
         $this->assertStringContainsString('>Line id: Line0000<', $line);
         $this->assertStringContainsString('>Request id: Request0<', $request);
-        $this->assertSame([['returnTotalSize' => 'true'], ['id' => 'Line0000', 'returnTotalSize' => 'true'], ['requestId' => 'Request0', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/logEntries')));
+        $this->assertSame([['returnTotalSize' => 'true'], ['logEntryId' => 'Line0000', 'returnTotalSize' => 'true'], ['requestId' => 'Request0', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/logEntries')));
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
@@ -143,7 +143,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
         $this->get('/admin/log?id=LineLine')->assertOk();
 
-        $this->assertSame(['id' => 'LineLine', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertSame(['logEntryId' => 'LineLine', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
     }
 
     public function test_reading_without_a_recent_reauthentication_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void

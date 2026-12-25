@@ -724,9 +724,18 @@ final readonly class RouteWalk
     }
 
     /**
+     * The lists that answer `items` and no page, each with its reason: a lookup a protection caps answers its cap
+     * and no cursor. A census that only shrinks.
+     */
+    public const array CAPPED_LOOKUPS = [
+        'listSessionRegistrationMatches' => 'A check-in tablet finds a person by a typed name, five at most (HW-11): a cursor would page through the roster.',
+    ];
+
+    /**
      * What is wrong with the lists among some routes (API-5): an operation whose id begins `list` answers a page
-     * of a list, which carries `nextCursor`, and takes the page's fields; and an operation that answers such a
-     * page has an id that begins `list`.
+     * of a list, which carries `nextCursor`, and takes the page's fields; an operation that answers such a
+     * page has an id that begins `list`; and a GET that answers `items` answers a page, but for the lookups
+     * of {@see CAPPED_LOOKUPS}.
      *
      * @param  OperationDeclarations  $operations  Reads each operation.
      * @param  list<Route>  $routes  The routes.
@@ -747,7 +756,11 @@ final readonly class RouteWalk
             $invoke = new \ReflectionMethod($declared->controller, '__invoke');
             $page = self::respondsWithPage($invoke);
             $named = str_starts_with($declared->operationId, 'list');
-            if ($named && ! $page) {
+            $capped = isset(self::CAPPED_LOOKUPS[$declared->operationId]);
+            if ($declared->method === 'GET' && ! $page && ! $capped && self::respondsWithItems($invoke)) {
+                $findings[] = "{$declared->operationId}: it answers items, and no page of a list with nextCursor";
+            }
+            if ($named && ! $page && ! $capped) {
                 $findings[] = "{$declared->operationId}: its id begins list, and it answers no page of a list with nextCursor";
             }
             if ($page && ! $named) {
@@ -759,6 +772,25 @@ final readonly class RouteWalk
         }
 
         return $findings;
+    }
+
+    /**
+     * Whether an operation answers a class of its own that holds `items`.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     */
+    private static function respondsWithItems(\ReflectionMethod $invoke): bool
+    {
+        $returned = $invoke->getReturnType();
+        $types = $returned instanceof \ReflectionUnionType ? $returned->getTypes() : [$returned];
+        foreach ($types as $type) {
+            $name = $type instanceof \ReflectionNamedType ? $type->getName() : null;
+            if ($name !== null && class_exists($name) && property_exists($name, 'items')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1039,7 +1071,7 @@ final readonly class RouteWalk
             'readPluginNeighbors state' => 'The same as the list\'s: a plugin\'s state is a part of its settings, and a plugin\'s place in a list asked for one state is read among the plugins whose settings the caller may see alone (ADM-1).',
             'listPluginSettingChoices list' => 'It names which of the plugin\'s lists is read from its company (INT-17), as a path would; it filters on no field of a row.',
             'listPluginSettingChoices search' => 'It narrows the names the plugin\'s company gives, every one of which the caller may see under the plugin\'s settings.',
-            'searchRecords resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
+            'listSearchGroups resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
             'listSavedViews mine' => 'It asks for the caller\'s own views alone, by who the caller is, and reads no field of a view.',
             'listDocuments programId' => 'Which documents a program carries is no secret: the program\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',
             'listDocuments certificationId' => 'Which documents a certification carries is no secret: the certification\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',

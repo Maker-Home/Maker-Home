@@ -122,7 +122,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     public function test_an_admin_who_takes_every_classes_attendance_sends_it_and_others_are_refused(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $made = $this->email($at['checkInId'], $as)->assertStatus(201);
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
 

@@ -20,7 +20,6 @@ use App\Enums\LegacySubscriptions\LegacySubscriptionDifferenceType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionComparison as ComparisonResource;
-use App\Http\Resources\LegacySubscriptions\LegacySubscriptionComparisonItem;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionComparisonLine;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionComparisonRefusal;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionDifference;
@@ -102,11 +101,12 @@ final readonly class LegacySubscriptionComparison
 
     /**
      * The comparison, for each payment plugin in use that reads its company's subscription payments, in the
-     * registry's order.
+     * registry's order, held whole for a page to be cut from.
      *
      * @param  Caller  $caller  Who asks.
+     * @return list<ComparisonResource>
      */
-    public function compare(Caller $caller): ComparisonResource
+    public function compare(Caller $caller): array
     {
         $until = $this->days->now();
         $from = $until->modify('-'.(self::PERIODS * self::PERIOD_DAYS).' days');
@@ -118,11 +118,11 @@ final readonly class LegacySubscriptionComparison
             $handed = $this->registry->paymentPlugin($plugin);
             $read = $handed instanceof GuardedPaymentPlugin ? $this->read($handed, $from, $until) : $handed;
             $items[] = $read instanceof Refusal
-                ? new LegacySubscriptionComparisonItem($plugin->id, $from, $until, new LegacySubscriptionComparisonRefusal($read->code, $read->message), [], [], 0)
+                ? new ComparisonResource($plugin->id, $from, $until, new LegacySubscriptionComparisonRefusal($read->code, $read->message), [], [], 0)
                 : $this->item($plugin->id, $plugin->recordId, $from, $until, $read, $caller);
         }
 
-        return new ComparisonResource($items);
+        return $items;
     }
 
     /**
@@ -185,7 +185,7 @@ final readonly class LegacySubscriptionComparison
      * @param  array<string, PaymentSubscriptionPayment>  $payments  The payments read.
      * @param  Caller  $caller  Who asks.
      */
-    private function item(PublicId $pluginId, int $pluginKey, \DateTimeImmutable $from, \DateTimeImmutable $until, array $payments, Caller $caller): LegacySubscriptionComparisonItem
+    private function item(PublicId $pluginId, int $pluginKey, \DateTimeImmutable $from, \DateTimeImmutable $until, array $payments, Caller $caller): ComparisonResource
     {
         $provider = $this->getAtProvider($payments);
         $models = array_values(LegacySubscription::query()->where('plugin_id', $pluginKey)->orderBy('id')->get()->all());
@@ -263,7 +263,7 @@ final readonly class LegacySubscriptionComparison
             }
         }
 
-        return new LegacySubscriptionComparisonItem($pluginId, $from, $until, null, $this->lines($live, $active, $shadowCounts), $given, $notShown);
+        return new ComparisonResource($pluginId, $from, $until, null, $this->lines($live, $active, $shadowCounts), $given, $notShown);
     }
 
     /**

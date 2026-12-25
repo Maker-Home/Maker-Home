@@ -26,7 +26,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $this->search($at['event'], 'zo', $at['teacher'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.name', 'Type at least three letters of the name.');
         foreach (['ANGS', 'zoe ang', 'lee', 'Ångström'] as $typed) {
-            $this->assertSame([$registration->public_id], array_column((array) $this->search($at['event'], $typed, $this->asHardware($tablet))->assertStatus(200)->json('items'), 'registrationId'), "Found by {$typed}.");
+            $this->assertSame([$registration->public_id], array_column((array) $this->search($at['event'], $typed, $this->asHardware($tablet))->assertStatus(200)->json('items.*.registration'), 'id'), "Found by {$typed}.");
         }
         $this->assertSame([], $this->search($at['event'], 'gstr', $at['teacher'])->assertStatus(200)->json('items'), 'A letter inside a word finds nothing.');
         $this->assertSame([], $this->search($at['event'], 'zo%', $at['teacher'])->assertStatus(200)->json('items'), 'What was typed is matched as letters.');
@@ -40,8 +40,9 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
 
         $found = $this->search($at['event'], 'pat', $at['teacher'])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
-        $this->assertSame(['Pat Adams', 'Pat Brook', 'Pat Ellis', AccessWords::shortName($long->display_name), 'Pat Moss'], array_column((array) $found->json('items'), 'name'), 'By name, the long one shortened.');
-        $this->assertSame(['etag', 'registrationId', 'name'], array_keys((array) $found->json('items.0')));
+        $this->assertSame(['Pat Adams', 'Pat Brook', 'Pat Ellis', AccessWords::shortName($long->display_name), 'Pat Moss'], array_column((array) $found->json('items.*.registration'), 'name'), 'By name, the long one shortened.');
+        $this->assertSame(['etag', 'registration'], array_keys((array) $found->json('items.0')));
+        $this->assertSame(['id', 'etag', 'name'], array_keys((array) $found->json('items.0.registration')), 'The registration by a reference: its id and the name shortened.');
         $this->assertSame([], $this->search($at['event'], 'unregistered', $at['teacher'])->assertStatus(200)->json('items'), 'A person not registered is not found.');
     }
 
@@ -71,7 +72,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
             $this->search($at['event'], $typed, $this->asHardware($tablet))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
                 ->assertJsonPath('error.fields.name', 'Type at least three letters of the name.');
         }
-        $this->assertSame([$at['registrations'][2]->public_id], array_column((array) $this->search($at['event'], 'ann--sm', $this->asHardware($tablet))->assertStatus(200)->json('items'), 'registrationId'), 'Three once folded is enough.');
+        $this->assertSame([$at['registrations'][2]->public_id], array_column((array) $this->search($at['event'], 'ann--sm', $this->asHardware($tablet))->assertStatus(200)->json('items.*.registration'), 'id'), 'Three once folded is enough.');
     }
 
     public function test_a_caller_who_searches_registrations_finds_the_registrations_they_read_by_name(): void
@@ -80,8 +81,8 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $tablet = $this->hardwareOf();
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $name = $this->tailOf($at['people'][0]);
-        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView]);
-        [, $holder] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView]);
+        [, $holder] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView]);
 
         $this->assertCount(1, (array) $this->search($at['event'], $name, $at['teacher'])->assertStatus(200)->json('items'), 'The instructor finds them.');
         $this->assertCount(1, (array) $this->search($at['event'], $name, $this->asHardware($tablet))->assertStatus(200)->json('items'), 'The tablet pointed at the class finds them.');

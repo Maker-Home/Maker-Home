@@ -18,7 +18,7 @@ final class MemberSearchTest extends PortalTestCase
     private const string GROUPS = '/api/v1/searchGroups';
 
     /** The search of every group at once. */
-    private const string SEARCH = '/api/v1/search';
+    private const string SEARCH = '/api/v1/searchGroups';
 
     public function test_the_members_header_holds_the_box_which_sends_its_words_to_the_members_results_page(): void
     {

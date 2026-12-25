@@ -243,7 +243,7 @@ final class TabletSignScreenTest extends TestCase
      */
     public static function current(?array $pointedAt): array
     {
-        return ['etag' => '"r515c590feef518563ec7d0db57422419"', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.checkIn.create', 'events.registrationSearch.view', 'events.signatureRequest.create'], ...array_diff_key(CheckInTabletTest::current($pointedAt), ['grantedPermissions' => true])];
+        return ['etag' => '"r515c590feef518563ec7d0db57422419"', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.checkIn.create', 'events.registrationMatch.view', 'events.signatureRequest.create'], ...array_diff_key(CheckInTabletTest::current($pointedAt), ['grantedPermissions' => true])];
     }
 
     /**

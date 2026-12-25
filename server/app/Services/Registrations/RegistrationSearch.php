@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\RegistrationMatch;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
@@ -15,7 +16,7 @@ use App\Support\Api\Caller;
  * the confirmed registrations of the class whose person's display name has a word that starts with what was
  * typed, ignoring case and accents, at most {@see MOST} of them, by name. A word is what lies between
  * spaces and hyphens, and what was typed may run across words, as "ann sm" finds "Ann Smith". The answer
- * holds each registration's id and the name shortened, and nothing else of the person; a person on the
+ * names each registration by a reference whose name is the person's, shortened, and nothing else of the person; a person on the
  * waiting list holds no registration and is not found, and nothing is listed without a name, so the roster
  * is never read through it. What was typed is measured as it is matched, folded and trimmed, so spaces and
  * hyphens alone are no name. A person the caller is not given by the roster's one rule
@@ -69,9 +70,9 @@ final readonly class RegistrationSearch
             ->get(['registrations.*', 'people.display_name as person_display_name']);
         $given = array_slice($this->authorization->shown($caller, $session, array_values($found->all())), 0, self::MOST);
 
-        return array_map(static fn (Registration $registration): RegistrationMatch => new RegistrationMatch(
+        return array_map(static fn (Registration $registration): RegistrationMatch => new RegistrationMatch(Reference::byId(
             $registration->publicId(),
             AccessWords::shortName((string) $registration->getAttribute('person_display_name')),
-        ), $given);
+        )), $given);
     }
 }

@@ -16,8 +16,8 @@ use Illuminate\Validation\Validator;
  * spaces and hyphens are not letters of a name.
  */
 #[Describes('What was typed of the person\'s name, 3 to 100 characters: a registration is found where a word of its person\'s display name starts with it, ignoring case and accents. Spaces and hyphens are not counted toward the three.', field: 'name', checkedBeyondRules: true)]
-#[Filter('name')]
-final class SearchSessionRegistrationsRequest extends ApiRequest
+#[Filter('name', reads: 'registration')]
+final class ListSessionRegistrationMatchesRequest extends ApiRequest
 {
     /** The fewest characters a search takes. */
     public const int NAME_MIN_LENGTH = 3;

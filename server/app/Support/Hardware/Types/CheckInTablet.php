@@ -29,7 +29,7 @@ final readonly class CheckInTablet implements HardwareTypeDefinition
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate];
+        return [Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate];
     }
 
     /**

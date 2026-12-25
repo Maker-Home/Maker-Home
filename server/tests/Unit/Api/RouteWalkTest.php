@@ -267,6 +267,16 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('forgetSamplePerson: the id of a DELETE begins remove, retire, revoke, end, clear', $findings);
     }
 
+    public function test_the_walk_fails_a_read_that_answers_items_and_no_page_but_for_a_capped_lookup(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('readSampleMatches: it answers items, and no page of a list with nextCursor', $findings);
+        $this->assertSame(['listSessionRegistrationMatches'], array_keys(RouteWalk::CAPPED_LOOKUPS), 'The one lookup a protection caps.');
+    }
+
     public function test_the_walk_fails_an_operation_open_to_a_personal_token_that_answers_a_secret_or_acts_on_the_callers_own_sign_in(): void
     {
         $walk = new RouteWalk($this->app);
@@ -507,7 +517,7 @@ final class RouteWalkTest extends TestCase
         }
         $letOff = array_keys(RouteWalk::filtersEveryoneSees());
         sort($letOff);
-        $this->assertSame(['listDocuments certificationId', 'listDocuments programId', 'listItems programId', 'listPaymentPlugins use', 'listPluginSettingChoices list', 'listPluginSettingChoices search', 'listPlugins state', 'listSavedViews mine', 'readDocumentNeighbors certificationId', 'readDocumentNeighbors programId', 'readItemNeighbors programId', 'readPluginNeighbors state', 'searchRecords resultLimit'], $letOff, 'Only what a program and a certification carry, in the list of documents and a document\'s place in it, and the Store items a program lists, in the list of items and an item\'s place in it, which their reads give, the column of the payment settings a checkout asks, which the public list gives for each, a plugin\'s state, which its own read gives, in the list of plugins and a plugin\'s place in it, which of a plugin\'s lists its company is asked for and the words its names are searched by, and how many lines a group of the search answers are let off saying what they read.');
+        $this->assertSame(['listDocuments certificationId', 'listDocuments programId', 'listItems programId', 'listPaymentPlugins use', 'listPluginSettingChoices list', 'listPluginSettingChoices search', 'listPlugins state', 'listSavedViews mine', 'listSearchGroups resultLimit', 'readDocumentNeighbors certificationId', 'readDocumentNeighbors programId', 'readItemNeighbors programId', 'readPluginNeighbors state'], $letOff, 'Only what a program and a certification carry, in the list of documents and a document\'s place in it, and the Store items a program lists, in the list of items and an item\'s place in it, which their reads give, the column of the payment settings a checkout asks, which the public list gives for each, a plugin\'s state, which its own read gives, in the list of plugins and a plugin\'s place in it, which of a plugin\'s lists its company is asked for and the words its names are searched by, and how many lines a group of the search answers are let off saying what they read.');
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void

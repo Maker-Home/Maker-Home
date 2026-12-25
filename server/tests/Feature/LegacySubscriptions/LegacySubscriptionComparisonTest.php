@@ -49,7 +49,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 {
     /** The operation's path. */
-    private const string PATH = '/api/v1/legacySubscriptionComparison';
+    private const string PATH = '/api/v1/legacySubscriptionComparisons';
 
     /** What an admin who sees everything of it holds. */
     private const array ADMIN = [Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::MoneyHeldPaymentView];
@@ -362,7 +362,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
         $this->enable($this->plugin->name(), PluginState::Off);
         $this->provider->subscriptionPaymentsAsked = [];
-        $this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200)->assertExactJson(['items' => []]);
+        $this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->assertSame([], $this->provider->subscriptionPaymentsAsked, 'No plugin is asked.');
     }
 

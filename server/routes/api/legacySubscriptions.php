@@ -20,11 +20,11 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\LegacySubscriptions\AssignHeldPayment;
 use App\Http\Controllers\Api\LegacySubscriptions\CreateLegacySubscription;
 use App\Http\Controllers\Api\LegacySubscriptions\EndLegacySubscription;
+use App\Http\Controllers\Api\LegacySubscriptions\ListLegacySubscriptionComparisons;
 use App\Http\Controllers\Api\LegacySubscriptions\ListLegacySubscriptionReports;
 use App\Http\Controllers\Api\LegacySubscriptions\ListLegacySubscriptions;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadHeldPayment;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscription;
-use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscriptionComparison;
 use App\Http\Controllers\Api\LegacySubscriptions\SetLegacySubscriptionMembership;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -86,7 +86,7 @@ Route::post('/legacySubscriptions/{legacySubscriptionId}/end', [EndLegacySubscri
 ]);
 // The subscriptions on record set beside the payment companies' own (MIG-35): the lines count everyone, so it is
 // refused to a caller who may not see everyone's, and a difference about a person is given only where the caller sees them.
-Route::get('/legacySubscriptionComparison', [ReadLegacySubscriptionComparison::class, '__invoke'])->middleware([
+Route::get('/legacySubscriptionComparisons', [ListLegacySubscriptionComparisons::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'legacySubscription'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

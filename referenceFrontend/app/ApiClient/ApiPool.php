@@ -1482,7 +1482,7 @@ final class ApiPool
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  How many lines at most, from 1 to 50.
      * @param  bool|null  $returnTotalSize  `true` for how many lines every page gives together, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
-     * @return PendingCall<PersonActivity>
+     * @return PendingCall<PersonActivityLineList>
      */
     public function listPersonActivity(string $personId, ?string $types = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
@@ -1501,7 +1501,7 @@ final class ApiPool
         }
 
         return $this->waiting[] = new PendingCall('listPersonActivity', strtr('/api/v1/people/{personId}/activity', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): PersonActivity => PersonActivity::fromArray(Decode::asObject($response->object())), $this);
+            static fn (Response $response): PersonActivityLineList => PersonActivityLineList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2682,16 +2682,30 @@ final class ApiPool
     }
 
     /**
-     * Read the legacy subscriptions on record set beside the ones the payment companies run themselves.
+     * List the legacy subscriptions on record set beside the ones the payment companies run themselves.
      *
-     * `GET /api/v1/legacySubscriptionComparison`, permission money.legacySubscription.view.
+     * `GET /api/v1/legacySubscriptionComparisons`, permission money.legacySubscription.view.
      *
-     * @return PendingCall<LegacySubscriptionComparison>
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<LegacySubscriptionComparisonList>
      */
-    public function readLegacySubscriptionComparison(): PendingCall
+    public function listLegacySubscriptionComparisons(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readLegacySubscriptionComparison', '/api/v1/legacySubscriptionComparison', [], [],
-            static fn (Response $response): LegacySubscriptionComparison => LegacySubscriptionComparison::fromArray(Decode::asObject($response->object())), $this);
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listLegacySubscriptionComparisons', '/api/v1/legacySubscriptionComparisons', $query, [],
+            static fn (Response $response): LegacySubscriptionComparisonList => LegacySubscriptionComparisonList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -4109,20 +4123,20 @@ final class ApiPool
     }
 
     /**
-     * Find a person registered for a session by their name as it is typed at check-in.
+     * List the registrations for a session that match a name as it is typed at check-in.
      *
-     * `GET /api/v1/sessions/{sessionId}/registrationSearch`, permission events.registrationSearch.view.
+     * `GET /api/v1/sessions/{sessionId}/registrationMatches`, permission events.registrationMatch.view.
      *
      * @param  string  $sessionId  The session's id.
      * @param  string  $name  What was typed of the person's name, 3 to 100 characters: a registration is found where a word of its person's display name starts with it, ignoring case and accents. Spaces and hyphens are not counted toward the three.
      * @return PendingCall<RegistrationMatchList>
      */
-    public function searchSessionRegistrations(string $sessionId, string $name): PendingCall
+    public function listSessionRegistrationMatches(string $sessionId, string $name): PendingCall
     {
         $query = [];
         $query['name'] = $name;
 
-        return $this->waiting[] = new PendingCall('searchSessionRegistrations', strtr('/api/v1/sessions/{sessionId}/registrationSearch', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+        return $this->waiting[] = new PendingCall('listSessionRegistrationMatches', strtr('/api/v1/sessions/{sessionId}/registrationMatches', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
             static fn (Response $response): RegistrationMatchList => RegistrationMatchList::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -6641,6 +6655,7 @@ final class ApiPool
      * `GET /api/v1/chatChannels`, permission messages.chatChannel.view.
      *
      * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ChatChannelList>
@@ -6947,6 +6962,7 @@ final class ApiPool
      * `GET /api/v1/permissions`, permission system.role.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PermissionList>
      */
@@ -7932,7 +7948,7 @@ final class ApiPool
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $requestId  Only lines of this request.
      * @param  string|null  $personId  Only lines about what this person did.
-     * @param  string|null  $id  Only the line of this id.
+     * @param  string|null  $logEntryId  Only the line of this id.
      * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one task of the system faults list.
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -7940,7 +7956,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LogEntryList>
      */
-    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?string $fingerprint = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $logEntryId = null, ?string $fingerprint = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -7958,8 +7974,8 @@ final class ApiPool
         if ($personId !== null) {
             $query['personId'] = $personId;
         }
-        if ($id !== null) {
-            $query['id'] = $id;
+        if ($logEntryId !== null) {
+            $query['logEntryId'] = $logEntryId;
         }
         if ($fingerprint !== null) {
             $query['fingerprint'] = $fingerprint;
@@ -8443,16 +8459,19 @@ final class ApiPool
     }
 
     /**
-     * Search every group at once.
+     * List the groups of a search.
      *
-     * `GET /api/v1/search`, permission system.search.view.
+     * `GET /api/v1/searchGroups`, permission system.search.view.
      *
      * @param  string  $search  The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.
      * @param  string|null  $groups  Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.
      * @param  int|null  $resultLimit  How many lines at most each group answers, from 1 to 10.
-     * @return PendingCall<SearchGroupList>
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SearchGroupResultsList>
      */
-    public function searchRecords(string $search, ?string $groups = null, ?int $resultLimit = null): PendingCall
+    public function listSearchGroups(string $search, ?string $groups = null, ?int $resultLimit = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         $query['search'] = $search;
@@ -8462,9 +8481,18 @@ final class ApiPool
         if ($resultLimit !== null) {
             $query['resultLimit'] = (string) $resultLimit;
         }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
-        return $this->waiting[] = new PendingCall('searchRecords', '/api/v1/search', $query, [],
-            static fn (Response $response): SearchGroupList => SearchGroupList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listSearchGroups', '/api/v1/searchGroups', $query, [],
+            static fn (Response $response): SearchGroupResultsList => SearchGroupResultsList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

@@ -42,7 +42,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $this->registered($session);
         $draft = $this->sessions->event('A draft', [$this->category], null, $this->at(5), publish: false);
         $this->travelTo($session->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->checkIn($session, $came, $as)->assertStatus(201);
 
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)
@@ -83,7 +83,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $came = $this->registered($session, $person);
         $this->registered($session);
         $this->travelTo($session->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->checkIn($session, $came, $as)->assertStatus(201);
         [, $own] = $this->signedIn(person: $person);
         $ownRead = $this->callOperation('GET', '/api/v1/registrations/'.$came->public_id, headers: $own)->assertStatus(200)->json('checkedInAt');
@@ -100,7 +100,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
 
     public function test_a_page_of_events_costs_as_many_statements_however_many_events_it_lists(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->dressed([2, 3]);
         $few = [$this->statementsOf('/api/v1/sessions?state=draft,published,private,canceled&'.$this->span(), $as, 2), $this->statementsOf('/api/v1/sessions?'.$this->span(), [], 2)];
         $this->dressed([4, 5, 6]);

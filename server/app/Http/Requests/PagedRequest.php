@@ -51,7 +51,7 @@ trait PagedRequest
 
         return new PageRequest(
             is_string($cursor) ? $cursor : null,
-            is_numeric($limit) ? (int) $limit : min(PageRequest::DEFAULT_LIMIT, $this->largestLimit()),
+            is_numeric($limit) ? (int) $limit : PageRequest::defaultLimit($this->largestLimit()),
             $total === true || $total === 'true',
             $this->largestLimit(),
         );

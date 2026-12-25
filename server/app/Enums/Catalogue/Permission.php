@@ -344,6 +344,12 @@ enum Permission: string
     /** View no-shows and registration blocks. */
     case EventsRegistrationBlockView = 'events.registrationBlock.view';
 
+    /** Find a registration by a typed name. */
+    case EventsRegistrationMatchMineView = 'events.registrationMatch.mine.view';
+
+    /** Find a registration by a typed name. */
+    case EventsRegistrationMatchView = 'events.registrationMatch.view';
+
     /** Create messages about registrations. */
     case EventsRegistrationMessageCreate = 'events.registrationMessage.create';
 
@@ -355,12 +361,6 @@ enum Permission: string
 
     /** View messages about registrations. */
     case EventsRegistrationMessageView = 'events.registrationMessage.view';
-
-    /** Find a registration by a typed name. */
-    case EventsRegistrationSearchMineView = 'events.registrationSearch.mine.view';
-
-    /** Find a registration by a typed name. */
-    case EventsRegistrationSearchView = 'events.registrationSearch.view';
 
     /** View rosters, with photos. */
     case EventsRosterMineView = 'events.roster.mine.view';
@@ -1801,9 +1801,9 @@ enum Permission: string
             self::EventsRegistrationMineCreate => ['guardian', 'householdAdult', 'own', 'payer'],
             self::EventsRegistrationMineReissuePass => ['guardian', 'own'],
             self::EventsRegistrationMineView => ['guardian', 'householdAdult', 'own', 'payer', 'registrar', 'scopeSubject'],
+            self::EventsRegistrationMatchMineView => ['instructor'],
             self::EventsRegistrationMessageMineCreate => ['guardian', 'instructor', 'own', 'registrar', 'scopeSubject'],
             self::EventsRegistrationMessageMineView => ['guardian', 'instructor', 'own', 'registrar', 'scopeSubject'],
-            self::EventsRegistrationSearchMineView => ['instructor'],
             self::EventsRosterMineView => ['instructor'],
             self::EventsSessionMineCreate => ['programInstructor'],
             self::EventsSessionMineEdit => ['instructor'],

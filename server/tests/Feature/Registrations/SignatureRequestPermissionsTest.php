@@ -76,7 +76,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     public function test_an_admin_who_takes_every_classes_attendance_makes_one(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
 
         $made = $this->press($at['checkInId'], $as)->assertStatus(201)->assertJsonPath('status', 'open');
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
@@ -115,7 +115,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
 
         $canceled = $this->arrivedWaiting();
         $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($this->stored(Session::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
-        $this->assertSame('sessionCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate])[1])->json('error.code'));
+        $this->assertSame('sessionCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate])[1])->json('error.code'));
 
         $submitted = $this->arrivedWaiting();
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$submitted['event']->public_id.'/submitAttendance', headers: $submitted['as'])->assertStatus(200);

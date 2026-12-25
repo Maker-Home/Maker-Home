@@ -5,7 +5,8 @@
     and their records; $fixed the part the address fixes, when Directory is one line and the set and its record
     are hidden fields, and for a program the radio of its directories; $services the chat services that sync
     channels, one line with a hidden field where there is one; $channels the channels of each service not synced
-    yet, with $channelsShown the count read where the services hold more than one request reads; $query the
+    yet, with $channelsShown the count read where the services hold more than one request reads, and $unreachable
+    the names of the chat plugins that could not be reached, whose channels are not listed; $query the
     fixed part and the page it was opened from, which the form's address and its fields keep, so the dialog that
     confirms it is the person is drawn over this page; $idempotencyKey the key its save sends; $unread the
     refusal of the services' or the channels' read, drawn with no form; and $noService whether no chat plugin
@@ -116,6 +117,9 @@
                         @if ($channelsShown !== null)
                             <div class="form-text" data-testid="channelsMore">Showing the first {{ \App\Support\Admin\SystemWords::number($channelsShown) }} channels.</div>
                         @endif
+                        @foreach ($unreachable as $pluginName)
+                            <div class="form-text" data-testid="channelsUnreachable">The {{ $pluginName }} plugin could not be reached just now, so its channels are not listed.</div>
+                        @endforeach
                     </x-fits>
                     <x-fits :when="DirectorySyncInput::CHANNEL.':'.DirectorySyncInput::NEW" :current="$chosenChannel === '' ? null : $chosenChannel" data-testid="newChannel">
                         <x-field :form="$form" :faults="$faults" :field="DirectorySyncInput::NAME" :name="DirectorySyncInput::NAME" label="Name" width="long" value="" autocomplete="off" />

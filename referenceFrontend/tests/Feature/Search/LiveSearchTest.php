@@ -15,7 +15,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 final class LiveSearchTest extends AdminScreenTestCase
 {
     /** The search's path at the API. */
-    private const string SEARCH = '/api/v1/search';
+    private const string SEARCH = '/api/v1/searchGroups';
 
     public function test_a_post_with_the_words_in_its_body_answers_the_results_page_for_them(): void
     {

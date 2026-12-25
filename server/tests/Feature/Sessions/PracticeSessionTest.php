@@ -135,7 +135,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
             'another instructor' => '/api/v1/sessions?instructorId='.$this->people->withSignIn()->public_id.'&from='.$today,
             'the program\'s classes' => '/api/v1/programs/'.$this->programOf($session)->public_id.'/sessions',
             'the classes taught' => '/api/v1/people/'.$teacher->public_id.'/taughtSessions',
-            'the search' => '/api/v1/search?search=Practice',
+            'the search' => '/api/v1/searchGroups?search=Practice',
         ];
         foreach ($elsewhere as $what => $uri) {
             $this->assertStringNotContainsString(PracticeIds::EVENT, (string) $this->callOperation('GET', $uri, headers: $as)->getContent(), $what);

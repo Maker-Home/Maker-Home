@@ -145,8 +145,8 @@ events.registrationMessage.create
 events.registrationMessage.mine.create	
 events.registrationMessage.mine.view	
 events.registrationMessage.view	
-events.registrationSearch.mine.view	
-events.registrationSearch.view	
+events.registrationMatch.mine.view	
+events.registrationMatch.view	
 events.roster.mine.view	
 events.roster.view	
 events.sessionLink.edit	

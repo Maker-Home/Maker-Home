@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
-use App\ApiClient\PersonActivity;
+use App\ApiClient\PersonActivityLineList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Contracts\PooledReader;
@@ -59,7 +59,7 @@ final class PersonActivityReader implements PooledReader
     /** Whether the read was asked since the page opened. */
     private bool $asked = false;
 
-    /** @var ?PendingCall<PersonActivity> The activity; null where none was asked. */
+    /** @var ?PendingCall<PersonActivityLineList> The activity; null where none was asked. */
     private ?PendingCall $activity = null;
 
     /**
@@ -115,7 +115,7 @@ final class PersonActivityReader implements PooledReader
     /**
      * The page of activity, or its refusal fit to show; null where the caller may not read it.
      */
-    public function activity(): PersonActivity|ShownRefusal|null
+    public function activity(): PersonActivityLineList|ShownRefusal|null
     {
         $this->ask();
         $read = $this->activity?->answer();
@@ -137,7 +137,7 @@ final class PersonActivityReader implements PooledReader
     public function confirm(Request $request): RedirectResponse|ShownRefusal|null
     {
         $activity = $this->activity();
-        if (FormInput::query($request, self::CONFIRM) === null || ! $activity instanceof PersonActivity || $activity->waitingOnReauthentication === []) {
+        if (FormInput::query($request, self::CONFIRM) === null || ! $activity instanceof PersonActivityLineList || $activity->waitingOnReauthentication === []) {
             return null;
         }
         $asked = new ShownRefusal(RefusalCode::ReauthenticationNeeded->value, 'Confirm it is you to see every line.');

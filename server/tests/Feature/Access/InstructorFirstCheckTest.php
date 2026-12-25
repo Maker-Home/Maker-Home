@@ -174,7 +174,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $sessions['waiting to sign'] = $this->classWithPass($waits, $start, signs: false);
         $sessions['waiting to sign']['teacher'] = $this->teacher($sessions['waiting to sign']['event']);
         $member = $this->memberRegistered($sessions['a session']['event']);
-        $key = KeysAlone::make($this->app, $this->app->make(PersonFixture::class), [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView])->key;
+        $key = KeysAlone::make($this->app, $this->app->make(PersonFixture::class), [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView])->key;
         $replacement = $this->teacherOnProgram($sessions['by one taken off']['event'], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
 
         $this->travelTo($start->subDays(2));

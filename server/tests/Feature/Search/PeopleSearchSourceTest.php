@@ -38,7 +38,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         foreach ($people as $person) {
             $words = (string) $person->display_name;
             $this->assertSame([$person->public_id], $this->foundIn($words, $admin, SearchGroup::People), 'The copy holds the very words.');
-            $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search($words, $member)->assertStatus(200)->json()), "A member finds nobody by {$words}.");
+            $this->assertSame(['items' => [], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($this->search($words, $member)->assertStatus(200)->json()), "A member finds nobody by {$words}.");
             $this->assertFindsNothing($words, $member, SearchGroup::People);
         }
     }

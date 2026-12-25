@@ -24,7 +24,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     private const string GROUPS = '/api/v1/searchGroups';
 
     /** The search of every group at once. */
-    private const string SEARCH = '/api/v1/search';
+    private const string SEARCH = '/api/v1/searchGroups';
 
     /** The server's sentence when no search plugin is in use. */
     private const string NOT_SET_UP = 'Search is not set up yet.';
@@ -77,7 +77,7 @@ final class AdminSearchTest extends AdminScreenTestCase
      */
     public static function found(array $groups): array
     {
-        return ['items' => $groups];
+        return ['items' => $groups, 'nextCursor' => null, 'previousCursor' => null];
     }
 
     /**
@@ -425,7 +425,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page->assertOk();
         $operations = self::texts($page, '[data-testid="devBarCall"] .mh-devbar__operation');
         sort($operations);
-        $this->assertSame(['readCurrentToken', 'readOrganization', 'searchRecords'], $operations);
+        $this->assertSame(['listSearchGroups', 'readCurrentToken', 'readOrganization'], $operations);
         $this->assertCount(3, $this->api->calls);
     }
 

@@ -25,7 +25,7 @@ use Tests\Feature\Hardware\HardwareTestCase;
 final class TabletSetUpByPermissionTest extends HardwareTestCase
 {
     /** @var list<string> The check-in tablet's preset, as its key is answered. */
-    private const array PRESET_KEYS = ['events.checkIn.create', 'events.registrationSearch.view', 'events.checkInSignatureRequest.create', 'events.signatureRequest.create'];
+    private const array PRESET_KEYS = ['events.checkIn.create', 'events.registrationMatch.view', 'events.checkInSignatureRequest.create', 'events.signatureRequest.create'];
 
     public function test_a_system_admin_sets_a_tablet_up_and_its_key_holds_both(): void
     {

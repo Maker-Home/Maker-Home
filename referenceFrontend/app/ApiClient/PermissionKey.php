@@ -120,12 +120,12 @@ enum PermissionKey: string
     case EventsRegistrationBlockDecline = 'events.registrationBlock.decline';
     case EventsRegistrationBlockEnd = 'events.registrationBlock.end';
     case EventsRegistrationBlockView = 'events.registrationBlock.view';
+    case EventsRegistrationMatchMineView = 'events.registrationMatch.mine.view';
+    case EventsRegistrationMatchView = 'events.registrationMatch.view';
     case EventsRegistrationMessageCreate = 'events.registrationMessage.create';
     case EventsRegistrationMessageMineCreate = 'events.registrationMessage.mine.create';
     case EventsRegistrationMessageMineView = 'events.registrationMessage.mine.view';
     case EventsRegistrationMessageView = 'events.registrationMessage.view';
-    case EventsRegistrationSearchMineView = 'events.registrationSearch.mine.view';
-    case EventsRegistrationSearchView = 'events.registrationSearch.view';
     case EventsRosterMineView = 'events.roster.mine.view';
     case EventsRosterView = 'events.roster.view';
     case EventsSessionCancel = 'events.session.cancel';

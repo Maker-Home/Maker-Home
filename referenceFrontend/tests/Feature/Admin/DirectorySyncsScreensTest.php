@@ -108,8 +108,8 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
-        $this->api->respond('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk'), self::chat('members', 'members', A::id('members'))], 'more'));
-        $this->api->respond('GET', self::CHAT, 200, A::list([self::chat('quiet', 'quiet', private: true)]));
+        $this->api->respond('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk'), self::chat('members', 'members', A::id('members'))], 'more'), 'unreachable' => []]);
+        $this->api->respond('GET', self::CHAT, 200, [...A::list([self::chat('quiet', 'quiet', private: true)]), 'unreachable' => []]);
         $this->scriptChoices();
 
         $form = $this->get('/admin/directory-syncs/new');
@@ -138,7 +138,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
-        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->api->fallback('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'unreachable' => []]);
         $this->api->fallback('GET', '/api/v1/peopleSets', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'messages.peopleSet.view'));
 
         $html = (string) $this->get('/admin/directory-syncs/new')->assertOk()->getContent();
@@ -153,7 +153,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
-        $this->api->respond('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'totalSize' => 2000, 'totalSizeIsMore' => true]);
+        $this->api->respond('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'totalSize' => 2000, 'totalSizeIsMore' => true, 'unreachable' => []]);
         $this->scriptChoices();
 
         $form = $this->get('/admin/directory-syncs/new')->assertOk();
@@ -162,11 +162,24 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertSame('true', $this->api->callsTo('GET', self::CHAT)[0]['query']['returnTotalSize']);
     }
 
+    public function test_the_form_names_each_chat_plugin_that_could_not_be_reached_and_lists_the_channels_of_the_others(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
+        $this->api->respond('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'unreachable' => [['id' => A::id('otherChat'), 'etag' => '"r5435d98aa161912cf3e9823677396232"', 'name' => 'Other chat']]]);
+        $this->scriptChoices();
+
+        $form = $this->get('/admin/directory-syncs/new')->assertOk();
+
+        $form->assertSee('<div class="form-text" data-testid="channelsUnreachable">The Other chat plugin could not be reached just now, so its channels are not listed.</div>', false);
+        $form->assertSee('general-talk', false);
+    }
+
     public function test_the_form_with_two_services_offers_a_radio_for_each_and_a_select_of_each_ones_channels_shown_with_it(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat'), self::service('otherChat', 'Other chat')]));
-        $this->api->respond('GET', self::CHAT, 200, A::list([self::chat('one', 'one'), self::chat('two', 'two', plugin: 'otherChat')]));
+        $this->api->respond('GET', self::CHAT, 200, [...A::list([self::chat('one', 'one'), self::chat('two', 'two', plugin: 'otherChat')]), 'unreachable' => []]);
         $this->scriptChoices();
 
         $form = (string) $this->get('/admin/directory-syncs/new')->assertOk()->getContent();
@@ -217,7 +230,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
-        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->api->fallback('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'unreachable' => []]);
         $this->scriptChoices();
         $this->api->respond('POST', self::CHANNELS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
@@ -253,7 +266,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
-        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->api->fallback('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'unreachable' => []]);
         $this->scriptChoices();
         $refusals = [
             [409, 'channelAlreadySynced', 'You can\'t sync a channel twice. Change the directory it follows on its page instead.'],
@@ -280,7 +293,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
-        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->api->fallback('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'unreachable' => []]);
         $this->scriptChoices();
         $words = 'A channel in Chat already has that name. Choose that channel, or another name.';
         $this->api->respond('POST', self::CHANNELS, 409, A::refusal('channelNameTaken', $words, ['channelName' => $words]));
@@ -380,7 +393,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/directory-syncs', [PermissionKey::MessagesDirectorySyncView], $script);
         $this->signInHolding(['messages.directorySync.view', 'messages.chatChannel.view', 'messages.peopleSet.view']);
         $script();
-        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->api->fallback('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'unreachable' => []]);
         $this->scriptChoices();
         $new = (string) $this->get('/admin/directory-syncs/new')->assertOk()->getContent();
         InPlace::assertDisabledIn(InPlace::part($new, 'directorySyncNewHead'), 'save');

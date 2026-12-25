@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\HardwareType;
 use App\Http\Requests\Registrations\CheckInRegistrationRequest;
-use App\Http\Requests\Registrations\SearchSessionRegistrationsRequest;
+use App\Http\Requests\Registrations\ListSessionRegistrationMatchesRequest;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -35,7 +35,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
     private const string TEST_ADDRESSES = '2001:db8:17::/48';
 
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [CheckInRegistrationRequest::class, SearchSessionRegistrationsRequest::class];
+    private const array FORM_REQUESTS = [CheckInRegistrationRequest::class, ListSessionRegistrationMatchesRequest::class];
 
     #[\Override]
     protected function setUp(): void
@@ -206,7 +206,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      */
     protected function search(Session $session, string $name, array $as): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrationSearch?name='.rawurlencode($name), null, $as);
+        return $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrationMatches?name='.rawurlencode($name), null, $as);
     }
 
     /**

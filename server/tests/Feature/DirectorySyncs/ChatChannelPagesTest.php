@@ -75,7 +75,7 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         $this->assertSame([ChatChannelListing::MOST_CALLS, true], [$last->json('totalSize'), $last->json('totalSizeIsMore')], 'The chat service holds more than the ten pages read.');
     }
 
-    public function test_a_chat_service_that_cannot_be_asked_leaves_the_others_listed_and_the_page_after_them_names_it(): void
+    public function test_a_chat_service_that_cannot_be_asked_leaves_the_others_listed_and_every_page_names_it(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView]);
         $transports = [$this->keeper(), $this->keeper()];
@@ -86,13 +86,26 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
 
         $first = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&returnTotalSize=true', headers: $as)->assertStatus(200);
         $second = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
-        $after = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&cursor='.urlencode((string) $second->json('nextCursor')), headers: $as);
 
         $seen = [...(array) $first->json('items'), ...(array) $second->json('items')];
         $this->assertSame(array_map(static fn (string $channelId): array => [$transports[1]->id->value, $channelId], $channelIds), array_map(static fn (array $item): array => [$item['plugin']['id'], $item['channelId']], $seen), 'The transport that answers is listed whole.');
-        $this->assertSame([3, true], [$first->json('totalSize'), $first->json('totalSizeIsMore')], 'The total counts the channels read, and says there are more.');
-        $after->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-        $this->assertStringContainsString($transports[0]->name(), (string) $after->json('error.message'), 'The page after them names the one that is down.');
+        $this->assertSame([3, false], [$first->json('totalSize'), $first->json('totalSizeIsMore')], 'The total counts the channels read.');
+        $this->assertNull($second->json('nextCursor'), 'The page of the last channel read is the last: no cursor leads to a refusal.');
+        foreach ([$first, $second] as $page) {
+            $this->assertSame([[$transports[0]->id->value, $transports[0]->name()]], array_map(static fn (array $plugin): array => [$plugin['id'], $plugin['name']], (array) $page->json('unreachable')), 'Every page names the one that is down.');
+        }
+    }
+
+    public function test_where_no_chat_service_can_be_asked_the_list_is_refused_naming_it(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView]);
+        $transport = $this->keeper();
+        $this->fake->down = true;
+
+        $refused = $this->callOperation('GET', '/api/v1/chatChannels', headers: $as);
+
+        $refused->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->assertStringContainsString($transport->name(), (string) $refused->json('error.message'));
     }
 
     /**

@@ -293,9 +293,9 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
     {
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 200, self::program($program));
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
-        $this->api->fallback('GET', '/api/v1/chatChannels', 200, A::list([
+        $this->api->fallback('GET', '/api/v1/chatChannels', 200, [...A::list([
             ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'channelId' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'directorySyncId' => null],
-        ]));
+        ]), 'unreachable' => []]);
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', '/api/v1/programs', 200, A::list([self::program()]));
     }

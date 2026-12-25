@@ -6,13 +6,14 @@ namespace App\Http\Requests\Search;
 
 use App\Enums\Catalogue\SearchGroup;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of searching every group at once (ADM-13): the words, the groups to ask, and
- * how many lines at most each group answers.
+ * The input of listing the groups of a search (ADM-13): the words, the groups to ask, how many
+ * lines at most each group answers, and the page. A page holds every group when its size is not sent.
  */
 #[Describes('The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.', field: 'search')]
 #[Describes('Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.', field: 'groups')]
@@ -20,8 +21,9 @@ use App\Support\Contract\InputDefault;
 #[InputDefault('resultLimit', self::DEFAULT_LINE_LIMIT)]
 #[Filter('search', reads: 'results')]
 #[Filter('groups', reads: 'group')]
-final class SearchRecordsRequest extends ApiRequest
+final class ListSearchGroupsRequest extends ApiRequest
 {
+    use PagedRequest;
     use SearchWordsField;
 
     /** The most lines a group answers here. */
@@ -44,7 +46,18 @@ final class SearchRecordsRequest extends ApiRequest
             ...$this->searchRules(),
             'groups' => ['sometimes', 'string', 'max:512', 'regex:/^'.$group.'(?:,'.$group.')*$/'],
             'resultLimit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MOST_LINES],
+            ...$this->pageRules(),
         ];
+    }
+
+    /**
+     * The most groups a page holds: every group, so one page holds them all.
+     *
+     * @return positive-int
+     */
+    protected function largestLimit(): int
+    {
+        return count(SearchGroup::cases());
     }
 
     /**

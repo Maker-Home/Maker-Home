@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only lines of this request.', field: 'requestId')]
 #[Describes('Only lines about what this person did.', field: 'personId')]
-#[Describes('Only the line of this id.', field: 'id')]
+#[Describes('Only the line of this id.', field: 'logEntryId')]
 #[Describes('Only the errors of this fingerprint, which are one task of the system faults list.', field: 'fingerprint')]
 #[Describes('Only lines at this level or above.', field: 'level')]
 #[Filter('from', reads: 'at')]
@@ -35,7 +35,7 @@ use Illuminate\Validation\Validator;
 #[DayRange(from: 'from', to: 'to', preset: 'datePreset', moments: true)]
 #[Filter('requestId')]
 #[Filter('personId', reads: 'context')]
-#[Filter('id')]
+#[Filter('logEntryId', reads: 'id')]
 #[Filter('fingerprint')]
 #[Filter('level')]
 final class ListLogEntriesRequest extends ApiRequest
@@ -57,7 +57,7 @@ final class ListLogEntriesRequest extends ApiRequest
             ...$this->presetRules(),
             'requestId' => ['sometimes', 'string', 'regex:'.RequestIds::PATTERN],
             'personId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
-            'id' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
+            'logEntryId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'fingerprint' => ['sometimes', 'string', 'regex:/^[0-9a-f]{64}$/'],
             'level' => ['sometimes', 'in:'.implode(',', array_map(static fn (LogLevel $level): string => $level->value, LogLevel::cases()))],
             ...$this->pageRules(),
@@ -88,7 +88,7 @@ final class ListLogEntriesRequest extends ApiRequest
             requestId: $this->text('requestId'),
             personId: $this->text('personId'),
             level: $level === null ? null : LogLevel::from($level),
-            id: $this->text('id'),
+            id: $this->text('logEntryId'),
             fingerprint: $this->text('fingerprint'),
         );
     }

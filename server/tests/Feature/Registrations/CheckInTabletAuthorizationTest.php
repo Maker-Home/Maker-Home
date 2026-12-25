@@ -36,7 +36,7 @@ final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
         $as = $this->asHardware($tablet);
 
         $found = $this->search($at['event'], $this->tailOf($at['people'][0]), $as)->assertStatus(200);
-        $this->assertSame([['registrationId' => $byName->public_id, 'name' => AccessWords::shortName($at['people'][0]->display_name)]], ApiTestCase::withoutTags($found->json('items')), 'The match holds its id and the name shortened, and nothing else.');
+        $this->assertSame([['registration' => ['id' => $byName->public_id, 'name' => AccessWords::shortName($at['people'][0]->display_name)]]], ApiTestCase::withoutTags($found->json('items')), 'The match holds the registration, its id and the name shortened, and nothing else.');
         $arrived = $this->checkIn($at['event'], $byName, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
         $pass = $this->app->make(SessionPasses::class)->issue($byPass)->text();
         $this->callOperation('POST', '/api/v1/sessions/'.$at['event']->public_id.'/checkIns', ['credential' => $pass], $this->asHardware($tablet))
@@ -138,7 +138,7 @@ final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
         $browser = ['MH-Integration-Key' => $frontend->frontendKey, 'MH-Caller-Key' => $tablet['key'], 'MH-Caller-Address' => '127.0.0.1'];
         $other = $this->sessionWithAgeLines([], $this->at(3, 20));
 
-        $this->search($at['event'], $this->tailOf($at['people'][0]), $browser)->assertStatus(200)->assertJsonPath('items.0.registrationId', $at['registrations'][0]->public_id);
+        $this->search($at['event'], $this->tailOf($at['people'][0]), $browser)->assertStatus(200)->assertJsonPath('items.0.registration.id', $at['registrations'][0]->public_id);
         $this->checkIn($at['event'], $at['registrations'][1], [...$browser, 'Idempotency-Key' => 'browser-'.bin2hex(random_bytes(6))])->assertStatus(201);
         $this->search($other, $this->tailOf($at['people'][0]), $browser)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }

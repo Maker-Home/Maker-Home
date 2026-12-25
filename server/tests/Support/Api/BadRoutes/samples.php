@@ -44,6 +44,7 @@ use Tests\Support\Api\People\ForgetSamplePerson;
 use Tests\Support\Api\People\ListSampleFeedUrls;
 use Tests\Support\Api\People\ListSamples;
 use Tests\Support\Api\People\MakeSampleFeedUrl;
+use Tests\Support\Api\People\ReadSampleMatches;
 use Tests\Support\Api\People\ReadSamplePage;
 use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\Unit\Contract\Samples\People\PutSketchPicture;
@@ -171,4 +172,11 @@ Route::post('/sampleSecretsKept', MakeSampleFeedUrl::class)->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
+]);
+// A read that answers a list's items and no page.
+Route::get('/sampleMatches', ReadSampleMatches::class)->middleware([
+    CheckPermission::byPath(resource: 'person'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);

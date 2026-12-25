@@ -52,7 +52,7 @@ final class BuiltInRows
         'events.registration.mine.create' => 'guardian own',
         'events.registration.mine.reissuePass' => 'guardian own',
         'events.registration.mine.view' => 'guardian householdAdult own payer scopeSubject',
-        'events.registrationSearch.mine.view' => 'instructor',
+        'events.registrationMatch.mine.view' => 'instructor',
         'events.roster.mine.view' => 'instructor',
         'events.sessionLink.mine.edit' => 'instructor',
         'events.sessionWaitlistEntry.mine.delete' => 'own scopeSubject',

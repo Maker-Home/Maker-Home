@@ -33,7 +33,7 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
     use CarriedPermissions;
 
     /** What taking a session's attendance asks. */
-    private const array TAKING = [Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate];
+    private const array TAKING = [Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate];
 
     public function test_a_submission_or_a_later_mark_grants_it_only_for_one_who_holds_its_permissions_by_a_role(): void
     {

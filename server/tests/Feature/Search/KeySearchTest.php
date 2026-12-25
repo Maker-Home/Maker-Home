@@ -59,7 +59,7 @@ final class KeySearchTest extends SearchTestCase
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView]));
         $calls = $this->engine->calls;
 
-        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('quillbare', $key)->assertStatus(200)->json()));
+        $this->assertSame(['items' => [], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($this->search('quillbare', $key)->assertStatus(200)->json()));
         $this->assertSame([], $this->lines(SearchGroup::People, 'quillbare', $key)->assertStatus(200)->json('items'));
         $this->assertSame([], $this->lines(SearchGroup::Sessions, 'quillbare', $key)->assertStatus(200)->json('items'));
         $this->assertSame($calls, $this->engine->calls, 'No group is asked of the engine for a key that may list none.');

@@ -149,7 +149,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->assertSame([], array_filter($this->engine->documents('testPeople'), static fn (SearchDocument $document): bool => in_array('quenby', FakeSearchEngine::wordsOf(implode(' ', array_filter($document->fields, is_string(...)))), true)), 'No document holds the merged person\'s words.');
         $this->rebuilt();
         $this->assertNull($this->held($merged->public_id), 'A rebuild writes none.');
-        $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('quenby', $admin)->assertStatus(200)->json()));
+        $this->assertSame(['items' => [], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($this->search('quenby', $admin)->assertStatus(200)->json()));
         $this->engine->breakDown();
         $this->search('quenby', $admin)->assertStatus(503)->assertJsonMissingPath('items');
     }

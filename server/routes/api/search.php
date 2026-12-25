@@ -13,11 +13,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\Search\ListSearchGroups;
 use App\Http\Controllers\Api\Search\ListSearchResults;
 use App\Http\Controllers\Api\Search\ReadSearchNeighbors;
 use App\Http\Controllers\Api\Search\ReadSearchState;
 use App\Http\Controllers\Api\Search\RebuildSearch;
-use App\Http\Controllers\Api\Search\SearchRecords;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -36,7 +36,7 @@ $searchSteps = [
 ];
 $ownSearch = [CheckPermission::byPath(resource: 'search', alsoFor: [Relationship::Own], ownRecords: true), ...$searchSteps];
 
-Route::get('/search', [SearchRecords::class, '__invoke'])->middleware([CheckPermission::byPath(alsoFor: [Relationship::Own], ownRecords: true), ...$searchSteps]);
+Route::get('/searchGroups', [ListSearchGroups::class, '__invoke'])->middleware($ownSearch);
 Route::get('/searchGroups/{searchGroupKey}/results', [ListSearchResults::class, '__invoke'])->middleware($ownSearch);
 // A result's neighbors among the same lines, read as they are, so a record's page can step through a search (ADM-1).
 Route::get('/searchGroups/{searchGroupKey}/results/{resultId}/neighbors', [ReadSearchNeighbors::class, '__invoke'])->middleware($ownSearch);

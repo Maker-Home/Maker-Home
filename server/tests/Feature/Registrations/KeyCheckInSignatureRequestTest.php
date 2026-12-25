@@ -22,7 +22,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
     use KeyActs;
 
     /** What making a request for any class asks. */
-    private const array TAKING = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
+    private const array TAKING = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_a_key_makes_a_code_once_in_its_own_name_and_it_reads_open_until_the_key_is_revoked(): void
     {

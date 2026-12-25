@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\Registrations\ListPersonRegistrations;
 use App\Http\Controllers\Api\Registrations\ListSessionAccessRecords;
 use App\Http\Controllers\Api\Registrations\ListSessionCheckIns;
 use App\Http\Controllers\Api\Registrations\ListSessionCheckInTablets;
+use App\Http\Controllers\Api\Registrations\ListSessionRegistrationMatches;
 use App\Http\Controllers\Api\Registrations\ListSessionRegistrations;
 use App\Http\Controllers\Api\Registrations\ListSessionSignatureRequests;
 use App\Http\Controllers\Api\Registrations\ListWalkInCodes;
@@ -48,7 +49,6 @@ use App\Http\Controllers\Api\Registrations\RegisterPersonForSession;
 use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\RemoveCheckIn;
 use App\Http\Controllers\Api\Registrations\RemoveSessionCheckInTablet;
-use App\Http\Controllers\Api\Registrations\SearchSessionRegistrations;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SetRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
@@ -196,7 +196,7 @@ Route::post('/sessions/{sessionId}/checkIns', [CheckInRegistration::class, '__in
 ]);
 // Finding a person registered for a class by a typed name, at most five, for a tap that checks them in: a
 // check-in tablet's way to a name without the roster (EVT-9, HW-11), counted in the check-in's class.
-Route::get('/sessions/{sessionId}/registrationSearch', [SearchSessionRegistrations::class, '__invoke'])->middleware([
+Route::get('/sessions/{sessionId}/registrationMatches', [ListSessionRegistrationMatches::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),

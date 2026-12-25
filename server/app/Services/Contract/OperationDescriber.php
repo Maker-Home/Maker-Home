@@ -16,6 +16,7 @@ use App\Support\Api\CountedTarget;
 use App\Support\Api\FormBodyRequest;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PageRequest;
 use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
@@ -463,6 +464,13 @@ final readonly class OperationDescriber
                 $parameters[] = ['$ref' => '#/components/parameters/'.$field['name']];
 
                 continue;
+            }
+            // A page field written apart from the shared one keeps the shared words, and a limit its default, unless it says its own.
+            if ($shared !== null && in_array($field['name'], ContractFrame::PAGE_PARAMETERS, true)) {
+                $field['description'] ??= $shared['description'];
+                if ($field['name'] === 'limit' && ! isset($field['schema']['default']) && is_int($field['schema']['maximum'] ?? null)) {
+                    $field['schema']['default'] = PageRequest::defaultLimit($field['schema']['maximum']);
+                }
             }
             $parameter = ['name' => $field['name'], 'in' => 'query', 'required' => $field['required']];
             if (isset($field['description'])) {

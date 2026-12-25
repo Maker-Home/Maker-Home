@@ -78,7 +78,7 @@ final readonly class LogList
             datePreset: $query->preset('datePreset')?->value,
             requestId: $query->get('requestId'),
             personId: $query->get('personId'),
-            id: $query->get('id'),
+            logEntryId: $query->get('id'),
             fingerprint: $query->get('fingerprint'),
             level: LogLevel::tryFrom($query->get('level') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),

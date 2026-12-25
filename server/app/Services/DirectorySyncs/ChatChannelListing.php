@@ -6,14 +6,15 @@ namespace App\Services\DirectorySyncs;
 
 use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\Capabilities\MessageDestinationPage;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PluginState;
 use App\Http\Resources\DirectorySyncs\ChatChannel;
+use App\Http\Resources\DirectorySyncs\ChatChannelList;
 use App\Http\Resources\Reference;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
@@ -28,8 +29,8 @@ use App\Support\Refusal;
  * calls. It is read whole and paged by the shared pager (API-5), so every page but the last is full. Where
  * a chat service still gave a cursor at the last call, the list's total says it holds more; nothing pages
  * past it. A chat service that cannot be asked does not stop the others: the channels of every one that
- * answers are listed, and the page after the last of them answers `unavailable`, naming the one that did
- * not, so whoever chooses a channel is given all that can be read and then which service is down.
+ * answers are listed, and each page names the chat plugins that could not be asked, so no cursor leads to a
+ * refusal (https://google.aip.dev/217). Where none answered, the list is refused `unavailable`, naming them.
  */
 final readonly class ChatChannelListing
 {
@@ -48,35 +49,43 @@ final readonly class ChatChannelListing
     ) {}
 
     /**
-     * One page of the channels.
+     * One page of the channels, with the chat plugins that could not be asked.
      *
      * @param  ?string  $pluginId  Only this transport's; null for every one in use that keeps channels' members.
-     * @return Page<ChatChannel>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give; `unavailable`,
-     *                                   naming the chat service, for the page after the channels of every
-     *                                   one that answered, where one cannot be asked now.
+     * @return ChatChannelList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give; `unavailable`,
+     *                                 naming each chat service, where none of those listed could be asked now.
      */
-    public function page(PageRequest $page, ?string $pluginId): Page|Refusal
+    public function page(PageRequest $page, ?string $pluginId): ChatChannelList|Refusal
     {
         $transports = $this->transports($pluginId);
         [$whole, $more, $down] = $this->whole($transports);
-        // Each chat service that could not be asked stands after every channel read, as a mark the page that
-        // reaches it answers with its refusal.
-        $marked = [...$whole, ...array_map(static fn (int $index): array => [$index, null], array_keys($down))];
-        $keyOf = static fn (array $one): string => $transports[$one[0]]->id->value.' '.($one[1] === null ? '' : $one[1]->id);
-        $sliced = $this->pager->slice($marked, $page, $keyOf, $more || $down !== [], 'chatChannels');
+        if ($transports !== [] && count($down) === count($transports)) {
+            return self::noneAnswered($transports);
+        }
+        $keyOf = static fn (array $one): string => $transports[$one[0]]->id->value.' '.$one[1]->id;
+        $sliced = $this->pager->slice($whole, $page, $keyOf, $more, 'chatChannels');
         if ($sliced instanceof Refusal) {
             return $sliced;
         }
-        $read = array_values(array_filter($sliced->items, static fn (array $one): bool => $one[1] !== null));
-        if ($read === [] && $sliced->items !== []) {
-            return $down[$sliced->items[0][0]];
-        }
-        // A page that reaches a mark ends at the last channel read, and the next one starts at the mark; the
-        // total counts the channels alone.
-        $last = count($whole) - 1;
-        $next = count($read) === count($sliced->items) ? $sliced->nextCursor : $this->pager->sliceCursorAfter($keyOf($whole[$last]), $last, 'chatChannels');
+        $unreachable = array_map(static fn (int $index): Reference => Reference::byId($transports[$index]->id, $transports[$index]->name()), array_keys($down));
 
-        return Page::counted($this->items($transports, $read), $next, $sliced->previousCursor, $page, count($whole), $more || $down !== []);
+        return new ChatChannelList($this->items($transports, $sliced->items), $sliced->nextCursor, $sliced->previousCursor, $sliced->totalSize, $sliced->totalSizeIsMore, $unreachable);
+    }
+
+    /**
+     * The refusal where no chat service listed could be asked: the one's own, or one that names them all.
+     *
+     * @param  non-empty-list<InstalledPlugin>  $transports  The transports listed, none of which answered.
+     */
+    private static function noneAnswered(array $transports): Refusal
+    {
+        if (count($transports) === 1) {
+            return DirectorySyncs::unavailable($transports[0]);
+        }
+        $names = array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $transports);
+        $last = array_pop($names);
+
+        return new Refusal(RefusalCode::Unavailable, 'The '.implode(', ', $names).' and '.$last.' plugins cannot be reached now. Try again shortly.', 'No chat plugin listed could be asked, or each answered that it cannot be asked now.');
     }
 
     /**
@@ -86,7 +95,7 @@ final readonly class ChatChannelListing
      *
      * @param  list<InstalledPlugin>  $transports  The transports listed.
      * @return array{0: list<array{0: int, 1: MessageDestination}>, 1: bool, 2: array<int, Refusal>} The refusals
-     *                                                                                               by the transport's channel in the list, each with code `unavailable`.
+     *                                                                                               by the transport's place in the list, each with code `unavailable`.
      */
     private function whole(array $transports): array
     {

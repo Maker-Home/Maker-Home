@@ -169,18 +169,18 @@ final readonly class ShowTabletSession
         if ($api === null || self::letters($typed) < self::FEWEST_LETTERS) {
             return null;
         }
-        $found = $api->searchSessionRegistrations($sessionId, $typed);
+        $found = $api->listSessionRegistrationMatches($sessionId, $typed);
         if ($found instanceof Refusal) {
-            $shown = $this->refusals->forPerson($found, 'searchSessionRegistrations');
+            $shown = $this->refusals->forPerson($found, 'listSessionRegistrationMatches');
 
             return $shown->knownCode() === RefusalCode::InvalidArgument ? null : $shown;
         }
 
         return array_map(fn (RegistrationMatch $match): array => [
-            'name' => $match->name,
-            'id' => $match->registrationId,
-            'action' => $this->urls->route('hardware.tablet.checkIn', ['sessionId' => $sessionId, 'registrationId' => $match->registrationId]),
-            'key' => $this->keys->forForm($request, 'tabletCheckIn.'.$match->registrationId),
+            'name' => $match->registration->name,
+            'id' => $match->registration->id,
+            'action' => $this->urls->route('hardware.tablet.checkIn', ['sessionId' => $sessionId, 'registrationId' => $match->registration->id]),
+            'key' => $this->keys->forForm($request, 'tabletCheckIn.'.$match->registration->id),
         ], $found->items);
     }
 }

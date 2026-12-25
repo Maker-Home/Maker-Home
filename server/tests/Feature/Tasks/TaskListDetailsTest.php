@@ -106,7 +106,7 @@ final class TaskListDetailsTest extends TasksTestCase
         $this->assertArrayNotHasKey($logged, $gone, 'Gone after the hours the setting gives.');
         $this->assertArrayNotHasKey($fault, $gone);
         $this->callers->proveSecondFactor($manager['session']);
-        $listed = $this->callOperation('GET', '/api/v1/logEntries?id='.$logged, headers: $manager['headers']);
+        $listed = $this->callOperation('GET', '/api/v1/logEntries?logEntryId='.$logged, headers: $manager['headers']);
         $listed->assertStatus(200);
         $this->assertRespondsAsDeclared($listed);
         $this->assertSame([$logged], array_column((array) $listed->json('items'), 'id'), 'The item leads to its line: listLogEntries gives the line that id, and finds it by it.');
@@ -421,7 +421,7 @@ final class TaskListDetailsTest extends TasksTestCase
         $this->assertNotSame('', $run, 'The run is recorded as failed.');
         $this->assertArrayNotHasKey($run, $listed, 'The run is not a second item.');
         $this->assertSame(['type' => 'logEntry', 'id' => $line], ApiTestCase::withoutTags($listed[$line]['record'] ?? null), 'The item is the error, which listLogEntries reads by its id.');
-        $this->callOperation('GET', '/api/v1/logEntries?id='.$line, headers: $manager['headers'])->assertStatus(200)->assertJsonPath('items.0.message', $failure->getMessage());
+        $this->callOperation('GET', '/api/v1/logEntries?logEntryId='.$line, headers: $manager['headers'])->assertStatus(200)->assertJsonPath('items.0.message', $failure->getMessage());
     }
 
     public function test_the_report_of_a_queued_jobs_failed_try_is_not_an_item(): void

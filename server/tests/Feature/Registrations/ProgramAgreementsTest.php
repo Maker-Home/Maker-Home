@@ -61,7 +61,7 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
     use ProgramAgreementsAsked;
 
     /** What checking people in at any class asks. */
-    private const array CHECKING_IN = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
+    private const array CHECKING_IN = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     /** The agreement the class's program asks, made by {@see classAsking()}. */
     private Document $rules;

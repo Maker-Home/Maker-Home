@@ -12,7 +12,7 @@ use App\Support\Contract\MayBeLeftOut;
  * One page of a person's activity, newest first (ADM-2, API-5), with the types the
  * caller is offered and the types held back for want of a reauthentication.
  */
-final readonly class PersonActivity
+final readonly class PersonActivityLineList
 {
     /**
      * @param  list<PersonActivityLine>  $items  The lines, newest first; lines at one moment in the order of their types.

@@ -1452,6 +1452,28 @@
                 "row": "noShows",
                 "column": "view"
             },
+            "events.registrationMatch.mine.view": {
+                "area": "events",
+                "group": "registrations",
+                "resource": "registrationMatch",
+                "action": "view",
+                "words": "Find a registration by a typed name",
+                "meaning": "Find a registration by a typed name",
+                "builtIn": true,
+                "builtInFor": [
+                    "instructor"
+                ]
+            },
+            "events.registrationMatch.view": {
+                "area": "events",
+                "group": "registrations",
+                "resource": "registrationMatch",
+                "action": "view",
+                "words": "Find a registration by a typed name",
+                "meaning": "Find a registration by a typed name",
+                "row": "checkIn",
+                "column": "view"
+            },
             "events.registrationMessage.create": {
                 "area": "events",
                 "group": "registrationMessages",
@@ -1508,28 +1530,6 @@
                 "words": "View messages about registrations",
                 "meaning": "Read the messages about any person's registration for a session, with who each message was sent to and where each stands. The person's side and the instructors named on the session read their own thread, without where it was sent.",
                 "row": "registrationMessages",
-                "column": "view"
-            },
-            "events.registrationSearch.mine.view": {
-                "area": "events",
-                "group": "registrations",
-                "resource": "registrationSearch",
-                "action": "view",
-                "words": "Find a registration by a typed name",
-                "meaning": "Find a registration by a typed name",
-                "builtIn": true,
-                "builtInFor": [
-                    "instructor"
-                ]
-            },
-            "events.registrationSearch.view": {
-                "area": "events",
-                "group": "registrations",
-                "resource": "registrationSearch",
-                "action": "view",
-                "words": "Find a registration by a typed name",
-                "meaning": "Find a registration by a typed name",
-                "row": "checkIn",
                 "column": "view"
             },
             "events.roster.mine.view": {
@@ -9976,7 +9976,7 @@
             "checkInTablet": {
                 "permissions": [
                     "events.checkIn.create",
-                    "events.registrationSearch.view",
+                    "events.registrationMatch.view",
                     "events.checkInSignatureRequest.create",
                     "events.signatureRequest.create"
                 ],
@@ -9987,7 +9987,7 @@
                 "preset": {
                     "permissions": [
                         "events.checkIn.create",
-                        "events.registrationSearch.view",
+                        "events.registrationMatch.view",
                         "events.checkInSignatureRequest.create",
                         "events.signatureRequest.create"
                     ],
@@ -32962,7 +32962,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/personActivity"
+                                    "$ref": "#/components/schemas/personActivityLineList"
                                 }
                             }
                         }
@@ -59759,14 +59759,14 @@
                 }
             }
         },
-        "/api/v1/legacySubscriptionComparison": {
+        "/api/v1/legacySubscriptionComparisons": {
             "get": {
                 "tags": [
                     "legacySubscriptions"
                 ],
-                "summary": "Read the legacy subscriptions on record set beside the ones the payment companies run themselves",
-                "description": "For each payment plugin that reads its company's subscription payments, how many subscriptions, of what amounts and what intervals, are live there and active here, and each difference between the two, to be explained before the move. It only reads, and records nobody acting. A difference about a person is given only to a caller who may see that person's name and money, and one about a subscription no record here has only to a caller who may also see the payments that matched no member.",
-                "operationId": "readLegacySubscriptionComparison",
+                "summary": "List the legacy subscriptions on record set beside the ones the payment companies run themselves",
+                "description": "One row for each payment plugin that reads its company's subscription payments, in the order the plugins are installed, with how many subscriptions, of what amounts and what intervals, are live there and active here, and each difference between the two, to be explained before the move. It only reads, and records nobody acting. A difference about a person is given only to a caller who may see that person's name and money, and one about a subscription no record here has only to a caller who may also see the payments that matched no member. Worked out whole at each call and paged by the shared pager.",
+                "operationId": "listLegacySubscriptionComparisons",
                 "x-permission": "money.legacySubscription.view",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -59793,6 +59793,15 @@
                     },
                     {
                         "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
                     }
                 ],
                 "responses": {
@@ -59809,7 +59818,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/legacySubscriptionComparison"
+                                    "$ref": "#/components/schemas/legacySubscriptionComparisonList"
                                 }
                             }
                         }
@@ -78308,7 +78317,7 @@
                 }
             }
         },
-        "/api/v1/sessions/{sessionId}/registrationSearch": {
+        "/api/v1/sessions/{sessionId}/registrationMatches": {
             "parameters": [
                 {
                     "$ref": "#/components/parameters/sessionId"
@@ -78318,10 +78327,10 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Find a person registered for a session by their name as it is typed at check-in",
-                "description": "At most five confirmed registrations whose person's display name has a word that starts with what was typed, by name, each its id and the name shortened, for a tap that checks the person in. A check-in tablet pointed at the session, an instructor of the session and an admin who checks people in to every session may use it. Nothing is listed without a name, and a person the roster does not give the caller is not listed.",
-                "operationId": "searchSessionRegistrations",
-                "x-permission": "events.registrationSearch.view",
+                "summary": "List the registrations for a session that match a name as it is typed at check-in",
+                "description": "At most five confirmed registrations whose person's display name has a word that starts with what was typed, by name, each by a reference whose name is the person's, shortened, for a tap that checks the person in. A lookup a protection caps answers its cap and no cursor. A check-in tablet pointed at the session, an instructor of the session and an admin who checks people in to every session may use it. Nothing is listed without a name, and a person the roster does not give the caller is not listed.",
+                "operationId": "listSessionRegistrationMatches",
+                "x-permission": "events.registrationMatch.view",
                 "x-builtIn": {
                     "for": [
                         "instructor"
@@ -113263,7 +113272,7 @@
                     "directorySyncs"
                 ],
                 "summary": "List the channels the chat plugins can add and remove people in",
-                "description": "Each chat plugin in use that keeps channels' members, by name, and its channels in the chat service's own order, each with whether it is synced already. The chat service's general channel, archived channels and channels shared with another organization are not listed. A page may hold fewer channels than asked, and still have a next.",
+                "description": "Each chat plugin in use that keeps channels' members, by name, and its channels in the chat service's own order, each with whether it is synced already. The chat service's general channel, archived channels and channels shared with another organization are not listed. Every page names the chat plugins that could not be asked now, whose channels are left out; where none could be, the list is refused.",
                 "operationId": "listChatChannels",
                 "x-permission": "messages.chatChannel.view",
                 "x-rateLimitClass": "admin",
@@ -113307,6 +113316,7 @@
                         "name": "cursor",
                         "in": "query",
                         "required": false,
+                        "description": "The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).",
                         "schema": {
                             "type": "string",
                             "maxLength": 2048,
@@ -117105,10 +117115,12 @@
                         "name": "limit",
                         "in": "query",
                         "required": false,
+                        "description": "The most items to return. A list has a largest page (SEC-48).",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
-                            "maximum": 532
+                            "maximum": 532,
+                            "default": 50
                         }
                     },
                     {
@@ -127252,7 +127264,7 @@
                         }
                     },
                     {
-                        "name": "id",
+                        "name": "logEntryId",
                         "in": "query",
                         "required": false,
                         "description": "Only the line of this id.",
@@ -131994,14 +132006,14 @@
                 }
             }
         },
-        "/api/v1/search": {
+        "/api/v1/searchGroups": {
             "get": {
                 "tags": [
                     "search"
                 ],
-                "summary": "Search every group at once",
-                "description": "The groups that have lines, in the fixed order of the groups, each with its first page of lines in the type `listSearchResults` answers, best first, so no client calls once for each group. Each group's `nextCursor` goes on in `listSearchResults`.\n\nA group is asked only for a caller who may list its records, and matches only the fields the caller may see for every record of it. Each line is read from its record as the record's own operation would give it to the caller, and a record the caller may not be given makes no line, so words that match nothing the caller may read are answered as words that match nothing. It gives no count. A search is held to a short limit at the engine; where search is not set up, or with the engine down, it is refused as unavailable, and every list's own filter still works.",
-                "operationId": "searchRecords",
+                "summary": "List the groups of a search",
+                "description": "The groups that have lines, in the fixed order of the groups, each with its first page of lines in the type `listSearchResults` answers, best first, so no client calls once for each group. Each group's `results.nextCursor` goes on in `listSearchResults`.\n\nA group is asked only for a caller who may list its records, and matches only the fields the caller may see for every record of it. Each line is read from its record as the record's own operation would give it to the caller, and a record the caller may not be given makes no line, so words that match nothing the caller may read are answered as words that match nothing. The total is the number of groups with lines. A page holds every group when its size is not sent; a cursor holds only for the same words, groups and limit of lines. A search is held to a short limit at the engine; where search is not set up, or with the engine down, it is refused as unavailable, and every list's own filter still works.",
+                "operationId": "listSearchGroups",
                 "x-permission": "system.search.view",
                 "x-builtIn": {
                     "for": [
@@ -132070,6 +132082,24 @@
                             "maximum": 10,
                             "default": 5
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "description": "The most items to return. A list has a largest page (SEC-48).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 11,
+                            "default": 11
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
                     }
                 ],
                 "responses": {
@@ -132086,7 +132116,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/searchGroupList"
+                                    "$ref": "#/components/schemas/searchGroupResultsList"
                                 }
                             }
                         }
@@ -144324,37 +144354,47 @@
                 "required": [
                     "items",
                     "nextCursor",
-                    "previousCursor"
+                    "previousCursor",
+                    "unreachable"
                 ],
+                "description": "One page of the channels the chat plugins can keep the members of, with the chat plugins that could not be asked now, as a list that cannot reach everything says what it left out.",
                 "properties": {
                     "items": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/chatChannel"
-                        }
+                        },
+                        "description": "The channels of the page."
                     },
                     "nextCursor": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "description": "The cursor for the next page. Null on the last page."
+                        "description": "The cursor of the next page; null on the last page."
                     },
                     "previousCursor": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "description": "The cursor for the page before. Null on the first page."
+                        "description": "The cursor of the page before; null on the first page."
                     },
                     "totalSize": {
                         "type": "integer",
-                        "minimum": 0,
-                        "description": "How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time."
+                        "description": "How many channels the list holds of the chat services that answered; left out unless `returnTotalSize` is sent."
                     },
                     "totalSizeIsMore": {
                         "type": "boolean",
-                        "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
+                        "description": "Whether a chat service had more channels than one call reads; given with `totalSize`."
+                    },
+                    "unreachable": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/reference"
+                        },
+                        "description": "The chat plugins in use that could not be asked now, whose channels are not listed; empty where every one answered. On every page.",
+                        "x-references": "plugin"
                     }
                 }
             },
@@ -156509,23 +156549,6 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                    "items"
-                ],
-                "description": "The legacy subscriptions on record set beside the ones the payment companies run themselves, as the API gives it: one item for each payment plugin in use that reads its company's subscription payments, in the order the plugins are installed, and none where no plugin does.",
-                "properties": {
-                    "items": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/legacySubscriptionComparisonItem"
-                        },
-                        "description": "One for each payment plugin that reads its company's subscription payments."
-                    }
-                }
-            },
-            "legacySubscriptionComparisonItem": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
                     "etag",
                     "pluginId",
                     "readFrom",
@@ -156535,7 +156558,7 @@
                     "differences",
                     "differencesNotShown"
                 ],
-                "description": "The comparison for one payment plugin: the payments its company took over the time read, as counted lines set beside the subscriptions on record of that plugin, and each difference between the two.",
+                "description": "The comparison of the legacy subscriptions for one payment plugin, worked out when it is read and stored nowhere: the payments its company took over the time read, as counted lines set beside the subscriptions on record of that plugin, and each difference between the two.",
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -156627,6 +156650,46 @@
                     "here": {
                         "type": "integer",
                         "description": "How many active subscriptions on record it counts."
+                    }
+                }
+            },
+            "legacySubscriptionComparisonList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/legacySubscriptionComparison"
+                        }
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the next page. Null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the page before. Null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
                 }
             },
@@ -163401,63 +163464,6 @@
                     }
                 }
             },
-            "personActivity": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "items",
-                    "nextCursor",
-                    "previousCursor",
-                    "offeredTypes",
-                    "waitingOnReauthentication"
-                ],
-                "description": "One page of a person's activity, newest first, with the types the caller is offered and the types held back for want of a reauthentication.",
-                "properties": {
-                    "items": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/personActivityLine"
-                        },
-                        "description": "The lines, newest first; lines at one moment in the order of their types."
-                    },
-                    "nextCursor": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "The cursor of the next page; null on the last page."
-                    },
-                    "previousCursor": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "The cursor of the page before; null on the first page."
-                    },
-                    "totalSize": {
-                        "type": "integer",
-                        "description": "How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time."
-                    },
-                    "totalSizeIsMore": {
-                        "type": "boolean",
-                        "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
-                    },
-                    "offeredTypes": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/activityType"
-                        },
-                        "description": "Every type the caller may be shown for this person, in the order of the types: the types a client offers to narrow the list to. A type waiting on a reauthentication is among them."
-                    },
-                    "waitingOnReauthentication": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/activityType"
-                        },
-                        "description": "The types asked for whose lines were held back because the caller has not confirmed it is them lately. Once a recent reauthentication is given, the same call shows them."
-                    }
-                }
-            },
             "personActivityLine": {
                 "type": "object",
                 "additionalProperties": false,
@@ -163522,6 +163528,63 @@
                             }
                         ],
                         "description": "The integration key that asked, where its record keeps one, as a scan keeps its reader's. Null otherwise."
+                    }
+                }
+            },
+            "personActivityLineList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "items",
+                    "nextCursor",
+                    "previousCursor",
+                    "offeredTypes",
+                    "waitingOnReauthentication"
+                ],
+                "description": "One page of a person's activity, newest first, with the types the caller is offered and the types held back for want of a reauthentication.",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/personActivityLine"
+                        },
+                        "description": "The lines, newest first; lines at one moment in the order of their types."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the next page; null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the page before; null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "description": "How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
+                    },
+                    "offeredTypes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/activityType"
+                        },
+                        "description": "Every type the caller may be shown for this person, in the order of the types: the types a client offers to narrow the list to. A type waiting on a reauthentication is among them."
+                    },
+                    "waitingOnReauthentication": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/activityType"
+                        },
+                        "description": "The types asked for whose lines were held back because the caller has not confirmed it is them lately. Once a recent reauthentication is given, the same call shows them."
                     }
                 }
             },
@@ -172880,22 +172943,18 @@
                 "additionalProperties": false,
                 "required": [
                     "etag",
-                    "registrationId",
-                    "name"
+                    "registration"
                 ],
-                "description": "A confirmed registration for a session whose person's name matches what was typed at a check-in: the registration's id, which checks the person in as a tap on the name does, and the person's name, shortened.",
+                "description": "A confirmed registration for a session whose person's name matches what was typed at a check-in: the registration, by a reference whose id checks the person in as a tap on the name does and whose name is the person's, shortened.",
                 "properties": {
                     "etag": {
                         "type": "string",
                         "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
-                    "registrationId": {
-                        "$ref": "#/components/schemas/id",
-                        "description": "The registration's id."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "The person's display name, shortened to what a screen shows."
+                    "registration": {
+                        "$ref": "#/components/schemas/reference",
+                        "description": "The registration: its id, and the person's display name shortened to what a screen shows.",
+                        "x-references": "registration"
                     }
                 }
             },
@@ -176394,23 +176453,6 @@
                 ],
                 "description": "The groups a search answers in, in the fixed order a result lists them: each a type of record that can be found, offered by one part's search source.\n\n- `people`: People, by name, and by email address or phone number for a caller who sees those of everyone.\n- `sessions`: Sessions, by title, description and the names of their program, area and categories.\n- `programs`: Programs, by name and description.\n- `certifications`: Certifications, by name and description.\n- `invoices`: Invoices, by their id given whole, what their lines say and the payer's name.\n- `payments`: Payments, by their reference, the payment company's own id for them and the payer's name.\n- `documents`: Documents, by the title and the text of the version shown.\n- `plans`: Plans, by name.\n- `roles`: Roles, by name.\n- `clients`: Registered clients, by name.\n- `plugins`: Installed plugins, by name and what each does."
             },
-            "searchGroupList": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "items"
-                ],
-                "description": "The groups a search found lines in, in the fixed order of the groups.",
-                "properties": {
-                    "items": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/searchGroupResults"
-                        },
-                        "description": "The groups that have lines, in the fixed order."
-                    }
-                }
-            },
             "searchGroupResults": {
                 "type": "object",
                 "additionalProperties": false,
@@ -176432,6 +176474,46 @@
                     "results": {
                         "$ref": "#/components/schemas/searchResultList",
                         "description": "Its first page of results, never empty, in the type `listSearchResults` answers."
+                    }
+                }
+            },
+            "searchGroupResultsList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/searchGroupResults"
+                        }
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the next page. Null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the page before. Null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
                 }
             },
