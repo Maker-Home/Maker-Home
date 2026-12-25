@@ -117,6 +117,12 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /** The most orders begun under one reference, past which none is begun again. */
     public const int MOST_BEGUN = 20;
 
+    /** The seconds PayPal lets an order be captured for after it is made: three hours. */
+    public const int ORDER_SECONDS = 10_800;
+
+    /** The seconds PayPal lets a setup token be approved for after it is made: three days. */
+    public const int SETUP_SECONDS = 259_200;
+
     /** The fewest seconds between two errors about a legacy notification of PayPal's other environment. */
     public const int ENVIRONMENT_ERROR_EVERY_SECONDS = 3_600;
 
@@ -251,7 +257,8 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         if ($card instanceof Refusal) {
             return $card;
         }
-        $kept = ['type' => $type, 'id' => $paypal ?? $card, 'paypal' => $paypal, 'card' => $card, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request)];
+        $expiresAt = $this->clock->now()->modify('+'.($type === 'order' ? self::ORDER_SECONDS : self::SETUP_SECONDS).' seconds')->format(\DateTimeInterface::ATOM);
+        $kept = ['type' => $type, 'id' => $paypal ?? $card, 'paypal' => $paypal, 'card' => $card, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request), 'expiresAt' => $expiresAt];
         $begun[] = $kept;
         $this->context->store->put(self::key($request->referenceId), ['begun' => $begun]);
 
@@ -813,9 +820,9 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     }
 
     /**
-     * How a checkout kept is shown: PayPal's button and its card fields.
+     * How a checkout kept is shown: PayPal's button and its card fields, with the end PayPal gives it.
      *
-     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string, expiresAt: ?string}  $kept  The checkout.
      * @param  PayPalSettings  $settings  The settings, which name the app's client id.
      *
      * @throws PluginNonsense When the presentation is not of its shape.
@@ -824,7 +831,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     {
         $presentation = CheckoutFields::presentation($kept['type'], $kept['id'], $kept['paypal'], $kept['card'], (string) $settings->clientId, $kept['currency']);
 
-        return new PaymentCheckout($presentation, $kept['id']);
+        return new PaymentCheckout($presentation, $kept['id'], $kept['expiresAt'] !== null ? new \DateTimeImmutable($kept['expiresAt']) : null);
     }
 
     /**
@@ -1127,7 +1134,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * last checkout, so the payer can go on with it, or a refusal where one may hold the payment already.
      *
      * @param  PayPalSettings  $settings  The settings.
-     * @param  non-empty-list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts, in the order begun.
+     * @param  non-empty-list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string, expiresAt: ?string}>  $begun  The checkouts, in the order begun.
      * @return bool|Refusal Whether the last is still open; a refusal with code `invalidArgument` where one is
      *                      approved, completed or holds a capture, and `unavailable` where one could not be read.
      *
@@ -1265,7 +1272,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * The checkouts begun under a reference, in the order they were begun; none when nothing is.
      *
      * @param  string  $reference  The system's own id for the checkout's charge.
-     * @return list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}>
+     * @return list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string, expiresAt: ?string}>
      */
     private function begun(string $reference): array
     {
@@ -1285,7 +1292,9 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
             $twins = array_key_exists('card', $kept)
                 ? ['paypal' => is_string($kept['paypal'] ?? null) ? $kept['paypal'] : null, 'card' => is_string($kept['card']) ? $kept['card'] : null]
                 : ($kept['wayBack'] === CheckoutFields::WAY_BACK ? ['paypal' => null, 'card' => $kept['id']] : ['paypal' => $kept['id'], 'card' => null]);
-            $begun[] = ['type' => $kept['type'], 'id' => $kept['id'], ...$twins, 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack']];
+            // A kept checkout begun before its end was kept names none.
+            $expiresAt = is_string($kept['expiresAt'] ?? null) ? $kept['expiresAt'] : null;
+            $begun[] = ['type' => $kept['type'], 'id' => $kept['id'], ...$twins, 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack'], 'expiresAt' => $expiresAt];
         }
 
         return $begun;
@@ -1294,7 +1303,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * PayPal's ids for the orders among checkouts begun.
      *
-     * @param  list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts.
+     * @param  list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string, expiresAt: ?string}>  $begun  The checkouts.
      * @return list<string>
      */
     private static function orderIds(array $begun): array
@@ -1312,7 +1321,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * PayPal's ids for a checkout begun: the button's, then the card fields'.
      *
-     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string, expiresAt: ?string}  $kept  The checkout.
      * @return list<string>
      */
     private static function idsOf(array $kept): array
@@ -1344,7 +1353,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * no setup token on the return, so a setup token's return is bound by the checkout's state alone, and
      * one that names a setup token as `approval_token_id` must name this one.
      *
-     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string, expiresAt: ?string}  $kept  The checkout.
      * @param  array<array-key, mixed>  $entry  The script's entry, or the query.
      */
     private static function approvedIn(array $kept, array $entry): ?string
@@ -1365,7 +1374,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * Whether a checkout kept was begun for an amount and a saving.
      *
-     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string, expiresAt: ?string}  $kept  The checkout.
      * @param  Money  $amount  The amount.
      * @param  bool  $saveMethod  Whether it saves the method.
      */

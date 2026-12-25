@@ -96,6 +96,22 @@ final class PayPalCheckoutTest extends TestCase
     }
 
     /**
+     * A checkout begun carries the end PayPal gives it: three hours for an order, three days for a setup token.
+     */
+    public function test_a_checkout_begun_carries_the_end_paypal_gives_it(): void
+    {
+        $plugin = $this->harness->plugin();
+        $now = $this->harness->clock->now();
+
+        $order = $plugin->createCheckout($this->checkout('chk:End0rder9Xk2Lm4Pq7Rs1'));
+        $setup = $plugin->createCheckout(new PaymentCheckoutRequest('chk-end-setup-0001', 'key-chk-end-setup-0001', new Money(0, 'USD'), true, 'Save an account', self::RETURN, self::CANCEL, self::STATE));
+
+        $this->assertInstanceOf(PaymentCheckout::class, $order);
+        $this->assertInstanceOf(PaymentCheckout::class, $setup);
+        $this->assertSame([$now->modify('+3 hours')->getTimestamp(), $now->modify('+3 days')->getTimestamp()], [$order->expiresAt?->getTimestamp(), $setup->expiresAt?->getTimestamp()]);
+    }
+
+    /**
      * A checkout kept when its type was called kind still completes.
      */
     public function test_a_checkout_kept_when_its_type_was_called_kind_still_completes(): void
