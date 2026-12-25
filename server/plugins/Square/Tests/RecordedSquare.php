@@ -14,7 +14,9 @@ use Tests\Support\Integrations\MovingClock;
 
 /**
  * Square's API as its sandbox answered it, field for field, every id and value made up, faked in
- * Laravel's HTTP client: Payments (create, get, list by the time made or the time changed), Customers
+ * Laravel's HTTP client.
+ *
+ * It answers Payments (create, get, list by the time made or the time changed), Customers
  * (create, get, delete, bulk retrieve, search by reference), Cards (create, list, disable), Refunds
  * (refund, get), Locations (get, list), Orders (batch retrieve) and Payouts (list, entries). A payment
  * lists the ids of its refunds in `refund_ids`, and a refund keeps the `reason` it was asked with and has
@@ -36,12 +38,10 @@ use Tests\Support\Integrations\MovingClock;
  * of an endpoint and then gives no answer, as a connection lost on the way back, on that call's retry
  * too, or acts and answers 200
  * with an empty body. Every request is kept, and nothing leaves the process.
- *
  * Two things the sandbox does are not done here, since the suite every payment plugin is held to reads
  * a charge and a refund at once: the list of payments shows a payment only some seconds after it was
  * made, and a refund is answered `PENDING` and completes seconds later. The plugin's own answer to the
  * first is tested by moving the clock, and the second by a token that leaves refunds pending.
- *
  * The single-use tokens of a test are `cnon:<word>-<anything>`, the word choosing the payment's end:
  * `ok`, `pending`, or a failure reason (`tryAgainLater` is `INSUFFICIENT_FUNDS`, `neverWorks`
  * `CARD_NOT_SUPPORTED`, `payerMustAct` `CVV_FAILURE`, `providerFault` `PAYMENT_LIMIT_EXCEEDED`); a token
@@ -217,7 +217,7 @@ final class RecordedSquare
     }
 
     /**
-     * Forget every idempotency key, as Square may once it no longer keeps one: a repeat is then asked anew.
+     * Forget every idempotency key, as Square may once it has let one go: a repeat is then asked anew.
      */
     public function forgetKeys(): void
     {

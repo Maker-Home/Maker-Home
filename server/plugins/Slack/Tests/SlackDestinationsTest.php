@@ -15,19 +15,16 @@ use Plugins\Slack\SlackChannels;
 use Tests\Support\Integrations\MovingClock;
 
 /**
- * The Slack plugin lists the channels a post may go to (MSG-12, SLK-1): those the app sees,
- * public and private, by `conversations.list` page after page, at most ten pages, saying where Slack holds
- * more. Slack out of reach, or too slow to list them within the seconds one call may take, is a time-out,
- * and Slack refusing is unavailable. What Slack answered is kept for a minute; a refusal is not kept.
+ * The Slack plugin lists the channels a post may go to, those the app sees, public and private, by
+ * `conversations.list` page after page, at most ten pages, saying where Slack holds more, answers Slack out
+ * of reach or too slow as a time-out and Slack refusing as unavailable, and keeps what Slack answered for a
+ * minute and a refusal not at all (MSG-12, SLK-1).
  */
 final class SlackDestinationsTest extends TestCase
 {
     /** The plugin's world, fresh for each test. */
     private SlackHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -35,9 +32,6 @@ final class SlackDestinationsTest extends TestCase
         $this->harness = new SlackHarness;
     }
 
-    /**
-     * Every channel the app sees is listed from the pages of conversations.list, public and private, each by Slack's name.
-     */
     public function test_every_channel_the_app_sees_is_listed_from_the_pages_of_conversations_list(): void
     {
         $listed = $this->harness->transport()->listDestinations();
@@ -54,9 +48,6 @@ final class SlackDestinationsTest extends TestCase
         $this->assertTrue($calls[0]->isForm());
     }
 
-    /**
-     * A workspace with more channels than ten pages hold is read to its tenth page and says it holds more.
-     */
     public function test_a_workspace_with_more_than_ten_pages_is_read_to_its_tenth_and_says_it_holds_more(): void
     {
         $this->harness->slack->endlessChannels = true;
@@ -69,9 +60,6 @@ final class SlackDestinationsTest extends TestCase
         $this->assertCount(SlackChannels::LISTED_PAGES, $this->harness->slack->requestsTo('conversations.list'));
     }
 
-    /**
-     * Slack out of reach is a time-out, Slack refusing is unavailable, and neither names the token.
-     */
     public function test_slack_out_of_reach_is_a_time_out_and_slack_refusing_is_unavailable_and_neither_names_the_token(): void
     {
         $this->harness->slack->unreachable = true;
@@ -91,9 +79,6 @@ final class SlackDestinationsTest extends TestCase
         $this->assertStringNotContainsString(RecordedSlack::TOKEN, print_r($refused, true));
     }
 
-    /**
-     * Two listings within the minute ask Slack once.
-     */
     public function test_two_listings_within_the_minute_ask_slack_once(): void
     {
         $first = $this->harness->transport()->listDestinations();
@@ -104,9 +89,6 @@ final class SlackDestinationsTest extends TestCase
         $this->assertCount(2, $this->harness->slack->requestsTo('conversations.list'), 'Slack is asked once for each page.');
     }
 
-    /**
-     * A refusal is not kept, so the next listing asks Slack again.
-     */
     public function test_a_refusal_is_not_kept_and_the_next_listing_asks_slack_again(): void
     {
         $this->harness->slack->methodErrors['conversations.list'] = 'ratelimited';
@@ -121,10 +103,6 @@ final class SlackDestinationsTest extends TestCase
         $this->assertCount(3, $this->harness->slack->requestsTo('conversations.list'));
     }
 
-    /**
-     * Slack too slow to list every page within the seconds one call may take is a time-out, and no page is
-     * asked once they have run out.
-     */
     public function test_slack_too_slow_to_list_every_page_within_the_seconds_of_one_call_is_a_time_out(): void
     {
         $clock = new MovingClock(new \DateTimeImmutable('@1800000000'));

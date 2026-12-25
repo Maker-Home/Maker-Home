@@ -1,4 +1,4 @@
-// The views the phone project opens (phone/views.spec.js, docs/codingStandards.md, Browser tests): one row
+// The views the phone project opens (phone/views.spec.js, codingStandards.md, Browser tests): one row
 // for each view the frontend can show, in each state that changes what it draws.
 //
 // A row: `face`, the shell it is drawn in, public, portal or admin, or kit for the reference shell of the

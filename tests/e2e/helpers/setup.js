@@ -1,5 +1,5 @@
 // The run's setup, before any spec: what every spec may lean on is made here, through the fixture
-// address, and its ids are written to the run's testData.json (docs/codingStandards.md, Browser tests).
+// address, and its ids are written to the run's testData.json (codingStandards.md, Browser tests).
 // A spec that needs something of its own makes it itself, with runFixture(). The settings every spec runs
 // under are set here too.
 

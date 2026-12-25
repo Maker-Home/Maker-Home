@@ -25,9 +25,6 @@ final class SquareDonationReadingTest extends TestCase
     /** The plugin's world, fresh for each test. */
     private SquareHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -35,9 +32,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->harness = new SquareHarness;
     }
 
-    /**
-     * With the setting empty no sale is a donation and the catalogue is never read.
-     */
     public function test_with_the_setting_empty_no_sale_is_a_donation_and_the_catalogue_is_never_read(): void
     {
         [, $variation] = $this->harness->square->catalogueItem();
@@ -55,9 +49,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame([], $this->harness->square->requestsTo('POST', 'catalog/batch-retrieve'), 'No catalogue call is made where no donation is set.');
     }
 
-    /**
-     * A line is a donation by its item, a category, a reporting category or the deprecated category, and never another or a custom amount.
-     */
     public function test_a_line_is_a_donation_by_its_item_a_category_a_reporting_category_or_the_deprecated_category_and_never_another_or_a_custom_amount(): void
     {
         $square = $this->harness->square;
@@ -90,9 +81,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame($wanted, $names, 'Each variation is asked for once, and a custom amount names none.');
     }
 
-    /**
-     * An order paid in two parts shares its donation as its tax is shared.
-     */
     public function test_an_order_paid_in_two_parts_shares_its_donation_as_its_tax_is_shared(): void
     {
         [$item, $variation] = $this->harness->square->catalogueItem();
@@ -107,9 +95,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame([100, 50], array_map(static fn (ExternalPayment $payment): ?int => $payment->tax?->amount, $page->payments));
     }
 
-    /**
-     * A refund of the donation line gives back the donation, one of another line does not, and each says when it changed.
-     */
     public function test_a_refund_of_the_donation_line_gives_back_the_donation_and_one_of_another_line_does_not_and_each_says_when_it_changed(): void
     {
         $square = $this->harness->square;
@@ -138,9 +123,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertCount(2, array_filter($square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/v2/refunds/')), 'Each refund is read once, for its tax and its lines both.');
     }
 
-    /**
-     * A donation id not of square's form reads nothing as a donation and the self-test says so.
-     */
     public function test_a_donation_id_not_of_square_s_form_reads_nothing_as_a_donation_and_the_self_test_says_so(): void
     {
         [$item, $variation] = $this->harness->square->catalogueItem();
@@ -159,9 +141,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertStringNotContainsString('donation', $clean->detail);
     }
 
-    /**
-     * The catalogue refusing the call refuses the page as unavailable.
-     */
     public function test_the_catalogue_refusing_the_call_refuses_the_page_as_unavailable(): void
     {
         [$item, $variation] = $this->harness->square->catalogueItem();
@@ -175,14 +154,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame(RefusalCode::Unavailable, $page->code, 'The core reads the period again, as it does when an order cannot be read.');
     }
 
-    /**
-     * One return of the donation paid back to two payments gives each no more of the donation than its own share, so 19.00 of 25.00 is reported.
-     *
-     * The refunds name only their payments and amounts, and the return order its lines, so nothing says
-     * which payment's money bought which line: the card's 20.00 back cannot all be donation when only
-     * 14.00 of the card was, and the 6.00 past its share is not moved to the cash, whose own 5.00 back is
-     * all that it gave back.
-     */
     public function test_one_return_of_the_donation_paid_back_to_two_payments_gives_each_no_more_of_the_donation_than_its_own_share_so_19_of_25_is_reported(): void
     {
         [$item, $variation, $card, $cash] = $this->saleInTwoParts();
@@ -196,9 +167,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame([[1400, 2000, 1400], [1100, 500, 500]], self::givenBackOf($page->payments), 'Each payment gives back the donation its own refund returned, held to its share of the donation and to what it gave back.');
     }
 
-    /**
-     * One return given back to two payments gives out its donation in the order of the refunds, never past what it returned.
-     */
     public function test_one_return_given_back_to_two_payments_gives_out_its_donation_in_the_order_of_the_refunds_never_past_what_it_returned(): void
     {
         $read = [];
@@ -220,9 +188,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame([[1120, 2000, 430], [880, 570, 570]], $read[1], 'The cash\'s refund came first and takes what it gave back; the card is given the rest of the 10.00.');
     }
 
-    /**
-     * A payment read again alone reports all that its own refund gave back of the donation.
-     */
     public function test_a_payment_read_again_alone_reports_all_that_its_own_refund_gave_back_of_the_donation(): void
     {
         [$item, $variation, $card, $cash] = $this->saleInTwoParts();
@@ -237,9 +202,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertNotContains($card, self::ids($page->payments));
     }
 
-    /**
-     * A refund that gave back more of the donation than the payment's share is held to the share.
-     */
     public function test_a_refund_that_gave_back_more_of_the_donation_than_the_payment_s_share_is_held_to_the_share(): void
     {
         [$item, $variation, $card] = $this->saleInTwoParts();
@@ -253,9 +215,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame([[1400, 2000, 1400]], self::givenBackOf($page->payments), 'The card gives back no more of the donation than its share of it, though the return named more and its refund was larger.');
     }
 
-    /**
-     * A part refund smaller than the donation is held to what was given back.
-     */
     public function test_a_part_refund_smaller_than_the_donation_is_held_to_what_was_given_back(): void
     {
         [$item, $variation] = $this->harness->square->catalogueItem();
@@ -270,9 +229,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame([[1000, 400, 400]], self::givenBackOf($page->payments), 'No more of the donation is given back than the payment gave back in all.');
     }
 
-    /**
-     * A donation past what the payment took is held to what it took.
-     */
     public function test_a_donation_past_what_the_payment_took_is_held_to_what_it_took(): void
     {
         [$item, $variation] = $this->harness->square->catalogueItem();
@@ -284,9 +240,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertSame([800], self::donations($page->payments), 'A payment is no more a donation than what it took.');
     }
 
-    /**
-     * Two refunds of one payment add up and a second read counts nothing twice.
-     */
     public function test_two_refunds_of_one_payment_add_up_and_a_second_read_counts_nothing_twice(): void
     {
         [$item, $variation] = $this->harness->square->catalogueItem();
@@ -306,9 +259,6 @@ final class SquareDonationReadingTest extends TestCase
         $this->assertCount(4, array_filter($this->harness->square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/v2/refunds/')), 'Each read reads each refund once.');
     }
 
-    /**
-     * A refund that names no line given back gives back nothing of the donation and is warned of once for the read.
-     */
     public function test_a_refund_that_names_no_line_given_back_gives_back_nothing_of_the_donation_and_is_warned_of_once_for_the_read(): void
     {
         $square = $this->harness->square;

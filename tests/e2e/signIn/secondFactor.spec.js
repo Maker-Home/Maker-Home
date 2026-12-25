@@ -1,9 +1,7 @@
-// The second factor on the server's sign-in pages, driven as a person does (SEC-2, SEC-21,
-// SEC-59, API-13, OPS-31, D117): signing in with a code from an authenticator app, with a recovery code,
-// and with a passkey on the browser's virtual authenticator, registered on a page that says a passkey made
-// there works only there; setting up an authenticator app from its QR code's secret; and a system admin's
-// set-up link through a password and a second factor to live role powers. Every page passes the sign-in
-// pages' checks (signInPages.js), the passkey's one script among them, and nothing reaches the console.
+// The second factor on the server's sign-in pages, driven as a person does: a code from an authenticator
+// app, a recovery code, a passkey on the browser's virtual authenticator, setting up an app from its QR
+// code's secret, and a system admin's set-up link through to live role powers, every page passing the
+// sign-in pages' checks (SEC-2, SEC-21, SEC-59, SEC-70, API-13, OPS-31).
 
 import { runFixture } from '../helpers/fixtures.js';
 import { stage } from '../helpers/stage.js';

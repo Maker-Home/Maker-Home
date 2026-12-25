@@ -43,9 +43,6 @@ use Tests\TestCase;
 #[Group('sandbox')]
 final class GoogleCalendarSandboxTest extends TestCase
 {
-    /**
-     * Its own test passes with the sandbox's settings and names the calendar.
-     */
     public function test_its_own_test_passes_and_names_the_calendar(): void
     {
         $outcome = $this->plugin()->selfTest();
@@ -54,9 +51,6 @@ final class GoogleCalendarSandboxTest extends TestCase
         $this->assertMatchesRegularExpression('/^Google Calendar took the key of \S+, for the calendar (?!its ID names)\S/', $outcome->detail);
     }
 
-    /**
-     * A listing a week ahead is posted, changed, moved and canceled.
-     */
     public function test_a_listing_is_posted_changed_moved_and_canceled(): void
     {
         $plugin = $this->plugin();
@@ -81,9 +75,6 @@ final class GoogleCalendarSandboxTest extends TestCase
         }
     }
 
-    /**
-     * A run of three dates is posted as three events, then canceled.
-     */
     public function test_a_run_of_three_dates_is_posted(): void
     {
         $plugin = $this->plugin();

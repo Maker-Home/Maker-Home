@@ -1,6 +1,5 @@
-// The tablet's smoke until check-in and hand-over have screens of their own: Frontend components, and the
-// component page in the kit's own shell in each area, at a tablet's size and with touch
-// (D168). On a tablet the menu is still a sheet opened by a link to its id.
+// The tablet's smoke: Frontend components, and the component page in the kit's own shell in each area, at a
+// tablet's size and with touch, where the menu is still a sheet opened by a link to its id (OPS-18).
 
 import { openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';

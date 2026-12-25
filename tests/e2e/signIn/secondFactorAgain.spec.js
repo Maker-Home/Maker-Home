@@ -1,11 +1,8 @@
-// The second factor given again on the server's own pages, and a change made through the step before it,
-// driven as a person does (SEC-21, SEC-59, R127): an admin signed in on the server's pages
-// whose role's powers lapsed is sent to the server's step by a client that is not first-party, gives the
-// code there and is sent back to that client's return address with its state and the powers live; and a
-// person removes their authenticator app through the step before a change. The reference frontend asks
-// the second factor again in its own dialog (frontendDialog.spec.js); these are the pages every other
-// client uses. The powers are lapsed by the fixture that goes through the same service as `mh dev
-// lapse-role-powers`, so nothing waits out the timers.
+// The second factor given again on the server's own pages, the ones every client that is not first-party
+// uses, and a change made through the step before it, driven as a person does (SEC-21, SEC-59).
+//
+// The powers are lapsed by the fixture that goes through the same service as `mh dev lapse-role-powers`,
+// so nothing waits out the timers.
 
 import { giveSecondFactor, makeAdmin, PASSWORD } from '../admin/adminSession.js';
 import { runFixture } from '../helpers/fixtures.js';

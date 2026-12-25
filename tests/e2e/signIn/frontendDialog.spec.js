@@ -1,14 +1,10 @@
-// Confirming it is you, in the one dialog the frontend draws over the page the action was pressed on,
-// driven as a person does (SEC-21, SEC-59, R91, R127, D200): one dialog that says in the
-// server's words what is about to be done, one answer, and the action done, its row read back; a wrong
-// code drawn back in the dialog with the form still kept, then the right one; an admin whose role's powers
-// lapsed pressing an action that also asks a reauthentication, asked once, one answer doing both; a form sent while
-// the powers are lapsed, sent once the second factor is given again; a page read while they are lapsed,
-// opened again once it is given; a member with no second factor, with the password; and a person with no
-// password, by an emailed link that lands on the frontend, works in the browser that asked and in no
-// other; a reload draws the dialog again while the form waits; Cancel drops the kept form; and a browser whose sign-in the server no longer knows is signed in
-// again and offered the kept form at /confirm. The browser never leaves the frontend. The powers are lapsed by the fixture that goes through the
-// same service as `mh dev lapse-role-powers`, so nothing waits out the timers.
+// Confirming it is you, in the one dialog the frontend draws over the page the action was pressed on, driven
+// as a person does: one answer does the action, a lapsed role's powers and a reauthentication asked together
+// are answered once, a kept form is sent once the second factor is given again, and the browser never leaves
+// the frontend (SEC-21, SEC-59).
+//
+// The powers are lapsed by the fixture that goes through the same service as `mh dev lapse-role-powers`, so
+// nothing waits out the timers.
 
 import {
     fillSecondFactor, answerReauthentication, giveSecondFactor, makeAdmin, openAdminPage, PASSWORD, signIn, signInAsAdmin,

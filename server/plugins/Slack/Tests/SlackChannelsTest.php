@@ -16,18 +16,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Slack plugin keeps the members of the workspace's channels (SLK-1, SLK-4, D288) by
- * the methods Slack's reference documents, and answers each of Slack's errors as done, not allowed there,
- * or unavailable.
+ * The Slack plugin keeps the members of the workspace's channels by the methods Slack's reference documents,
+ * and answers each of Slack's errors as done, not allowed there, or unavailable (SLK-1, SLK-4).
  */
 final class SlackChannelsTest extends TestCase
 {
     /** The plugin's world, fresh for each test. */
     private SlackHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -35,9 +31,6 @@ final class SlackChannelsTest extends TestCase
         $this->harness = new SlackHarness;
     }
 
-    /**
-     * The channels are listed a page at a time without the general channel or one shared outside.
-     */
     public function test_the_channels_are_listed_a_page_at_a_time_without_the_general_channel_or_one_shared_outside(): void
     {
         $transport = $this->harness->transport();
@@ -57,9 +50,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(RecordedSlack::SECOND_PAGE, $calls[1]->data()['cursor']);
     }
 
-    /**
-     * A cursor slack did not give is malformed.
-     */
     public function test_a_cursor_slack_did_not_give_is_malformed(): void
     {
         $page = $this->harness->transport()->listChatChannels('bm90LWEtY3Vyc29y');
@@ -71,9 +61,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(RefusalCode::InvalidArgument, $members->code);
     }
 
-    /**
-     * A channel is created with the app in it.
-     */
     public function test_a_channel_is_created_with_the_app_in_it(): void
     {
         $transport = $this->harness->transport();
@@ -91,9 +78,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(['name' => 'program-laser', 'is_private' => true], $call->data());
     }
 
-    /**
-     * A name taken or refused does not create a channel.
-     */
     public function test_a_name_taken_or_refused_does_not_create_a_channel(): void
     {
         $transport = $this->harness->transport();
@@ -130,9 +114,6 @@ final class SlackChannelsTest extends TestCase
         }
     }
 
-    /**
-     * The app joins a public channel and is done when already in one.
-     */
     public function test_the_app_joins_a_public_channel_and_is_done_when_already_in_one(): void
     {
         $this->harness->slack->members[RecordedSlack::OTHER_CHANNEL] = [RecordedSlack::ACCOUNT];
@@ -146,9 +127,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(['channel' => RecordedSlack::OTHER_CHANNEL], $this->harness->slack->requestsTo('conversations.join')[0]->data());
     }
 
-    /**
-     * A private channel is done when the app is in it and not allowed when it is not.
-     */
     public function test_a_private_channel_is_done_when_the_app_is_in_it_and_not_allowed_when_it_is_not(): void
     {
         $transport = $this->harness->transport();
@@ -188,9 +166,6 @@ final class SlackChannelsTest extends TestCase
         }
     }
 
-    /**
-     * A channel's members are read a page at a time.
-     */
     public function test_a_channel_s_members_are_read_a_page_at_a_time(): void
     {
         $transport = $this->harness->transport();
@@ -206,9 +181,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(['channel' => RecordedSlack::CHANNEL, 'limit' => '200'], $this->harness->slack->requestsTo('conversations.members')[0]->data());
     }
 
-    /**
-     * A channel slack does not show has no working channel and a failure is unavailable.
-     */
     public function test_a_channel_slack_does_not_show_has_no_working_channel_and_a_failure_is_unavailable(): void
     {
         $transport = $this->harness->transport();
@@ -227,9 +199,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertCount(2, $this->harness->slack->requestsTo('conversations.members'), 'What is not a channel\'s id is never sent.');
     }
 
-    /**
-     * Accounts are added in one call and one already in the channel counts as added.
-     */
     public function test_accounts_are_added_in_one_call_and_one_already_in_the_channel_counts_as_added(): void
     {
         $added = $this->harness->transport()->addMembers(RecordedSlack::CHANNEL, [RecordedSlack::OTHER_ACCOUNT, RecordedSlack::ACCOUNT]);
@@ -242,9 +211,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(['channel' => RecordedSlack::CHANNEL, 'users' => RecordedSlack::OTHER_ACCOUNT.','.RecordedSlack::ACCOUNT, 'force' => true], $calls[0]->data());
     }
 
-    /**
-     * An account slack refuses is not allowed and the others are added.
-     */
     public function test_an_account_slack_refuses_is_not_allowed_and_the_others_are_added(): void
     {
         $this->harness->slack->inviteRefused[RecordedSlack::OTHER_ACCOUNT] = 'user_is_restricted';
@@ -256,9 +222,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(RecordedSlack::OTHER_ACCOUNT.',U0777NEWONE', $this->harness->slack->requestsTo('conversations.invite')[0]->data()['users'], 'What is not an account\'s id is never sent.');
     }
 
-    /**
-     * A channel the app is not in refuses every account.
-     */
     public function test_a_channel_the_app_is_not_in_refuses_every_account(): void
     {
         $added = $this->harness->transport()->addMembers(RecordedSlack::OTHER_CHANNEL, [RecordedSlack::OTHER_ACCOUNT]);
@@ -308,9 +271,6 @@ final class SlackChannelsTest extends TestCase
         }
     }
 
-    /**
-     * An account refused without being named refuses every account asked for, since which one is not said.
-     */
     public function test_an_account_refused_without_being_named_refuses_every_account_asked_for(): void
     {
         $this->harness->slack->inviteRefused[RecordedSlack::OTHER_ACCOUNT] = 'org_user_not_in_team';
@@ -322,9 +282,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame([[], ['U0789THIRDX', RecordedSlack::OTHER_ACCOUNT]], [$added->added, $added->notAllowed]);
     }
 
-    /**
-     * An addition of no account too many or one twice is a mistake of the caller.
-     */
     public function test_an_addition_of_no_account_too_many_or_one_twice_is_a_mistake_of_the_caller(): void
     {
         $transport = $this->harness->transport();
@@ -339,9 +296,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame([], $this->harness->slack->requests());
     }
 
-    /**
-     * An account is removed and one not in the channel is done.
-     */
     public function test_an_account_is_removed_and_one_not_in_the_channel_is_done(): void
     {
         $transport = $this->harness->transport();
@@ -356,9 +310,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame(['channel' => RecordedSlack::CHANNEL, 'user' => RecordedSlack::ACCOUNT], $call->data());
     }
 
-    /**
-     * Nobody is removed from the general channel.
-     */
     public function test_nobody_is_removed_from_the_general_channel(): void
     {
         $this->assertSame(ChatChannelMemberChange::NotAllowed, $this->harness->transport()->removeMember(RecordedSlack::GENERAL, RecordedSlack::ACCOUNT));
@@ -393,9 +344,6 @@ final class SlackChannelsTest extends TestCase
         }
     }
 
-    /**
-     * A place or account that is not an id is not allowed without calling slack.
-     */
     public function test_a_place_or_account_that_is_not_an_id_is_not_allowed_without_calling_slack(): void
     {
         $transport = $this->harness->transport();
@@ -406,9 +354,6 @@ final class SlackChannelsTest extends TestCase
         $this->assertSame([], $this->harness->slack->requests());
     }
 
-    /**
-     * Slack over its limit or without a token is unavailable and names no token.
-     */
     public function test_slack_over_its_limit_or_without_a_token_is_unavailable_and_names_no_token(): void
     {
         $this->harness->slack->overLimit = true;

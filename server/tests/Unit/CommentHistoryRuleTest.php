@@ -26,9 +26,8 @@ final class CommentHistoryRuleTest extends TestCase
         $this->assertSame([], $this->rules("<?php\n\$words = 'It was once a modal.';\n", 'server/public/sample.php'));
     }
 
-    public function test_a_folder_not_yet_read_and_the_sketch_are_not_read(): void
+    public function test_the_sketch_is_not_read(): void
     {
-        $this->assertSame([], $this->rules("<?php\n// Formerly a page of its own.\n", CommentHistoryAllowlist::NOT_READ[0].'Sample.php'));
         $this->assertSame([], $this->rules("// Formerly a page of its own.\n", 'referenceReaderArduino/sample.ino'));
     }
 

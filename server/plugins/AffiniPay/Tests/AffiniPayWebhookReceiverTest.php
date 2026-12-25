@@ -12,21 +12,16 @@ use Plugins\AffiniPay\GatewayApi;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The gateway's events against the webhook receiver's conformance suite (INT-5, INT-9,
- * SEC-26, R351). The gateway signs nothing it posts, so every event is a call to be asked back: a genuine
- * one is an event the gateway keeps, a forged one names an event it does not have, and a changed one
- * names it with another type, since its id and its type are all that is kept of a call and all that is
- * compared. Processing reads the event from the gateway again and answers what its copy reports, and
- * changes nothing.
+ * The gateway's events pass the `webhookReceiver` conformance suite as calls that are all asked back, since
+ * the gateway signs nothing it posts: a genuine one is an event the gateway keeps, a forged one names an
+ * event it does not have, a changed one names it with another type, and processing reads the gateway's copy
+ * and changes nothing (INT-5, INT-9, SEC-26).
  */
 final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
 {
     /** The plugin's world, fresh for each test. */
     private AffiniPayHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {

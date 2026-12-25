@@ -19,7 +19,7 @@ use Tests\Support\Integrations\Conformance\StorageInterfaceConformance;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
- * The local disk store (`docs/reference/pluginsAndHooks.md`, SEC-17, CNT-3) passes the `storageInterface`
+ * The local disk store (SEC-17, CNT-3) passes the `storageInterface`
  * conformance suite with the abilities its manifest declares, keeps each object under its name inside
  * its folder and nowhere else, refuses a folder inside the application's own, never lets a link inside
  * the folder lead out of it, and never leaves a copy cut short standing as an object.
@@ -32,9 +32,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
     /** A folder standing for the application's own. */
     private string $application;
 
-    /**
-     * Make the folder the store writes to, and one standing for the application's own.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -71,9 +68,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         return $declared;
     }
 
-    /**
-     * The manifest names this class declares its ability and runs on a developers machine.
-     */
     public function test_the_manifest_names_this_class_declares_its_ability_and_runs_on_a_developers_machine(): void
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'LocalDisk');
@@ -85,9 +79,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame([ApplicationFolders::class], $manifest->services, 'It names no way out of this machine.');
     }
 
-    /**
-     * An object is kept under its name inside the folder and nothing is left beside it.
-     */
     public function test_an_object_is_kept_under_its_name_inside_the_folder_and_nothing_is_left_beside_it(): void
     {
         $entry = $this->plugin()->put($this->object('ab/cd/object', 'the bytes'));
@@ -98,9 +89,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame(['object'], array_values(array_diff(scandir($this->folder.'/ab/cd') ?: [], ['.', '..'])), 'No copy in progress is left behind.');
     }
 
-    /**
-     * A removed object takes the folders it leaves empty with it and no others.
-     */
     public function test_a_removed_object_takes_the_folders_it_leaves_empty_with_it_and_no_others(): void
     {
         $store = $this->plugin();
@@ -116,9 +104,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertDirectoryExists($this->folder);
     }
 
-    /**
-     * A climbing name writes nothing anywhere.
-     */
     public function test_a_climbing_name_writes_nothing_anywhere(): void
     {
         $parent = dirname($this->folder);
@@ -132,9 +117,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame([], array_values(array_diff(scandir($this->folder) ?: [], ['.', '..'])));
     }
 
-    /**
-     * A link inside the folder that leads out of it is refused.
-     */
     public function test_a_link_inside_the_folder_that_leads_out_of_it_is_refused(): void
     {
         $elsewhere = $this->makeFolder('elsewhere');
@@ -156,9 +138,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame(RefusalCode::InvalidArgument, $linked->code);
     }
 
-    /**
-     * A name through a link inside the folder makes no folder outside it, at any depth.
-     */
     public function test_a_name_through_a_link_inside_the_folder_makes_no_folder_outside_it_at_any_depth(): void
     {
         $elsewhere = $this->makeFolder('elsewhere');
@@ -173,9 +152,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame([], array_values(array_diff(scandir($elsewhere) ?: [], ['.', '..'])), 'Nothing was made outside the folder.');
     }
 
-    /**
-     * A folder swapped for a link after the name was checked is caught at the use.
-     */
     public function test_a_file_reached_through_a_link_placed_after_it_was_kept_is_not_given_back(): void
     {
         $store = $this->plugin();
@@ -193,10 +169,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertFileExists($elsewhere.'/cd/object');
     }
 
-    /**
-     * Each folder the store makes takes the mode of the store's own folder, so every account that may
-     * use the store reaches what another put there.
-     */
     public function test_each_folder_the_store_makes_takes_the_mode_of_its_own_folder(): void
     {
         foreach ([0o700, 0o777] as $mode) {
@@ -212,9 +184,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         }
     }
 
-    /**
-     * A put whose stream fails part way leaves no copy of it behind, hidden or not.
-     */
     public function test_a_put_whose_stream_fails_part_way_leaves_no_copy_behind(): void
     {
         $failing = new class('php://temp', 'w+b') extends \SplFileObject
@@ -260,9 +229,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame([], array_values(array_diff(scandir($this->folder.'/ab') ?: [], ['.', '..'])), 'The hidden copy is removed.');
     }
 
-    /**
-     * A copy that does not match its checksum is refused and not kept.
-     */
     public function test_a_copy_that_does_not_match_its_checksum_is_refused_and_not_kept(): void
     {
         $object = $this->object('ab/mismatch', 'the real bytes');
@@ -275,9 +241,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame([], array_values(array_diff(scandir($this->folder.'/ab') ?: [], ['.', '..'])));
     }
 
-    /**
-     * A folder inside the applications own is refused and nothing is written.
-     */
     public function test_a_folder_inside_the_applications_own_is_refused_and_nothing_is_written(): void
     {
         $inside = $this->application.'/files';
@@ -294,9 +257,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame([], array_values(array_diff(scandir($inside) ?: [], ['.', '..'])));
     }
 
-    /**
-     * A folder that is not set not absolute or missing is refused by name.
-     */
     public function test_a_folder_that_is_not_set_not_absolute_or_missing_is_refused_by_name(): void
     {
         $unset = new LocalDiskStorage(new PluginContext('LocalDisk', new PluginSettings([]), new MemoryPluginStore), new ApplicationFolders([$this->application]));
@@ -306,9 +266,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertStringContainsString('does not exist', $this->refusalOf($this->storeWriting($this->folder.'/missing')));
     }
 
-    /**
-     * Its own test passes for a folder it can write and leaves nothing there.
-     */
     public function test_its_own_test_passes_for_a_folder_it_can_write_and_leaves_nothing_there(): void
     {
         $outcome = $this->storeWriting($this->folder)->selfTest();
@@ -317,9 +274,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame([], array_values(array_diff(scandir($this->folder) ?: [], ['.', '..'])));
     }
 
-    /**
-     * A copy a killed put left is listed, for the comparison with the records to name, and never opened.
-     */
     public function test_a_copy_a_killed_put_left_is_listed_and_never_opened(): void
     {
         mkdir($this->folder.'/ab');
@@ -331,10 +285,6 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $this->assertSame(RefusalCode::InvalidArgument, $this->refusalCode($store->readStream(new StoredObject('ab/.object.0123456789ab.partial', 11, hash('sha256', 'half a file')))));
     }
 
-    /**
-     * A put removes the copies in its folder that nothing has written for longer than any file is moved
-     * for, and leaves one being written.
-     */
     public function test_a_put_removes_the_abandoned_copies_in_its_folder_and_leaves_one_being_written(): void
     {
         mkdir($this->folder.'/ab/cd', 0o700, true);

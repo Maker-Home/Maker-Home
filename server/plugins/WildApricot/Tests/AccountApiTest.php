@@ -37,9 +37,6 @@ final class AccountApiTest extends TestCase
 
     private AccountApi $api;
 
-    /**
-     * The faked account, its clock and its pacing.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -53,9 +50,6 @@ final class AccountApiTest extends TestCase
         $this->api = new AccountApi($this->account->http, $this->clock, $this->pause);
     }
 
-    /**
-     * Every id is read in one call, and the contacts by id at most a hundred at a time, as documented.
-     */
     public function test_every_id_is_read_in_one_call_and_the_contacts_by_id_at_most_a_hundred_at_a_time(): void
     {
         $ids = $this->api->contactIds(RecordedAccount::KEY, null);
@@ -83,10 +77,6 @@ final class AccountApiTest extends TestCase
         $this->api->contactsById(RecordedAccount::KEY, null, range(1, AccountApi::PAGE_MAXIMUM + 1));
     }
 
-    /**
-     * The contacts, the invoices and the payments are counted, the documents read from their paged lists
-     * of one contact or of all, voided invoices asked for, and the account's time zone and fields read.
-     */
     public function test_the_lists_are_counted_and_paged_and_the_account_gives_its_time_zone_and_fields(): void
     {
         $this->account->holdInvoice(10, 3, '2030-01-02T00:00:00', [['Value' => 1.0, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Fee', 'Taxes' => null]]);
@@ -112,11 +102,6 @@ final class AccountApiTest extends TestCase
         $this->assertSame([['includeVoided' => 'true', '$count' => 'true'], ['includeVoided' => 'true', 'contactId' => '4', '$count' => 'true'], ['includeVoided' => 'true', '$skip' => '0', '$top' => '100']], $queries);
     }
 
-    /**
-     * The membership levels are counted and read a hundred at a time to their end, and held to their count:
-     * a list that gives more or fewer than it counted is refused, never taken short. The account's currency
-     * is read from the account itself.
-     */
     public function test_the_levels_are_read_to_their_end_and_held_to_their_count(): void
     {
         for ($id = 1; $id <= 150; $id++) {
@@ -146,9 +131,6 @@ final class AccountApiTest extends TestCase
         $this->assertSame(RefusalCode::Unavailable, $short->code);
     }
 
-    /**
-     * The list of contacts is paced to forty a minute.
-     */
     public function test_the_list_of_contacts_is_paced_to_forty_a_minute(): void
     {
         $this->assertIsArray($this->api->contactIds(RecordedAccount::KEY, null));
@@ -163,10 +145,6 @@ final class AccountApiTest extends TestCase
         $this->assertSame(60_000_000 / 400, AccountApi::OTHER_GAP_MICROSECONDS, 'And 400 requests of other types.');
     }
 
-    /**
-     * A ceiling of requests a minute lengthens the gap before every type of request and never shortens a
-     * type's own documented gap.
-     */
     public function test_a_ceiling_of_requests_a_minute_lengthens_every_gap_and_never_shortens_a_types_own(): void
     {
         $this->api->paceTo(60);
@@ -185,9 +163,6 @@ final class AccountApiTest extends TestCase
         $this->assertSame([AccountApi::OTHER_GAP_MICROSECONDS - 5_000_000], $this->pause->waits, 'Below one, the documented limits stand alone.');
     }
 
-    /**
-     * One token is kept for its life and another asked for shortly before it runs out.
-     */
     public function test_one_token_is_kept_for_its_life_and_another_asked_for_shortly_before_it_runs_out(): void
     {
         $this->api->contactIds(RecordedAccount::KEY, null);
@@ -203,9 +178,6 @@ final class AccountApiTest extends TestCase
         $this->assertSame('POST', $token->method());
     }
 
-    /**
-     * The account the token names is read unless one is set.
-     */
     public function test_the_account_the_token_names_is_read_unless_one_is_set(): void
     {
         $this->assertSame(RecordedAccount::ACCOUNT_ID, $this->api->account(RecordedAccount::KEY));
@@ -216,9 +188,6 @@ final class AccountApiTest extends TestCase
         $this->assertStringContainsString('/accounts/1/contacts', $this->account->requests()[1]->url());
     }
 
-    /**
-     * A key the account refuses is refused and says so.
-     */
     public function test_a_key_the_account_refuses_is_refused_and_says_so(): void
     {
         $response = $this->api->contactIds('another-key', null);
@@ -228,9 +197,6 @@ final class AccountApiTest extends TestCase
         $this->assertSame('The account refused the key for the token.', $response->message);
     }
 
-    /**
-     * An answer outside the documentation is refused saying which.
-     */
     public function test_an_answer_outside_the_documentation_is_refused_saying_which(): void
     {
         $cases = [
@@ -287,11 +253,6 @@ final class AccountApiTest extends TestCase
         return new AccountApi($http, $this->clock, $this->pause);
     }
 
-    /**
-     * An answer that says it is larger than the plugin takes is refused as the plugin's own fault,
-     * when its headers arrive, through the HTTP library's own handler of a queued answer, which calls the headers callback as a
-     * transport does.
-     */
     public function test_an_answer_announced_larger_than_the_limit_is_refused_as_the_plugins_own_fault_at_its_headers(): void
     {
         $handler = new MockHandler([
@@ -307,9 +268,6 @@ final class AccountApiTest extends TestCase
         $api->contactIds(RecordedAccount::KEY, null);
     }
 
-    /**
-     * Every request asks for its answer compressed.
-     */
     public function test_every_request_asks_for_its_answer_compressed(): void
     {
         $this->api->contactIds(RecordedAccount::KEY, null);
@@ -322,9 +280,6 @@ final class AccountApiTest extends TestCase
         }
     }
 
-    /**
-     * A compressed answer is read as what it unpacks to; one compressed otherwise, or not whole, is refused.
-     */
     public function test_a_compressed_answer_is_read_and_one_that_cannot_be_unpacked_is_refused(): void
     {
         $packed = (string) gzencode('{"ContactIdentifiers": [3, 4]}');
@@ -346,9 +301,6 @@ final class AccountApiTest extends TestCase
         }
     }
 
-    /**
-     * A small compressed answer that unpacks past the size limit is refused, and is never held whole.
-     */
     public function test_a_small_answer_that_unpacks_past_the_size_limit_is_refused_and_never_held_whole(): void
     {
         $deflate = deflate_init(ZLIB_ENCODING_GZIP, ['level' => 9]);
@@ -371,9 +323,6 @@ final class AccountApiTest extends TestCase
         $this->assertLessThan(4 * AccountApi::MAXIMUM_BYTES, memory_get_peak_usage() - $before, 'What it unpacks to, ten times the limit, is never held whole.');
     }
 
-    /**
-     * The budget is the core's limit on one call of a plugin, at its default, less a small margin.
-     */
     public function test_the_budget_follows_the_cores_limit_on_one_call(): void
     {
         $this->assertSame(IntegrationSettings::DEFAULT_CALL_SECONDS - AccountApi::BUDGET_MARGIN_SECONDS, AccountApi::BUDGET_SECONDS);
@@ -381,9 +330,6 @@ final class AccountApiTest extends TestCase
         $this->assertLessThanOrEqual(IntegrationSettings::DEFAULT_CALL_SECONDS / 10, AccountApi::BUDGET_MARGIN_SECONDS, 'The margin is small beside the limit.');
     }
 
-    /**
-     * Each request is given what is left of the budget, waits included, so the first has the whole of it.
-     */
     public function test_each_request_is_given_what_is_left_of_the_budget_and_the_first_the_whole(): void
     {
         $this->account->beforeAnswer = function (Request $request): void {
@@ -404,10 +350,6 @@ final class AccountApiTest extends TestCase
         ], $this->account->secondsGiven, 0.001, 'The token has the whole budget, each request after it what is left, and a budget begun again is whole.');
     }
 
-    /**
-     * A request the account does not answer in time is the plugin's own timeout, naming what was asked
-     * for, and one the budget has no time left for is not sent.
-     */
     public function test_a_request_not_answered_in_time_is_the_plugins_own_timeout_and_none_is_sent_past_the_budget(): void
     {
         $this->api->begin();
@@ -434,9 +376,6 @@ final class AccountApiTest extends TestCase
         $this->assertCount($sent, $this->account->requests(), 'Nothing is sent once the budget is spent.');
     }
 
-    /**
-     * A failure to connect that is not a timeout is the client's own, as it was thrown.
-     */
     public function test_a_failure_to_connect_that_is_not_a_timeout_is_not_taken_for_one(): void
     {
         $http = new Factory;

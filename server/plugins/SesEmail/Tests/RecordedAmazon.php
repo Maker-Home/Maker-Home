@@ -14,8 +14,9 @@ use Psr\Http\Message\RequestInterface;
 
 /**
  * Amazon's two services as their API references document them, at the HTTP handler of Amazon's own kit,
- * so every request the kit makes is kept as it would go on the wire and answered with a recorded shape:
- * SES's SendEmail (`POST /v2/email/outbound-emails`, answering a `MessageId`) and GetAccount
+ * so every request the kit makes is kept as it would go on the wire and answered with a recorded shape.
+ *
+ * It answers SES's SendEmail (`POST /v2/email/outbound-emails`, answering a `MessageId`) and GetAccount
  * (`GET /v2/email/account`), and SNS's ConfirmSubscription (a form `POST /` answered in XML), which
  * confirms only a token it issued. A refusal is answered as Amazon answers it, with its status and its
  * error code, and handed back as the kit's own handler hands back an HTTP error. Nothing leaves the

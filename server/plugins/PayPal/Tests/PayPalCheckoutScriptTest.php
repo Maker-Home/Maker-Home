@@ -18,7 +18,9 @@ use Symfony\Component\Process\Process;
  * once that element is there, replaced when its text changes and dropped when it goes, or set on the
  * elements' style objects where the browser constructs no stylesheet; and the card fields take the look
  * of the page's own form field, in the dark theme and the light one, read in the page's own color scheme
- * before the mount asks for the light one PayPal's frames are drawn in. Skipped where Node is not installed, as in the containers.
+ * before the mount asks for the light one PayPal's frames are drawn in.
+ *
+ * Skipped where Node is not installed, as in the containers.
  */
 final class PayPalCheckoutScriptTest extends TestCase
 {
@@ -37,9 +39,6 @@ final class PayPalCheckoutScriptTest extends TestCase
     /** @var ?array<string, mixed> What the harness printed, run once for the class. */
     private static ?array $ran = null;
 
-    /**
-     * Closing PayPal's window says so however PayPal's script reports it.
-     */
     public function test_closing_paypal_s_window_says_so_however_paypal_s_script_reports_it(): void
     {
         $ran = $this->ran();
@@ -49,9 +48,6 @@ final class PayPalCheckoutScriptTest extends TestCase
         }
     }
 
-    /**
-     * An error with no window closed says PayPal could not start.
-     */
     public function test_an_error_with_no_window_closed_says_paypal_could_not_start(): void
     {
         $ran = $this->ran();
@@ -60,9 +56,6 @@ final class PayPalCheckoutScriptTest extends TestCase
         $this->assertSame(self::NOT_STARTED, $ran['closedThenErrorAfterAnotherTry'] ?? null, 'A window closed before the payer tried again says nothing of a later error.');
     }
 
-    /**
-     * A blocked style element of the mount's own elements is adopted replaced and dropped and no other is.
-     */
     public function test_a_blocked_style_element_of_the_mount_s_own_elements_is_adopted_replaced_and_dropped_and_no_other_is(): void
     {
         $ran = $this->ran();
@@ -76,9 +69,6 @@ final class PayPalCheckoutScriptTest extends TestCase
         $this->assertSame(0, $ran['adoptedAfterMountAgain'] ?? null, 'Drawing the fields again drops every sheet adopted before.');
     }
 
-    /**
-     * The card fields take the look of the page's own form field in the dark theme and the light one alike.
-     */
     public function test_the_card_fields_take_the_look_of_the_page_s_own_form_field_in_either_theme(): void
     {
         $look = $this->ran()['look'] ?? null;
@@ -114,9 +104,6 @@ final class PayPalCheckoutScriptTest extends TestCase
         $this->assertSame(['style' => null, 'colorScheme' => 'light', 'fieldLeft' => false], $look['uncomputed'] ?? null, 'Where no style is computed, PayPal\'s own look is left as it is.');
     }
 
-    /**
-     * Without constructed stylesheets the rules of the mount's own ids alone are set on their elements.
-     */
     public function test_without_constructed_stylesheets_the_rules_of_the_mount_s_own_ids_alone_are_set_on_their_elements(): void
     {
         $this->assertSame(['width' => '100%', 'height' => '30px !important'], $this->ran()['setWithoutConstructed'] ?? null);

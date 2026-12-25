@@ -38,22 +38,18 @@ use Plugins\Square\SquareTerms;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
- * The Square plugin (`docs/requirements/payments.md`, PAY-64) passes the `paymentInterface` conformance suite
- * against Square's API as its reference documents it: Square's card fields at a checkout completed only as
- * it was begun, a card saved on file under a customer and charged later, refunds in full and in part and
- * never past what is left, a charge found again by the system's own reference when its answer was lost,
- * and its notifications of a charge. Every call that acts carries a key Square takes, made from the
- * system's; an answer that cannot say whether Square acted is thrown, never refused; and no card reaches
- * the system.
+ * The Square plugin passes the `paymentInterface` conformance suite against Square's API as its reference
+ * documents it, Square's card fields at a checkout completed only as it was begun, a card saved on file under
+ * a customer and charged later, refunds in full and in part and never past what is left, a charge found again
+ * by the system's own reference when its answer was lost, and its notifications of a charge, with every call
+ * that acts carrying a key Square takes, made from the system's, an answer that cannot say whether Square
+ * acted thrown and never refused, and no card reaching the system (PAY-64).
  */
 final class SquarePluginTest extends PaymentInterfaceConformance
 {
     /** The plugin's world, fresh for each test. */
     private SquareHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -61,9 +57,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->harness = new SquareHarness;
     }
 
-    /**
-     * Its manifest says what the suite is told and fits this server.
-     */
     public function test_its_manifest_says_what_the_suite_is_told_and_fits_this_server(): void
     {
         $folder = dirname(__DIR__);
@@ -81,9 +74,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertNotContains(PaymentReports::class, $manifest->services, 'A plugin answers its reports and is handed no report contract.');
     }
 
-    /**
-     * A checkout loads square's form from hosts its manifest names and shows no secret.
-     */
     public function test_a_checkout_loads_square_s_form_from_hosts_its_manifest_names_and_shows_no_secret(): void
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
@@ -106,9 +96,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([], $this->harness->square->requests(), 'Beginning a checkout asks Square nothing.');
     }
 
-    /**
-     * A checkout's id names it as it was begun, so another amount or another saving is not it.
-     */
     public function test_a_checkout_s_id_names_it_as_it_was_begun_so_another_amount_or_another_saving_is_not_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -127,9 +114,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertNotSame($ids[0], $another->providerReference, 'Only the account that began it makes its id.');
     }
 
-    /**
-     * A checkout completed otherwise than it was begun, or without its id, is refused and takes nothing.
-     */
     public function test_a_checkout_completed_otherwise_than_it_was_begun_or_without_its_id_is_refused_and_takes_nothing(): void
     {
         $plugin = $this->harness->plugin();
@@ -148,9 +132,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([], $this->harness->square->requests(), 'Square is asked nothing for a checkout that is not one begun.');
     }
 
-    /**
-     * A charge is found by its reference after the plugin's memory was lost.
-     */
     public function test_a_charge_is_found_by_its_reference_after_the_plugin_s_memory_was_lost(): void
     {
         $plugin = $this->harness->plugin();
@@ -167,9 +148,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertCount(1, $this->harness->square->requestsTo('GET', 'payments'), 'It looked through the location\'s payments once.');
     }
 
-    /**
-     * A reference longer than square keeps is sent as its digest and the charge is found by it.
-     */
     public function test_a_reference_longer_than_square_keeps_is_sent_as_its_digest_and_the_charge_is_found_by_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -188,9 +166,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([$long->referenceId, $made->charge->providerReference], [$found->referenceId, $found->providerReference]);
     }
 
-    /**
-     * An amount on the payment form is written with as many decimals as its currency has.
-     */
     public function test_an_amount_on_the_payment_form_is_written_with_as_many_decimals_as_its_currency_has(): void
     {
         $written = array_map(static fn (array $amount): string => SquareTerms::amountText(new Money(...$amount)), [[2500, 'USD'], [7, 'EUR'], [2500, 'JPY'], [12345, 'KWD'], [5, 'BHD'], [10000, 'CLF']]);
@@ -198,9 +173,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(['25.00', '0.07', '2500', '12.345', '0.005', '1.0000'], $written);
     }
 
-    /**
-     * A token square says was used is refused as the entry and is no failed charge.
-     */
     public function test_a_token_square_says_was_used_is_refused_as_the_entry_and_is_no_failed_charge(): void
     {
         $plugin = $this->harness->plugin();
@@ -216,9 +188,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(0, $this->timesTaken($second->referenceId));
     }
 
-    /**
-     * An entry without a token is refused before square is asked.
-     */
     public function test_an_entry_without_a_token_is_refused_before_square_is_asked(): void
     {
         $plugin = $this->harness->plugin();
@@ -232,9 +201,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([], $this->harness->square->requests());
     }
 
-    /**
-     * Every call that acts carries a key square takes made the same for a repeat.
-     */
     public function test_every_call_that_acts_carries_a_key_square_takes_made_the_same_for_a_repeat(): void
     {
         $plugin = $this->harness->plugin();
@@ -259,9 +225,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         }
     }
 
-    /**
-     * A saved card is charged with its customer and once taken off file fails for good.
-     */
     public function test_a_saved_card_is_charged_with_its_customer_and_once_taken_off_file_fails_for_good(): void
     {
         $plugin = $this->harness->plugin();
@@ -290,9 +253,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$read->outcome, $read->failureReason], 'The failure is kept under its reference.');
     }
 
-    /**
-     * A token this plugin did not give fails for good without asking square.
-     */
     public function test_a_token_this_plugin_did_not_give_fails_for_good_without_asking_square(): void
     {
         $plugin = $this->harness->plugin();
@@ -309,9 +269,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(['GET'], array_values(array_unique(array_map(static fn (Request $sent): string => $sent->method(), $this->harness->square->requests()))), 'Square is asked to charge nothing, and the read asks Square before it answers the failure it remembers.');
     }
 
-    /**
-     * A refund of a payment square does not have is not found.
-     */
     public function test_a_refund_of_a_payment_square_does_not_have_is_not_found(): void
     {
         $reference = $this->reference('refund');
@@ -321,9 +278,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(RefusalCode::NotFound, $refund->code);
     }
 
-    /**
-     * A pending refund asked again is answered as square now has it.
-     */
     public function test_a_pending_refund_asked_again_is_answered_as_square_now_has_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -346,9 +300,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(1, $this->timesGivenBack($reference));
     }
 
-    /**
-     * An answer that cannot say whether square acted is thrown for a call that acts and refused for a read.
-     */
     public function test_an_answer_that_cannot_say_whether_square_acted_is_thrown_for_a_call_that_acts_and_refused_for_a_read(): void
     {
         $plugin = $this->harness->plugin();
@@ -385,9 +336,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertStringNotContainsString('INTERNAL_SERVER_ERROR', implode(' ', $thrown), 'Nothing of Square\'s body is carried.');
     }
 
-    /**
-     * Settings that are not complete and square over its limit are unavailable.
-     */
     public function test_settings_that_are_not_complete_and_square_over_its_limit_are_unavailable(): void
     {
         $request = new PaymentChargeRequest($this->reference('unset'), $this->reference('key-unset'), 'CUST1|ccof:1', new Money(100, 'USD'), 'Dues');
@@ -408,9 +356,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertFalse($test->passed);
     }
 
-    /**
-     * Its own test names the location it reaches.
-     */
     public function test_its_own_test_names_the_location_it_reaches(): void
     {
         $outcome = $this->harness->plugin()->selfTest();
@@ -423,9 +368,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(['https://connect.squareup.com/v2/locations/'.RecordedSquare::LOCATION], array_map(static fn (Request $request): string => $request->url(), array_slice($this->harness->square->requests(), 0, 1)));
     }
 
-    /**
-     * A decline answered with its errors alone is a failed charge with its reason.
-     */
     public function test_a_decline_answered_with_its_errors_alone_is_a_failed_charge_with_its_reason(): void
     {
         $plugin = $this->harness->plugin();
@@ -438,9 +380,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::PayerMustAct, null, 'CVV_FAILURE'], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->providerReference, $outcome->charge?->detail]);
     }
 
-    /**
-     * A key used again another way answers the charge the key made after a success and after a decline.
-     */
     public function test_a_key_used_again_another_way_answers_the_charge_the_key_made_after_a_success_and_after_a_decline(): void
     {
         $plugin = $this->harness->plugin();
@@ -459,9 +398,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(['succeeded' => [PaymentStatus::Succeeded, PaymentStatus::Succeeded, true], 'declined' => [PaymentStatus::Failed, PaymentStatus::Failed, true]], $answers);
     }
 
-    /**
-     * A payment or a refund Square took and answered with a 2xx carrying none is thrown as not known.
-     */
     public function test_a_payment_or_a_refund_square_took_and_answered_with_a_2xx_carrying_none_is_thrown_as_not_known(): void
     {
         $plugin = $this->harness->plugin();
@@ -490,9 +426,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([1, 1], [$this->timesTaken($charge->referenceId), $this->timesGivenBack($refundReference)]);
     }
 
-    /**
-     * A token square says was used after it forgot its key answers the charge the lost answer made.
-     */
     public function test_a_token_square_says_was_used_after_it_forgot_its_key_answers_the_charge_the_lost_answer_made(): void
     {
         $plugin = $this->harness->plugin();
@@ -514,9 +447,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(1, $this->timesTaken($request->referenceId));
     }
 
-    /**
-     * A refund is made only of a payment of its own that carries the charge's reference.
-     */
     public function test_a_refund_is_made_only_of_a_payment_of_its_own_that_carries_the_charge_s_reference(): void
     {
         $plugin = $this->harness->plugin();
@@ -537,9 +467,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([], $this->harness->square->requestsTo('POST', 'refunds'), 'Square is asked to give back nothing.');
     }
 
-    /**
-     * A refund square will never make fails for good.
-     */
     public function test_a_refund_square_will_never_make_fails_for_good(): void
     {
         $plugin = $this->harness->plugin();
@@ -554,9 +481,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$refund->outcome, $refund->failureReason]);
     }
 
-    /**
-     * A declined save and pay makes no customer and a card taken off file takes its customer with it.
-     */
     public function test_a_declined_save_and_pay_makes_no_customer_and_a_card_taken_off_file_takes_its_customer_with_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -578,9 +502,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertCount(2, $this->harness->square->requestsTo('POST', 'customers'));
     }
 
-    /**
-     * A charge taken whose card cannot then be kept is answered taken with no method and a warning.
-     */
     public function test_a_charge_taken_whose_card_cannot_then_be_kept_is_answered_taken_with_no_method_and_a_warning(): void
     {
         $answers = [];
@@ -601,9 +522,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(['POST cards' => [PaymentStatus::Succeeded, null, 1, []], 'POST customers' => [PaymentStatus::Succeeded, null, 1, []]], $answers);
     }
 
-    /**
-     * A failure remembered under a reference gives way to the charge square holds under it.
-     */
     public function test_a_failure_remembered_under_a_reference_gives_way_to_the_charge_square_holds_under_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -631,9 +549,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(PaymentStatus::Succeeded, $read->outcome, 'Square is asked first, and holds the charge made after the failure.');
     }
 
-    /**
-     * A charge made months ago is found by its reference after its id was forgotten.
-     */
     public function test_a_charge_made_months_ago_is_found_by_its_reference_after_its_id_was_forgotten(): void
     {
         $plugin = $this->harness->plugin();
@@ -649,9 +564,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame($made->charge?->providerReference, $found->providerReference);
     }
 
-    /**
-     * A stored api version is never read and every call names the version of square s sdk.
-     */
     public function test_a_stored_api_version_is_never_read_and_every_call_names_the_version_of_square_s_sdk(): void
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
@@ -673,9 +585,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         }
     }
 
-    /**
-     * Its manifest states the full authority of its token and the style and font hosts its form loads.
-     */
     public function test_its_manifest_states_the_full_authority_of_its_token_and_the_style_and_font_hosts_its_form_loads(): void
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
@@ -702,9 +611,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertFalse((new PaymentCheckoutHosts(fontHosts: ['fonts.elsewhere.example']))->within($manifest->checkoutHosts), 'A font host the manifest does not name is never allowed.');
     }
 
-    /**
-     * A part refund whose answer was lost, repeated once square forgot its key, gives back once.
-     */
     public function test_a_part_refund_whose_answer_was_lost_repeated_once_square_forgot_its_key_gives_back_once(): void
     {
         $plugin = $this->harness->plugin();
@@ -730,9 +636,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertCount(1 + SquareSdk::RETRIES, $this->harness->square->requestsTo('POST', 'refunds'), 'The lost refund was tried and retried under one key, as the SDK retries; on the repeat the refund the payment lists is the answer, and Square is not asked again.');
     }
 
-    /**
-     * A refund of a payment square shows with no payment in it is unavailable and asks for nothing.
-     */
     public function test_a_refund_of_a_payment_square_shows_with_no_payment_in_it_is_unavailable_and_asks_for_nothing(): void
     {
         $plugin = $this->harness->plugin();
@@ -749,9 +652,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([], $this->harness->square->requestsTo('POST', 'refunds'));
     }
 
-    /**
-     * A lost charge is found on a later page of the payments made while it was sent.
-     */
     public function test_a_lost_charge_is_found_on_a_later_page_of_the_payments_made_while_it_was_sent(): void
     {
         $plugin = $this->harness->plugin();
@@ -776,9 +676,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame('ASC', self::queryOf($lists[0])['sort_order'] ?? null, 'It reads forward from the moment it first sent the charge.');
     }
 
-    /**
-     * A charge that never reached a busy location is answered as none once the stretch it was sent in is read whole.
-     */
     public function test_a_charge_that_never_reached_a_busy_location_is_answered_as_none_once_the_stretch_it_was_sent_in_is_read_whole(): void
     {
         $plugin = $this->harness->plugin();
@@ -804,9 +701,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(RefusalCode::Unavailable, $unsent->code);
     }
 
-    /**
-     * A charge made more than a year ago is found by its reference after its id was forgotten.
-     */
     public function test_a_charge_made_more_than_a_year_ago_is_found_by_its_reference_after_its_id_was_forgotten(): void
     {
         $plugin = $this->harness->plugin();
@@ -822,9 +716,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame($made->charge?->providerReference, $found->providerReference);
     }
 
-    /**
-     * A used token at a save only checkout whose first answer was lost answers the card that save kept.
-     */
     public function test_a_used_token_at_a_save_only_checkout_whose_first_answer_was_lost_answers_the_card_that_save_kept(): void
     {
         $plugin = $this->harness->plugin();
@@ -849,9 +740,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([(string) $enabled[0]['customer_id']], array_keys($this->harness->square->customers), 'The customer the repeat made, which holds no card, is deleted, and the card\'s is kept.');
     }
 
-    /**
-     * A not found about anything but the saved card at its charge is unavailable and never the card gone.
-     */
     public function test_a_not_found_about_anything_but_the_saved_card_at_its_charge_is_unavailable_and_never_the_card_gone(): void
     {
         $plugin = $this->harness->plugin();
@@ -870,9 +758,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$gone->outcome, $gone->failureReason], 'A card or customer Square says it does not have is gone for good.');
     }
 
-    /**
-     * A card square will not save at a save only checkout is a decline of the card and no refusal.
-     */
     public function test_a_card_square_will_not_save_at_a_save_only_checkout_is_a_decline_of_the_card_and_no_refusal(): void
     {
         $plugin = $this->harness->plugin();
@@ -884,9 +769,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([], $this->harness->square->customers, 'The customer made for the card is deleted.');
     }
 
-    /**
-     * A saved card whose customer square deleted fails for good though square keeps the card enabled.
-     */
     public function test_a_saved_card_whose_customer_square_deleted_fails_for_good_though_square_keeps_the_card_enabled(): void
     {
         $plugin = $this->harness->plugin();
@@ -904,9 +786,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertCount(1, $this->harness->square->requestsTo('GET', 'customers/'.$customer), 'The customer is read to tell it.');
     }
 
-    /**
-     * A charge sent moments ago that square s list does not show is unavailable and none once the list has settled.
-     */
     public function test_a_charge_sent_moments_ago_that_square_s_list_does_not_show_is_unavailable_and_none_once_the_list_has_settled(): void
     {
         $plugin = $this->harness->plugin();
@@ -928,9 +807,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertNull($settled, 'Once the list has settled, a charge it does not show was not made.');
     }
 
-    /**
-     * A refund asked under a key square holds for another amount is thrown as not known.
-     */
     public function test_a_refund_asked_under_a_key_square_holds_for_another_amount_is_thrown_as_not_known(): void
     {
         $plugin = $this->harness->plugin();
@@ -950,9 +826,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([1, 0], [$this->timesGivenBack($first), $this->timesGivenBack($second)]);
     }
 
-    /**
-     * A save and pay repeated once square forgot its keys answers the card saved from the payment and keeps one.
-     */
     public function test_a_save_and_pay_repeated_once_square_forgot_its_keys_answers_the_card_saved_from_the_payment_and_keeps_one(): void
     {
         $plugin = $this->harness->plugin();
@@ -972,9 +845,6 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(1, $this->timesTaken($completion->referenceId));
     }
 
-    /**
-     * Its sample calls keep no detail of a card, and each gives its report.
-     */
     public function test_its_sample_calls_keep_no_detail_of_a_card_and_each_gives_its_report(): void
     {
         $plugin = $this->harness->plugin();

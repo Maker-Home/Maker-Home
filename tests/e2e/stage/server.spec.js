@@ -1,6 +1,5 @@
 // The fixture address the specs build their data through, and the ids setup recorded
-// (docs/codingStandards.md, Browser tests). These calls go to the server as any client's would, with no
-// browser page.
+// (codingStandards.md, Browser tests), called from Node with no browser page.
 
 import { runFixture } from '../helpers/fixtures.js';
 import { ID, idPattern } from '../helpers/ids.js';

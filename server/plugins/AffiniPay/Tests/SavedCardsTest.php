@@ -13,15 +13,11 @@ use PHPUnit\Framework\TestCase;
 use Plugins\AffiniPay\GatewayApi;
 
 /**
- * The listing of the cards already saved in the account (MIG-12), written for adopting
- * them and not yet offered by the plugin: it reads every card a page at a time, with its hints and who
- * it belongs to as far as the card says, and holds no card number.
+ * The listing of the cards already saved in the account, for adopting them, reads every card a page at a
+ * time, with its hints and who it belongs to as far as the card says, and holds no card number (MIG-12).
  */
 final class SavedCardsTest extends TestCase
 {
-    /**
-     * Every saved card is read a page at a time with its hints.
-     */
     public function test_every_saved_card_is_read_a_page_at_a_time_with_its_hints(): void
     {
         $harness = new AffiniPayHarness;
@@ -46,9 +42,6 @@ final class SavedCardsTest extends TestCase
         $this->assertSame([$references[0], '4242', 'Sample Payer'], [$listed[0]->providerCustomerReference, $listed[0]->method->lastFour, $listed[0]->payerName]);
     }
 
-    /**
-     * A card saved with no reference is listed under a customer reference that is not its token.
-     */
     public function test_a_card_saved_with_no_reference_is_listed_under_a_customer_reference_that_is_not_its_token(): void
     {
         $harness = new AffiniPayHarness;
@@ -65,9 +58,6 @@ final class SavedCardsTest extends TestCase
         $this->assertSame($listed->providerCustomerReference, $harness->savedCards()->page(new PaymentPageRequest)->methods[0]->providerCustomerReference ?? null, 'The same card is listed under the same customer reference each time.');
     }
 
-    /**
-     * A cursor it did not give is refused without calling the gateway.
-     */
     public function test_a_cursor_it_did_not_give_is_refused_without_calling_the_gateway(): void
     {
         $harness = new AffiniPayHarness;
@@ -79,9 +69,6 @@ final class SavedCardsTest extends TestCase
         $this->assertSame([], $harness->gateway->requests());
     }
 
-    /**
-     * A gateway that cannot list is unavailable.
-     */
     public function test_a_gateway_that_cannot_list_is_unavailable(): void
     {
         $harness = new AffiniPayHarness;

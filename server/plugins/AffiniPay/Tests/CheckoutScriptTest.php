@@ -11,14 +11,10 @@ use PHPUnit\Framework\TestCase;
  * card's number and security code, and the expiry and the postal code are plain fields the script draws,
  * which carry no name, so no form of the page ever sends them; the script sends nothing itself, the
  * gateway's own script sending all four to the gateway; and what it hands the frontend is the token and
- * the checkout's id, and nothing typed. No page loads the script yet, so what a browser does with it is
- * for a browser test once the checkout page exists.
+ * the checkout's id, and nothing typed.
  */
 final class CheckoutScriptTest extends TestCase
 {
-    /**
-     * No field it draws carries a name, so no form sends what was typed in it.
-     */
     public function test_no_field_it_draws_carries_a_name_so_no_form_sends_what_was_typed_in_it(): void
     {
         $script = self::script();
@@ -29,9 +25,6 @@ final class CheckoutScriptTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/createElement\(\s*[\'"]form[\'"]/', $script);
     }
 
-    /**
-     * The gateway frames the number and the security code and nothing else.
-     */
     public function test_the_gateway_frames_the_number_and_the_security_code_and_nothing_else(): void
     {
         preg_match_all("/input:\s*\{\s*type:\s*'([a-z_]+)'\s*\}/", self::script(), $types);
@@ -39,9 +32,6 @@ final class CheckoutScriptTest extends TestCase
         $this->assertSame(['credit_card_number', 'cvv'], $types[1]);
     }
 
-    /**
-     * It sends nothing itself and hands back only the token and the checkout.
-     */
     public function test_it_sends_nothing_itself_and_hands_back_only_the_token_and_the_checkout(): void
     {
         $script = self::script();

@@ -69,9 +69,6 @@ final class SlackSandboxTest extends TestCase
     /** A channel's id no workspace has. */
     private const string NO_SUCH_CHANNEL = 'C0000000000';
 
-    /**
-     * Its own test passes with the sandbox's settings and names the workspace.
-     */
     public function test_its_own_test_passes_and_names_the_workspace(): void
     {
         $outcome = $this->transport()->selfTest();
@@ -80,11 +77,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertMatchesRegularExpression('/^Slack took the token, for the workspace (?!it names)\S/', $outcome->detail);
     }
 
-    /**
-     * A post to the channel is taken, and Slack shows every mark as typed, with nothing drawn as bold,
-     * italic, struck, code or a mention; a typed `<address|label>` is text, and a whole address is a link
-     * element that shows the address.
-     */
     public function test_a_post_to_the_channel_is_taken_with_its_marks_shown_as_typed(): void
     {
         $http = (new Factory)->record();
@@ -103,10 +95,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertArrayNotHasKey('attachments', $message);
     }
 
-    /**
-     * A message handed over twice is posted twice, since Slack takes no idempotency key: the plugin keeps
-     * no answer of its own, and the core hands a message over once.
-     */
     public function test_a_message_handed_over_twice_is_posted_twice_since_slack_takes_no_key(): void
     {
         $transport = $this->transport();
@@ -120,9 +108,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertNotSame($first->externalId, $second->externalId);
     }
 
-    /**
-     * A channel that does not exist is refused, so the core tries another channel.
-     */
     public function test_a_channel_that_does_not_exist_is_refused(): void
     {
         $sent = $this->transport()->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::destination(self::NO_SUCH_CHANNEL), null, 'This post is a test of the member system and is refused.'));
@@ -131,10 +116,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (channel_not_found).'], [$sent->code, $sent->devMessage]);
     }
 
-    /**
-     * A post to a public channel the app is not a member of is taken, by `chat:write.public`, and the
-     * message says it is a test.
-     */
     public function test_a_post_to_a_public_channel_the_app_is_not_in_is_taken(): void
     {
         $outside = $this->sandbox()['outsideChannel'];
@@ -152,9 +133,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertStringContainsString('is a test', (string) ($response->json()['message']['text'] ?? ''));
     }
 
-    /**
-     * The account is found by its address and sent a direct message.
-     */
     public function test_the_account_is_found_by_its_address_and_sent_a_direct_message(): void
     {
         $transport = $this->transport();
@@ -167,9 +145,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertStringStartsWith('D', $sent->externalId);
     }
 
-    /**
-     * An address nobody in the workspace has is answered as not found.
-     */
     public function test_an_address_nobody_has_is_not_found(): void
     {
         $this->accountEmail();
@@ -177,10 +152,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertNull($this->transport()->findAccountByEmail('nobody-'.bin2hex(random_bytes(6)).'@example.org'));
     }
 
-    /**
-     * The channel the settings name is listed as one the plugin keeps, and the workspace's general
-     * channel is not.
-     */
     public function test_the_channel_is_listed_and_the_general_channel_is_not(): void
     {
         $transport = $this->transport();
@@ -201,10 +172,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertNotContains('general', $listed);
     }
 
-    /**
-     * The app removes the account from the channel and adds it back, as a bot: Slack lets the app,
-     * which created the channel and so manages it, remove a member of a public channel.
-     */
     public function test_the_app_removes_the_account_from_the_channel_and_adds_it_back(): void
     {
         $transport = $this->transport();
@@ -228,9 +195,6 @@ final class SlackSandboxTest extends TestCase
         $this->assertContains($account, $membersWith);
     }
 
-    /**
-     * (a) A description of marks is written, read and written back, equal each time.
-     */
     public function test_a_description_of_marks_is_written_and_read_back_as_typed(): void
     {
         $this->withDescriptionPutBack(function (SlackTransport $transport): void {
@@ -243,9 +207,6 @@ final class SlackSandboxTest extends TestCase
         });
     }
 
-    /**
-     * (b) An empty description is written to a channel that has none, and read back empty.
-     */
     public function test_an_empty_description_is_written_and_read_back_empty(): void
     {
         $this->withDescriptionPutBack(function (SlackTransport $transport): void {
@@ -257,10 +218,6 @@ final class SlackSandboxTest extends TestCase
         });
     }
 
-    /**
-     * (c) A description is written and put back; a person then looks in the channel for the line Slack
-     * posts at each change.
-     */
     public function test_a_description_is_written_and_put_back_for_a_person_to_see_the_line_slack_posts(): void
     {
         $this->withDescriptionPutBack(function (SlackTransport $transport): void {
@@ -270,9 +227,6 @@ final class SlackSandboxTest extends TestCase
         });
     }
 
-    /**
-     * (d) 250 characters of two-byte letters and of emoji are taken, and 251 are refused.
-     */
     public function test_250_characters_are_taken_and_251_are_refused(): void
     {
         $this->withDescriptionPutBack(function (SlackTransport $transport): void {
@@ -288,9 +242,6 @@ final class SlackSandboxTest extends TestCase
         });
     }
 
-    /**
-     * (e) What setPurpose answers as the description equals what conversations.info then answers.
-     */
     public function test_what_set_purpose_answers_equals_what_info_then_answers(): void
     {
         $this->withDescriptionPutBack(function (): void {

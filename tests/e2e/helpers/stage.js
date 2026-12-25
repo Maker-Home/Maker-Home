@@ -1,4 +1,4 @@
-// The stage this run drives, as mh test e2e names it (docs/codingStandards.md, Browser tests).
+// The stage this run drives, as mh test e2e names it (codingStandards.md, Browser tests).
 //
 // The front starts a stage of its own for every run, a database and both apps on free ports inside the
 // server container, and passes three variables into the Playwright container: the frontend's address,

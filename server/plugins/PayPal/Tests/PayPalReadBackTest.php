@@ -19,12 +19,11 @@ use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\SignedNoticeReadBack;
 
 /**
- * A signed PayPal notification is a prompt (INT-16, INT-9, R649): PayPal's signature covers
- * only a checksum of the body, so a body rewritten to the same checksum verifies. Each test here signs such
- * a body as PayPal's key would, and so stands for one. Before a refund, a dispute or a removed account is
- * reported, the plugin reads it from PayPal and reports what PayPal answers; what PayPal does not show is
- * reported as nothing, processed, and logged as an error; while PayPal cannot be asked the call is not
- * processed. A delivery is taken once, by its transmission's id as well as by its event's.
+ * A signed PayPal notification is a prompt, since PayPal's signature covers only a checksum of the body:
+ * before a refund, a dispute or a removed account is reported, the plugin reads it from PayPal and reports
+ * what PayPal answers, reports what PayPal does not show as nothing and logs it as an error, leaves the call
+ * unprocessed while PayPal cannot be asked, and takes a delivery once, by its transmission's id as well as by
+ * its event's (INT-16, INT-9, PAY-54).
  */
 final class PayPalReadBackTest extends TestCase
 {
@@ -41,9 +40,6 @@ final class PayPalReadBackTest extends TestCase
 
     private \DateTimeImmutable $now;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -52,9 +48,6 @@ final class PayPalReadBackTest extends TestCase
         $this->harness = new PayPalHarness($this->now);
     }
 
-    /**
-     * A refund PayPal does not show reports nothing is processed and is logged.
-     */
     public function test_a_refund_paypal_does_not_show_reports_nothing_is_processed_and_is_logged(): void
     {
         $call = PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234A', '10.00'), $this->now, $this->now);
@@ -71,9 +64,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api-m.sandbox.paypal.com/v2/payments/refunds/'.self::REFUND));
     }
 
-    /**
-     * A dispute PayPal does not show reports nothing is processed and is logged.
-     */
     public function test_a_dispute_paypal_does_not_show_reports_nothing_is_processed_and_is_logged(): void
     {
         $call = PayPalHarness::signed([
@@ -91,9 +81,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api-m.sandbox.paypal.com/v1/customer/disputes/PP-D-27803'));
     }
 
-    /**
-     * A removed account PayPal still holds reports nothing is processed and is logged.
-     */
     public function test_a_removed_account_paypal_still_holds_reports_nothing_is_processed_and_is_logged(): void
     {
         $token = $this->savedAccount();
@@ -107,9 +94,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->methodsHeld());
     }
 
-    /**
-     * A removed account PayPal no longer holds is reported removed.
-     */
     public function test_a_removed_account_paypal_no_longer_holds_is_reported_removed(): void
     {
         $call = PayPalHarness::signed($this->removalEvent('WH-4TK12345CD789012E-3FG45678HI901234D', 'vtokSampleAccountA'), $this->now->modify('-2 seconds'), $this->now);
@@ -123,9 +107,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([], $this->errors());
     }
 
-    /**
-     * A true refund whose body lies about it is reported as PayPal shows it.
-     */
     public function test_a_true_refund_whose_body_lies_about_it_is_reported_as_paypal_shows_it(): void
     {
         $this->harness->paypal->shows('refund', [...$this->refundEvent('', '2.50')['resource'], 'update_time' => '2027-01-15T09:30:00Z']);
@@ -140,9 +121,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([], $this->errors());
     }
 
-    /**
-     * A true dispute whose body lies about where it stands is reported as PayPal shows it.
-     */
     public function test_a_true_dispute_whose_body_lies_about_where_it_stands_is_reported_as_paypal_shows_it(): void
     {
         $this->harness->paypal->shows('dispute', $this->disputeResource('UNDER_REVIEW'));
@@ -161,9 +139,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', self::CAPTURE, PaymentDisputeState::Opened, 1800], [$report->type, $report->providerReference, $report->chargeProviderReference, $report->disputeStatus, $report->amount?->amount]);
     }
 
-    /**
-     * While PayPal cannot be asked nothing is reported and the call is not processed until it is tried again.
-     */
     public function test_while_paypal_cannot_be_asked_the_call_faults_where_an_admin_sees_it_and_reports_once_replayed(): void
     {
         $this->harness->paypal->shows('refund', $this->refundEvent('', '10.00')['resource']);
@@ -192,9 +167,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([], $this->errors(), 'PayPal out of reach is never taken for a changed body.');
     }
 
-    /**
-     * One event under two transmissions is taken once by its event.
-     */
     public function test_one_event_under_two_transmissions_is_taken_once_by_its_event(): void
     {
         $event = $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234H', '10.00');
@@ -210,9 +182,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([], $this->errors());
     }
 
-    /**
-     * Two events under one transmission are taken once by the transmission.
-     */
     public function test_two_events_under_one_transmission_are_taken_once_by_the_transmission(): void
     {
         $transmission = 'a1b2c3d4-0003-11ee-a1b2-0242ac120002';
@@ -235,9 +204,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame(['event' => 'WH-4RF12345CD789012E-3FG45678HI901234J', 'at' => $this->now->getTimestamp(), 'logged' => true], $this->harness->store->get('transmission:'.$transmission), 'Kept with when it arrived.');
     }
 
-    /**
-     * A saved account's read PayPal answers with an error, a refusal or a bare 404 reports no removal and faults.
-     */
     public function test_a_saved_account_s_read_answered_otherwise_than_found_or_paypal_s_not_found_reports_no_removal_and_faults(): void
     {
         $cases = [
@@ -260,9 +226,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([], $this->errors());
     }
 
-    /**
-     * PayPal's answer of another thing than was asked for is the plugin's nonsense.
-     */
     public function test_paypal_s_answer_of_another_thing_than_was_asked_for_is_nonsense(): void
     {
         $other = [...$this->refundEvent('', '10.00')['resource'], 'id' => '9ZZ08902781691499'];
@@ -273,9 +236,6 @@ final class PayPalReadBackTest extends TestCase
         $this->harness->plugin()->handle($stored);
     }
 
-    /**
-     * A capture's or a refund's read that fails with an access token already held faults.
-     */
     public function test_a_capture_s_or_a_refund_s_read_that_fails_with_a_token_already_held_faults(): void
     {
         $this->harness->paypal->shows('refund', $this->refundEvent('', '10.00')['resource']);
@@ -300,9 +260,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertCount(1, array_filter($this->harness->paypal->requests(), static fn (Request $request): bool => str_ends_with($request->url(), '/v1/oauth2/token')), 'Both failed with the token already held.');
     }
 
-    /**
-     * A dispute PayPal shows with an outcome the plugin cannot read is processed with an error and reports nothing.
-     */
     public function test_a_dispute_paypal_shows_in_a_way_the_plugin_cannot_read_is_processed_with_an_error_and_reports_nothing(): void
     {
         $this->harness->paypal->shows('dispute', [...$this->disputeResource('RESOLVED'), 'dispute_outcome' => ['outcome_code' => 'NONE']]);
@@ -318,9 +275,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([SignedNoticeReadBack::NOT_READ, SignedNoticeReadBack::NOT_READ], $this->errors());
     }
 
-    /**
-     * A body whose id is not of PayPal's form is read for nothing and reports nothing.
-     */
     public function test_a_body_whose_id_is_not_of_paypal_s_form_is_read_for_nothing_and_reports_nothing(): void
     {
         $refund = $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234Q', '10.00');
@@ -341,9 +295,6 @@ final class PayPalReadBackTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requestsTo('GET', 'https://api-m.sandbox.paypal.com/v'), 'Nothing was read.');
     }
 
-    /**
-     * Where PayPal's answer gives no moment, the report's is when the call arrived, never the body's.
-     */
     public function test_where_paypal_s_answer_gives_no_moment_the_report_s_is_when_the_call_arrived(): void
     {
         $this->harness->paypal->shows('refund', array_diff_key($this->refundEvent('', '10.00')['resource'], ['create_time' => true, 'update_time' => true]));

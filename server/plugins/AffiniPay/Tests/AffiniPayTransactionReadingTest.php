@@ -22,8 +22,7 @@ use Plugins\AffiniPay\TransactionReading;
  * The account's charges and refunds, listed one by one for the reconciliation (PAY-14):
  * the search the plugin sends, its paging by `total_entries`, what each type and status of transaction
  * reports, a period not settled yet, a cursor it did not give, the gateway's refusals, and that no payer's
- * name, email address or card reaches the value or the log. The gateway is recorded, and nothing leaves the
- * process.
+ * name, email address or card reaches the value or the log.
  */
 final class AffiniPayTransactionReadingTest extends TestCase
 {
@@ -32,9 +31,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
 
     private AffiniPayHarness $harness;
 
-    /**
-     * A harness of the plugin's own, with the gateway recorded.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -42,18 +38,12 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->harness = new AffiniPayHarness;
     }
 
-    /**
-     * The plugin declares that it lists its transactions and implements the call.
-     */
     public function test_the_plugin_declares_that_it_lists_its_transactions_and_implements_the_call(): void
     {
         $this->assertContains(PaymentAbility::ReportsTransactions, AffiniPayHarness::manifest()->abilities);
         $this->assertNotInstanceOf(Refusal::class, $this->harness->plugin()->listTransactions($this->period()));
     }
 
-    /**
-     * One call sends one search of the period in utc by page size and order with no account and the key.
-     */
     public function test_one_call_sends_one_search_of_the_period_in_utc_by_page_size_and_order_with_no_account_and_the_key(): void
     {
         $period = $this->period();
@@ -74,9 +64,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertTrue($requests[0]->hasHeader('Authorization', 'Basic '.base64_encode(RecordedGateway::SECRET_KEY.':')));
     }
 
-    /**
-     * A period is read to its last page by total entries.
-     */
     public function test_a_period_is_read_to_its_last_page_by_total_entries(): void
     {
         for ($index = 0; $index < 5; $index++) {
@@ -91,9 +78,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertSame('2', $query['page_size'] ?? null);
     }
 
-    /**
-     * A page of records that each report a charge and its void reports no more than the limit.
-     */
     public function test_a_page_of_voided_charges_reports_no_more_than_the_limit(): void
     {
         for ($index = 0; $index < 3; $index++) {
@@ -106,9 +90,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertSame(['2:2', null], $cursors, 'Two records a page, so no page reports more than four.');
     }
 
-    /**
-     * A gateway that answers pages smaller than asked loses nothing.
-     */
     public function test_a_gateway_that_answers_pages_smaller_than_asked_loses_nothing(): void
     {
         for ($index = 0; $index < 7; $index++) {
@@ -122,9 +103,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertSame(['2:2', '3:4', '4:6', null], $cursors);
     }
 
-    /**
-     * A charge taken is reported and a hold a hold let go and a failed charge are not.
-     */
     public function test_a_charge_taken_is_reported_and_a_hold_a_hold_let_go_and_a_failed_charge_are_not(): void
     {
         $taken = $this->keep('CHARGE', 'AUTHORIZED', 2_500, $this->inPeriod(1), ['data' => [GatewayEvent::REFERENCE_KEY => 'charge-made-here-0001']]);
@@ -142,9 +120,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertNull($page->nextCursor);
     }
 
-    /**
-     * A pending charge is not reported and one warning counts them.
-     */
     public function test_a_pending_charge_is_not_reported_and_one_warning_counts_them(): void
     {
         $this->keep('CHARGE', 'PENDING', 1_000, $this->inPeriod(1));
@@ -158,9 +133,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertSame(['pending' => 2], $warnings[0]['context']);
     }
 
-    /**
-     * A charge taken and then voided is a charge and a refund of it.
-     */
     public function test_a_charge_taken_and_then_voided_is_a_charge_and_a_refund_of_it(): void
     {
         $voidedAt = $this->inPeriod(30);
@@ -174,9 +146,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         ], $this->rows($page), 'The void gives back what was left of the charge, when it was voided.');
     }
 
-    /**
-     * A refund names its charge and a credit names none.
-     */
     public function test_a_refund_names_its_charge_and_a_credit_names_none(): void
     {
         $refund = $this->keep('REFUND', 'COMPLETED', 600, $this->inPeriod(1), ['charge_id' => 'txn_the_charge_given_back']);
@@ -191,9 +160,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         ], $this->rows($page), 'A failed refund gave nothing back.');
     }
 
-    /**
-     * A transaction of a type it does not know is not reported and a warning names the type.
-     */
     public function test_a_transaction_of_a_type_it_does_not_know_is_not_reported_and_a_warning_names_the_type(): void
     {
         $this->keep('PAYOUT_REVERSAL', 'COMPLETED', 1_000, $this->inPeriod(1));
@@ -207,9 +173,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertSame(['types' => ['PAYOUT_REVERSAL']], $warnings[0]['context']);
     }
 
-    /**
-     * A transaction the gateway lists outside the period is dropped.
-     */
     public function test_a_transaction_the_gateway_lists_outside_the_period_is_dropped(): void
     {
         $period = $this->period();
@@ -223,9 +186,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertSame([$atStart['id']], array_map(static fn (PaymentTransaction $transaction): string => $transaction->providerReference, $page->transactions), 'From the period\'s start, up to but not including its end.');
     }
 
-    /**
-     * A record not of its shape is nonsense.
-     */
     public function test_a_record_not_of_its_shape_is_nonsense(): void
     {
         $this->keep('CHARGE', 'SETTLING', 1_000, $this->inPeriod(1));
@@ -235,9 +195,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->harness->plugin()->listTransactions($this->period());
     }
 
-    /**
-     * A period that ended within seven days is refused unavailable without calling the gateway.
-     */
     public function test_a_period_that_ended_within_seven_days_is_refused_unavailable_without_calling_the_gateway(): void
     {
         $until = $this->harness->clock->now()->modify('-'.(TransactionReading::SETTLED_AFTER_SECONDS - 60).' seconds');
@@ -264,9 +221,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         yield 'a leading zero' => ['02:5'];
     }
 
-    /**
-     * A cursor it did not give is refused without calling the gateway.
-     */
     #[DataProvider('cursorsItDidNotGive')]
     public function test_a_cursor_it_did_not_give_is_refused_without_calling_the_gateway(string $cursor): void
     {
@@ -291,9 +245,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         yield 'any other refusal' => [422, RefusalCode::Unavailable];
     }
 
-    /**
-     * The gateway's refusal is answered with its code.
-     */
     #[DataProvider('refusals')]
     public function test_the_gateway_s_refusal_is_answered_with_its_code(int $status, RefusalCode $code): void
     {
@@ -310,9 +261,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         }
     }
 
-    /**
-     * Settings without a key need an admin and the gateway is not called.
-     */
     public function test_settings_without_a_key_need_an_admin_and_the_gateway_is_not_called(): void
     {
         $page = $this->harness->plugin(['secretKey' => null])->listTransactions($this->period());
@@ -322,9 +270,6 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $this->assertSame([], $this->harness->gateway->requests());
     }
 
-    /**
-     * No payer's name email or card reaches the value or the log.
-     */
     public function test_no_payer_s_name_email_or_card_reaches_the_value_or_the_log(): void
     {
         $this->keep('CHARGE', 'COMPLETED', 1_000, $this->inPeriod(1));

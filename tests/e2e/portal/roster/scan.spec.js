@@ -1,12 +1,11 @@
-// The live scan panel of the roster's parts (/components/roster), the one the teaching card's scan page draws
-// in the kit's modal, with its script, on a phone with touch. The camera is stood in for by a canvas's stream: the spec draws a QR code on a
-// canvas with the committed encoder (public/assets/vendor/qrcode-generator/) and hands its stream to the
-// page in place of the camera's. The suite's browser has no reader of its own, so the page loads the
-// decoder. Scan a code opens the panel, the code read is sent and its answer drawn in place, with no load
-// of the page (a mark set on the window survives), the camera kept open in the same view across the
-// redraw, the same code held in view is sent once while the next code shown is sent too, the view stays
-// open for the next person, and closing the panel stops the camera. A code too early is answered in the line with Check in, whose
-// press confirms with no code and asks for the code again.
+// The live scan panel of the roster's parts (/components/roster), with its script, on a phone with touch:
+// a code read is sent and its answer drawn in place with the camera kept open, the same code held in view is
+// sent once, the view stays open for the next person, closing the panel stops the camera, and a code too
+// early is answered with Check in, whose press confirms with no code.
+//
+// The camera is stood in for by a canvas's stream: the spec draws a QR code on a canvas with the committed
+// encoder (public/assets/vendor/qrcode-generator/) and hands its stream to the page in place of the
+// camera's. The suite's browser has no reader of its own, so the page loads the decoder.
 
 import { openPage } from '../../helpers/pages.js';
 import { NO_STATE } from '../../helpers/stage.js';

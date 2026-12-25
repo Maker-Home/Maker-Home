@@ -1,16 +1,16 @@
 // The smoke check of a frontend page, shared by the specs that prove the kit meets the project's needs
-// (D168, `docs/reference/architecture.md`): the page passes openPage()'s checks, the browser holds exactly one
-// cookie, the frontend's own, nothing at all reaches the console, and, where the test names one, the page
-// is drawn in that theme. A browser signed in through the
-// frontend holds a second cookie of the frontend's, the browser's handle (API-16, D199), set by the first
-// call of signing in: a page nobody has signed in on sets only the first, and expectFrontendCookies()
-// checks the two for a spec that signed in, with the third a browser that opened the portal holds, the
-// device id of the badge's enrollment (ACC-26).
+// (OPS-18): the page passes openPage()'s checks, the browser holds exactly one cookie, the frontend's own,
+// nothing at all reaches the console, and, where the test names one, the page is drawn in that theme.
+//
+// A browser signed in through the frontend holds a second cookie of the frontend's, the browser's handle
+// (API-16), set by the first call of signing in: a page nobody has signed in on sets only the first, and
+// expectFrontendCookies() checks the two for a spec that signed in, with the third a browser that opened
+// the portal holds, the device id of the badge's enrollment (ACC-26).
 
 import { openPage } from './pages.js';
 import { expect, test } from './watch.js';
 
-/** The cookie that names the frontend's session store entry (docs/codingStandards.md, JavaScript). */
+/** The cookie that names the frontend's session store entry (codingStandards.md, JavaScript). */
 export const SESSION_COOKIE = '__Host-mhSession';
 
 /** The cookie that holds the browser's handle at the sign-in part, encrypted with the frontend's key. */

@@ -1,8 +1,7 @@
-// The calendar a visitor sees, on a phone 360 pixels wide (EVT-2, EVT-28): the visitor's
-// home drawn from the server's real list, on a calendar shaped like what the organization runs, which the
-// publicCalendarScreens fixture makes from tomorrow on. The chips keep to one row, the rest behind More.
-// The chip for what a person can just come to lists the open nights and leaves the classes out. The chips
-// are links passed to the server, with script on and off.
+// The calendar a visitor sees, on a phone 360 pixels wide, drawn from the server's real list: the chips keep
+// to one row with the rest behind More, the chip for what a person can just come to lists the open nights
+// and leaves the classes out, and the chips are links passed to the server, with script on and off (EVT-2,
+// EVT-28).
 
 import { runFixture } from '../helpers/fixtures.js';
 import { chipLink, openPage } from '../helpers/pages.js';

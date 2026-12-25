@@ -25,11 +25,11 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\RecordingTextReplies;
 
 /**
- * The calls Twilio posts to the plugin (SEC-26, MSG-6, MSG-9) pass the `webhookReceiver`
- * conformance suite, as a receiver whose sender signs no time, and the cases a text transport's receiver
- * is held to for replies. A call is proven as Twilio's page on its security documents it, held to the
- * page's own worked example; a failed delivery state is reported as the plugin's table gives it; a reply
- * of stop or help reaches the core, and no reply's words are kept.
+ * The calls Twilio posts to the plugin pass the `webhookReceiver` conformance suite, as a receiver whose
+ * sender signs no time, and the cases a text transport's receiver is held to for replies: a call is proven as
+ * Twilio's page on its security documents it, held to the page's own worked example, a failed delivery state
+ * is reported as the plugin's table gives it, a reply of stop or help reaches the core, and no reply's words
+ * are kept (SEC-26, MSG-6, MSG-9).
  */
 final class TwilioReceiverTest extends WebhookReceiverConformance
 {
@@ -41,9 +41,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     /** The plugin of the test, made once. */
     private ?TwilioPlugin $plugin = null;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -323,9 +320,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         return TwilioHarness::call(TwilioHarness::message($from, $words, self::messageSid($callId)), $at);
     }
 
-    /**
-     * The worked example on Twilio's page gives the signature the page gives.
-     */
     public function test_the_worked_example_on_twilio_s_page_gives_the_signature_the_page_gives(): void
     {
         $signature = CallSignature::of('https://example.com/myapp.php?foo=1&bar=2', [
@@ -339,9 +333,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame('L/OH5YylLD5NRKLltdqwSvS0BnU=', $signature);
     }
 
-    /**
-     * Fields are signed in byte order of their names whatever order they arrive in.
-     */
     public function test_fields_are_signed_in_byte_order_of_their_names_whatever_order_they_arrive_in(): void
     {
         $sorted = CallSignature::of('https://example.org/calls', [['Body', 'x'], ['body', 'y'], ['_a', 'z']], 'secret');
@@ -350,9 +341,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame(base64_encode(hash_hmac('sha1', 'https://example.org/callsBodyx_azbodyy', 'secret', true)), $sorted, 'Capitals sort before an underscore, which sorts before small letters.');
     }
 
-    /**
-     * A field Twilio adds without notice still verifies.
-     */
     public function test_a_field_twilio_adds_without_notice_still_verifies(): void
     {
         $proof = $this->receiver()->verify(TwilioHarness::call([...TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), 'ChannelPrefix' => 'sms', 'ANewField' => 'its value'], new \DateTimeImmutable('@1800000000')));
@@ -361,9 +349,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
     }
 
-    /**
-     * A value with a space at either end verifies as it arrived.
-     */
     public function test_a_value_with_a_space_at_either_end_verifies_as_it_arrived(): void
     {
         $call = TwilioHarness::call(TwilioHarness::message(TwilioHarness::PHONE, '  Stop ', self::messageSid('spaced')), new \DateTimeImmutable('@1800000000'));
@@ -377,9 +362,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame([TwilioHarness::PHONE], $this->harness->replies->stopped, 'The words are trimmed only to read them.');
     }
 
-    /**
-     * A call signed over another address or with another secret or none is refused.
-     */
     public function test_a_call_signed_over_another_address_or_with_another_secret_or_none_is_refused(): void
     {
         $call = TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000'));
@@ -395,9 +377,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         }
     }
 
-    /**
-     * The fragment of the address is not signed.
-     */
     public function test_the_fragment_of_the_address_is_not_signed(): void
     {
         $proof = $this->harness->plugin(['webhookUrl' => 'https://server.example.org:8443/api/v1/incomingWebhooks/twilioPluginId#rc=2'])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
@@ -406,9 +385,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
     }
 
-    /**
-     * A call for another account is refused.
-     */
     public function test_a_call_for_another_account_is_refused(): void
     {
         $proof = $this->receiver()->verify(TwilioHarness::call([...TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), 'AccountSid' => 'AC'.str_repeat('9', 32)], new \DateTimeImmutable('@1800000000')));
@@ -417,9 +393,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
-    /**
-     * A call signed with the account's own signing key is proven with either algorithm.
-     */
     public function test_a_call_signed_with_the_account_s_own_signing_key_is_proven_with_either_algorithm(): void
     {
         $plugin = $this->harness->plugin(['signingKeyId' => 'SharedKey01', 'signingSecret' => 'theSigningKeysSecret']);
@@ -433,9 +406,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         }
     }
 
-    /**
-     * A call naming another signing key cannot be proven now and an admin hears of it once an hour.
-     */
     public function test_a_call_naming_another_signing_key_cannot_be_proven_now_and_an_admin_hears_of_it_once_an_hour(): void
     {
         $plugin = $this->harness->plugin(['signingKeyId' => 'SharedKey01', 'signingSecret' => 'theSigningKeysSecret']);
@@ -451,9 +421,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertCount(1, $this->harness->log->messages('error'));
     }
 
-    /**
-     * A call with no key named while a signing key is set is refused.
-     */
     public function test_a_call_with_no_key_named_while_a_signing_key_is_set_is_refused(): void
     {
         $proof = $this->harness->plugin(['signingKeyId' => 'SharedKey01'])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
@@ -462,9 +429,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
-    /**
-     * Without the settings for calls nothing can be told.
-     */
     public function test_without_the_settings_for_calls_nothing_can_be_told(): void
     {
         foreach (['signingSecret' => null, 'webhookUrl' => 'https://server.example.org/calls?plugin=twilio', 'accountSid' => null] as $key => $value) {
@@ -475,9 +439,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         }
     }
 
-    /**
-     * A state is named by its message and status and a message by its message.
-     */
     public function test_a_state_is_named_by_its_message_and_status_and_a_message_by_its_message(): void
     {
         $sid = 'SM'.str_repeat('b', 32);
@@ -548,9 +509,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertCount($alerts ? 1 : 0, $this->harness->log->messages('error'));
     }
 
-    /**
-     * An admin hears of a fault of the sender's at most once an hour.
-     */
     public function test_an_admin_hears_of_a_fault_of_the_sender_s_at_most_once_an_hour(): void
     {
         foreach (['c', 'd', 'e'] as $letter) {
@@ -561,9 +519,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertCount(1, $this->harness->log->messages('error'));
     }
 
-    /**
-     * A failed state that names no number reports nothing and says so.
-     */
     public function test_a_failed_state_that_names_no_number_reports_nothing_and_says_so(): void
     {
         $processed = $this->receiver()->handle(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '30005', null), new \DateTimeImmutable('@1800000000'))));
@@ -620,9 +575,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertStringNotContainsString(RecordingTextReplies::STOP_WORDS, $processed->summary, 'The core\'s words are not sent back: Twilio has replied already.');
     }
 
-    /**
-     * What is kept of a message holds no body no place and for any other message no number.
-     */
     public function test_what_is_kept_of_a_message_holds_no_body_no_place_and_for_any_other_message_no_number(): void
     {
         $sid = self::messageSid('kept');
@@ -640,9 +592,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         }
     }
 
-    /**
-     * A report the core cannot take holds the call.
-     */
     public function test_a_report_the_core_cannot_take_holds_the_call(): void
     {
         $this->harness->reports->refusing = true;
@@ -653,9 +602,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $processed->code);
     }
 
-    /**
-     * A stop from a failed state the core cannot take holds the call.
-     */
     public function test_a_stop_from_a_failed_state_the_core_cannot_take_holds_the_call(): void
     {
         $this->harness->replies->refusing = true;
@@ -666,9 +612,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->reports->reports, 'Nothing is reported until the stop is taken.');
     }
 
-    /**
-     * A state and a stop processed twice tell the core once.
-     */
     public function test_a_state_and_a_stop_processed_twice_tell_the_core_once(): void
     {
         $state = TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '21610'), new \DateTimeImmutable('@1800000000')));
@@ -682,9 +625,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame([RecordedTwilio::MOBILE], $this->harness->replies->stopped, 'The core takes a stop twice with no further effect.');
     }
 
-    /**
-     * No call is asked back.
-     */
     public function test_no_call_is_asked_back(): void
     {
         $proof = $this->receiver()->verifyWithSender(TwilioHarness::stored($this->genuineCall('record-1', 'call-1', new \DateTimeImmutable('@1800000000'))));
@@ -694,9 +634,6 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->twilio->requests());
     }
 
-    /**
-     * Nothing of a call a number or a secret reaches the log a refusal or a summary.
-     */
     public function test_nothing_of_a_call_a_number_or_a_secret_reaches_the_log_a_refusal_or_a_summary(): void
     {
         $plugin = $this->harness->plugin(['signingKeyId' => 'SharedKey01']);

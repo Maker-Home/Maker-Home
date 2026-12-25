@@ -1,20 +1,16 @@
-// The view sweep (docs/codingStandards.md, Browser tests): every view the frontend can show, opened on a
-// phone 360 pixels wide, one test for each row of views.js. Each view passes openPage()'s checks, the
-// policy header, axe and no sideways scrolling, and draws its face's shell as a phone draws it. A row that
-// says its view holds a table sees the table stack its rows, each cell under its heading; a row that names
-// the control opening a modal sees the modal fill the screen, with Save and Cancel held at the bottom
-// where it has them. A row that says two parts stack sees the second under the first.
+// The view sweep (codingStandards.md, Browser tests): every view the frontend can show, opened on a
+// phone 360 pixels wide, one test for each row of views.js, each passing openPage()'s checks and drawing its
+// face's shell as a phone draws it, a table stacking its rows, a modal filling the screen and two parts
+// stacking where the row says so.
 //
 // A row whose view has a fault of the page's own names it, and its test is expected to fail until the
-// page is mended: Playwright then reports the mended page, so the row's note is taken away.
-//
-// The rows are opened in one browser context for each `as`: the visitor's holds nothing, the member's and
-// the admin's start from the state the setup project kept, so nobody signs in here. A row's state is made
-// through the fixture it names, once a run for the same fixture, method and arguments.
-//
-// The guard: the front writes the frontend's GET routes to the run's routes.json (BrowserStage.php). A test
-// here fails, naming each one, for every route that no row opens and notViews.js does not list with its
-// reason, so a new page without a row fails the run.
+// page is mended: Playwright then reports the mended page, so the row's note is taken away. The rows are
+// opened in one browser context for each `as`: the visitor's holds nothing, the member's and the admin's
+// start from the state the setup project kept, so nobody signs in here. A row's state is made through
+// the fixture it names, once a run for the same fixture, method and arguments. The guard: the front
+// writes the frontend's GET routes to the run's routes.json (BrowserStage.php), and a test here fails,
+// naming each one, for every route that no row opens and notViews.js does not list with its reason, so a
+// new page without a row fails the run.
 
 import fs from 'node:fs';
 import { runFixture } from '../helpers/fixtures.js';
@@ -182,7 +178,7 @@ for (const as of Object.keys(STATES)) {
                     const response = await page.goto(path);
                     expect(response, `${path} answered`).not.toBeNull();
                     if (row.reauthentication === true && response.status() === 403) {
-                        // No reauthentication stands in the browser yet, so the view is drawn behind the dialog.
+                        // No reauthentication stands in the browser, so the view is drawn behind the dialog.
                         status = 403;
                         await expect(page.getByTestId('confirmDialog')).toBeVisible();
                     }

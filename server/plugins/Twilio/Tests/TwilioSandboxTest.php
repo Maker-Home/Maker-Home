@@ -27,7 +27,7 @@ use Tests\TestCase;
  * number the tester holds (`phone`, in its full form). Twilio's test credentials cannot run it: they take
  * no Messaging Service and send no delivery states. Skipped when it is not set.
  *
- * This comment is the plugin's own list of what is still to confirm (R365): each point is
+ * This comment is the plugin's own list of what is still to confirm (`codingStandards.md`, Dependencies, plugins and hooks): each point is
  * built to Twilio's documentation, its recorded answer says what the documentation says, and only a real
  * account can show it.
  *
@@ -62,9 +62,6 @@ use Tests\TestCase;
 #[Group('sandbox')]
 final class TwilioSandboxTest extends TestCase
 {
-    /**
-     * Its own test passes with the sandbox's settings.
-     */
     public function test_its_own_test_passes_with_the_sandbox_s_settings(): void
     {
         $outcome = $this->plugin()->selfTest();
@@ -72,9 +69,6 @@ final class TwilioSandboxTest extends TestCase
         $this->assertTrue($outcome->passed, $outcome->detail);
     }
 
-    /**
-     * A text to the tester's number is taken and answered with an id.
-     */
     public function test_a_text_to_the_tester_s_number_is_taken_and_answered_with_an_id(): void
     {
         $sent = $this->plugin()->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Text, MessageRecipient::person($this->sandbox()['phone']), null, 'This text checks that the plugin sends through Twilio.'));

@@ -1,4 +1,4 @@
-// Names ending in .localhost mean the loopback for Node as they do for the browser (R41).
+// Names ending in .localhost mean the loopback for Node as they do for the browser (OPS-27).
 //
 // Chromium sends every such name to the loopback by itself; Node asks the network's DNS, where the
 // development stack gives server.localhost and frontend.localhost to its own web server. So without this a

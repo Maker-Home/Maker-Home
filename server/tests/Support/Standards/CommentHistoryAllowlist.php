@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support\Standards;
 
 /**
- * Where a comment is still to be read for a word of what was, for the standards test's rule `commentHistory`
+ * The words of what was, and which files are read for them, for the standards test's rule `commentHistory`
  * ({@see StandardsChecker}): nothing in a comment says what was (docs/codingStandards.md, Comments,
- * documentation and voice), and the list of the folders, and the files that stand in a type folder itself,
- * whose comments nobody has read yet shrinks as each area's comments are read, to nothing.
+ * documentation and voice).
  *
  * A comment is read, and nothing else: a string literal, a test's name and a sentence a person reads on a
  * screen are not comments. A PHP file's comments are what PHP's own tokenizer calls a comment or a doc
@@ -29,27 +28,6 @@ final class CommentHistoryAllowlist
     ];
 
     /**
-     * @var list<string> The folders, and the files in a type folder itself, whose comments are still to be read, by
-     *                   their path from the repository's root. A folder ends in a slash.
-     */
-    public const array NOT_READ = [
-        // The server's tests.
-        'server/plugins/AffiniPay/Tests/',
-        'server/plugins/FolderBackup/Tests/',
-        'server/plugins/GoogleCalendar/Tests/',
-        'server/plugins/LocalDisk/Tests/',
-        'server/plugins/PayPal/Tests/',
-        'server/plugins/QuickBooks/Tests/',
-        'server/plugins/SesEmail/Tests/',
-        'server/plugins/Slack/Tests/',
-        'server/plugins/Square/Tests/',
-        'server/plugins/Turnstile/Tests/',
-        'server/plugins/Twilio/Tests/',
-        'server/plugins/WildApricot/Tests/',
-        // The plugins' tests, read with the other tests.
-    ];
-
-    /**
      * Whether a file's comments are read for the words at all.
      *
      * @param  string  $relative  The file's path from the repository's root.
@@ -58,11 +36,6 @@ final class CommentHistoryAllowlist
     {
         if (! str_ends_with($relative, '.php') && ! str_ends_with($relative, '.go') && str_contains(basename($relative), '.')) {
             return false;
-        }
-        foreach (self::NOT_READ as $entry) {
-            if ($relative === $entry || (str_ends_with($entry, '/') && str_starts_with($relative, $entry))) {
-                return false;
-            }
         }
 
         return ! str_starts_with($relative, 'docs/') && ! str_starts_with($relative, 'referenceFrontend/app/ApiClient/')

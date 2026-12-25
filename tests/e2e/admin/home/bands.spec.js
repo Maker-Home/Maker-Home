@@ -1,6 +1,6 @@
-// The admin's home (QUE-1, D262), at 360 pixels wide with the accessibility check that
-// openPage makes: first the shortcuts, then Needs Attention, which holds a card while something waits,
-// then the numbers to watch.
+// The admin's home at 360 pixels wide, with the accessibility check that openPage makes: first the
+// shortcuts, then Needs Attention, which holds a card while something waits, then the numbers to watch
+// (QUE-1).
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

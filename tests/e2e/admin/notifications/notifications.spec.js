@@ -1,6 +1,5 @@
-// The notifications screens, driven as an admin does (NTF-1, MSG-2, D201): the catalogue,
-// and one notification's long version previewed in place without saving. Every page passes the shared
-// checks under the console watch.
+// The notifications screens, driven as an admin does: the catalogue, and one notification's long version
+// previewed in place without saving (NTF-1, MSG-2).
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';

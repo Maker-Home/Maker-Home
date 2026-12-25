@@ -35,13 +35,13 @@ use Plugins\PayPal\PayPalSettings;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * A saved card or PayPal account charged with the payer away (`docs/requirements/payments.md`, PAY-16, R162,
- * D277): by an order made with no payment source, kept under the charge's reference before anything is
- * captured, then captured with the vault's id and a stored credential the merchant started, under the
- * request's idempotency key, a card's sent as recurring or unscheduled as the request says. A charge PayPal turned down, and a method the vault no longer holds, fail
- * and are kept so, and a repeat asks PayPal to take nothing again. A capture PayPal may have made is
- * never answered as not done; it is read again by the reference and taken once. Nothing of the method's
- * token is in a fault.
+ * A saved card or PayPal account charged with the payer away: an order made with no payment source, kept
+ * under the charge's reference before anything is captured, is captured with the vault's id and a stored
+ * credential the merchant started, under the request's idempotency key, a card's sent as recurring or
+ * unscheduled as the request says, a charge PayPal turned down and a method the vault does not hold fail
+ * and are kept so with a repeat asking PayPal to take nothing again, a capture PayPal may have made is never
+ * answered as not done but read again by the reference and taken once, and nothing of the method's token is
+ * in a fault (PAY-16).
  */
 final class PayPalSavedChargeTest extends TestCase
 {
@@ -49,9 +49,6 @@ final class PayPalSavedChargeTest extends TestCase
 
     private PayPalHarness $harness;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -59,9 +56,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * A saved card is charged by an order with no source captured with its vault id as the merchant's charge.
-     */
     public function test_a_saved_card_is_charged_by_an_order_with_no_source_captured_with_its_vault_id_as_the_merchant_s_charge(): void
     {
         $token = $this->savedCard('charged-card-save-0001');
@@ -82,9 +76,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A saved card's charge said to be recurring is sent to PayPal as recurring, and one not said to be as unscheduled.
-     */
     public function test_a_saved_card_s_recurring_charge_is_sent_as_recurring_and_any_other_as_unscheduled(): void
     {
         $token = $this->savedCard('charged-series-save-0001');
@@ -104,9 +95,6 @@ final class PayPalSavedChargeTest extends TestCase
         ], $sent);
     }
 
-    /**
-     * A saved PayPal account's charge says no pattern of use, recurring or not, since it must match how the account was saved.
-     */
     public function test_a_saved_paypal_account_s_recurring_charge_says_no_pattern_of_use(): void
     {
         $plugin = $this->harness->plugin();
@@ -127,9 +115,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(['paypal' => ['vault_id' => $token, 'stored_credential' => ['payment_initiator' => 'MERCHANT', 'usage' => 'SUBSEQUENT']]], $capture->data()['payment_source']);
     }
 
-    /**
-     * A saved PayPal account is charged as the merchant's charge of a method used before.
-     */
     public function test_a_saved_paypal_account_is_charged_as_the_merchant_s_charge_of_a_method_used_before(): void
     {
         $plugin = $this->harness->plugin();
@@ -150,9 +135,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(['paypal' => ['vault_id' => $token, 'stored_credential' => ['payment_initiator' => 'MERCHANT', 'usage' => 'SUBSEQUENT']]], $capture->data()['payment_source']);
     }
 
-    /**
-     * A charge PayPal turned down is kept failed so a repeat and a read answer it and take nothing.
-     */
     public function test_a_charge_paypal_turned_down_is_kept_failed_so_a_repeat_and_a_read_answer_it_and_take_nothing(): void
     {
         $this->harness->paypal->nextMethodChargesEndWith('DECLINED', 'INSTRUMENT_DECLINED');
@@ -175,9 +157,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A method the vault no longer holds fails for good and makes no order.
-     */
     public function test_a_method_the_vault_no_longer_holds_fails_for_good_and_makes_no_order(): void
     {
         $token = $this->savedCard('charged-removed-save-0001');
@@ -192,9 +171,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertCount($before, $this->made(), 'No order is made for a method that is gone.');
     }
 
-    /**
-     * A method read back with no content, as the sandbox answers a deleted one, fails for good and makes no order.
-     */
     public function test_a_method_read_back_with_no_content_as_the_sandbox_answers_a_deleted_one_fails_for_good_and_makes_no_order(): void
     {
         $token = $this->savedCard('charged-empty-save-0001');
@@ -209,9 +185,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertCount($before, $this->made());
     }
 
-    /**
-     * A capture PayPal may have made throws is read by its reference and a repeat takes once.
-     */
     public function test_a_capture_paypal_may_have_made_throws_is_read_by_its_reference_and_a_repeat_takes_once(): void
     {
         $token = $this->savedCard('charged-fault-save-0001');
@@ -236,9 +209,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame([], array_values(array_filter($this->harness->log->messages('error'), static fn (string $line): bool => str_contains($line, $token))));
     }
 
-    /**
-     * A charge sent again under its reference for another amount is refused and takes nothing more.
-     */
     public function test_a_charge_sent_again_under_its_reference_for_another_amount_is_refused_and_takes_nothing_more(): void
     {
         $token = $this->savedCard('charged-other-save-0001');
@@ -252,9 +222,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken('charged-other-0001'));
     }
 
-    /**
-     * A charge to a saved method is given back from the order made for it.
-     */
     public function test_a_charge_to_a_saved_method_is_given_back_from_the_order_made_for_it(): void
     {
         $token = $this->savedCard('charged-refund-save-0001');
@@ -269,9 +236,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesGivenBack('charged-refund-back-0001'));
     }
 
-    /**
-     * A part of a unit PayPal takes whole fails for good and asks nobody.
-     */
     public function test_a_part_of_a_unit_paypal_takes_whole_fails_for_good_and_asks_nobody(): void
     {
         $charge = $this->harness->plugin()->chargePaymentMethod(new PaymentChargeRequest('charged-forint-0001', 'key-charged-forint-0001', 'vsampletoken', new Money(500050, 'HUF'), 'Monthly dues'));
@@ -281,9 +245,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests());
     }
 
-    /**
-     * With the sandbox setting off every call goes to PayPal's live system.
-     */
     public function test_with_the_sandbox_setting_off_every_call_goes_to_paypal_s_live_system(): void
     {
         $api = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')));
@@ -292,9 +253,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame([Environment::PRODUCTION, Environment::PRODUCTION, Environment::SANDBOX], [$environment(false), $environment(null), $environment(true)], 'Off, or not set, is the live system, and the library is always told which.');
     }
 
-    /**
-     * The library's client keeps its time limit inside the registry's and tries nothing again.
-     */
     public function test_the_library_s_client_keeps_its_time_limit_inside_the_registry_s_and_tries_nothing_again(): void
     {
         $api = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')));
@@ -311,9 +269,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests(), 'Making a client sends nothing.');
     }
 
-    /**
-     * An answer the library cannot read, or one past the size limit, is a fault and never an answer.
-     */
     public function test_an_answer_the_library_cannot_read_or_one_past_the_size_limit_is_a_fault_and_never_an_answer(): void
     {
         $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
@@ -332,9 +287,6 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertSame(["PayPal's answer to GET /v2/checkout/orders/{id} is not of the shape its documentation gives.", "PayPal's answer to GET /v2/checkout/orders/{id} was larger than the plugin takes."], $faults);
     }
 
-    /**
-     * A failure the library raises with PayPal's answer in it is read as that answer.
-     */
     public function test_a_failure_the_library_raises_with_paypal_s_answer_in_it_is_read_as_that_answer(): void
     {
         $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));

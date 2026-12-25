@@ -1,8 +1,7 @@
-// The permissions component of the kit (/components/permissions), from its sample catalogues: the page passes
-// axe, does not scroll sideways, carries the policy, sets one cookie and logs nothing. On the role's form the search
-// narrows the Members card to People, Expand all opens every row, Advanced opens to the built-in blocks, and
-// a cell's tick sets every single box under it. On a phone a row is a block: its name over its cells, which
-// stand two to a line.
+// The permissions component of the kit (/components/permissions), from its sample catalogues: the page
+// passes the smoke checks, on the role's form the search narrows the Members card to People, Expand all
+// opens every row, Advanced opens to the built-in blocks, a cell's tick sets every single box under it, and
+// on a phone a row is a block, its name over its cells two to a line.
 
 import { checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { smokeTest } from '../../helpers/smoke.js';

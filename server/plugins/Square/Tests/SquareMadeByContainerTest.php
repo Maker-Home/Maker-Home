@@ -22,9 +22,6 @@ use Tests\TestCase;
  */
 final class SquareMadeByContainerTest extends TestCase
 {
-    /**
-     * The container makes it from its context, and it is both a payment plugin and a receiver.
-     */
     public function test_the_container_makes_it_from_its_context_and_it_is_both_a_payment_plugin_and_a_receiver(): void
     {
         $made = $this->app->make(SquarePlugin::class, ['context' => new PluginContext('Square', new PluginSettings([]), new MemoryPluginStore)]);

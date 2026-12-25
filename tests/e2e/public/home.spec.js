@@ -1,8 +1,6 @@
-// The public area, on a desktop: the visitor's home, with its month, each passing axe, not scrolling
-// sideways, carrying the policy, setting one cookie and logging nothing (D168). Then what
-// a visitor sees: the organization's name, the calendar at the home's centre, as the server lists it, the
-// card that leads members in, the way in and the menu along the top; and a filter that matches nothing.
-// The menu as a sheet on a phone, and the calendar's chips there, are phone/.
+// The public area on a desktop, the visitor's home with its month: the smoke checks, then what a visitor
+// sees, the organization's name, the calendar at the home's centre as the server lists it, the card that
+// leads members in, the way in, the menu along the top, and a filter that matches nothing (OPS-18).
 
 import { runFixture } from '../helpers/fixtures.js';
 import { chipLink, openPage } from '../helpers/pages.js';

@@ -34,9 +34,6 @@ final class AccountApiTransportTest extends TestCase
     /** @var list<TlsListener> */
     private array $listeners = [];
 
-    /**
-     * Make the certificates, one trusted and one not, for the run.
-     */
     #[\Override]
     public static function setUpBeforeClass(): void
     {
@@ -45,9 +42,6 @@ final class AccountApiTransportTest extends TestCase
         self::$untrusted = TlsListener::issue('localhost');
     }
 
-    /**
-     * Stop every listener the test started.
-     */
     #[\Override]
     protected function tearDown(): void
     {
@@ -57,9 +51,6 @@ final class AccountApiTransportTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * A token, the ids and a page of contacts are read through the real handler, each request as documented.
-     */
     public function test_a_token_the_ids_and_a_page_of_contacts_are_read_through_the_real_handler(): void
     {
         $listener = $this->listen(self::$trusted, 'body', self::ANSWER);
@@ -81,9 +72,6 @@ final class AccountApiTransportTest extends TestCase
         $this->assertStringContainsString('idsOnly=true', $requests[1]['line']);
     }
 
-    /**
-     * A redirect is answered as its status and not followed.
-     */
     public function test_a_redirect_is_answered_as_its_status_and_not_followed(): void
     {
         $listener = $this->listen(self::$trusted, 'redirect');
@@ -95,9 +83,6 @@ final class AccountApiTransportTest extends TestCase
         $this->assertCount(1, $listener->requests(), 'The redirect is not followed.');
     }
 
-    /**
-     * An answer past the size limit, with no length declared, is the plugin's own fault.
-     */
     public function test_an_answer_past_the_size_limit_is_the_plugins_own_fault(): void
     {
         $listener = $this->listen(self::$trusted, 'largeUnsized');
@@ -107,9 +92,6 @@ final class AccountApiTransportTest extends TestCase
         $this->api($listener, TlsListener::LARGE_BYTES - 1)->account('transport-key');
     }
 
-    /**
-     * A certificate from an authority not trusted is never spoken to.
-     */
     public function test_a_certificate_from_an_authority_not_trusted_is_never_spoken_to(): void
     {
         $listener = $this->listen(self::$untrusted, 'body', self::ANSWER);
@@ -123,9 +105,6 @@ final class AccountApiTransportTest extends TestCase
         $this->assertSame([], $listener->requests(), 'Nothing is sent over a connection whose certificate failed.');
     }
 
-    /**
-     * The options every call is made with give a request the time left of the budget, as the real handler takes it.
-     */
     public function test_a_request_is_given_what_is_left_of_the_budget_through_the_real_handler(): void
     {
         $listener = $this->listen(self::$trusted, 'body', self::ANSWER);
@@ -136,9 +115,6 @@ final class AccountApiTransportTest extends TestCase
         $this->assertLessThan(IntegrationSettings::DEFAULT_CALL_SECONDS, AccountApi::BUDGET_SECONDS);
     }
 
-    /**
-     * Every request asks for its answer compressed, and a compressed answer is read through the real handler.
-     */
     public function test_every_request_asks_for_a_compressed_answer_and_one_is_read_through_the_real_handler(): void
     {
         $listener = $this->listen(self::$trusted, 'gzipBody', self::ANSWER);
@@ -153,9 +129,6 @@ final class AccountApiTransportTest extends TestCase
         }
     }
 
-    /**
-     * A small compressed answer that unpacks past the size limit is refused through the real handler.
-     */
     public function test_a_compressed_answer_that_unpacks_past_the_size_limit_is_refused_through_the_real_handler(): void
     {
         $limit = 5_000;
@@ -169,9 +142,6 @@ final class AccountApiTransportTest extends TestCase
         $this->assertSame('The account\'s answer for the token was larger than the plugin takes.', $result->message);
     }
 
-    /**
-     * The requests of one call of the plugin go by one connection, and the next call sets up its own.
-     */
     public function test_the_requests_of_one_call_go_by_one_connection_and_the_next_call_by_its_own(): void
     {
         $listener = $this->listen(self::$trusted, 'keepAlive', self::ANSWER);

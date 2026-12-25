@@ -1,9 +1,6 @@
-// The instructor's card (POR-21, POR-12), at 360 pixels, for a person
-// who teaches: an admin named instructor of a class that takes registrations here, since a session nobody
-// registers for has no roster and makes nobody its teacher. The bar's Scan, which the tour's step of the
-// scan lights, opens the scan page in the kit's modal over the card, and its Close brings the card back.
-// The admin is the one the setup project signed in.
-// The watch fails any breach of the content security policy.
+// The instructor's card at 360 pixels, for an admin named instructor of a class that takes registrations:
+// the bar's Scan, which the tour's step of the scan lights, opens the scan page in the kit's modal over the
+// card, and its Close brings the card back (POR-21, POR-12).
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, openPage } from '../../helpers/pages.js';

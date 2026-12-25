@@ -19,13 +19,12 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\RecordingMessageReplies;
 
 /**
- * The events Slack posts to the app (SEC-26, SLK-11) pass the `webhookReceiver`
- * conformance suite, and are proven as Slack documents: the HMAC-SHA256 under the signing secret of
- * `v0:<timestamp>:<body>`, a timestamp within five minutes of arrival, and nothing fetched. The address
- * check is answered with its challenge once it is proven. It receives replies (EVT-46): a person's message
- * in the thread under one of the app's direct messages is handed to the core as a reply to it, one outside a
- * thread is answered with the core's words where it was typed, and a bot's message, the app's own among them,
- * is handed nothing.
+ * The events Slack posts to the app pass the `webhookReceiver` conformance suite, are proven as Slack
+ * documents, the HMAC-SHA256 under the signing secret of `v0:<timestamp>:<body>` with a timestamp within five
+ * minutes of arrival and nothing fetched, answer the address check with its challenge once proven, and carry
+ * replies: a person's message in the thread under one of the app's direct messages is handed to the core as a
+ * reply to it, one outside a thread is answered with the core's words in the conversation it came from, and a bot's message,
+ * the app's own among them, is handed nothing (SEC-26, SLK-11, EVT-46).
  */
 final class SlackReceiverTest extends WebhookReceiverConformance
 {
@@ -37,9 +36,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     /** The plugin's world, fresh for each test. */
     private SlackHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -157,9 +153,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         return implode(',', $this->harness->log->messages('warning'));
     }
 
-    /**
-     * An event with the account's id is about the account and one without is about itself.
-     */
     public function test_an_event_with_the_account_s_id_is_about_the_account_and_one_without_is_about_itself(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -174,9 +167,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame([WebhookVerificationStatus::Verified, 'Ev0456ABCDE'], [$byNone->status, $byNone->recordKey]);
     }
 
-    /**
-     * A call sent more than five minutes before it arrives is refused.
-     */
     public function test_a_call_sent_more_than_five_minutes_before_it_arrives_is_refused(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -187,9 +177,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame([WebhookVerificationStatus::Refused, 'The call was not sent recently.'], [$proof->status, $proof->reason]);
     }
 
-    /**
-     * A call that says it was sent more than five minutes ahead is refused.
-     */
     public function test_a_call_that_says_it_was_sent_more_than_five_minutes_ahead_is_refused(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -200,9 +187,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
-    /**
-     * A body changed after it was signed is refused.
-     */
     public function test_a_body_changed_after_it_was_signed_is_refused(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -215,9 +199,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame([WebhookVerificationStatus::Refused, 'The call\'s signature does not verify under the signing secret in the settings.'], [$proof->status, $proof->reason]);
     }
 
-    /**
-     * A call with no signature is refused.
-     */
     public function test_a_call_with_no_signature_is_refused(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -228,9 +209,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame([WebhookVerificationStatus::Refused, 'The call carries no signature of Slack\'s.'], [$proof->status, $proof->reason]);
     }
 
-    /**
-     * Without the signing secret nothing can be told.
-     */
     public function test_without_the_signing_secret_nothing_can_be_told(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -241,9 +219,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
     }
 
-    /**
-     * A signed body that is no call of Slack's is refused.
-     */
     public function test_a_signed_body_that_is_no_call_of_slack_s_is_refused(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -254,10 +229,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
-    /**
-     * An event is named by Slack's own id for it, which a retry carries unchanged, and the address check,
-     * which carries none, by nothing.
-     */
     public function test_an_event_is_named_by_slack_s_event_id_and_the_address_check_by_none(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -272,9 +243,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertNull($check->eventId);
     }
 
-    /**
-     * The address check is answered with its challenge once it is proven.
-     */
     public function test_the_address_check_is_answered_with_its_challenge_once_it_is_proven(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -295,9 +263,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertNull($notTheCheck->response, 'Any other call is answered with no body.');
     }
 
-    /**
-     * No call is asked back.
-     */
     public function test_no_call_is_asked_back(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -308,9 +273,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->slack->requests());
     }
 
-    /**
-     * Word that the app was removed or its token revoked is warned of.
-     */
     public function test_word_that_the_app_was_removed_or_its_token_revoked_is_warned_of(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -326,9 +288,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertTrue($this->harness->log->has('warning', 'Slack held back events to the app, which was over its limit'));
     }
 
-    /**
-     * Nothing of a call or a secret reaches the log.
-     */
     public function test_nothing_of_a_call_or_a_secret_reaches_the_log(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -467,9 +426,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         return [];
     }
 
-    /**
-     * A message outside a thread is answered with the core's words where it was typed.
-     */
     public function test_a_message_outside_a_thread_is_answered_with_the_core_s_words_where_it_was_typed(): void
     {
         $this->harness->replies->result = new ReplyReceived(false, 'To answer a message, reply in its thread.');
@@ -484,9 +440,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertArrayNotHasKey('thread_ts', $posts[0]->data());
     }
 
-    /**
-     * A reply placed, and one the core says nothing of, post nothing back.
-     */
     public function test_a_reply_placed_and_one_the_core_says_nothing_of_post_nothing_back(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -499,9 +452,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->slack->requestsTo('chat.postMessage'));
     }
 
-    /**
-     * An edit and another channel's message are not replies, and a reply's files are counted.
-     */
     public function test_an_edit_a_file_and_another_channel_s_message_are_not_replies_and_files_are_counted(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -515,9 +465,6 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->assertSame(['Here is a photo', 2], [$this->harness->replies->received[0]->text, $this->harness->replies->received[0]->attachmentsDropped]);
     }
 
-    /**
-     * A reply Slack sent with its formatting is handed in as plain text.
-     */
     public function test_a_reply_s_slack_formatting_is_handed_in_as_plain_text(): void
     {
         $at = new \DateTimeImmutable('@1800000000');

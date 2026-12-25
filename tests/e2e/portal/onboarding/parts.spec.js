@@ -1,7 +1,6 @@
-// Onboarding's list of steps in the kit (/components/onboarding), on a phone: the page passes axe, fits
-// 360 pixels, carries the policy, sets one cookie and logs nothing. At 390 pixels the page does not
-// scroll sideways, each step's button stands under its name at the full width of the row, and every
-// button is 2.75rem high.
+// Onboarding's list of steps in the kit (/components/onboarding), on a phone: the page passes the smoke
+// checks, and at 390 pixels each step's button stands under its name at the full width of the row, 2.75rem
+// high.
 
 import { checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { smokeTest } from '../../helpers/smoke.js';

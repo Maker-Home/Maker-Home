@@ -26,9 +26,6 @@ final class SlackPinsTest extends TestCase
     /** The plugin's world, fresh for each test. */
     private SlackHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -36,9 +33,6 @@ final class SlackPinsTest extends TestCase
         $this->harness = new SlackHarness;
     }
 
-    /**
-     * A read answers the description unescaped, asked by a form.
-     */
     public function test_a_read_answers_the_description_unescaped(): void
     {
         $this->harness->slack->purposes[RecordedSlack::CHANNEL] = 'Open late &amp; early &lt;b&gt; &gt; c';
@@ -49,9 +43,6 @@ final class SlackPinsTest extends TestCase
         $this->assertTrue($this->harness->slack->requestsTo('conversations.info')[0]->isForm());
     }
 
-    /**
-     * A write sets the description escaped by JSON, then reads it back, and answers what it read.
-     */
     public function test_a_write_sets_the_description_escaped_then_reads_it_back(): void
     {
         $written = $this->harness->transport()->setDescription(RecordedSlack::CHANNEL, 'Tom & Jerry <b> > c');
@@ -64,9 +55,6 @@ final class SlackPinsTest extends TestCase
         $this->assertSame('Tom &amp; Jerry &lt;b&gt; &gt; c', $this->harness->slack->purposes[RecordedSlack::CHANNEL]);
     }
 
-    /**
-     * A place that is not a channel's id is refused by both calls, and Slack is asked nothing.
-     */
     public function test_a_place_that_is_not_a_channel_s_id_is_refused_with_no_call(): void
     {
         $transport = $this->harness->transport();
@@ -113,9 +101,6 @@ final class SlackPinsTest extends TestCase
         }
     }
 
-    /**
-     * Each channel a post may go to holds 250 characters, and a channel listed for its members holds none.
-     */
     public function test_each_channel_a_post_may_go_to_holds_250_characters_and_a_channel_it_keeps_holds_none(): void
     {
         $transport = $this->harness->transport();
@@ -130,9 +115,6 @@ final class SlackPinsTest extends TestCase
         $this->assertSame([null, null], array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $kept->destinations));
     }
 
-    /**
-     * A listing kept in another shape is not believed, so Slack is asked again.
-     */
     public function test_a_kept_listing_of_another_shape_is_asked_again(): void
     {
         $this->harness->cache->put('postDestinations', (string) json_encode([[RecordedSlack::CHANNEL, 'workshop', false], [RecordedSlack::OTHER_CHANNEL, 'outside', false]]), 60);

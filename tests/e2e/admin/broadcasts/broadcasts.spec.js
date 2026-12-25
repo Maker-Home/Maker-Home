@@ -1,8 +1,6 @@
-// The admin screens of broadcasts (MSG-4, MSG-5), driven as an admin does, so that nothing is
-// sent anywhere: a draft made on New broadcast's page, whose Create goes on to its page, which is its form;
-// its Preview in More, drawn after the form in place; and the window that sends it, opened from More, opened to read how many each channel
-// reaches, from the server's counts, with When and its presses, and closed with Cancel. The spec never
-// presses Send now, Schedule or a test, so no message leaves the stage, nor any site it is run on.
+// The admin screens of broadcasts, driven as an admin does: a draft made on New broadcast's page, its
+// Preview drawn in place, and the window that sends it opened to read how many each channel reaches and
+// closed with Cancel, so that no message leaves the stage (MSG-4, MSG-5).
 //
 // The specs share one database, so the draft is named with a word of its own.
 

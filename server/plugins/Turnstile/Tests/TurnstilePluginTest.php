@@ -23,13 +23,10 @@ use Plugins\Turnstile\TurnstileSettings;
 use Tests\Support\Integrations\Conformance\ChallengeInterfaceConformance;
 
 /**
- * The check in front of a public paying page by Cloudflare Turnstile (SEC-12, SEC-15)
- * passes the `challengeInterface` conformance suite, and checks an answer as Cloudflare's page on
- * server-side validation documents it: one form posted to the siteverify address with the secret key, the
- * token, the caller's address and a fresh idempotency key. An answer passes only where Cloudflare says it
- * succeeded for the check it answers and the action of the type of form it was sent from; anything else Cloudflare refuses is a
- * verdict that did not pass, and Cloudflare out of reach, failing or refusing the key is `unavailable`.
- * Neither the secret key nor a token reaches the log, a refusal or a verdict.
+ * The Turnstile plugin passes the `challengeInterface` conformance suite, checks an answer by one form posted to
+ * Cloudflare's siteverify address and passes it only where Cloudflare says it succeeded for that check and the
+ * action of the form it came from, answers Cloudflare out of reach, failing or refusing the key as `unavailable`,
+ * and lets neither the secret key nor a token reach the log, a refusal or a verdict (SEC-12, SEC-15).
  */
 final class TurnstilePluginTest extends ChallengeInterfaceConformance
 {
@@ -39,9 +36,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
     /** The plugin's world, fresh for each test. */
     private TurnstileHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -69,9 +63,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         return $this->harness->cloudflare->solve($challenge);
     }
 
-    /**
-     * Its manifest fits the contracts and says it passes most people without asking.
-     */
     public function test_its_manifest_fits_the_contracts_and_says_it_passes_most_people_without_asking(): void
     {
         $manifest = self::manifest();
@@ -88,9 +79,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertStringContainsString('one widget', (string) $manifest->leastAuthority);
     }
 
-    /**
-     * A challenge is a fresh id and what the page draws the widget with and asks Cloudflare nothing.
-     */
     public function test_a_challenge_is_a_fresh_id_and_what_the_page_draws_the_widget_with_and_asks_cloudflare_nothing(): void
     {
         $plugin = $this->harness->plugin();
@@ -114,9 +102,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertSame([], $this->harness->cloudflare->requests());
     }
 
-    /**
-     * No challenge is issued while a key is not set.
-     */
     public function test_no_challenge_is_issued_while_a_key_is_not_set(): void
     {
         foreach (['siteKey' => null, 'secretKey' => null] as $key => $value) {
@@ -130,9 +115,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertInstanceOf(Refusal::class, $issued, 'A site key not of its form is never written into a page.');
     }
 
-    /**
-     * An answer is checked with one form of exactly its fields and a fresh idempotency key each time.
-     */
     public function test_an_answer_is_checked_with_one_form_of_exactly_its_fields_and_a_fresh_idempotency_key_each_time(): void
     {
         $plugin = $this->harness->plugin();
@@ -155,9 +137,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertNotSame($data['idempotency_key'], $requests[1]->data()['idempotency_key']);
     }
 
-    /**
-     * An address that is not one is not sent.
-     */
     public function test_an_address_that_is_not_one_is_not_sent(): void
     {
         $plugin = $this->harness->plugin();
@@ -168,9 +147,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertArrayNotHasKey('remoteip', $this->harness->cloudflare->requests()[0]->data());
     }
 
-    /**
-     * A token checked once already does not pass.
-     */
     public function test_a_token_checked_once_already_does_not_pass(): void
     {
         $plugin = $this->harness->plugin();
@@ -184,9 +160,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertNotNull($again->reason);
     }
 
-    /**
-     * A token given for another check does not pass.
-     */
     public function test_a_token_given_for_another_check_does_not_pass(): void
     {
         $plugin = $this->harness->plugin();
@@ -201,9 +174,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertSame('The answer was given for another check.', $forOther->reason);
     }
 
-    /**
-     * A token given on another form does not pass.
-     */
     public function test_a_token_given_on_another_form_does_not_pass(): void
     {
         $plugin = $this->harness->plugin();
@@ -215,10 +185,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertSame('The answer was given on another form.', $verdict->reason);
     }
 
-    /**
-     * The action is the type of form the check is drawn on, and a token passes only for that type: one
-     * drawn on a sign-in form passes for a sign-in and not for a checkout.
-     */
     public function test_a_token_passes_only_for_the_type_of_form_it_was_drawn_on(): void
     {
         $plugin = $this->harness->plugin();
@@ -234,9 +200,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertTrue($asSignIn->passed);
     }
 
-    /**
-     * A token Cloudflare never gave or that expired does not pass.
-     */
     public function test_a_token_cloudflare_never_gave_or_that_expired_does_not_pass(): void
     {
         $plugin = $this->harness->plugin();
@@ -251,9 +214,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertFalse($expired->passed);
     }
 
-    /**
-     * A token solved longer ago than one lasts does not pass whatever Cloudflare says.
-     */
     public function test_a_token_solved_longer_ago_than_one_lasts_does_not_pass_whatever_cloudflare_says(): void
     {
         $challenge = $this->issued($this->harness->plugin());
@@ -264,9 +224,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertFalse($verdict->passed);
     }
 
-    /**
-     * A token Cloudflare passes without saying when it was solved does not pass.
-     */
     public function test_a_token_cloudflare_passes_without_saying_when_it_was_solved_does_not_pass(): void
     {
         $challenge = $this->issued($this->harness->plugin());
@@ -278,9 +235,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertFalse($verdict->passed);
     }
 
-    /**
-     * An answer not of its form does not pass and is not sent.
-     */
     public function test_an_answer_not_of_its_form_does_not_pass_and_is_not_sent(): void
     {
         $plugin = $this->harness->plugin();
@@ -298,9 +252,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertSame([], $this->harness->cloudflare->requests());
     }
 
-    /**
-     * Cloudflare out of reach or failing is unavailable and logged once.
-     */
     public function test_cloudflare_out_of_reach_or_failing_is_unavailable_and_logged_once(): void
     {
         $plugin = $this->harness->plugin();
@@ -324,9 +275,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertCount(2, $this->harness->log->messages('error'), 'Out of reach is logged once in a while, and failing once.');
     }
 
-    /**
-     * A secret key Cloudflare refuses or none is unavailable and logged with Cloudflare's code.
-     */
     public function test_a_secret_key_cloudflare_refuses_or_none_is_unavailable_and_logged_with_cloudflare_s_code(): void
     {
         $challenge = $this->issued($this->harness->plugin());
@@ -345,9 +293,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertCount(2, $this->harness->log->messages('error'));
     }
 
-    /**
-     * Neither the secret key nor a token reaches the log, a refusal or a verdict.
-     */
     public function test_neither_the_secret_key_nor_a_token_reaches_the_log_a_refusal_or_a_verdict(): void
     {
         $plugin = $this->harness->plugin();
@@ -372,9 +317,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         }
     }
 
-    /**
-     * A dump of the settings shows no secret.
-     */
     public function test_a_dump_of_the_settings_shows_no_secret(): void
     {
         $dump = print_r(TurnstileSettings::read(new PluginSettings(TurnstileHarness::settings())), true);
@@ -383,9 +325,6 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertStringNotContainsString(RecordedTurnstile::SECRET_KEY, $dump);
     }
 
-    /**
-     * Its own test says whether Cloudflare took the secret key.
-     */
     public function test_its_own_test_says_whether_cloudflare_took_the_secret_key(): void
     {
         $taken = $this->harness->plugin()->selfTest();

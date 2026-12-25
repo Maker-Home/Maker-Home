@@ -1,16 +1,15 @@
-// The automated accessibility check (D158, docs/codingStandards.md, Browser tests): axe,
-// through @axe-core/playwright, with every rule it runs by default, which take in WCAG 2.1 A and AA.
-// Any violation fails the test, each named with the elements it was found on and what axe found there,
-// such as the contrast it measured and the two colors.
+// The automated accessibility check (codingStandards.md, Browser tests): axe, through
+// @axe-core/playwright, with every rule it runs by default, which take in WCAG 2.1 A and AA, any violation
+// failing the test, each named with the elements it was found on and what axe found there, such as the
+// contrast it measured and the two colors.
 //
 // axe runs in the page, on the page's own timers, which a browser with script off never fires, so axe
 // would wait for ever there. A page of a context made with script off is checked as a copy: the page as
 // the browser drew it, its <noscript> parts as drawn with script off, opened in a context of its own at
-// the same width with every script the copy asks for refused, so it is drawn as the page was.
-//
-// A page with script on is checked once every running animation that ends has ended, so axe reads the
-// colors the page settles on and not a fade half-way through. An animation driven by scrolling, as a
-// table's edge fades, and a paused one are not waited for: neither ends while the page stands still.
+// the same width with every script the copy asks for refused, so it is drawn as the page was. A page with
+// script on is checked once every running animation that ends has ended, so axe reads the colors the page
+// settles on and not a fade half-way through. An animation driven by scrolling, as a table's edge fades,
+// and a paused one are not waited for: neither ends while the page stands still.
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, isScriptOff } from './watch.js';

@@ -1,14 +1,10 @@
 // The parts that act in place on the kit's page (/components/in-place, public/assets/parts.js), on a phone
-// 360 pixels wide. A mark is set on the window before each press, and its surviving the press proves the
-// page was not loaded again. The note's modal is refused in place and saved into its card, and Escape and
-// Back close it. The guests' sheet stays open through its steps, is refused at its edge, and its card is
-// drawn again when it closes. The list's Apply and its next page draw the list in place with the address
-// following, and Back draws it as it was. A refusal is drawn beside its press. A form with a password and
-// one marked for a passkey are left to the browser, and the page loads; a button with a route of its own
-// is sent there, in place. A panel an answer reveals stands with its top below the page's fixed header,
-// and holds the focus. The page holds no part that reads itself again, as a page for a person never does,
-// so the tests of such a part draw one into it as the page and each read are answered: a read redirected
-// to another page of the frontend goes there, and a wait whose sign-in ended loads the page whole.
+// 360 pixels wide: a modal, a sheet, a list's Apply and next page, a refusal beside its press, a form left to
+// the browser, a button with a route of its own, a panel an answer reveals, and a part that reads itself
+// again, none loading the page again.
+//
+// The page holds no part that reads itself again, as a page for a person never does, so the tests of such a
+// part draw one into it as the page and each read are answered.
 
 import { openPage } from '../../helpers/pages.js';
 import { smokeTest } from '../../helpers/smoke.js';

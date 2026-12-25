@@ -9,8 +9,9 @@ use Illuminate\Http\Client\Request;
 use Plugins\Twilio\TwilioApi;
 
 /**
- * Twilio's REST API as its reference documents it, faked in Laravel's HTTP client from recorded shapes:
- * creating a message, a form posted with the API key as basic authentication, answered 201 with the
+ * Twilio's REST API as its reference documents it, faked in Laravel's HTTP client from recorded shapes.
+ *
+ * It answers creating a message, a form posted with the API key as basic authentication, answered 201 with the
  * message, whose `sid` is `SM` and 32 hexadecimal characters; and reading a Messaging Service, answered 200
  * with the service. A refusal is JSON with `code`, `message`, `more_info` and `status`, as Twilio's page on
  * its answers gives it: credentials it did not issue are 401 with code 20003; a number it refuses is

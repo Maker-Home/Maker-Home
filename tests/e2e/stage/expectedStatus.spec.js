@@ -1,5 +1,5 @@
 // A spec may say that a page it opens answers with an error status (expectErrorStatus in helpers/watch.js),
-// and the watch then lets the browser's own console message for that page through. Only that: the same
+// and the watch then lets the browser's own console message for that page through and only that: the same
 // address with another status, another address with that status and a script's own error are still
 // problems.
 

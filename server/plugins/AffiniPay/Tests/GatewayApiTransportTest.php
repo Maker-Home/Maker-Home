@@ -34,9 +34,6 @@ final class GatewayApiTransportTest extends TestCase
     /** The log the API under test writes to. */
     private MemoryLogger $log;
 
-    /**
-     * A fresh log.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -44,9 +41,6 @@ final class GatewayApiTransportTest extends TestCase
         $this->log = new MemoryLogger;
     }
 
-    /**
-     * Make the certificates, one trusted and one not, for the run.
-     */
     #[\Override]
     public static function setUpBeforeClass(): void
     {
@@ -55,9 +49,6 @@ final class GatewayApiTransportTest extends TestCase
         self::$untrusted = TlsListener::issue('localhost');
     }
 
-    /**
-     * Stop every listener the test started.
-     */
     #[\Override]
     protected function tearDown(): void
     {
@@ -67,9 +58,6 @@ final class GatewayApiTransportTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * A call that writes is posted as json with the key as the user and its answer read.
-     */
     public function test_a_call_that_writes_is_posted_as_json_with_the_key_as_the_user_and_its_answer_read(): void
     {
         $listener = $this->listen(self::$trusted, 'body', '{"id":"txn_1aB2","type":"CHARGE","status":"AUTHORIZED"}');
@@ -84,9 +72,6 @@ final class GatewayApiTransportTest extends TestCase
         $this->assertSame(['amount' => 2500, 'method' => 'tok_1aB2', 'source_id' => 'charge-1'], json_decode($requests[0]['body'], true));
     }
 
-    /**
-     * A redirect is answered as its status and not followed.
-     */
     public function test_a_redirect_is_answered_as_its_status_and_not_followed(): void
     {
         $listener = $this->listen(self::$trusted, 'redirect');
@@ -97,9 +82,6 @@ final class GatewayApiTransportTest extends TestCase
         $this->assertCount(1, $listener->requests(), 'The redirect is not followed.');
     }
 
-    /**
-     * A certificate from an authority not trusted is never spoken to.
-     */
     public function test_a_certificate_from_an_authority_not_trusted_is_never_spoken_to(): void
     {
         $listener = $this->listen(self::$untrusted, 'body', '{"id":"merch_1aB2"}');
@@ -113,9 +95,6 @@ final class GatewayApiTransportTest extends TestCase
         $this->assertSame([], $listener->requests(), 'Nothing is sent over a connection whose certificate failed.');
     }
 
-    /**
-     * A failed transfer is logged with its type and its curl error alone, so a refused certificate is told from a closed port.
-     */
     public function test_a_failed_transfer_is_logged_with_its_type_and_its_curl_error_alone_so_a_refused_certificate_is_told_from_a_closed_port(): void
     {
         $listener = $this->listen(self::$untrusted, 'body', '{"id":"merch_1aB2"}');
@@ -146,9 +125,6 @@ final class GatewayApiTransportTest extends TestCase
         }
     }
 
-    /**
-     * An answer larger than the limit is a failure.
-     */
     public function test_an_answer_larger_than_the_limit_is_a_failure(): void
     {
         $listener = $this->listen(self::$trusted, 'large');
@@ -158,9 +134,6 @@ final class GatewayApiTransportTest extends TestCase
         (new GatewayApi(new Factory, $this->log, 'https://localhost:'.$listener->port, self::$trusted['authority'], 4096))->get('/v1/merchant', [], RecordedGateway::SECRET_KEY);
     }
 
-    /**
-     * A closed port is a time out.
-     */
     public function test_a_closed_port_is_a_time_out(): void
     {
         $this->expectException(PluginTimedOut::class);
@@ -168,9 +141,6 @@ final class GatewayApiTransportTest extends TestCase
         (new GatewayApi(new Factory, $this->log, 'https://localhost:'.TlsListener::closedPort(), self::$trusted['authority']))->get('/v1/merchant', [], RecordedGateway::SECRET_KEY);
     }
 
-    /**
-     * A path that ends in a newline is never called.
-     */
     public function test_a_path_that_ends_in_a_newline_is_never_called(): void
     {
         $this->expectException(\LogicException::class);

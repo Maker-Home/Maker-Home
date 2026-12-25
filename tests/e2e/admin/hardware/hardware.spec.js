@@ -1,5 +1,5 @@
-// The new hardware's page, driven as an admin does (D38, R586, HW-4, ADM-16): choosing
-// Legacy reader disables Badge in place and leaves the access card, with the line that says why.
+// The new hardware's page, driven as an admin does: choosing Legacy reader disables Badge in place and
+// leaves the access card, with the line that says why (ACC-24, HW-4, ADM-16).
 
 import { expect, test } from '../../helpers/watch.js';
 import { openAdminPage } from '../adminSession.js';

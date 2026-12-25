@@ -1,11 +1,7 @@
 // The guided tour's parts on the kit's page (/components/tour), on a phone 360 pixels wide: the sample
-// tour starts by itself the first time, passes the accessibility check on an open step and fits 360
-// pixels, and is walked through to Done with no breach of the content security policy, which the watch
-// fails on. It shows four of its six steps, since one names a control the page does not draw and one a
-// control drawn hidden. The lit control cannot be pressed, and a press on the dimmed page does nothing.
-// That it was taken is kept in the browser by its name and version: it does not start again,
-// the "?" button starts it, and a browser that took an earlier version is shown it again. The component
-// page offers it until Not now is pressed.
+// tour starts by itself the first time, shows the steps whose control the page draws, holds the lit
+// control and the dimmed page from a press, is walked through to Done, and is kept as taken in the browser
+// by its name and version, the "?" button and a raised version starting it again.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';

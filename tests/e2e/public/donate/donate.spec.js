@@ -1,7 +1,6 @@
-// Donating (PAY-18), with the development payment plugin, whose fields are plain test
-// fields that choose the outcome. A fixture makes a donation anyone may give, at a set amount monthly. A
-// visitor opens Donate from the public menu, types their name and email address once, presses the
-// monthly button, pays at the checkout page and is thanked on the donation's own page.
+// Donating with the development payment plugin: a visitor opens Donate from the public menu, gives a name and
+// an email address once, pays a set monthly amount at the checkout page and is thanked on the donation's own
+// page (PAY-18).
 
 import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';

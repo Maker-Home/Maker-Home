@@ -21,14 +21,13 @@ use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalValues;
 
 /**
- * PayPal's button and card fields on the checkout page (PAY-1, PAY-2, SEC-18, D277, D294):
- * a checkout begins one order for each payment source the page draws, PayPal's and a card's, or two setup
- * tokens for one that only saves, both kept under the checkout's reference before anything is captured,
- * and shows them under the REST app's client id, with no secret, the nonce's attribute named. Whichever
- * PayPal approved is captured once, from the script's entry or from the query of a payer PayPal's script
- * sent the whole page away, its twin read first and never captured, and only an entry of that checkout
- * completes it. A checkout given no way back that saves draws the card fields alone, since PayPal makes no
- * such order or setup token for its button.
+ * PayPal's button and card fields on the checkout page: a checkout begins one order for each payment source
+ * the page draws, PayPal's and a card's, or two setup tokens for one that only saves, kept under the
+ * checkout's reference before anything is captured and shown under the REST app's client id with no secret,
+ * whichever PayPal approved is captured once, from the script's entry or from the query of a payer PayPal's
+ * script sent the whole page away, its twin never captured, only an entry of that checkout completes it, and
+ * a checkout given no way back that saves draws the card fields alone, since PayPal makes no such order or
+ * setup token for its button (PAY-1, PAY-2, SEC-18).
  */
 final class PayPalCheckoutFieldsTest extends TestCase
 {
@@ -44,9 +43,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
 
     private PayPalHarness $harness;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -54,9 +50,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * A checkout begins an order for the button and one for the card fields keeps both and takes nothing.
-     */
     public function test_a_checkout_begins_an_order_for_the_button_and_one_for_the_card_fields_keeps_both_and_takes_nothing(): void
     {
         $request = $this->checkout('fields-begin-0001', 2500, false);
@@ -92,9 +85,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A checkout that only saves begins a setup token for the button and one for the card fields.
-     */
     public function test_a_checkout_that_only_saves_begins_a_setup_token_for_the_button_and_one_for_the_card_fields(): void
     {
         $request = $this->checkout('fields-setups-0001', 0, true);
@@ -112,9 +102,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertTrue($this->harness->paypal->isSetup((string) $start->presentation->settings['card']));
     }
 
-    /**
-     * A card typed into the fields is captured once its twin read first and never captured.
-     */
     public function test_a_card_typed_into_the_fields_is_captured_once_its_twin_read_first_and_never_captured(): void
     {
         $plugin = $this->harness->plugin();
@@ -144,9 +131,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertLessThan(array_search('POST '.self::ORDERS.'/'.$card.'/capture', $calls, true), array_search('GET '.self::ORDERS.'/'.$paypal, $calls, true), 'The twin is read before the capture.');
     }
 
-    /**
-     * The button's order is captured once from the script's entry or from the payer's return.
-     */
     public function test_the_button_s_order_is_captured_once_from_the_script_s_entry_or_from_the_payer_s_return(): void
     {
         $plugin = $this->harness->plugin();
@@ -168,9 +152,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$card.'/capture'));
     }
 
-    /**
-     * A completion naming the twin of a captured order answers that capture and captures nothing more.
-     */
     public function test_a_completion_naming_the_twin_of_a_captured_order_answers_that_capture_and_captures_nothing_more(): void
     {
         $plugin = $this->harness->plugin();
@@ -191,9 +172,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$paypal.'/capture'));
     }
 
-    /**
-     * Only an entry of the checkout completes it.
-     */
     public function test_only_an_entry_of_the_checkout_completes_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -231,9 +209,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$card.'/capture'));
     }
 
-    /**
-     * A checkout completed before the card was submitted is refused as not done and stays open.
-     */
     public function test_a_checkout_completed_before_the_card_was_submitted_is_refused_as_not_done_and_stays_open(): void
     {
         $plugin = $this->harness->plugin();
@@ -254,9 +229,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A checkout given no way back draws the button only where it saves nothing.
-     */
     public function test_a_checkout_given_no_way_back_draws_the_button_only_where_it_saves_nothing(): void
     {
         $plugin = $this->harness->plugin();
@@ -279,9 +251,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertCount(1, $this->made(self::SETUPS));
     }
 
-    /**
-     * A save only checkout on the card fields keeps the card with its brand its last four and its expiry.
-     */
     public function test_a_save_only_checkout_on_the_card_fields_keeps_the_card_with_its_brand_its_last_four_and_its_expiry(): void
     {
         $plugin = $this->harness->plugin();
@@ -300,9 +269,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->methodsHeld());
     }
 
-    /**
-     * A save only checkout whose twin was saved already answers that method and saves no other.
-     */
     public function test_a_save_only_checkout_whose_twin_was_saved_already_answers_that_method_and_saves_no_other(): void
     {
         $plugin = $this->harness->plugin();
@@ -322,9 +288,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->methodsHeld(), 'One method is saved for one checkout.');
     }
 
-    /**
-     * A checkout begun again goes on with both and is begun anew once one ran out.
-     */
     public function test_a_checkout_begun_again_goes_on_with_both_and_is_begun_anew_once_one_ran_out(): void
     {
         $plugin = $this->harness->plugin();
@@ -347,9 +310,6 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame([[$request->idempotencyKey.':again:'.$paypal], [$request->idempotencyKey.':again:'.$paypal.':card']], [$made[2]->header('PayPal-Request-Id'), $made[3]->header('PayPal-Request-Id')]);
     }
 
-    /**
-     * A checkout kept with one id before it had two still completes.
-     */
     public function test_a_checkout_kept_with_one_id_before_it_had_two_still_completes(): void
     {
         $plugin = $this->harness->plugin();

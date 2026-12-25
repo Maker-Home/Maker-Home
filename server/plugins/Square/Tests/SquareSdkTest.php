@@ -25,10 +25,10 @@ use Square\Types\GetLocationResponse;
 use Square\Types\Money;
 
 /**
- * Square's SDK as the plugin makes it (D291): at the address the sandbox setting chooses,
- * under the settings' token and the SDK's API version, through Laravel's client with the care every call
- * out takes, retried once with a bounded wait, and what it throws turned into the plugin's own answers
- * with nothing of the body in them.
+ * Square's SDK as the plugin makes it: at the address the sandbox setting chooses, under the settings' token
+ * and the SDK's API version, through Laravel's client with the care every call out takes, retried once with
+ * a bounded wait, and what it throws turned into the plugin's own answers with nothing of the body in them
+ * (OPS-18).
  */
 final class SquareSdkTest extends TestCase
 {
@@ -41,9 +41,6 @@ final class SquareSdkTest extends TestCase
     /** @var list<int> The waits asked for between two tries, in microseconds. */
     private array $waits = [];
 
-    /**
-     * Every request goes to production's address or the sandbox's, under the token and the sdk s version.
-     */
     public function test_every_request_goes_to_production_s_address_or_the_sandbox_s_under_the_token_and_the_sdk_s_version(): void
     {
         $sdk = $this->sdk(static fn (): PromiseInterface => Factory::response((string) json_encode(['location' => ['id' => RecordedSquare::LOCATION]])));
@@ -60,9 +57,6 @@ final class SquareSdkTest extends TestCase
         }
     }
 
-    /**
-     * Every request verifies the certificate follows no redirect takes https alone and has a timeout and a size limit.
-     */
     public function test_every_request_verifies_the_certificate_follows_no_redirect_takes_https_alone_and_has_a_timeout_and_a_size_limit(): void
     {
         $sdk = $this->sdk(static fn (): PromiseInterface => Factory::response('{}'));
@@ -75,9 +69,6 @@ final class SquareSdkTest extends TestCase
         $this->assertIsCallable($options['progress'] ?? null, 'And as its body arrives.');
     }
 
-    /**
-     * A redirect is not followed and is refused for a read and thrown for a call that acts.
-     */
     public function test_a_redirect_is_not_followed_and_is_refused_for_a_read_and_thrown_for_a_call_that_acts(): void
     {
         $sdk = $this->sdk(static fn (): PromiseInterface => Factory::response('{"location": {"id": "elsewhere"}}', 302, ['Location' => 'https://elsewhere.example.org/']));
@@ -97,9 +88,6 @@ final class SquareSdkTest extends TestCase
         }
     }
 
-    /**
-     * An answer past the size limit is a failure.
-     */
     public function test_an_answer_past_the_size_limit_is_a_failure(): void
     {
         $sdk = $this->sdk(static fn (): PromiseInterface => Factory::response((string) json_encode(['location' => ['id' => 'L1', 'description' => str_repeat('x', SquareSdk::MAXIMUM_BYTES)]])));
@@ -110,9 +98,6 @@ final class SquareSdkTest extends TestCase
         $sdk->call(self::settings(false), 'locations', false, self::readLocation());
     }
 
-    /**
-     * A request with no answer is retried once and then is a timeout.
-     */
     public function test_a_request_with_no_answer_is_retried_once_and_then_is_a_timeout(): void
     {
         $tries = 0;
@@ -135,9 +120,6 @@ final class SquareSdkTest extends TestCase
         $this->assertSame((string) $this->sent[0][0]->body(), (string) $this->sent[1][0]->body(), 'The retry sends the same body, and so the same idempotency key.');
     }
 
-    /**
-     * Square s own failure is retried once with a wait no longer than the bound however long square asks.
-     */
     public function test_square_s_own_failure_is_retried_once_with_a_wait_no_longer_than_the_bound_however_long_square_asks(): void
     {
         $sdk = $this->sdk(static fn (): PromiseInterface => Factory::response((string) json_encode(['errors' => [['category' => 'RATE_LIMIT_ERROR', 'code' => 'RATE_LIMITED', 'detail' => self::SECRET_DETAIL]]]), 429, ['Retry-After' => '60']));
@@ -164,9 +146,6 @@ final class SquareSdkTest extends TestCase
         $this->assertStringNotContainsString(self::SECRET_DETAIL, $limited->message.$limited->devMessage.$read->message.$read->devMessage);
     }
 
-    /**
-     * A refusal of square s is handed back to be read and an answer not of its form is refused or thrown.
-     */
     public function test_a_refusal_of_square_s_is_handed_back_to_be_read_and_an_answer_not_of_its_form_is_refused_or_thrown(): void
     {
         $refusing = $this->sdk(static fn (): PromiseInterface => Factory::response((string) json_encode(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'field' => 'location_id']]]), 404));
@@ -185,9 +164,6 @@ final class SquareSdkTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $read);
     }
 
-    /**
-     * The sdk is made with settings that can call and no others.
-     */
     public function test_the_sdk_is_made_with_settings_that_can_call_and_no_others(): void
     {
         $this->expectException(\LogicException::class);

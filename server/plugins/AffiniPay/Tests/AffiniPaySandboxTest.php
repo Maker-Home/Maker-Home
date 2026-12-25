@@ -49,6 +49,25 @@ use Tests\TestCase;
  * answers to each, among them which refusal a used token under a `source_id` already taken is given
  * first. Where one fails, the recorded gateway is corrected to what it shows.
  *
+ * This comment is the plugin's own list of what is still to confirm (`codingStandards.md`, Dependencies, plugins and hooks), what the recorded gateway
+ * plays that the reference does not confirm, each built to the reference and to be proven by a case here
+ * once a test account exists: the answer to a one-time token used or run out and to a deleted card (422
+ * `no_payment_method`); which of `no_payment_method` and `resource_exists` the gateway answers first for a
+ * used token under a `source_id` already taken; a read by `source_id` made just after a write that finds
+ * nothing; a declined charge's transaction kept under its `source_id`, and a declined refund's; that a
+ * refund keeps its `source_id`, so a second refund under one is refused with `resource_exists` and gives
+ * back nothing more; which of `refund_exceeds_transaction` and `resource_exists` it answers first for a
+ * refund asked again; a refund refused for its charge's status (422 `not_valid_for_transaction_status`)
+ * and its amounts (422 `invalid_data`); `test_mode` and `merchant_accounts` on the merchant; a transaction
+ * read by its id (`GET /v1/transactions/{id}`) and a card read by its id (`GET /v1/cards/{id}`); that the
+ * list of cards is filtered by `reference`; that an event is answered by its id with its record as it
+ * stood when the event was made, and not as the record now stands; that every transaction names its
+ * `currency`, and the currency codes; whether the search's dates are inclusive (played as including both
+ * ends), that its paging by page number is steady, and what it answers a key without the right to search
+ * (played as 403); a card's `reference` of at most 64 characters; the frame host of the hosted fields and
+ * the host their script calls to make a token, which the hosted fields page does not name
+ * ({@see AffiniPayPlugin::checkoutHosts()}); and every answer at 429.
+ *
  * Still to prove on the real account before a refund of a payment the old system took is trusted, which a
  * test account can show only in part: the key is the live key of the organization's own merchant, and reads
  * a charge that the old membership software made by the id the dashboard shows (`chargeMadeElsewhereId`),
@@ -62,9 +81,6 @@ use Tests\TestCase;
 #[Group('sandbox')]
 final class AffiniPaySandboxTest extends TestCase
 {
-    /**
-     * Its own test passes with the sandbox's settings, in test mode.
-     */
     public function test_its_own_test_passes_with_the_sandbox_s_settings(): void
     {
         $outcome = $this->plugin()->selfTest();
@@ -72,10 +88,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertTrue($outcome->passed, $outcome->detail);
     }
 
-    /**
-     * A charge made before this system is read by the id the dashboard shows: its amount, state, day and
-     * card digits, and no id of the system's; and a charge this system makes carries one.
-     */
     public function test_a_charge_made_elsewhere_is_read_by_its_dashboard_id_and_one_made_here_says_so(): void
     {
         $sandbox = $this->sandbox();
@@ -98,9 +110,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertTrue($ownRead->madeHere, 'A charge this system makes carries one of its ids.');
     }
 
-    /**
-     * The saved card is charged once under one id, read back by it, and refunded.
-     */
     public function test_the_saved_card_is_charged_once_under_one_id_read_back_and_refunded(): void
     {
         $plugin = $this->plugin();
@@ -123,9 +132,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertNotSame(PaymentStatus::Failed, $refund->outcome);
     }
 
-    /**
-     * The cards saved in the account are listed.
-     */
     public function test_the_cards_saved_in_the_account_are_listed(): void
     {
         $page = (new SavedCards($this->context(), $this->app->make(GatewayApi::class)))->page(new PaymentPageRequest);
@@ -133,9 +139,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertNotInstanceOf(Refusal::class, $page);
     }
 
-    /**
-     * A second charge under one source id is refused as made already and the first is read by it.
-     */
     public function test_a_second_charge_under_one_source_id_is_refused_as_made_already_and_the_first_is_read_by_it(): void
     {
         $reference = 'sandbox-twice-'.AffiniPayHarness::randomPart();
@@ -152,9 +155,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertInstanceOf(PaymentRefund::class, $this->plugin()->refund(new PaymentRefundRequest('refund-'.$reference, 'key-refund-'.$reference, $reference, (string) ($first->record()['id'] ?? ''), new Money(100, 'USD'), new Money(100, 'USD'))));
     }
 
-    /**
-     * A second part refund under one source id is refused as made already and gives back nothing more.
-     */
     public function test_a_second_part_refund_under_one_source_id_is_refused_as_made_already_and_gives_back_nothing_more(): void
     {
         $reference = 'sandbox-refund-twice-'.AffiniPayHarness::randomPart();
@@ -174,9 +174,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertSame(100, $charge->record()['amount_refunded'] ?? null, 'The charge was given back once: '.$charge->describe());
     }
 
-    /**
-     * The list of cards is filtered by reference.
-     */
     public function test_the_list_of_cards_is_filtered_by_reference(): void
     {
         $card = $this->api()->get('/v1/cards/'.$this->sandbox()['savedCardId'], [], $this->secretKey())->record();
@@ -192,9 +189,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertSame([], $none->body['results'] ?? null, 'A reference no card carries lists no card, so the filter is applied: '.$none->describe());
     }
 
-    /**
-     * A used token under a source id already taken is refused and takes nothing.
-     */
     public function test_a_used_token_under_a_source_id_already_taken_is_refused_and_takes_nothing(): void
     {
         $reference = 'sandbox-used-taken-'.AffiniPayHarness::randomPart();
@@ -209,9 +203,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertSame($taken->record()['id'] ?? null, $read->providerReference, 'Either way the first charge stands under the id, which the plugin reads again.');
     }
 
-    /**
-     * A source id nothing was made under is not found.
-     */
     public function test_a_source_id_nothing_was_made_under_is_not_found(): void
     {
         $read = $this->api()->get('/v1/transactions/source-id', ['id' => 'sandbox-never-'.AffiniPayHarness::randomPart()], $this->secretKey());
@@ -219,9 +210,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertSame([404, true], [$read->status, $read->hasCode('resource_not_found')], $read->describe());
     }
 
-    /**
-     * A card is read by its id and the merchant lists its card accounts.
-     */
     public function test_a_card_is_read_by_its_id_and_the_merchant_lists_its_card_accounts(): void
     {
         $card = $this->api()->get('/v1/cards/'.$this->sandbox()['savedCardId'], [], $this->secretKey());
@@ -233,9 +221,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertSame(404, $gone->status, $gone->describe());
     }
 
-    /**
-     * A one time token used once already is answered as no payment method.
-     */
     public function test_a_one_time_token_used_once_already_is_answered_as_no_payment_method(): void
     {
         $reference = 'sandbox-used-'.AffiniPayHarness::randomPart();
@@ -246,9 +231,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertSame(404, $this->api()->get('/v1/transactions/source-id', ['id' => $reference], $this->secretKey())->status, 'A token refused takes nothing and keeps nothing.');
     }
 
-    /**
-     * A declined test card is refused with its code and its transaction is kept under its source id.
-     */
     public function test_a_declined_test_card_is_refused_with_its_code_and_its_transaction_is_kept_under_its_source_id(): void
     {
         $reference = 'sandbox-declined-'.AffiniPayHarness::randomPart();
@@ -261,9 +243,6 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertSame('FAILED', $kept->record()['status'] ?? null, $kept->describe());
     }
 
-    /**
-     * An event the account was sent is read back by its id with its type, and processing reports from it.
-     */
     public function test_an_event_the_account_was_sent_is_read_back_by_its_id_with_its_type_and_processing_reports_from_it(): void
     {
         $id = $this->given('eventId');

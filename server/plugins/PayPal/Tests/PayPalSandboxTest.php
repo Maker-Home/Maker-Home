@@ -76,8 +76,8 @@ use Tests\TestCase;
  * nothing; a payment by card is made with one of PayPal's published sandbox cards, typed in the test
  * alone, which is the way PayPal's guide to testing cards completes a payment without a browser.
  *
- * What was to confirm of this plugin (`docs/requirements/payments.md`, R365), each proven by a case here or
- * still to confirm, with why:
+ * This comment is the plugin's own list of what is still to confirm (`codingStandards.md`, Dependencies, plugins and hooks), each point proven by a case
+ * here or still to confirm, with why:
  * - Proven: a checkout begins two orders PayPal takes before the button is pressed, the button's
  *   `PAYER_ACTION_REQUIRED` and the card fields' `CREATED`, and a checkout that only saves two setup
  *   tokens; a setup token takes the vault's user action, PayPal refusing an order's `PAY_NOW` there as an
@@ -96,7 +96,7 @@ use Tests\TestCase;
  *   setup token made again under the same id are the first. To confirm: that a capture or a refund
  *   repeated while the first is still in progress is answered 409, which a test cannot time.
  * - Proven: an order and a setup token made for the card fields, with a card as their payment source and
- *   no card in it, are taken as built, so the account is approved for advanced card payments; and a
+ *   no card in it, are taken as the plugin makes them, so the account is approved for advanced card payments; and a
  *   card payment is captured, kept in the vault on success, refunded in part and the rest, and the
  *   capture then shows as `REFUNDED`. A refund's answer is the minimal one the library asks for: its id,
  *   status and links alone.
@@ -166,9 +166,6 @@ final class PayPalSandboxTest extends TestCase
 
     private const string CANCEL = 'https://frontend.example.org/checkout/cancel';
 
-    /**
-     * Its own test passes and says the account is a sandbox one.
-     */
     public function test_its_own_test_passes_and_says_the_account_is_a_sandbox_one(): void
     {
         $outcome = $this->plugin()->selfTest();
@@ -177,9 +174,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertStringContainsString('in its sandbox environment', $outcome->detail);
     }
 
-    /**
-     * A checkout begins an order for the button and one for the card fields, each waiting before it is used.
-     */
     public function test_a_checkout_begins_an_order_for_the_button_and_one_for_the_card_fields_each_waiting_before_it_is_used(): void
     {
         $reference = self::reference();
@@ -201,9 +195,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertSame(RefusalCode::Unavailable, $early->code);
     }
 
-    /**
-     * A checkout that only saves begins a setup token for the button and one for the card fields.
-     */
     public function test_a_checkout_that_only_saves_begins_a_setup_token_for_the_button_and_one_for_the_card_fields(): void
     {
         $reference = self::reference();
@@ -219,9 +210,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertTrue($card->succeeded(), (string) json_encode([$card->status, $card->body['status'] ?? null]));
     }
 
-    /**
-     * A card attached to its order as the card fields attach one is completed from the script's entry once.
-     */
     public function test_a_card_attached_to_its_order_as_the_card_fields_attach_one_is_completed_from_the_script_s_entry_once(): void
     {
         $reference = self::reference();
@@ -250,9 +238,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertTrue($plugin->deletePaymentMethod($first->savedMethod->token));
     }
 
-    /**
-     * A card is saved with no charge from its setup token as the plugin makes it, and only with the check's ways back.
-     */
     public function test_a_card_is_saved_with_no_charge_from_its_setup_token_as_the_plugin_makes_it_and_only_with_the_check_s_ways_back(): void
     {
         $settings = $this->settings();
@@ -288,9 +273,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertSame('CREATED', $stuck->body['status'] ?? null, 'The bank\'s check asked for with no ways back leaves the card unapproved, which a completion read as the payer to act.');
     }
 
-    /**
-     * A card PayPal's testing guide declines maps to the reason of the bank's code.
-     */
     public function test_a_card_paypal_s_testing_guide_declines_maps_to_the_reason_of_the_bank_s_code(): void
     {
         $cases = [
@@ -322,9 +304,6 @@ final class PayPalSandboxTest extends TestCase
         }
     }
 
-    /**
-     * A setup token kept in the vault reads as vaulted and made into a method again answers the same method.
-     */
     public function test_a_setup_token_kept_in_the_vault_reads_as_vaulted_and_made_into_a_method_again_answers_the_same_method(): void
     {
         $settings = $this->settings();
@@ -357,9 +336,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertTrue($plugin->deletePaymentMethod((string) ($made->body['id'] ?? '')));
     }
 
-    /**
-     * A checkout in forint or new taiwan dollars is taken in whole units.
-     */
     public function test_a_checkout_in_forint_or_new_taiwan_dollars_is_taken_in_whole_units(): void
     {
         foreach (['HUF' => 500000, 'TWD' => 10000] as $currency => $amount) {
@@ -371,9 +347,6 @@ final class PayPalSandboxTest extends TestCase
         }
     }
 
-    /**
-     * A checkout given no way back begins what PayPal takes for it, and takes nothing.
-     */
     public function test_a_checkout_given_no_way_back_begins_what_paypal_takes_for_it(): void
     {
         foreach ([100 => false, 0 => true] as $amount => $save) {
@@ -387,10 +360,6 @@ final class PayPalSandboxTest extends TestCase
         }
     }
 
-    /**
-     * A card payment made by the API is captured, saved, refunded in part and the rest once each, and the
-     * saved card is charged with the payer away, once as unscheduled and once as recurring.
-     */
     public function test_a_card_payment_is_captured_saved_refunded_in_part_and_the_rest_and_charged_again_with_the_payer_away(): void
     {
         $settings = $this->settings();
@@ -460,9 +429,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A deleted method is charged nothing and fails for good.');
     }
 
-    /**
-     * A repeat of a request under the same request id makes no second thing.
-     */
     public function test_a_repeat_of_a_request_under_the_same_request_id_makes_no_second_thing(): void
     {
         $settings = $this->settings();
@@ -483,9 +449,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertSame($setups[0]->body['id'] ?? null, $setups[1]->body['id'] ?? null, 'The same setup token.');
     }
 
-    /**
-     * A saved method PayPal does not hold is read as not found, and its capture is denied.
-     */
     public function test_a_saved_method_paypal_does_not_hold_is_read_as_not_found_and_its_capture_is_denied(): void
     {
         $settings = $this->settings();
@@ -515,9 +478,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertSame([403, 'PERMISSION_DENIED'], [$captured->status, $captured->issue()], (string) json_encode($captured->body));
     }
 
-    /**
-     * An order PayPal does not have is answered as paypal's own not found.
-     */
     public function test_an_order_paypal_does_not_have_is_answered_as_paypal_s_own_not_found(): void
     {
         $response = $this->api()->getOrder($this->settings(), '0AB12345CD678901E');
@@ -526,11 +486,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertTrue($response->notFound(), 'Only PayPal\'s own word is believed as the thing being gone.');
     }
 
-    /**
-     * The account's transactions are searched and read as withdrawals, and what was to confirm of them holds.
-     * It only reads: the payments of the sandbox account's last 31 days, up to three hours ago, which the
-     * other cases here made.
-     */
     public function test_the_account_s_transactions_are_searched_and_read_as_withdrawals_and_what_was_to_confirm_of_them_holds(): void
     {
         $settings = $this->settings();
@@ -568,10 +523,6 @@ final class PayPalSandboxTest extends TestCase
         $this->assertInstanceOf(PaymentSettlementPage::class, $page, $page instanceof Refusal ? $page->message : '');
     }
 
-    /**
-     * The payments of the subscriptions the sandbox account runs are read over its last 30 days, a page
-     * without fault. It only reads.
-     */
     public function test_the_payments_of_the_account_s_subscriptions_are_read_over_the_last_thirty_days(): void
     {
         $now = $this->app->make(ClockInterface::class)->now();

@@ -38,9 +38,6 @@ final class SquareReadingTest extends TestCase
     /** The plugin's world, fresh for each test. */
     private SquareHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -48,9 +45,6 @@ final class SquareReadingTest extends TestCase
         $this->harness = new SquareHarness;
     }
 
-    /**
-     * A register sale is read in with its tax and its customer and a payment it started is marked as its own.
-     */
     public function test_a_register_sale_is_read_in_with_its_tax_and_its_customer_and_a_payment_it_started_is_marked_as_its_own(): void
     {
         $sale = $this->harness->square->registerSale(2140, 140, 'CUSTDESKBUYER', 'buyer@example.org');
@@ -72,9 +66,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([$own[0], 'Online', null], [$pages[2]->payments[0]->referenceId, $pages[2]->payments[0]->location, $pages[2]->payments[1]->referenceId], 'A payment the member system started carries its reference, so it is not read in again.');
     }
 
-    /**
-     * A payment made on a Square invoice is read on the channel Invoice and a register sale on Register.
-     */
     public function test_a_payment_made_on_a_square_invoice_is_read_on_the_channel_invoice_and_a_register_sale_on_register(): void
     {
         $sale = $this->harness->square->registerSale(2140, 140);
@@ -89,9 +80,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([], array_values(array_filter($this->harness->square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/invoices'))), 'Nothing of the invoice is asked of Square.');
     }
 
-    /**
-     * A payment Square answers with no application details is read on the channel Register.
-     */
     public function test_a_payment_with_no_application_details_is_read_on_the_channel_register(): void
     {
         $sale = $this->harness->square->saleWithoutApplicationDetails(1070, 70);
@@ -103,9 +91,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([ExternalSaleChannel::Register, 1070, 70], [$page->payments[0]->channel, $page->payments[0]->amount->amount, $page->payments[0]->tax?->amount]);
     }
 
-    /**
-     * A register sale given back later is read again by the time it changed with what was given back.
-     */
     public function test_a_register_sale_given_back_later_is_read_again_by_the_time_it_changed_with_what_was_given_back(): void
     {
         $sale = $this->harness->square->registerSale(2140, 140);
@@ -127,9 +112,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame(['UPDATED_AT', 'ASC'], [$asked['sort_field'] ?? null, $asked['sort_order'] ?? null]);
     }
 
-    /**
-     * An order paid in two parts shares its tax by the amounts and a known customer gives the address.
-     */
     public function test_an_order_paid_in_two_parts_shares_its_tax_by_the_amounts_and_a_known_customer_gives_the_address(): void
     {
         $customer = $this->harness->square->customerWithAddress('member@example.org');
@@ -144,9 +126,6 @@ final class SquareReadingTest extends TestCase
         $this->assertCount(1, $this->harness->square->requestsTo('POST', 'customers/bulk-retrieve'), 'The customers of a page are read in one call.');
     }
 
-    /**
-     * An order paid in three parts and given back in part gives back the tax of the part refunded only, held to what it collected.
-     */
     public function test_an_order_paid_in_three_parts_and_given_back_in_part_gives_back_the_tax_of_the_part_refunded_only_held_to_what_it_collected(): void
     {
         $parts = $this->harness->square->registerSaleInParts([1000, 1000, 1000], 210);
@@ -163,9 +142,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([30, null, 70], $givenBack, 'Each refund\'s tax belongs to its own payment, held to the tax that payment collected; nothing goes to a part that was not refunded.');
     }
 
-    /**
-     * One return given back to two payments gives out its tax in the order of the refunds, never past what it returned.
-     */
     public function test_one_return_given_back_to_two_payments_gives_out_its_tax_in_the_order_of_the_refunds_never_past_what_it_returned(): void
     {
         [$card, $cash] = $this->harness->square->registerSaleInParts([2000, 2000], 400);
@@ -179,9 +155,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([100, null], array_map(static fn (ExternalPayment $payment): ?int => $payment->givenBackTax?->amount, $page->payments), 'The card\'s refund came first and takes the whole 1.00 of tax the return gave back; the cash is given none of it.');
     }
 
-    /**
-     * A failed payment is not read in and a cursor it did not give is refused.
-     */
     public function test_a_failed_payment_is_not_read_in_and_a_cursor_it_did_not_give_is_refused(): void
     {
         $plugin = $this->harness->plugin(['registerLocationIds' => null]);
@@ -208,9 +181,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([RecordedSquare::LOCATION, SquareTerms::timeText($from), 'ASC'], [$asked['location_id'] ?? null, $asked['begin_time'] ?? null, $asked['sort_order'] ?? null]);
     }
 
-    /**
-     * A page square continues carries square's own cursor as it is.
-     */
     public function test_a_page_square_continues_carries_square_s_own_cursor_as_it_is(): void
     {
         foreach (range(1, 3) as $sale) {
@@ -229,9 +199,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame('1:', $second->nextCursor);
     }
 
-    /**
-     * A payout is read with its charges what it gave back and the fees kept from them and from itself.
-     */
     public function test_a_payout_is_read_with_its_charges_what_it_gave_back_and_the_fees_kept_from_them_and_from_itself(): void
     {
         $paid = $this->harness->square->payout([['CHARGE', 10000, 319, 'PAYCHARGEONE'], ['CHARGE', 2500, 103, 'PAYCHARGETWO'], ['REFUND', -500, -15, 'PAYCHARGEONE'], ['DEPOSIT_FEE', -150, 0, null]], 100);
@@ -249,9 +216,6 @@ final class SquareReadingTest extends TestCase
         $this->assertCount(1, array_filter($this->harness->square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/payout-entries')), 'Only the paid payout\'s entries are read.');
     }
 
-    /**
-     * A payout is read with each of its items, their amounts and fees, a fee the entries do not account for among them.
-     */
     public function test_a_payout_is_read_with_each_of_its_items_their_amounts_and_fees(): void
     {
         $paid = $this->harness->square->payout([['CHARGE', 10000, 319, 'PAYCHARGEONE'], ['REFUND', -500, -15, 'PAYCHARGEONE'], ['DISPUTE', -2500, 0, 'PAYDISPUTED'], ['DEPOSIT_FEE', -150, 0, null]], 100);
@@ -272,9 +236,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame($paid.'-unitemized', $page->settlements[0]->items[4]->providerReference);
     }
 
-    /**
-     * A page with a payout on its way is refused until it is paid and every location's payouts are read.
-     */
     public function test_a_page_with_a_payout_on_its_way_is_refused_until_it_is_paid_and_every_location_s_payouts_are_read(): void
     {
         $sent = $this->harness->square->payout([['CHARGE', 700, 30, 'PAYINFLIGHT']], 0, 'SENT');
@@ -295,9 +256,6 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([[$desk], null], [array_map(static fn (PaymentSettlement $settlement): string => $settlement->providerReference, $atDesk->settlements), $atDesk->nextCursor]);
     }
 
-    /**
-     * A payout that took back more than it carried pays out below nothing, with its adjustments.
-     */
     public function test_a_payout_that_took_back_more_than_it_carried_pays_out_below_nothing_with_its_adjustments(): void
     {
         $paid = $this->harness->square->payout([['CHARGE', 1000, 59, 'PAYSMALL'], ['REFUND', -4000, -100, 'PAYEARLIER'], ['DISPUTE', -2500, 0, 'PAYDISPUTED'], ['RESERVE_RELEASE', 300, 0, null]]);

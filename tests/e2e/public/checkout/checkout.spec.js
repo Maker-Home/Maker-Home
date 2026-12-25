@@ -1,10 +1,7 @@
-// Paying through the checkout page (PAY-2, PAY-16, D222, D228, SEC-18; decisions 23 and 58
-// of the phase 2 plan), with the development payment plugin, whose fields are plain test fields that
-// choose the outcome: a member with an open invoice, made by the memberPaymentsScreens fixture, presses
-// Pay with a new card on their Billing page and the checkout page mounts the plugin's own fields, served
-// from the frontend. A payment that succeeds, one declined and one that stays pending are each shown on
-// the page before the member moves on, and each is read back through the Billing page, which reads the
-// server. The checkout page carries the policy every page owes.
+// Paying through the checkout page with the development payment plugin, whose fields are plain test fields
+// that choose the outcome: a payment that succeeds, one declined and one that stays pending are each shown
+// on the page before the member moves on and read back through the Billing page, and the checkout page
+// carries the policy every page owes (PAY-2, PAY-16, SEC-18).
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { ID, idPattern } from '../../helpers/ids.js';

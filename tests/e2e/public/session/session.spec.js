@@ -1,14 +1,7 @@
-// One session's own page, /sessions/{sessionId}/{words}, opened by its id alone, which redirects to it
-// (EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the sessions the publicSessionScreens fixture
-// makes, on a desktop: for a visitor the registration panel stands under the facts, its two sides side by
-// side, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the
-// member's side comes back to the session, which then shows the member's side alone, and a refused one
-// comes back with the server's words. A line of the calendar opens it as a page of its own, and Back goes
-// back to the calendar. With script off its way back leads to the calendar. Each state of the page at 360
-// pixels is a row of the phone project's views (phone/views.js).
-//
-// The line of the calendar that opens it is drawn by the calendar's own package; these specs find it by
-// the address it leads to, once the two are joined.
+// One session's own page, /sessions/{sessionId}/{words}, opened by its id alone, which redirects to it, on a
+// desktop: the registration panel under the facts with its two sides, a sign-in from the member's side that
+// comes back to the session, a line of the calendar that opens it and Back that returns, with and without
+// script (EVT-2, EVT-12, EVT-28, SEC-16, SEC-19).
 
 import { PASSWORD } from '../../admin/adminSession.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';

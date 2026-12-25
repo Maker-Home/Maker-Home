@@ -10,9 +10,11 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
  * A signing key and its certificate, made for one test run, standing for the one Amazon's notice service
- * signs a topic's notices with: notices are built in the shape Amazon documents, with every field it
- * gives, and signed as it signs them (signature version 2, SHA-256 over the documented string to sign).
- * The certificate is served at its address by the faked checked call out, which keeps every fetch.
+ * signs a topic's notices with.
+ *
+ * Notices are built in the shape Amazon documents, with every field it gives, and signed as it signs them
+ * (signature version 2, SHA-256 over the documented string to sign). The certificate is served at its
+ * address by the faked checked call out, which keeps every fetch.
  */
 final class SigningKey
 {
@@ -165,7 +167,7 @@ final class SigningKey
      * SES's notice that a message was delivered.
      *
      * @param  string  $sesMessageId  SES's id of the message.
-     * @param  string  $address  Where it was delivered.
+     * @param  string  $address  The address it was delivered to.
      * @param  \DateTimeImmutable  $at  When.
      * @return array<string, mixed>
      */

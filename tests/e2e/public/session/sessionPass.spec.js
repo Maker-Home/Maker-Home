@@ -1,11 +1,7 @@
-// The session pass's page (EVT-33), on the sample pass that `mh db load-samples` makes
-// (SessionPassSampleFixture), at 390 pixels wide. The link's pass is the part after `#`: the page draws it as
-// a QR code that the scanner's committed decoder (public/assets/vendor/jsqr/) reads back as the pass, no
-// request the page makes carries it, and Print is shown. Printed, the code is 6 cm wide, and the header,
-// Print and the footer are not printed. With the part after `#` cut short, the page says the link is not
-// complete and draws no code. The shell's links that change the part after `#` (the phone's menu button and
-// its close button, the skip link) still open and close the menu and move the focus, the pass's fragment
-// is put back each time, and a reload still draws the code. The page passes the accessibility check and does not scroll sideways.
+// The session pass's page, at 390 pixels wide, draws the part of the link after `#` as a QR code the
+// scanner's committed decoder (public/assets/vendor/jsqr/) reads back, sends it in no request, prints it 6 cm
+// wide without the header, Print and the footer, says a cut-short link is not complete, keeps the fragment
+// through the shell's links and a reload, and passes the checks every page owes (EVT-33).
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

@@ -10,14 +10,15 @@ use Illuminate\Http\Client\Request;
 use Plugins\Turnstile\TurnstileApi;
 
 /**
- * Cloudflare Turnstile as its pages on client-side rendering and server-side validation document it,
- * faked in Laravel's HTTP client: a widget drawn with a challenge's site key, action and custom data gives
- * a token ({@see solve()}), and the check of a token, a form posted to the siteverify address, is answered
- * with JSON holding `success` and `error-codes`, and, for a token that passes, `challenge_ts`, `hostname`,
- * `action` and `cdata` as the widget was drawn with them. A secret key it did not issue is
- * `invalid-input-secret`; a token it never gave is `invalid-input-response`; a token checked once already is
- * `timeout-or-duplicate`. Which HTTP status comes with a refusal is to confirm; 200 is recorded. Every
- * request is kept, and nothing leaves the process.
+ * Cloudflare Turnstile, faked in Laravel's HTTP client as its pages on client-side rendering and server-side
+ * validation document it.
+ *
+ * A widget drawn with a challenge's site key, action and custom data gives a token ({@see solve()}), and the
+ * check of a token, a form posted to the siteverify address, is answered with JSON holding `success` and
+ * `error-codes`, and, for a token that passes, `challenge_ts`, `hostname`, `action` and `cdata` as the widget
+ * was drawn with them. A secret key it did not issue is `invalid-input-secret`; a token it never gave is
+ * `invalid-input-response`; a token checked once already is `timeout-or-duplicate`. Which HTTP status comes
+ * with a refusal is to confirm; 200 is recorded. Every request is kept, and nothing leaves the process.
  */
 final class RecordedTurnstile
 {

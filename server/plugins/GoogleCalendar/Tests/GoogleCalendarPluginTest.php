@@ -35,9 +35,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
     /** The plugin's world, fresh for each test. */
     private GoogleCalendarHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -63,9 +60,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         return $this->harness->now;
     }
 
-    /**
-     * Its manifest fits names dev mode credentials and needs both settings.
-     */
     public function test_its_manifest_fits_names_dev_mode_credentials_and_needs_both_settings(): void
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'GoogleCalendar');
@@ -85,9 +79,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertStringContainsString(GoogleCalendarApi::SCOPE, (string) $manifest->leastAuthority);
     }
 
-    /**
-     * A post of two dates makes two events under one proven token and answers the first link.
-     */
     public function test_a_post_of_two_dates_makes_two_events_under_one_proven_token_and_answers_the_first_link(): void
     {
         $listing = $this->listing('post-two', 2, text: "Bring <wood> & \"glue\".\nAsk at the door.");
@@ -120,9 +111,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         }
     }
 
-    /**
-     * The line of how a person comes follows the registration.
-     */
     public function test_the_line_of_how_a_person_comes_follows_the_registration(): void
     {
         $plugin = $this->harness->plugin();
@@ -132,9 +120,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertStringEndsWith('<br><br>Free, no registration needed. Details: <a href="https://members.example.org/events/come-none">https://members.example.org/events/come-none</a>', $descriptions[0]);
     }
 
-    /**
-     * A post asked again with its key makes no second event.
-     */
     public function test_a_post_asked_again_with_its_key_makes_no_second_event(): void
     {
         $plugin = $this->harness->plugin();
@@ -149,9 +134,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertCount(2, $this->harness->google->calendarRequests('PUT'), 'Each insert Google answered as a duplicate is an update.');
     }
 
-    /**
-     * A change updates each event puts back one deleted by hand adds a date and deletes one gone.
-     */
     public function test_a_change_updates_each_event_puts_back_one_deleted_by_hand_adds_a_date_and_deletes_one_gone(): void
     {
         $plugin = $this->harness->plugin();
@@ -177,9 +159,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertCount(3, $this->harness->google->tokenRequests(), 'One token for each call.');
     }
 
-    /**
-     * An event whose id google keeps after a deletion is unavailable with words.
-     */
     public function test_an_event_whose_id_google_keeps_after_a_deletion_is_unavailable_with_words(): void
     {
         $this->harness->google->keepsDeletedIds = true;
@@ -195,9 +174,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertStringContainsString('holds a deleted event under this listing\'s id and would not take it again', $changed->message);
     }
 
-    /**
-     * A cancel deletes every event and one already gone counts as done.
-     */
     public function test_a_cancel_deletes_every_event_and_one_already_gone_counts_as_done(): void
     {
         $plugin = $this->harness->plugin();
@@ -212,9 +188,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertTrue($plugin->unpublish($posted->externalId, $this->listing('cancel', 3)), 'A cancel asked again is done.');
     }
 
-    /**
-     * An id that is not one of its listings is not found and google is not called.
-     */
     public function test_an_id_that_is_not_one_of_its_listings_is_not_found_and_google_is_not_called(): void
     {
         $changed = $this->harness->plugin()->update('../other', $this->listing('not-found', 1));
@@ -224,9 +197,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertSame([], $this->harness->google->requests());
     }
 
-    /**
-     * A listing of no date waits for a person.
-     */
     public function test_a_listing_of_no_date_waits_for_a_person(): void
     {
         $posted = $this->harness->plugin()->publish($this->listing('no-date', 0));
@@ -236,9 +206,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertSame([], $this->harness->google->requests());
     }
 
-    /**
-     * Google over its limit is unavailable.
-     */
     public function test_google_over_its_limit_is_unavailable(): void
     {
         foreach ([[403, 'rateLimitExceeded'], [429, 'userRateLimitExceeded'], [403, 'quotaExceeded']] as $failure) {
@@ -250,9 +217,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         }
     }
 
-    /**
-     * A key google refuses is unavailable and says to check the key.
-     */
     public function test_a_key_google_refuses_is_unavailable_and_says_to_check_the_key(): void
     {
         $this->harness->google->tokenError = 'invalid_grant';
@@ -263,9 +227,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertSame([], $this->harness->google->calendarRequests('POST'));
     }
 
-    /**
-     * A calendar not found or not shared is unavailable and says to share it.
-     */
     public function test_a_calendar_not_found_or_not_shared_is_unavailable_and_says_to_share_it(): void
     {
         $words = 'The calendar other@group.calendar.google.com was not found, or is not shared with '.RecordedGoogleCalendar::CLIENT_EMAIL.' with permission to make changes to events. Share it in Google Calendar\'s Settings and sharing.';
@@ -278,9 +239,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertRefused($forbidden, RefusalCode::Unavailable, $words);
     }
 
-    /**
-     * An event google finds not valid waits for a person.
-     */
     public function test_an_event_google_finds_not_valid_waits_for_a_person(): void
     {
         $this->harness->google->failure = [400, 'invalid'];
@@ -290,9 +248,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertRefused($posted, RefusalCode::InvalidArgument, 'Google Calendar refused the listing as not valid (invalid). Post it there by hand.');
     }
 
-    /**
-     * Google failing or answering another status is unavailable.
-     */
     public function test_google_failing_or_answering_another_status_is_unavailable(): void
     {
         foreach ([503 => 'backendError', 401 => 'authError', 418 => 'teapot'] as $status => $reason) {
@@ -305,9 +260,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         }
     }
 
-    /**
-     * Google out of reach is a time out.
-     */
     public function test_google_out_of_reach_is_a_time_out(): void
     {
         $this->harness->google->unreachable = true;
@@ -318,9 +270,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->harness->plugin()->publish($this->listing('out-of-reach', 1));
     }
 
-    /**
-     * Its own test passes and names the calendar and changes nothing.
-     */
     public function test_its_own_test_passes_and_names_the_calendar_and_changes_nothing(): void
     {
         $outcome = $this->harness->plugin()->selfTest();
@@ -332,9 +281,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertSame([], [...$this->harness->google->calendarRequests('POST'), ...$this->harness->google->calendarRequests('PUT'), ...$this->harness->google->calendarRequests('DELETE')]);
     }
 
-    /**
-     * Its own test fails for a calendar shared to read only.
-     */
     public function test_its_own_test_fails_for_a_calendar_shared_to_read_only(): void
     {
         $this->harness->google->accessRole = 'reader';
@@ -345,9 +291,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertSame('The calendar is shared with '.RecordedGoogleCalendar::CLIENT_EMAIL.' to read only. Give it permission to make changes to events.', $outcome->detail);
     }
 
-    /**
-     * Settings not complete name the setting and nothing is called.
-     */
     public function test_settings_not_complete_name_the_setting_and_nothing_is_called(): void
     {
         $plugin = $this->harness->plugin(['serviceAccountKey' => '{"type": "authorized_user", "client_email": "someone@example.org"}']);
@@ -366,9 +309,6 @@ final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformanc
         $this->assertSame([], $this->harness->google->requests());
     }
 
-    /**
-     * The key the token and the assertion are in no words log line or dump.
-     */
     public function test_the_key_the_token_and_the_assertion_are_in_no_words_log_line_or_dump(): void
     {
         $plugin = $this->harness->plugin();

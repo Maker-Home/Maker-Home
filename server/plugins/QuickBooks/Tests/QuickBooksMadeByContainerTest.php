@@ -22,9 +22,6 @@ use Tests\TestCase;
  */
 final class QuickBooksMadeByContainerTest extends TestCase
 {
-    /**
-     * The container makes it from its context.
-     */
     public function test_the_container_makes_it_from_its_context(): void
     {
         $made = $this->app->make(QuickBooksPlugin::class, ['context' => new PluginContext('QuickBooks', new PluginSettings([]), new MemoryPluginStore)]);

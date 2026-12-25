@@ -29,8 +29,9 @@ use Tests\Support\MemoryLogger;
 /**
  * The SES plugin as a test drives it: made as the registry makes it, with complete settings unless a
  * test changes them, its store in memory, Amazon recorded at the kit's HTTP handler, the signing
- * certificate served by the faked checked call out, and the core's taker of reports in memory. Laravel's mailer
- * is built by Laravel's own mail manager.
+ * certificate served by the faked checked call out, and the core's taker of reports in memory.
+ *
+ * Laravel's own mail manager makes the mailer.
  */
 final class SesHarness
 {
@@ -119,8 +120,8 @@ final class SesHarness
     }
 
     /**
-     * Laravel's mail manager over an application of its own that holds only what a mailer is built
-     * from: an empty configuration, the event dispatcher and a view factory. The global container is put
+     * Laravel's mail manager over an application of its own that holds only what a mailer needs: an
+     * empty configuration, the event dispatcher and a view factory. The global container is put
      * back as it was, so nothing else in the run sees this application.
      */
     private static function mailManager(): MailManager

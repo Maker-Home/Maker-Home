@@ -10,8 +10,9 @@ use Plugins\Slack\SlackApi;
 
 /**
  * Slack's Web API as the vendor's method references document it, faked in Laravel's HTTP client from
- * the shapes a workspace kept for testing answered, field for field, every id and value made up:
- * `auth.test`, `chat.postMessage` (JSON in, answering the channel, the message's `ts` and the message as
+ * the shapes a workspace kept for testing answered, field for field, every id and value made up.
+ *
+ * It answers `auth.test`, `chat.postMessage` (JSON in, answering the channel, the message's `ts` and the message as
  * posted with the blocks it was given, a direct message under the id of the app's conversation with the
  * account) and
  * `users.lookupByEmail` (a form in, answering the account or `users_not_found`), and the methods of a

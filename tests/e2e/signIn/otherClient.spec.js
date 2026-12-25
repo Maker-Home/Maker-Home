@@ -1,12 +1,12 @@
-// Signing in as a client that is not first-party, the whole redirect (API-8, API-13, API-14,
-// SEC-19, SEC-21): the spec plays that client. It builds the address for /oauth/authorize with PKCE, the
-// browser signs in on the server's own sign-in pages, arrives back at the client's return address with a
-// code and the state it was sent with, and the client exchanges the code at the token address with its own
-// secret and reads the token it got. The reference frontend no longer signs people in this way; every
-// other client still does. The client's return address is the stage's client return page, on a third
-// name of the loopback on the server's port (helpers/stage.js), which answers a plain page: the return
-// crosses origins, as a return to a real client does, so the pages' form-action must name the client's
-// origin for the browser to follow it, and no request leaves the stage.
+// Signing in as a client that is not first-party, the whole redirect, which the spec plays as that client:
+// the address for /oauth/authorize with PKCE, the sign-in on the server's own pages, the return with a code
+// and the state sent, and the code exchanged at the token address with the client's own secret (API-8,
+// API-13, API-14, SEC-19, SEC-21).
+//
+// The client's return address is the stage's client return page, on a third name of the loopback on the
+// server's port (helpers/stage.js), which answers a plain page: the return crosses origins, as a return to
+// a real client does, so the pages' form-action must name the client's origin for the browser to follow
+// it, and no request leaves the stage.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { runFixture } from '../helpers/fixtures.js';

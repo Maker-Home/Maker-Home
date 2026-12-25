@@ -43,9 +43,6 @@ use Tests\TestCase;
 #[Group('sandbox')]
 final class QuickBooksSandboxTest extends TestCase
 {
-    /**
-     * A payment posts once into its account and is found again by its key.
-     */
     public function test_a_payment_posts_once_into_its_account_and_is_found_again_by_its_key(): void
     {
         $plugin = $this->plugin();
@@ -59,9 +56,6 @@ final class QuickBooksSandboxTest extends TestCase
         $this->assertSame($first->externalId, $second->externalId);
     }
 
-    /**
-     * A transfer s key is read back from its private note.
-     */
     public function test_a_transfer_s_key_is_read_back_from_its_private_note(): void
     {
         $this->markTestIncomplete('Run check 6 of SANDBOX_CHECKS.md by hand until a payout can be made in the sandbox.');

@@ -1,11 +1,6 @@
-// Links on the frontend, driven as a person does (API-13, SEC-16, SEC-20, SEC-32, D199):
-// asking for a sign-in link is answered the same for an address on file and one that is not; the link,
-// landing on the frontend, is opened, says whose sign-in it is and what a press would replace, and signs
-// the browser in once; the address the browser is left at carries no secret, the landing sends no
-// referrer, and a used link does not work; a press on a page drawn for one link, after another link landed
-// in the same browser, signs nobody in and names the link open now; a reset link sets a new password,
-// which then signs in where the old one no longer does; and a set-up link asks for a first password on the
-// frontend and signs in.
+// Links on the frontend, driven as a person does: a sign-in link, a reset link and a set-up link each land
+// on the frontend, sign the browser in once and leave no secret in the address, and a used link or one
+// another link replaced in the same browser signs nobody in (API-13, SEC-16, SEC-20, SEC-32).
 //
 // A link a message would carry is taken from the sign-in pages' fixture, which makes one as the pages do,
 // at the path where it lands on a frontend: a new link leaves an older one working, so the one the page

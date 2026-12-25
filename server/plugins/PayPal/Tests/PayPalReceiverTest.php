@@ -18,21 +18,17 @@ use Plugins\PayPal\PayPalSettings;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The PayPal plugin's incoming calls pass the webhook receiver's conformance suite
- * (INT-5, INT-9, SEC-26, R205) against PayPal as recorded. Its two types of call each have their place: a
- * signed notification, about a capture, is the genuine call proven at the door and named by PayPal's own
- * id for it, and forged, replayed late or changed on the way it is refused; a legacy notification, about a
- * subscription, carries no proof and is the call asked back, proven when PayPal confirms it and refused
- * when PayPal does not. Processing only reads back from PayPal what a signed notification names, and
- * writes nothing, so a call processed twice changes nothing more.
+ * The PayPal plugin's incoming calls pass the `webhookReceiver` conformance suite against PayPal as recorded:
+ * a signed notification, about a capture, is the genuine call proven at the door and named by PayPal's own id
+ * for it, refused where forged, replayed late or changed on the way, a legacy notification, about a
+ * subscription, carries no proof and is the call asked back, proven when PayPal confirms it, and processing
+ * only reads back from PayPal what a signed notification names and writes nothing, so a call processed twice
+ * changes nothing more (INT-5, INT-9, SEC-26).
  */
 final class PayPalReceiverTest extends WebhookReceiverConformance
 {
     private PayPalHarness $harness;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -40,9 +36,6 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * Its sender fails the next asking back as the suite asks it to.
-     */
     public function test_its_sender_fails_the_next_asking_back_as_the_suite_asks_it_to(): void
     {
         $at = new \DateTimeImmutable('@1800000000');

@@ -31,22 +31,19 @@ use Plugins\PayPal\PayPalValues;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
 /**
- * The PayPal plugin passes the payment plugin contract's conformance suite (INT-5,
- * `docs/requirements/payments.md`, PAY-16) against PayPal's sandbox as recorded: the payer types a card into PayPal's card
- * fields on the checkout page, which approves the card's order or setup token, and the plugin's script
- * hands back the checkout's id and the one PayPal approved; the recorded company chooses how each capture
- * and its refunds end, a decline by the bank's response code, and counts what it took and gave back. It holds nothing without taking and ends no
- * subscription, so it counts no capture of a hold and names no subscription to end. The recorded company
- * can act on a capture or a refund and lose its answer on the way back, so the suite proves that a call
- * whose answer was lost is never answered as nothing done. Its manifest is the one the suite is told of.
+ * The PayPal plugin passes the `paymentInterface` conformance suite against PayPal's sandbox as recorded,
+ * the payer typing a card into PayPal's card fields on the checkout page and the plugin's script handing
+ * back the checkout's id and the one PayPal approved (INT-5, PAY-16).
+ *
+ * The recorded company chooses how each capture and its refunds end, a decline by the bank's response code,
+ * counts what it took and gave back, and can act on a capture or a refund and lose its answer on the way
+ * back. The plugin holds nothing without taking and ends no subscription, so it counts no capture of a hold
+ * and names no subscription to end.
  */
 final class PayPalConformanceTest extends PaymentInterfaceConformance
 {
     private PayPalHarness $harness;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -54,9 +51,6 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * Its manifest says what the suite is told.
-     */
     public function test_its_manifest_says_what_the_suite_is_told(): void
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'PayPal');
@@ -74,9 +68,6 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $this->assertSame(PayPalSettings::SANDBOX_SETTING, $manifest->settings[0]->key ?? null, 'The plugin\'s dev mode is one setting.');
     }
 
-    /**
-     * Its sample calls are proven, kept without what is never kept, pass the card check and report as said.
-     */
     public function test_its_sample_calls_are_proven_kept_without_what_is_never_kept_pass_the_card_check_and_report_as_said(): void
     {
         $plugin = $this->harness->plugin();
@@ -102,9 +93,6 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         }
     }
 
-    /**
-     * Its vault is counted as the suite counts it.
-     */
     public function test_its_vault_is_counted_as_the_suite_counts_it(): void
     {
         $plugin = $this->harness->plugin();

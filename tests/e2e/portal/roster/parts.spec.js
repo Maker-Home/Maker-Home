@@ -1,8 +1,7 @@
 // The roster's parts of the kit (/components/roster), on a phone with touch and on a desktop: the page
-// passes axe, fits 360 pixels, carries the policy, sets one cookie and logs nothing. On a phone the scan
-// panel's button is as wide as the panel, its view hidden while the panel is closed and shown while it is
-// open, and each answer drawn under it. More opens the person's sheet in the modal, each act a full-width
-// button. On a desktop a row's button stands on the line of its name.
+// passes the smoke checks, on a phone the scan panel's button is as wide as the panel with each answer drawn
+// under it and More opens the person's sheet in the modal, and on a desktop a row's button stands on the
+// line of its name.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';

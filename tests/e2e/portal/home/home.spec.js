@@ -1,7 +1,6 @@
-// The member's home, on a phone and on a wide screen (`docs/requirements/portal.md`, POR-1, POR-6, POR-19): the
-// calendar at the centre, and no membership card. A membership in good standing draws no warning at its
-// top, at either width, and a member with no role sees no admin card and no word of the admin pages but
-// the account menu's Developer group.
+// The member's home, on a phone and on a wide screen: the calendar at the centre, no membership card, no
+// warning at the top for a membership in good standing, and no admin card and no word of the admin pages
+// but the account menu's Developer group for a member with no role (POR-1, POR-6, POR-19).
 
 import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';

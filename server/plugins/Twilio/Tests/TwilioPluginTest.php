@@ -23,20 +23,17 @@ use Plugins\Twilio\TwilioSettings;
 use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
 
 /**
- * Texts through Twilio (MSG-1, MSG-9, D206) pass the `messageTransportInterface`
- * conformance suite with the abilities its manifest declares, and are sent as Twilio's reference documents
- * creating a message: one call, a form, through the Messaging Service, with the API key as basic
- * authentication; each of Twilio's refusals is answered as the plugin's table gives it, and nothing of a
- * text, a number, Twilio's own words or a secret reaches a refusal or the log.
+ * Texts through Twilio pass the `messageTransportInterface` conformance suite with the abilities its manifest
+ * declares, are sent as Twilio's reference documents creating a message, one form through the Messaging
+ * Service with the API key as basic authentication, answer each of Twilio's refusals as the plugin's table
+ * gives it, and let nothing of a text, a number, Twilio's own words or a secret reach a refusal or the log
+ * (MSG-1, MSG-9).
  */
 final class TwilioPluginTest extends MessageTransportInterfaceConformance
 {
     /** The plugin's world, fresh for each test. */
     private TwilioHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -84,9 +81,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         return 'none';
     }
 
-    /**
-     * Its manifest fits the contracts and says it carries texts and reports deliveries.
-     */
     public function test_its_manifest_fits_the_contracts_and_says_it_carries_texts_and_reports_deliveries(): void
     {
         $manifest = self::manifest();
@@ -105,9 +99,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertStringContainsString('full authority', (string) $manifest->leastAuthority, 'Without a signing key it holds the account\'s token, and says so.');
     }
 
-    /**
-     * A text is sent as one call with exactly its fields and the key as basic authentication.
-     */
     public function test_a_text_is_sent_as_one_call_with_exactly_its_fields_and_the_key_as_basic_authentication(): void
     {
         $sent = $this->harness->plugin()->send(new OutgoingMessage('message-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), 'Your card was declined', 'Update it in the portal & try again <today>.'));
@@ -129,9 +120,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         ], $requests[0]->data(), 'Nothing is escaped, no sender is named, and the plugin\'s address takes the states.');
     }
 
-    /**
-     * A text with no subject is its text and an empty validity is four hours.
-     */
     public function test_a_text_with_no_subject_is_its_text_and_an_empty_validity_is_four_hours(): void
     {
         $this->harness->plugin(['validitySeconds' => null])->send(new OutgoingMessage('message-2', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), '  ', 'The space is closed today.'));
@@ -140,9 +128,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertSame(['The space is closed today.', '14400'], [$data['Body'], $data['ValidityPeriod']]);
     }
 
-    /**
-     * A number not in its full form another channel a destination or a long text is refused before any call.
-     */
     public function test_a_number_not_in_its_full_form_another_channel_a_shared_place_or_a_long_text_is_refused_before_any_call(): void
     {
         $plugin = $this->harness->plugin();
@@ -164,9 +149,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertInstanceOf(SentMessage::class, $plugin->send(new OutgoingMessage('m-8', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), null, str_repeat('é', 1600))), 'Exactly 1,600 characters is taken.');
     }
 
-    /**
-     * A number Twilio refuses has no working channel and names only its code.
-     */
     public function test_a_number_twilio_refuses_has_no_working_channel_and_names_only_its_code(): void
     {
         $plugin = $this->harness->plugin();
@@ -183,9 +165,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertSame([], $this->harness->replies->stopped);
     }
 
-    /**
-     * A text too long for Twilio has no working channel.
-     */
     public function test_a_text_too_long_for_twilio_has_no_working_channel(): void
     {
         $this->harness->twilio->refusal = [400, 21617];
@@ -196,9 +175,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertSame(RefusalCode::ChannelUnsupported, $refusal->code);
     }
 
-    /**
-     * A number that opted out at Twilio tells the core a stop once and has no working channel.
-     */
     public function test_a_number_that_opted_out_at_twilio_tells_the_core_a_stop_once_and_has_no_working_channel(): void
     {
         $refusal = $this->harness->plugin()->send(new OutgoingMessage('m-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::OPTED_OUT), null, 'Words.'));
@@ -209,9 +185,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertStringNotContainsString(RecordedTwilio::OWN_WORDS, print_r($refusal, true));
     }
 
-    /**
-     * A number that opted out while the core cannot take the stop is answered with the core's refusal.
-     */
     public function test_a_number_that_opted_out_while_the_core_cannot_take_the_stop_is_answered_with_the_core_s_refusal(): void
     {
         $this->harness->replies->refusing = true;
@@ -222,9 +195,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertSame(RefusalCode::Unavailable, $refusal->code, 'The text waits, and the stop is told again when it is sent again.');
     }
 
-    /**
-     * Too many calls at once is unavailable so the core tries again.
-     */
     public function test_too_many_calls_at_once_is_unavailable_so_the_core_tries_again(): void
     {
         foreach ([[429, 20429], [400, 20429]] as $answer) {
@@ -238,9 +208,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         }
     }
 
-    /**
-     * A key Twilio refuses is unavailable and logged as an error naming no secret.
-     */
     public function test_a_key_twilio_refuses_is_unavailable_and_logged_as_an_error_naming_no_secret(): void
     {
         $refusal = $this->harness->plugin(['apiKeySecret' => 'anotherSecretTheAccountNeverIssued'])->send(new OutgoingMessage('m-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), null, 'Words.'));
@@ -251,9 +218,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertStringNotContainsString('anotherSecret', print_r($refusal, true).json_encode($this->harness->log->entries()));
     }
 
-    /**
-     * Twilio failing or answering what is not json is unavailable.
-     */
     public function test_twilio_failing_or_answering_what_is_not_json_is_unavailable(): void
     {
         foreach ([[500, 20500], [503, null], [200, null]] as $answer) {
@@ -266,9 +230,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         }
     }
 
-    /**
-     * Any other refusal is unavailable naming the code's digits and never Twilio's words.
-     */
     public function test_any_other_refusal_is_unavailable_naming_the_code_s_digits_and_never_twilio_s_words(): void
     {
         $this->harness->twilio->refusal = [400, 21606];
@@ -280,9 +241,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertStringNotContainsString('own words', print_r($refusal, true));
     }
 
-    /**
-     * Twilio out of reach is a time out.
-     */
     public function test_twilio_out_of_reach_is_a_time_out(): void
     {
         $this->harness->twilio->unreachable = true;
@@ -292,9 +250,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->harness->plugin()->send(new OutgoingMessage('m-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), null, 'Words.'));
     }
 
-    /**
-     * Settings that are not complete are unavailable and nothing is called.
-     */
     public function test_settings_that_are_not_complete_are_unavailable_and_nothing_is_called(): void
     {
         foreach (['accountSid' => null, 'apiKeySecret' => null, 'messagingServiceSid' => 'PN0123456789abcdef0123456789abcdef', 'webhookUrl' => 'http://server.example.org/calls', 'validitySeconds' => 36001] as $key => $value) {
@@ -306,9 +261,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertSame([], $this->harness->twilio->requests());
     }
 
-    /**
-     * The self test reads the service and says each thing it found.
-     */
     public function test_the_self_test_reads_the_service_and_says_each_thing_it_found(): void
     {
         $passed = $this->harness->plugin()->selfTest();
@@ -326,9 +278,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertSame(['GET', TwilioApi::MESSAGING_URL.RecordedTwilio::SERVICE], [$requests[0]->method(), $requests[0]->url()], 'It reads, and changes nothing.');
     }
 
-    /**
-     * The self test says what is missing and what Twilio refused.
-     */
     public function test_the_self_test_says_what_is_missing_and_what_twilio_refused(): void
     {
         $missing = $this->harness->plugin(['apiKeySid' => null])->selfTest();
@@ -346,9 +295,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertStringNotContainsString('anotherSecret', $refused->detail);
     }
 
-    /**
-     * It finds no accounts and keeps no answer of its own.
-     */
     public function test_it_finds_no_accounts_and_keeps_no_answer_of_its_own(): void
     {
         $plugin = $this->harness->plugin();
@@ -358,9 +304,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertNull($this->harness->store->get('sent:message-9'), 'Nothing is written to the plugin\'s store.');
     }
 
-    /**
-     * A dump of the settings shows no secret.
-     */
     public function test_a_dump_of_the_settings_shows_no_secret(): void
     {
         $dump = print_r(TwilioSettings::read(new PluginSettings(TwilioHarness::settings())), true);
@@ -369,9 +312,6 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertStringNotContainsString(TwilioHarness::AUTH_TOKEN, $dump);
     }
 
-    /**
-     * Nothing of a text a number or a secret reaches the log.
-     */
     public function test_nothing_of_a_text_a_number_or_a_secret_reaches_the_log(): void
     {
         $plugin = $this->harness->plugin();

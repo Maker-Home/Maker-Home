@@ -1,10 +1,6 @@
-// The second factor on the frontend, driven as a person does (SEC-2, SEC-21, SEC-59,
-// API-13, D199): a password alone does not sign in a person with an app and a code from it does; a
-// recovery code signs in once; a wrong code is refused and drawn back empty, and the right one then goes
-// through; a role holder with no second factor is led from the password to setting one up, sees the
-// recovery codes once, and goes on to the page asked for with the role's powers live; and a passkey made
-// on the frontend with the browser's virtual authenticator signs in there alone as the sign-in page loads
-// (SEC-70), while the server's own pages say it belongs to another address and offer a recovery code.
+// The second factor on the frontend, driven as a person does: a code from an app, a recovery code, the set-up
+// a role holder without one is led through, and a passkey made on the frontend that signs in there alone
+// (SEC-2, SEC-21, SEC-59, SEC-70, API-13).
 
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';

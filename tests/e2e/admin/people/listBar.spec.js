@@ -1,7 +1,6 @@
-// The bar over the list of people (ADM-1), at 360 pixels, with script and without: the four
-// filters shown from the start are drawn, not set, and a built-in view opens in two presses and names
-// itself on the Views button. On the invoices, a range of days set to Last 30 days sends the preset alone
-// by Apply, in place, and its pill reads it.
+// The bar over the list of people at 360 pixels, with script and without: the four filters shown from the
+// start are drawn, not set, a built-in view opens in two presses and names itself on the Views button, and
+// on the invoices a range of days set to Last 30 days sends the preset alone by Apply, in place (ADM-1).
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { checkNoSidewaysScroll, NARROWEST, openPage } from '../../helpers/pages.js';

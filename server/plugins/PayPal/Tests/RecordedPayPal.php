@@ -18,45 +18,43 @@ use Plugins\PayPal\PayPalValues;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * PayPal's sandbox as its Orders v2, Payments v2, Vault v3, Customer Disputes v1, OAuth and legacy notification references
- * document it, from recorded shapes, with a payer who can approve a checkout on PayPal's pages and a
- * company that counts what it took. PayPal's library takes no HTTP client, so the REST API answers in
- * the library's place ({@see library()}): it is handed the name of the controller's method and its
- * options, the library's request models among them, and answers with the library's own answer, or its
- * exception where no answer came or no access token was given. Each call is also kept as the request the
- * library writes for it, its body the model as the library serializes it, so a test reads it as PayPal
- * would. The legacy confirmation address, the certificate host, the disputes and the transaction search,
- * which the library does not cover, are faked in Laravel's HTTP client (the search answering each record's payer where
- * it is asked for), which the plugin still calls them by. A capture, a refund
- * or a dispute a test says PayPal shows ({@see shows()}) is read as PayPal shows it, beside what its orders hold.
+ * PayPal's sandbox as its Orders v2, Payments v2, Vault v3, Customer Disputes v1, OAuth and legacy
+ * notification references document it, from recorded shapes, with a payer who can approve a checkout on
+ * PayPal's pages and a company that counts what it took.
  *
- * Each client the library answers for gets an access token at its first call, as the library does, and
- * gets none while PayPal fails on its side or is out of reach, which the library raises alike; its own test asks for a token with the credentials it
- * names, which PayPal refuses unless they are the app's.
- *
- * A POST that carries `PayPal-Request-Id` is answered, when the same id comes again for the same call, with
- * what it answered the first time, and does nothing more, as PayPal documents; an answer of PayPal failing
- * on its side is not kept, so the same call sent again is made again. An order waits for the payer
- * (`PAYER_ACTION_REQUIRED`) until it is approved, and is then captured once: a second capture under
- * another id is `ORDER_ALREADY_CAPTURED`. A test chooses how an order's capture ends, how the refunds of
- * the next capture end, and whether a capture fails on PayPal's side before or after it took the money.
- * A refund is held to what is left of its capture after the refunds made of it before, and the capture
- * is marked refunded in part or in whole. A `custom_id` past PayPal's 127 characters is turned away, as
- * its references write. A setup token's approval page is on `www.sandbox.paypal.com`, named by the setup
- * token's own id, as the sandbox answers it.
- *
- * An order or a setup token made for PayPal's card fields carries a card as its payment source, and
- * waits until the payer types a card into the fields and submits them, which {@see approve()} stands for;
- * the vault then keeps a card, shown by its brand, last four digits and expiry. An order made with no
- * payment source, to charge a saved method, is `CREATED`, and is captured only with a vault id it holds
- * as its payment source and a stored credential the merchant started: a vault id it does not hold is
- * denied with `PERMISSION_DENIED`, as the sandbox answers it, and a test chooses how the
- * charges of the next method saved end ({@see nextMethodChargesEndWith()}). A test can also have PayPal answer the next call of a type as it says
- * ({@see respondNext()}), act on the next capture or refund and lose its answer on the way back
+ * PayPal's library takes no HTTP client, so the REST API answers in the library's place ({@see library()}):
+ * it is handed the name of the controller's method and its options, the library's request models among
+ * them, and answers with the library's own answer, or its exception where no answer came or no access token
+ * was given. Each call is also kept as the request the library writes for it, its body the model as the
+ * library serializes it, so a test reads it as PayPal would. The legacy confirmation address, the
+ * certificate host, the disputes and the transaction search, which the library does not cover, are faked
+ * in Laravel's HTTP client (the search answering each record's payer where it is asked for), which the
+ * plugin still calls them by. A capture, a refund or a dispute a test says PayPal shows ({@see shows()}) is
+ * read as PayPal shows it, beside what its orders hold. Each client the library answers for gets an access
+ * token at its first call, as the library does, and gets none while PayPal fails on its side or is out of
+ * reach, which the library raises alike; its own test asks for a token with the credentials it names, which
+ * PayPal refuses unless they are the app's. A POST that carries `PayPal-Request-Id` is answered, when the
+ * same id comes again for the same call, with what it answered the first time, and does nothing more, as
+ * PayPal documents; an answer of PayPal failing on its side is not kept, so the same call sent again is
+ * made again. An order waits for the payer (`PAYER_ACTION_REQUIRED`) until it is approved, and is then
+ * captured once: a second capture under another id is `ORDER_ALREADY_CAPTURED`. A test chooses how an
+ * order's capture ends, how the refunds of the next capture end, and whether a capture fails on PayPal's
+ * side before or after it took the money. A refund is held to what is left of its capture after the
+ * refunds made of it before, and the capture is marked refunded in part or in whole. A `custom_id` past
+ * PayPal's 127 characters is turned away, as its references write. A setup token's approval page is on
+ * `www.sandbox.paypal.com`, named by the setup token's own id, as the sandbox answers it. An order or a
+ * setup token made for PayPal's card fields carries a card as its payment source, and waits until the
+ * payer types a card into the fields and submits them, which {@see approve()} stands for; the vault then
+ * keeps a card, shown by its brand, last four digits and expiry. An order made with no payment source, to
+ * charge a saved method, is `CREATED`, and is captured only with a vault id it holds as its payment source
+ * and a stored credential the merchant started: a vault id it does not hold is denied with
+ * `PERMISSION_DENIED`, as the sandbox answers it, and a test chooses how the charges of the next method
+ * saved end ({@see nextMethodChargesEndWith()}). A test can also have PayPal answer the next call of a type
+ * as it says ({@see respondNext()}), act on the next capture or refund and lose its answer on the way back
  * ({@see losesNextResponse()}), or change an order between the plugin's read of it and its capture
- * ({@see afterNextRead()}). The legacy confirmation address answers `VERIFIED` for a message it sent,
- * byte for byte, and `INVALID` for any other; the certificate host serves the one signing certificate it
- * was given. Nothing leaves the process.
+ * ({@see afterNextRead()}). The legacy confirmation address answers `VERIFIED` for a message it sent, byte
+ * for byte, and `INVALID` for any other; the certificate host serves the one signing certificate it was
+ * given. Nothing leaves the process.
  */
 final class RecordedPayPal
 {

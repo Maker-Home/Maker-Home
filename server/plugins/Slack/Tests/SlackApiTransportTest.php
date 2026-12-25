@@ -29,9 +29,6 @@ final class SlackApiTransportTest extends TestCase
     /** @var list<TlsListener> */
     private array $listeners = [];
 
-    /**
-     * Make the certificates, one trusted and one not, for the run.
-     */
     #[\Override]
     public static function setUpBeforeClass(): void
     {
@@ -40,9 +37,6 @@ final class SlackApiTransportTest extends TestCase
         self::$untrusted = TlsListener::issue('localhost');
     }
 
-    /**
-     * Stop every listener the test started.
-     */
     #[\Override]
     protected function tearDown(): void
     {
@@ -52,9 +46,6 @@ final class SlackApiTransportTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * A method that writes is posted as json with the token and its answer read.
-     */
     public function test_a_method_that_writes_is_posted_as_json_with_the_token_and_its_answer_read(): void
     {
         $listener = $this->listen(self::$trusted, 'body', '{"ok":true,"channel":"D0123ABCDE","ts":"1800000000.000100"}');
@@ -70,9 +61,6 @@ final class SlackApiTransportTest extends TestCase
         $this->assertSame(['channel' => 'U0123ABCDE', 'text' => 'Hello', 'mrkdwn' => false], json_decode($requests[0]['body'], true));
     }
 
-    /**
-     * A method that reads is posted as a form.
-     */
     public function test_a_method_that_reads_is_posted_as_a_form(): void
     {
         $listener = $this->listen(self::$trusted, 'body', '{"ok":false,"error":"users_not_found"}');
@@ -83,9 +71,6 @@ final class SlackApiTransportTest extends TestCase
         $this->assertSame('email=member%40example.org', $listener->requests()[0]['body']);
     }
 
-    /**
-     * A redirect is answered as its status and not followed.
-     */
     public function test_a_redirect_is_answered_as_its_status_and_not_followed(): void
     {
         $listener = $this->listen(self::$trusted, 'redirect');
@@ -97,9 +82,6 @@ final class SlackApiTransportTest extends TestCase
         $this->assertCount(1, $listener->requests(), 'The redirect is not followed.');
     }
 
-    /**
-     * A certificate from an authority not trusted is never spoken to.
-     */
     public function test_a_certificate_from_an_authority_not_trusted_is_never_spoken_to(): void
     {
         $listener = $this->listen(self::$untrusted, 'body', '{"ok":true}');
@@ -113,9 +95,6 @@ final class SlackApiTransportTest extends TestCase
         $this->assertSame([], $listener->requests(), 'Nothing is sent over a connection whose certificate failed.');
     }
 
-    /**
-     * A closed port is a time out.
-     */
     public function test_a_closed_port_is_a_time_out(): void
     {
         $this->expectException(PluginTimedOut::class);

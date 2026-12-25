@@ -12,15 +12,12 @@ use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\PayPalValues;
 
 /**
- * The translations between the system's values and PayPal's (`docs/requirements/payments.md`, R162): an
+ * The translations between the system's values and PayPal's (PAY-16): an
  * amount in minor units as PayPal writes it, in the currencies PayPal takes in whole units though they
  * have two decimals, and the system's reference as PayPal keeps it.
  */
 final class PayPalValuesTest extends TestCase
 {
-    /**
-     * A card's brand is handed on in the usual spelling of its network and one not known as PayPal gave it.
-     */
     public function test_a_card_s_brand_is_handed_on_in_the_usual_spelling_of_its_network_and_one_not_known_as_paypal_gave_it(): void
     {
         $spelled = array_map(static fn (string $brand): string => PayPalTranslation::cardBrand($brand), ['VISA', 'MASTERCARD', 'AMEX', 'DISCOVER', 'DINERS', 'JCB', 'CHINA_UNION_PAY', 'MAESTRO']);
@@ -36,9 +33,6 @@ final class PayPalValuesTest extends TestCase
         }
     }
 
-    /**
-     * A currency paypal takes in whole units is sent and read in the units the ledger counts.
-     */
     public function test_a_currency_paypal_takes_in_whole_units_is_sent_and_read_in_the_units_the_ledger_counts(): void
     {
         foreach ([['HUF', 500000, '5000'], ['TWD', 123400, '1234'], ['JPY', 5000, '5000'], ['USD', 2500, '25.00']] as [$currency, $minor, $written]) {
@@ -53,9 +47,6 @@ final class PayPalValuesTest extends TestCase
         }
     }
 
-    /**
-     * An amount is written and read with as many decimals as its currency has, never two assumed.
-     */
     public function test_an_amount_is_written_and_read_with_as_many_decimals_as_its_currency_has(): void
     {
         foreach ([['KWD', 12345, '12.345'], ['KWD', 5, '0.005'], ['CLF', 10000, '1.0000'], ['CLP', 2500, '2500'], ['EUR', 7, '0.07']] as [$currency, $minor, $written]) {
@@ -66,9 +57,6 @@ final class PayPalValuesTest extends TestCase
         $this->assertNull(PayPalValues::decimal('1.2345', 'KWD'), 'More decimals than the currency has is not an amount.');
     }
 
-    /**
-     * An amount of forint or new taiwan dollars with a part of a unit cannot be sent.
-     */
     public function test_an_amount_of_forint_or_new_taiwan_dollars_with_a_part_of_a_unit_cannot_be_sent(): void
     {
         $this->assertNull(PayPalValues::amount(new Money(500050, 'HUF')));
@@ -77,9 +65,6 @@ final class PayPalValuesTest extends TestCase
         $this->assertSame(500000, PayPalValues::decimal('5000.00', 'HUF')?->amount);
     }
 
-    /**
-     * A reference paypal can keep is kept as itself and a longer one as its digest.
-     */
     public function test_a_reference_paypal_can_keep_is_kept_as_itself_and_a_longer_one_as_its_digest(): void
     {
         $short = 'chk:'.str_repeat('a', 123);

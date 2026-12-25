@@ -1,4 +1,4 @@
-// The shape of an id the server gives a record (docs/codingStandards.md, Database and data): exactly
+// The shape of an id the server gives a record (codingStandards.md, Database and data): exactly
 // ID_LENGTH letters and digits. Every browser test that checks an id in an address reads it here, and no
 // other file writes the length.
 

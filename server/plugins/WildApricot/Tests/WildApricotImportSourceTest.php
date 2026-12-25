@@ -117,10 +117,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     /** The source as a writer of the roll, made at its first use in a test. */
     private ?WildApricotImportSource $writer = null;
 
-    /**
-     * The faked account, its clock and its pacing: two members, one contact whose membership is switched
-     * off, and two that never had a level.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -196,9 +192,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         };
     }
 
-    /**
-     * The recorded account answers in the shapes the account gives.
-     */
     public function test_the_recorded_account_answers_in_the_shapes_the_account_gives(): void
     {
         $date = $this->clock->now()->modify('-3 days')->format('Y-m-d\T00:00:00');
@@ -239,9 +232,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[-+]\d{2}:\d{2}$/', $member['ProfileLastUpdated']);
     }
 
-    /**
-     * A contact is read as a person and its membership as a membership by the map.
-     */
     public function test_a_contact_is_read_as_a_person_and_its_membership_as_a_membership_by_the_map(): void
     {
         $this->account->hold(RecordedAccount::contact(901, 'Reed', $this->clock->now(), 9, [
@@ -290,10 +280,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertNull($this->recordOf($memberships, '901:9')->changedAt, 'A profile\'s last change says nothing of a membership.');
     }
 
-    /**
-     * A contact's member groups are given by id, in the order listed and with no day, and each group of the
-     * account by its name alone.
-     */
     public function test_a_contacts_member_groups_are_given_by_id_and_each_group_by_its_name(): void
     {
         $this->account->hold(RecordedAccount::contact(930, 'Grouped', $this->clock->now(), 7, ['Group participation' => RecordedAccount::inGroups([302 => 'Sample group 2', 301 => 'Sample group 1'])]));
@@ -309,9 +295,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([['301', [ImportFields::NAME => 'Sample group 1', ImportFields::DESCRIPTION => null]], ['302', [ImportFields::NAME => 'Sample group 2', ImportFields::DESCRIPTION => null]], ['303', [ImportFields::NAME => 'Sample group 3', ImportFields::DESCRIPTION => null]]], array_map(static fn (ImportedRecord $record): array => [$record->externalId, $record->fields], $groups), 'A group is its id and its name, and no description where it has none.');
     }
 
-    /**
-     * A group carries its description where it has one.
-     */
     public function test_a_group_carries_its_description(): void
     {
         $this->account->holdGroup(399, 'Laser cutter', 'Safe use of the laser cutter.');
@@ -321,11 +304,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([ImportFields::NAME => 'Laser cutter', ImportFields::DESCRIPTION => 'Safe use of the laser cutter.'], $this->recordOf($groups, '399')->fields);
     }
 
-    /**
-     * The levels are read as plans, each field mapped, the fee in minor units of the account's currency; a
-     * period of every N years is yearly with a count of one or none, marked as assumed with none, and its own
-     * word with another count; a bundle gives its limit, or none.
-     */
     public function test_the_levels_are_read_as_plans_with_each_field_mapped(): void
     {
         $this->account->holdLevel(9, 'Family', ['Description' => 'Up to four people.', 'Type' => 'Bundle', 'BundleMembersLimit' => 4, 'MembershipFee' => 1234.5, 'RenewalPeriod' => ['Kind' => 'EveryNYears', 'YearsCount' => 1, 'StartFromJoinDate' => true, 'ApplicationReview' => ['AdminApprovalRequired' => true]]]);
@@ -346,10 +324,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertNull($this->recordOf($plans, '12')->fields[ImportFields::PLAN_PRICE], 'A level with no fee gives no price.');
     }
 
-    /**
-     * A map that reads no contact's groups reads no group, and one that reads them in a way other than one
-     * place alone is refused.
-     */
     public function test_a_map_without_groups_reads_none_and_one_that_reads_them_otherwise_is_refused(): void
     {
         $map = json_decode(self::FIELD_MAP, true, 8, JSON_THROW_ON_ERROR);
@@ -367,9 +341,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame('The field map\'s people says where groups comes from as one place alone: the list of the member groups a contact is in.', FieldMap::read(json_encode($map, JSON_THROW_ON_ERROR)));
     }
 
-    /**
-     * A contact that never had a level is read as a person and gives no membership.
-     */
     public function test_a_contact_that_never_had_a_level_is_read_as_a_person_and_gives_no_membership(): void
     {
         $people = $this->readAll($this->source(), ImportType::People);
@@ -383,9 +354,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame(['101:7', '102:7', '103:7'], array_map(static fn (ImportedRecord $record): string => $record->externalId, $memberships));
     }
 
-    /**
-     * A membership switched off is given as not in force and its bundle as empty.
-     */
     public function test_a_membership_switched_off_is_given_as_not_in_force_and_its_bundle_as_empty(): void
     {
         $this->account->hold(
@@ -406,9 +374,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame(['61', false], [$this->recordOf($people, '911')->fields[ImportFields::HOUSEHOLD_REFERENCE], $this->recordOf($people, '911')->fields[ImportFields::HOUSEHOLD_PAYER]], 'Member role is plain text.');
     }
 
-    /**
-     * A chat account of another shape is not given.
-     */
     public function test_a_chat_account_of_another_shape_is_not_given(): void
     {
         $this->account->hold(
@@ -424,9 +389,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame('U07QX4RT2', $this->recordOf($people, '922')->fields[ImportFields::CHAT_ACCOUNT] ?? null);
     }
 
-    /**
-     * An invoice is read by its id for its lines and a payment with what it pays.
-     */
     public function test_an_invoice_is_read_by_its_id_for_its_lines_and_a_payment_with_what_it_pays(): void
     {
         $date = $this->clock->now()->modify('-2 days')->format('Y-m-d\T00:00:00');
@@ -477,10 +439,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(self::INVOICES + 1, $byId, 'Each invoice is read by its id, since its list carries no lines.');
     }
 
-    /**
-     * A refund the account allocated to two payments is given on each, with its own share and its day,
-     * read from the allocations at no call of its own.
-     */
     public function test_a_refund_allocated_to_two_payments_is_given_on_each_with_its_own_share_and_no_call_of_its_own(): void
     {
         $date = $this->clock->now()->modify('-3 days')->format('Y-m-d\T00:00:00');
@@ -506,9 +464,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([], $refundReads, 'No refund is read by its id: the allocation gives its share and its day.');
     }
 
-    /**
-     * Every payment is read past the first hundred and no list of ids is taken.
-     */
     public function test_every_payment_is_read_past_the_first_hundred_and_no_list_of_ids_is_taken(): void
     {
         $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
@@ -524,9 +479,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([], array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), 'idsOnly') && ! str_contains($request->url(), '/contacts'))), 'No list of the ids of documents is read.');
     }
 
-    /**
-     * A voided invoice is read from its list with the day it was voided.
-     */
     public function test_a_voided_invoice_is_read_from_its_list_with_the_day_it_was_voided(): void
     {
         $this->account->voidInvoice(503, $this->clock->now()->format('Y-m-d\TH:i:s'));
@@ -538,9 +490,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(0, array_filter($this->account->requests(), static fn (Request $request): bool => str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/invoices/503')), 'A voided invoice needs no lines, and is not read by its id.');
     }
 
-    /**
-     * A card gives the four digits of the one shape and nothing else of its text goes anywhere.
-     */
     public function test_a_card_gives_the_four_digits_of_the_one_shape_and_nothing_else_of_its_text_goes_anywhere(): void
     {
         $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
@@ -585,9 +534,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertTrue(self::holdsText('7311 9902', [], [new Refusal(RefusalCode::Unavailable, 'Read Card on file 7311 9902 4400.', '')]), 'And in a refusal\'s words.');
     }
 
-    /**
-     * A map that reads an admin's own note, or reads a card's text twice, is refused.
-     */
     public function test_a_map_that_reads_an_admins_own_note_or_reads_a_cards_text_twice_is_refused(): void
     {
         $refused = [
@@ -613,10 +559,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertFalse($bySystemCode->selfTest()->passed);
     }
 
-    /**
-     * A map that reads a field by its place in the contact's own list of fields is refused at a run's first
-     * page and by its own test, before any call, naming the entry.
-     */
     public function test_a_map_that_reads_into_the_contacts_own_list_of_fields_is_refused_and_reads_nothing(): void
     {
         $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace('"phone": "Phone",', '"phone": "FieldValues.0.Value",', self::FIELD_MAP)]);
@@ -629,10 +571,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertFalse($source->selfTest()->passed);
     }
 
-    /**
-     * A map that reads the field an access card's number is in for another entry, naming that field once
-     * by its name and once by its system code, is refused from the account's fields, naming the entry.
-     */
     public function test_a_map_that_reads_a_cards_field_by_another_name_for_another_entry_is_refused(): void
     {
         $twoWays = [
@@ -649,9 +587,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         }
     }
 
-    /**
-     * An outline gives each document as its list shows it at no call for each.
-     */
     public function test_an_outline_gives_each_document_as_its_list_shows_it_at_no_call_for_each(): void
     {
         $this->account->voidInvoice(503, $this->clock->now()->format('Y-m-d\TH:i:s'));
@@ -674,9 +609,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([], array_values($detail), 'Nothing is read for each document.');
     }
 
-    /**
-     * A document's moment is read in the account's own time zone.
-     */
     public function test_a_documents_moment_is_read_in_the_accounts_own_time_zone(): void
     {
         $this->account->touchPayment(701, '2030-01-15T10:30:00');
@@ -686,9 +618,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame('2030-01-15T15:30:00+00:00', $this->recordOf($payments, '701')->changedAt?->setTimezone(new \DateTimeZone('UTC'))->format('c'), 'A moment with no offset is the account\'s own time.');
     }
 
-    /**
-     * The documents of named people are read whole by contact.
-     */
     public function test_the_documents_of_named_people_are_read_whole_by_contact(): void
     {
         $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
@@ -711,9 +640,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         }
     }
 
-    /**
-     * A list that changes while it is read is read again and one never whole is refused.
-     */
     public function test_a_list_that_changes_while_it_is_read_is_read_again_and_one_never_whole_is_refused(): void
     {
         $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
@@ -758,9 +684,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertStringContainsString('could not be shown whole', $refused->message);
     }
 
-    /**
-     * The contact ids are held to the account's count.
-     */
     public function test_the_contact_ids_are_held_to_the_accounts_count(): void
     {
         $this->account->beforeAnswer = function (Request $request): void {
@@ -787,9 +710,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(2 * WildApricotImportSource::READS_OF_A_LIST, $answers, 'The ids are read three times, each on the page after a count, before the list is refused.');
     }
 
-    /**
-     * No page makes more than its calls whatever it reads.
-     */
     public function test_no_page_makes_more_than_its_calls_whatever_it_reads(): void
     {
         $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
@@ -816,9 +736,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame(20, WildApricotImportSource::CALLS_PER_PAGE);
     }
 
-    /**
-     * A run with nothing new reads the contacts and the outlines alone.
-     */
     public function test_a_run_with_nothing_new_reads_the_contacts_and_the_outlines_alone(): void
     {
         $date = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
@@ -840,9 +757,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(2 * (3 + 10) + 2 * (3 + 3), $calls);
     }
 
-    /**
-     * A refresh reads the money of the contacts it names and skips what is gone.
-     */
     public function test_a_refresh_reads_the_money_of_the_contacts_it_names_and_skips_what_is_gone(): void
     {
         $this->account->beforeAnswer = function (Request $request): void {
@@ -868,9 +782,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertInstanceOf(Refusal::class, $source->fetch(new ImportRequest(ImportType::Invoices, (string) $payments->nextCursor)), 'A cursor of payments is no cursor of invoices.');
     }
 
-    /**
-     * A map without money reads none and a mistyped property stops the read.
-     */
     public function test_a_map_without_money_reads_none_and_a_mistyped_property_stops_the_read(): void
     {
         $withoutMoney = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::peopleOnlyMap()]);
@@ -886,9 +797,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertFalse($mistyped->selfTest()->passed);
     }
 
-    /**
-     * A contact added or removed during a read shifts no other.
-     */
     public function test_a_contact_added_or_removed_during_a_read_shifts_no_other(): void
     {
         $source = $this->source();
@@ -915,9 +823,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(1, array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), 'idsOnly=true')), 'The ids are read once, at the start.');
     }
 
-    /**
-     * Nothing is read while the field map is not set or cannot be read.
-     */
     public function test_nothing_is_read_while_the_field_map_is_not_set_or_cannot_be_read(): void
     {
         $maps = [null, '', '{"people": {"email": "Email"}}', 'not json', '{"people": {"name": "FirstName", "favouriteColour": "Colour"}}'];
@@ -938,9 +843,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([], $this->account->requests(), 'Not a single call is made without a map.');
     }
 
-    /**
-     * Nothing is read without a key and its own test says so.
-     */
     public function test_nothing_is_read_without_a_key_and_its_own_test_says_so(): void
     {
         $source = $this->sourceWith(['fieldMap' => self::FIELD_MAP]);
@@ -954,9 +856,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([], $this->account->requests());
     }
 
-    /**
-     * Its own test takes a token and names the account and the map.
-     */
     public function test_its_own_test_takes_a_token_and_names_the_account_and_the_map(): void
     {
         $outcome = $this->sourceWith(['apiKey' => RecordedAccount::KEY])->selfTest();
@@ -967,9 +866,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(1, $this->account->requests(), 'With no map, only the token is asked for.');
     }
 
-    /**
-     * A mistyped name in the map stops the read at its first page and its own test names it.
-     */
     public function test_a_mistyped_name_in_the_map_stops_the_read_at_its_first_page_and_its_own_test_names_it(): void
     {
         $mistyped = str_replace('"Renewal due"', '"Renewal dew"', self::FIELD_MAP);
@@ -986,11 +882,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertTrue($this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP])->selfTest()->passed, 'The map as surveyed passes.');
     }
 
-    /**
-     * A map that turns card payments into a way of paying the import does not hold, as one saved before
-     * the rename of that way does, reads nothing at the start of a run, makes no call, and fails its own
-     * test, naming the value.
-     */
     public function test_a_map_value_the_import_does_not_hold_stops_a_run_before_any_call_and_fails_its_own_test(): void
     {
         $old = str_replace('"Credit card": "plugin"', '"Credit card": "card"', self::FIELD_MAP);
@@ -1010,9 +901,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertStringContainsString($why, $outcome->detail);
     }
 
-    /**
-     * A refresh reads only the people it names.
-     */
     public function test_a_refresh_reads_only_the_people_it_names(): void
     {
         $page = $this->source()->fetch(new ImportRequest(ImportType::People, null, null, 100, ['102', '104']));
@@ -1023,11 +911,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(0, array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), 'idsOnly=true')));
     }
 
-    /**
-     * A page of contacts the account does not answer in time is asked for again at half the size, in the
-     * next call, and the read goes on at the size that answered, which its page then shows; the size is
-     * kept in the plugin's store once, at the end of the read, and not page by page.
-     */
     public function test_a_page_that_times_out_is_asked_again_at_half_the_size_and_the_read_goes_on(): void
     {
         $this->holdMany(40);
@@ -1068,11 +951,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->getDetail($source, 'Contacts read at a time'));
     }
 
-    /**
-     * After a slow minute has taken the page down to one contact, pages that answer quickly grow it back,
-     * doubling after each three quick pages in a row, up to the size it began with; its page says it went
-     * down and came back.
-     */
     public function test_the_page_size_grows_back_after_a_slow_minute(): void
     {
         $this->holdMany(150);
@@ -1107,9 +985,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame('25 in the last read; reduced to 1 earlier in the read because the account responded slowly', $this->getDetail($source, 'Contacts read at a time'));
     }
 
-    /**
-     * A page that answers, but slowly, counts against growing: the size stays where it answered.
-     */
     public function test_a_page_that_answers_slowly_does_not_grow_the_size(): void
     {
         $this->holdMany(60);
@@ -1132,10 +1007,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([6], array_values(array_unique(array_slice($sizes, 2, -1))), 'Every later page asks for 6, none for more.');
     }
 
-    /**
-     * One contact that still does not answer in time gives the read up, and the refusal names every size
-     * tried; with no page answered, no size is kept.
-     */
     public function test_one_contact_that_still_times_out_gives_the_read_up_with_the_sizes_it_tried(): void
     {
         $this->holdMany(40);
@@ -1159,10 +1030,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertNull($store->get('contactPageSizeLeast'));
     }
 
-    /**
-     * A read that settles at the sizes the last one settled at writes nothing to the plugin's store, so
-     * the audit trail gains no entry for a value that did not change.
-     */
     public function test_a_read_that_settles_where_the_last_one_did_writes_nothing_to_the_store(): void
     {
         $this->holdMany(40);
@@ -1263,10 +1130,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->getDetail($source, 'Contacts read at a time'));
     }
 
-    /**
-     * The first page of contacts has the same room as every later one: each call begins a budget of its
-     * own, and its page is given what is left of it after the call's own wait.
-     */
     public function test_the_first_page_of_contacts_has_the_same_room_as_the_rest(): void
     {
         $this->holdMany(40);
@@ -1290,9 +1153,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame($pages[0], $pages[1], 'The first page of contacts is given as long as the next.');
     }
 
-    /**
-     * A type it does not read is refused, and it says it reads what changed since a moment.
-     */
     public function test_a_type_it_does_not_read_is_refused_and_it_says_it_reads_what_changed(): void
     {
         $type = $this->source()->fetch(new ImportRequest(ImportType::Lists));
@@ -1304,10 +1164,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertContains(ImportSourceAbility::ReadsEvents, $this->abilities());
     }
 
-    /**
-     * Given a moment, the contacts are counted and their ids listed by the filter on the day their profile
-     * last changed, in the account's own time, and then read by id.
-     */
     public function test_people_given_a_moment_are_counted_and_listed_by_the_day_their_profile_changed_and_read_by_id(): void
     {
         $this->account->hold(RecordedAccount::contact(190, 'Older', $this->clock->now()->modify('-10 days')));
@@ -1331,10 +1187,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertNotSame([], array_filter($lists, static fn (Request $request): bool => str_contains(urldecode($request->url()), 'Id in [')), 'The contacts are then read by id.');
     }
 
-    /**
-     * Given a moment, the invoices and payments are counted and listed from the day it falls on, and held
-     * to their count.
-     */
     public function test_documents_given_a_moment_are_counted_and_listed_from_its_day_and_held_to_the_count(): void
     {
         $today = $this->clock->now()->format('Y-m-d\T00:00:00');
@@ -1353,9 +1205,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertCount(2, array_filter($lists, static fn (Request $request): bool => str_contains(urldecode($request->url()), '$count=true')), 'It is counted before it is read and again after.');
     }
 
-    /**
-     * Given a moment, events and member groups are read whole, since the account narrows neither by one.
-     */
     public function test_events_and_groups_given_a_moment_are_read_whole(): void
     {
         $since = $this->clock->now()->modify('-1 day');

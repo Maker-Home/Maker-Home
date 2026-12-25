@@ -20,12 +20,11 @@ use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalSubscriptionPayments;
 
 /**
- * What the PayPal plugin reads as the payments of the subscriptions PayPal runs itself
- * (MIG-35): each completed payment received whose reference is a subscription's, read from PayPal's
- * transaction search as recorded, the clock stopped, with its payer's address. Every other record is left
- * out; the period is read in windows PayPal takes, a page of PayPal's at a time; a search PayPal does not
- * allow asks an admin, and one it fails is tried again later; and nothing of a payer or a payment is sent
- * that the search does not need, or logged.
+ * The PayPal plugin reads as the payments of the subscriptions PayPal runs itself each completed payment
+ * received whose reference is a subscription's, from PayPal's transaction search, with its payer's address
+ * and every other record left out, the period read in windows PayPal takes, a page of PayPal's at a time, a
+ * search PayPal does not allow asking an admin and one it fails tried again later, and nothing of a payer or
+ * a payment sent that the search does not need, or logged (MIG-35).
  */
 final class PayPalSubscriptionPaymentsTest extends TestCase
 {
@@ -38,9 +37,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
     /** The plugin's world, fresh for each test. */
     private PayPalHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -48,9 +44,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * The manifest declares it and its least authority is left as it was.
-     */
     public function test_the_manifest_declares_it_and_its_least_authority_is_left_as_it_was(): void
     {
         $manifest = json_decode((string) file_get_contents(__DIR__.'/../manifest.json'), true);
@@ -60,9 +53,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $this->assertStringContainsString('Transaction search, and nothing else', (string) ($manifest['leastAuthority'] ?? ''));
     }
 
-    /**
-     * Only completed payments received for a subscription are kept.
-     */
     public function test_only_completed_payments_received_for_a_subscription_are_kept(): void
     {
         $paypal = $this->harness->paypal;
@@ -89,9 +79,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $this->assertNull($page->nextCursor);
     }
 
-    /**
-     * The period is read in windows of at most thirty one days the oldest first.
-     */
     public function test_the_period_is_read_in_windows_of_at_most_thirty_one_days_the_oldest_first(): void
     {
         $now = $this->harness->clock->now();
@@ -118,9 +105,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         ], $windows);
     }
 
-    /**
-     * Pages follow the cursor and a cursor it did not give is malformed.
-     */
     public function test_pages_follow_the_cursor_and_a_cursor_it_did_not_give_is_malformed(): void
     {
         $paypal = $this->harness->paypal;
@@ -149,9 +133,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $this->assertSame(['2', '100'], [$paypal->searches()[1]['page'] ?? null, $paypal->searches()[1]['page_size'] ?? null], 'The page asked for is PayPal\'s page, of the size the page asks.');
     }
 
-    /**
-     * The pages of one reading share one access token until it nears its end.
-     */
     public function test_the_pages_of_one_reading_share_one_access_token_until_it_nears_its_end(): void
     {
         $paypal = $this->harness->paypal;
@@ -163,7 +144,7 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
             $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $plugin->listSubscriptionPayments($this->period()));
         }
         $shared = $paypal->tokensAsked() - $before;
-        // The recorded token lasts 32,400 seconds; a minute before that it is no longer used.
+        // The recorded token lasts 32,400 seconds, and the plugin stops using it a minute before that.
         $this->harness->clock->advance(32_400 - PayPalApi::TOKEN_MARGIN_SECONDS);
         $plugin->listSubscriptionPayments($this->period());
 
@@ -171,9 +152,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $this->assertSame(2, $paypal->tokensAsked() - $before, 'A token near its end is not used again.');
     }
 
-    /**
-     * A token run out asks one new one and a second refusal or a 403 asks an admin.
-     */
     public function test_a_token_run_out_asks_one_new_one_and_a_second_refusal_or_a_403_asks_an_admin(): void
     {
         $paypal = $this->harness->paypal;
@@ -197,9 +175,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         }
     }
 
-    /**
-     * PayPal failing on its side is unavailable and an answer not in JSON is nonsense.
-     */
     public function test_paypal_failing_on_its_side_is_unavailable_and_an_answer_not_in_json_is_nonsense(): void
     {
         $this->harness->paypal->respondsNextSearch(200, '<html><body>Maintenance</body></html>', 'text/html');
@@ -226,9 +201,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $this->assertSame(RefusalCode::Unavailable, $unset->code, 'Settings not complete are refused before anything is asked.');
     }
 
-    /**
-     * The search asks the dates its fields and its page and nothing else of the sandbox alone.
-     */
     public function test_the_search_asks_the_dates_its_fields_and_its_page_and_nothing_else_of_the_sandbox_alone(): void
     {
         $paypal = $this->harness->paypal;
@@ -259,9 +231,6 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         }
     }
 
-    /**
-     * No id, amount or address is logged.
-     */
     public function test_no_id_amount_or_address_is_logged(): void
     {
         $paypal = $this->harness->paypal;

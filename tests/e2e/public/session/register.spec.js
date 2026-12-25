@@ -1,11 +1,7 @@
-// A member registers for a session from its panel and cancels (EVT-3, EVT-7, EVT-12, POR-8),
-// on the sessions the memberRegisterScreens fixture makes, on a desktop: a free class, whose "are you
-// sure" box opens as the modal over the page and Keep my registration closes it alone; a priced class that
-// asks an agreement, which opens in the modal over the session and is signed on its own page and never by
-// a tick; and a full one, whose waiting list a member joins and leaves (EVT-31). With script off the panel
-// is the box at the top of the session's own page and the "are you sure" box opens in place. Each flow is
-// proven twice: by the panel as it is drawn again, and by the member's page of registrations, which reads
-// the server.
+// A member registers for a session from its panel and cancels, on a desktop and with script off: a free
+// class with its "are you sure" box, a priced class that asks an agreement signed on its own page, and a full
+// one whose waiting list the member joins and leaves, each proven by the panel drawn again and by the
+// member's page of registrations (EVT-3, EVT-7, EVT-12, EVT-31, POR-8).
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';

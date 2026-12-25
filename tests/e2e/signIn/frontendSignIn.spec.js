@@ -1,10 +1,8 @@
-// Signing in on the frontend's own form, driven as a person does (API-13, API-16, SEC-7,
-// SEC-16, SEC-18, SEC-19, D199): a password signs the browser in and it comes back to the page it asked
-// for; a wrong password and an address nobody signs in with are told the same, in one sentence drawn
-// once, and the password typed is never drawn back; after the free wrong guesses the next one waits, and the right password goes through
-// once the wait is over; the browser holds the frontend's cookies and none of the server's; signing
-// out signs the browser out, and the next page asks again. A person signing in here never visits the
-// server's host: the frontend passes what was typed to the API.
+// Signing in on the frontend's own form, driven as a person does: a password signs the browser in and brings
+// it back to the page it asked for, a wrong password and an unknown address are told the same, the free
+// wrong guesses are followed by a wait, the browser holds the frontend's cookies and none of the server's,
+// and a person signing in here never visits the server's host (API-13, API-16, SEC-7, SEC-16, SEC-18,
+// SEC-19).
 //
 // A refused form may be drawn again in place with its refusal's status, which the browser logs as an
 // error of its own; each test says so for the form's address first (helpers/watch.js).

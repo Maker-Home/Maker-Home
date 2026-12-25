@@ -27,7 +27,7 @@ use Tests\TestCase;
  * and no `cdata`, so the plugin's own verdict on the dummy token never passes; whether an answer passes
  * is tested by scripted answers alone ({@see RecordedTurnstile}).
  *
- * This comment is the plugin's own list of what is still to confirm (R365): each point is
+ * This comment is the plugin's own list of what is still to confirm (`codingStandards.md`, Dependencies, plugins and hooks): each point is
  * built to Cloudflare's documentation, its scripted answer says what the documentation says, and only
  * Cloudflare can show it.
  *
@@ -54,9 +54,6 @@ final class TurnstileSandboxTest extends TestCase
     /** The token Cloudflare's test site keys give. */
     private const string DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
-    /**
-     * Its own test passes with the test keys.
-     */
     public function test_its_own_test_passes_with_the_test_keys(): void
     {
         $outcome = $this->plugin(self::PASSING_SECRET_KEY)->selfTest();
@@ -64,9 +61,6 @@ final class TurnstileSandboxTest extends TestCase
         $this->assertTrue($outcome->passed, $outcome->detail);
     }
 
-    /**
-     * Cloudflare answers the dummy token as passed with the passing secret key and not with the failing one.
-     */
     public function test_cloudflare_passes_the_dummy_token_with_the_passing_secret_key_and_not_with_the_failing_one(): void
     {
         $this->plugin(self::PASSING_SECRET_KEY);

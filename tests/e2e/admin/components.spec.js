@@ -1,9 +1,8 @@
-// The smoke of Frontend components, on a desktop: the overview, each group's page of the kit and each page
-// of the theme's elements, all in the reference's own shell, which together show every component the
-// screens use, and the overview in the kit's own shell for the admin area (D168).
-// Then what the kit's parts do on a wide screen: the reference's menu marks the page shown, the switch
-// marks the admin side, and the account menu opens and Escape closes it (assets/menu.js). The pages are
-// opened by a browser nobody is signed in through.
+// The smoke of Frontend components on a desktop, the overview, each group's page of the kit and each page
+// of the theme's elements in the reference's own shell and the overview in the kit's own shell for the
+// admin area, opened by a browser nobody is signed in through, and what the kit's parts do on a wide
+// screen, the menu marking the page shown, the switch marking the admin side, and the account menu opening
+// and closing (OPS-18; assets/menu.js).
 
 import { openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';

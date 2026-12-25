@@ -1,12 +1,7 @@
-// A visitor registers for a class without signing in, on the nonmember's side of its panel
-// (EVT-4, EVT-6, D214, D243, D287), on the sessions the publicSessionScreens fixture makes. The side is headed
-// "Not a member? Register here" and never says guest; it asks a name and the email address twice, which
-// must match, and offers "Add a
-// child", which draws a child's fields with "Remove" and "+ Add child". Pressing "Continue to
-// payment" holds the seat and lands on the checkout page; coming back unpaid, the panel says the seat is
-// held, until when, with Pay; letting the seat go draws the form again. A press with nothing typed comes
-// back in the server's words. Each is done on a desktop, and with script off on the session's own page;
-// the side at 360 pixels is a row of the phone project's views. Paying for the seat is nonmemberPay.spec.js.
+// A visitor registers for a class without signing in, on the nonmember's side of its panel, on a desktop and
+// with script off: the side asks a name and the email address twice, offers to add a child, holds the seat on
+// "Continue to payment" and says so until paid, and answers a press with nothing typed in the server's words
+// (EVT-4, EVT-6).
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { ID, idPattern } from '../../helpers/ids.js';

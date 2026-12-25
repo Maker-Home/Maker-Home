@@ -15,9 +15,6 @@ use Plugins\WildApricot\FieldMap;
  */
 final class FieldMapTest extends TestCase
 {
-    /**
-     * The map of the plugin test reads and finds values by property path and field.
-     */
     public function test_the_map_of_the_plugin_test_reads_and_finds_values_by_property_path_and_field(): void
     {
         $map = FieldMap::read(WildApricotImportSourceTest::FIELD_MAP);
@@ -57,10 +54,6 @@ final class FieldMapTest extends TestCase
         $this->assertNull($map->membership(['Id' => 4, 'FirstName' => 'Vale']), 'A contact with no level holds no membership.');
     }
 
-    /**
-     * A name that is neither a documented property of a contact nor one of the account's fields is found,
-     * however it is spelled, and a dotted path is judged by its first step.
-     */
     public function test_a_name_the_account_has_no_field_for_is_named(): void
     {
         $map = FieldMap::read('{"people": {"name": ["FirstName", "LastName"], "email": "Emial"}, "memberships": {"planRef": "MembershipLevel.Id", "paidThrough": "Renewal dew", "memberSince": "Member since"}}');
@@ -72,10 +65,6 @@ final class FieldMapTest extends TestCase
         $this->assertSame([], $surveyed->unknownNames([...array_keys(RecordedAccount::FIELDS), ...array_values(RecordedAccount::FIELDS)]));
     }
 
-    /**
-     * The card's digits come only from the one shape, on a payment through a payment company, and a
-     * matched shape gives the value whole or nothing.
-     */
     public function test_a_cards_digits_come_from_the_one_shape_alone(): void
     {
         $map = FieldMap::read(WildApricotImportSourceTest::FIELD_MAP);
@@ -89,10 +78,6 @@ final class FieldMapTest extends TestCase
         $this->assertArrayNotHasKey(ImportFields::CARD_LAST_DIGITS, $map->payment($payment('Check', 'Visa card ending with *4242'), []) ?? [], 'A check\'s number is no card\'s digits.');
     }
 
-    /**
-     * The map of the plugin test gives a subscription's id only where the whole value has its shape, and
-     * the payer's email address beside it as the account holds it.
-     */
     public function test_a_subscriptions_id_is_given_only_in_its_shape_with_the_payers_email(): void
     {
         $map = FieldMap::read(WildApricotImportSourceTest::FIELD_MAP);
@@ -110,11 +95,6 @@ final class FieldMapTest extends TestCase
         }
     }
 
-    /**
-     * The map takes where the first and the second access card's numbers are, each as one place alone, and
-     * gives each as the contact carries it. The numbers are made up: they hold letters, which no card of
-     * the organization carries.
-     */
     public function test_the_access_cards_are_each_read_from_one_place_as_they_are(): void
     {
         $map = FieldMap::read('{"people": {"name": "DisplayName", "accessCard": "Sample first card", "secondAccessCard": "Sample second card"}}');
@@ -130,12 +110,6 @@ final class FieldMapTest extends TestCase
         $this->assertArrayNotHasKey(ImportFields::ACCESS_CARD, $map->person(['DisplayName' => 'Sample, Wren']), 'A contact that does not carry the field gives none.');
     }
 
-    /**
-     * Each agreement the map names by its id here is given for a contact whose field says they signed it: a
-     * yes, a text that equals the word that makes it yes, or a day, given as the day signed; a no, an empty
-     * field or another text gives none. An entry it cannot read, or one that reads an admin's note, is
-     * refused.
-     */
     public function test_the_agreements_a_contact_signed_are_given_by_the_ids_the_map_names(): void
     {
         $map = FieldMap::read('{"people": {"name": "DisplayName", "signatures": {"waiver-id": "Sample waiver", "agreement-id": {"from": "Sample agreement", "equals": "Signed"}, "dated-id": "Sample signed on"}}}');
@@ -160,11 +134,6 @@ final class FieldMapTest extends TestCase
         $this->assertSame("The field map's people reads Notes for the signature of waiver-id, which is an admin's own note at the account and is never shown to the person it is about, so it is never read.", FieldMap::read('{"people": {"name": "N", "signatures": {"waiver-id": "Notes"}}}'));
     }
 
-    /**
-     * A card's entry that reads more than one place, or makes anything of its value, is refused, and so is
-     * any other entry of any section that reads the place a card's number is in: the words name the entry,
-     * never a value.
-     */
     public function test_an_access_card_read_any_other_way_or_from_a_place_another_entry_reads_is_refused(): void
     {
         foreach (['accessCard', 'secondAccessCard'] as $field) {
@@ -184,9 +153,6 @@ final class FieldMapTest extends TestCase
         }
     }
 
-    /**
-     * A map that reads no memberships gives none.
-     */
     public function test_a_map_that_reads_no_memberships_gives_none(): void
     {
         $map = FieldMap::read('{"people": {"name": "DisplayName"}}');
@@ -196,9 +162,6 @@ final class FieldMapTest extends TestCase
         $this->assertSame([ImportFields::NAME => 'Sample, Wren'], $map->person(['DisplayName' => 'Sample, Wren']));
     }
 
-    /**
-     * A map it cannot read is refused saying why.
-     */
     public function test_a_map_it_cannot_read_is_refused_saying_why(): void
     {
         $cases = [
@@ -228,11 +191,6 @@ final class FieldMapTest extends TestCase
         }
     }
 
-    /**
-     * A value the map turns an account's value into that the import's catalogue does not hold is refused
-     * by name, as a map saved before a way of paying was renamed still turns card payments into the
-     * old name, so a run reads nothing and no record becomes a problem one at a time.
-     */
     public function test_a_value_the_import_does_not_hold_is_refused_naming_it(): void
     {
         $payments = '"payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": {"from": "Tender.Name", "values": {"Check": "check", "Credit card": "card"}}}';

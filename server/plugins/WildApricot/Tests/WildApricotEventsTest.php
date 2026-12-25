@@ -39,9 +39,6 @@ final class WildApricotEventsTest extends TestCase
     /** The plugin's log. */
     private MemoryLogger $log;
 
-    /**
-     * The faked account, with no event yet.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -52,9 +49,6 @@ final class WildApricotEventsTest extends TestCase
         $this->zone = new \DateTimeZone(sprintf('-%02d:00', intdiv(-RecordedAccount::UTC_OFFSET_MINUTES, 60)));
     }
 
-    /**
-     * Every event past and coming is given as an outline held to its count and read again where it differs.
-     */
     public function test_every_event_past_and_coming_is_given_as_an_outline_held_to_its_count_and_read_again_where_it_differs(): void
     {
         for ($id = 1; $id <= 130; $id++) {
@@ -89,9 +83,6 @@ final class WildApricotEventsTest extends TestCase
         $this->assertSame([], $this->detailRequests(), 'Nothing is read for each event.');
     }
 
-    /**
-     * A day with no time is the whole day in the offset it carries and an empty end gives none.
-     */
     public function test_a_day_with_no_time_is_the_whole_day_in_the_offset_it_carries_and_an_empty_end_gives_none(): void
     {
         // A day in daylight time, an hour off the account's one fixed offset, as the account writes it.
@@ -112,9 +103,6 @@ final class WildApricotEventsTest extends TestCase
         $this->assertArrayNotHasKey(ImportFields::ENDS_AT, $this->recordOf($outlines, '12')->fields);
     }
 
-    /**
-     * An event for admins alone gives admins and one for some levels members.
-     */
     public function test_an_event_for_admins_alone_gives_admins_and_one_for_some_levels_members(): void
     {
         $this->account->holdEvent($this->event(21, 3, ['AccessLevel' => 'AdminOnly']));
@@ -126,9 +114,6 @@ final class WildApricotEventsTest extends TestCase
         $this->assertSame(ImportFields::AUDIENCE_MEMBERS, $this->recordOf($outlines, '22')->fields[ImportFields::AUDIENCE]);
     }
 
-    /**
-     * An event in full gives its own times, its description as Markdown of a document's subset, and its seat limit.
-     */
     public function test_an_event_in_full_gives_its_own_times_its_description_as_markdown_and_its_seat_limit(): void
     {
         $this->account->holdEvent($this->event(31, 8, [
@@ -156,9 +141,6 @@ final class WildApricotEventsTest extends TestCase
         $this->assertArrayNotHasKey(ImportFields::SEAT_LIMIT, $this->recordOf($events, '33')->fields, 'Not every ticket states a limit.');
     }
 
-    /**
-     * The prices are the lowest ticket of each availability and none from the hosts ticket alone.
-     */
     public function test_the_prices_are_the_lowest_ticket_of_each_availability_and_none_from_the_hosts_ticket_alone(): void
     {
         $this->account->holdEvent($this->event(41, 5, ['Details' => ['RegistrationTypes' => [
@@ -180,9 +162,6 @@ final class WildApricotEventsTest extends TestCase
         $this->assertArrayNotHasKey(ImportFields::NONMEMBER_PRICE, $prices('44'));
     }
 
-    /**
-     * The hosts registration gives an instructor and no registration and the others each give one.
-     */
     public function test_the_hosts_registration_gives_an_instructor_and_no_registration_and_the_others_each_give_one(): void
     {
         $types = ['RegistrationTypes' => [RecordedAccount::ticket(1, 'Everyone', 10.0), RecordedAccount::ticket(9, 'CodeRequired', 0.0)]];
@@ -226,9 +205,6 @@ final class WildApricotEventsTest extends TestCase
         }
     }
 
-    /**
-     * No page of events makes more than its calls.
-     */
     public function test_no_page_of_events_makes_more_than_its_calls(): void
     {
         $ids = [];
@@ -262,9 +238,6 @@ final class WildApricotEventsTest extends TestCase
         }
     }
 
-    /**
-     * An event whose registrations never agree with their count is not answered and the others are.
-     */
     public function test_an_event_whose_registrations_never_agree_with_their_count_is_not_answered_and_the_others_are(): void
     {
         $this->account->holdEvent($this->event(71, 4), RecordedAccount::registration(701, 71, 801, 1));

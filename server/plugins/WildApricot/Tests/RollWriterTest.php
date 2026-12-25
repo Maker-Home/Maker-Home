@@ -24,7 +24,7 @@ use Tests\Support\Integrations\MemoryPluginStore;
  * the fields the specification names for it and nothing more, with the key that writes and only that one;
  * every look-up goes with the key that reads; a record is found by its id and then by the email address,
  * adopted, and never made twice; two records of one address are refused; and nothing at all is asked of
- * the account while no key to write is set. The clock is the test's own.
+ * the account while no key to write is set.
  */
 final class RollWriterTest extends TestCase
 {
@@ -46,9 +46,6 @@ final class RollWriterTest extends TestCase
 
     private MemoryPluginStore $store;
 
-    /**
-     * The faked account with one member in force and one switched off, and the test's clock and store.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -63,9 +60,6 @@ final class RollWriterTest extends TestCase
         );
     }
 
-    /**
-     * In force updates the contact with exactly the switch, the status, no invoice and the last paid day.
-     */
     public function test_in_force_updates_the_contact_with_exactly_the_switch_the_status_no_invoice_and_the_last_paid_day(): void
     {
         $day = $this->clock->now()->modify('+40 days')->format('Y-m-d');
@@ -82,9 +76,6 @@ final class RollWriterTest extends TestCase
         $this->assertKeysKeptApart();
     }
 
-    /**
-     * Not in force sends the switch alone.
-     */
     public function test_not_in_force_sends_the_switch_alone(): void
     {
         $written = $this->writer()->writeMembership(RollWrite::notInForce((string) self::MEMBER, null));
@@ -97,9 +88,6 @@ final class RollWriterTest extends TestCase
         $this->assertKeysKeptApart();
     }
 
-    /**
-     * Added makes a contact of exactly the address, the names, the level and no invoice, once.
-     */
     public function test_added_makes_a_contact_of_exactly_the_address_the_names_the_level_and_no_invoice_once(): void
     {
         $writer = $this->writer();
@@ -118,10 +106,6 @@ final class RollWriterTest extends TestCase
         $this->assertKeysKeptApart();
     }
 
-    /**
-     * A record is found by its link; a link the account no longer holds is not found and nothing is
-     * looked up by the address in its place; with no link, the address finds a contact of the same names.
-     */
     public function test_a_record_is_found_by_its_link_a_dead_link_is_not_found_and_the_address_serves_only_with_no_link(): void
     {
         $writer = $this->writer();
@@ -141,10 +125,6 @@ final class RollWriterTest extends TestCase
         $this->assertCount(1, $this->account->writes(), 'Only the write by the link reached the account: the second found nothing, and the third already showed it.');
     }
 
-    /**
-     * A contact of the person's address under another name is not taken for theirs: not adopted, not
-     * written, and no second contact is made.
-     */
     public function test_a_contact_of_the_address_under_another_name_is_not_adopted_written_or_doubled(): void
     {
         $writer = $this->writer();
@@ -160,12 +140,6 @@ final class RollWriterTest extends TestCase
         $this->assertSame([], $this->account->writes());
     }
 
-    /**
-     * A contact is put in force only where its renewal type is one the map names as not renewing
-     * automatically: an empty type, a type the map does not name, the automatic type, and a map that
-     * names no type that does not renew are each refused, and nothing is written; a confirmed manual type
-     * is written.
-     */
     public function test_a_contact_is_put_in_force_only_where_its_renewal_type_is_a_confirmed_manual_one(): void
     {
         $day = $this->clock->now()->modify('+40 days')->format('Y-m-d');
@@ -198,9 +172,6 @@ final class RollWriterTest extends TestCase
         $this->assertCount(1, $this->account->writes());
     }
 
-    /**
-     * A record that already shows what is asked is not written.
-     */
     public function test_a_record_that_already_shows_what_is_asked_is_not_written(): void
     {
         $writer = $this->writer();
@@ -216,9 +187,6 @@ final class RollWriterTest extends TestCase
         $this->assertSame([], $this->account->writes());
     }
 
-    /**
-     * Two contacts of one address are refused, and nothing is written.
-     */
     public function test_two_contacts_of_one_address_are_refused_and_nothing_is_written(): void
     {
         $twin = RecordedAccount::contact(103, 'Di', $this->clock->now(), self::LEVEL);
@@ -233,9 +201,6 @@ final class RollWriterTest extends TestCase
         $this->assertStringNotContainsString('contact-101@example.org', $refused->message.$refused->devMessage, 'A refusal carries no address.');
     }
 
-    /**
-     * Without a key to write, nothing is asked of the account.
-     */
     public function test_without_a_key_to_write_nothing_is_asked_of_the_account(): void
     {
         $writer = $this->writerWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => WildApricotImportSourceTest::FIELD_MAP]);
@@ -247,9 +212,6 @@ final class RollWriterTest extends TestCase
         $this->assertSame([], $this->account->requests());
     }
 
-    /**
-     * A write the account refuses is malformed, and a limit or a refused key is unavailable.
-     */
     public function test_a_write_the_account_refuses_is_malformed_and_a_limit_or_a_refused_key_is_unavailable(): void
     {
         $writer = $this->writer();
@@ -269,9 +231,6 @@ final class RollWriterTest extends TestCase
         $this->assertTrue($this->account->contactOf(self::MEMBER)['MembershipEnabled'] ?? null, 'Nothing was changed.');
     }
 
-    /**
-     * No call carries a header beyond its own, and no body more than the write.
-     */
     public function test_no_call_carries_a_header_beyond_its_own_and_no_body_more_than_the_write(): void
     {
         $writer = $this->writer();
@@ -290,9 +249,6 @@ final class RollWriterTest extends TestCase
         }
     }
 
-    /**
-     * Its page says whether the key to write is saved, and its last write.
-     */
     public function test_its_page_says_whether_the_key_to_write_is_saved_and_its_last_write(): void
     {
         $source = $this->writer();

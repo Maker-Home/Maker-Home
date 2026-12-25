@@ -28,13 +28,12 @@ use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalSettings;
 
 /**
- * One-time payments approved with PayPal's button and completed from the query of a payer PayPal's
- * script sent the whole page away (`docs/requirements/payments.md`, R247, PAY-16): the button's order carries
- * the checkout's state on both ways back, and the payer comes back and pays once however often the
- * checkout is completed, can turn back and try again on the same order, and completes only the checkout begun,
- * as it was begun, from that checkout's own return. A payment PayPal turns down is a failed charge; one
- * PayPal turned away without acting is refused as not done; and one PayPal may have acted on, failing on
- * its side or out of reach, is never answered as not done, and a repeat takes once.
+ * One-time payments approved with PayPal's button and completed from the query of a payer PayPal's script
+ * sent the whole page away: the button's order carries the checkout's state on both ways back, the payer
+ * pays once however often the checkout is completed, can turn back and try again on the same order, and
+ * completes only the checkout begun, as it was begun, from that checkout's own return, a payment PayPal turns
+ * down is a failed charge, one PayPal turned away without acting is refused as not done, and one PayPal may
+ * have acted on is never answered as not done and a repeat takes once (API-17, PAY-16).
  */
 final class PayPalCheckoutTest extends TestCase
 {
@@ -46,9 +45,6 @@ final class PayPalCheckoutTest extends TestCase
 
     private PayPalHarness $harness;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -56,9 +52,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * A payer sent away and returned completes once.
-     */
     public function test_a_payer_sent_away_and_returned_completes_once(): void
     {
         $plugin = $this->harness->plugin();
@@ -95,9 +88,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$orderId.'/capture'), 'The second completion reads the captured order and captures nothing.');
     }
 
-    /**
-     * A checkout begun carries the end PayPal gives it: three hours for an order, three days for a setup token.
-     */
     public function test_a_checkout_begun_carries_the_end_paypal_gives_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -111,9 +101,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([$now->modify('+3 hours')->getTimestamp(), $now->modify('+3 days')->getTimestamp()], [$order->expiresAt?->getTimestamp(), $setup->expiresAt?->getTimestamp()]);
     }
 
-    /**
-     * A checkout kept when its type was called kind still completes.
-     */
     public function test_a_checkout_kept_when_its_type_was_called_kind_still_completes(): void
     {
         $plugin = $this->harness->plugin();
@@ -138,9 +125,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(PaymentStatus::Succeeded, $done->charge?->outcome);
     }
 
-    /**
-     * One who cancels leaves the checkout open to a retry on the same order.
-     */
     public function test_one_who_cancels_leaves_the_checkout_open_to_a_retry_on_the_same_order(): void
     {
         $plugin = $this->harness->plugin();
@@ -161,9 +145,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A checkout PayPal let run out is begun on a new order.
-     */
     public function test_a_checkout_paypal_let_run_out_is_begun_on_a_new_order(): void
     {
         $request = $this->checkout('chk-ran-out-0001');
@@ -179,9 +160,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([$request->idempotencyKey.':again:'.$first->providerReference], $created[2]->header('PayPal-Request-Id'), 'A new order is not answered by the old one\'s key.');
     }
 
-    /**
-     * A checkout completed before the payer approved is refused as not done and stays open.
-     */
     public function test_a_checkout_completed_before_the_payer_approved_is_refused_as_not_done_and_stays_open(): void
     {
         $plugin = $this->harness->plugin();
@@ -200,9 +178,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A checkout begun again with another state goes on with a new order.
-     */
     public function test_a_checkout_begun_again_with_another_state_goes_on_with_a_new_order(): void
     {
         $plugin = $this->harness->plugin();
@@ -231,9 +206,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A checkout begun again after its order was approved or captured is refused and the capture is still read.
-     */
     public function test_a_checkout_begun_again_after_its_order_was_approved_or_captured_is_refused_and_the_capture_is_still_read(): void
     {
         $plugin = $this->harness->plugin();
@@ -259,9 +231,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * An order captured after a second was begun is answered and nothing is captured again.
-     */
     public function test_an_order_captured_after_a_second_was_begun_is_answered_and_nothing_is_captured_again(): void
     {
         $plugin = $this->harness->plugin();
@@ -287,9 +256,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame($paid->charge->providerReference, $read->providerReference, 'Every order begun under the reference is read.');
     }
 
-    /**
-     * A refund looks at every order begun under the charge and is never asked while none shows it.
-     */
     public function test_a_refund_looks_at_every_order_begun_under_the_charge_and_is_never_asked_while_none_shows_it(): void
     {
         $plugin = $this->harness->plugin();
@@ -320,9 +286,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(['reference' => $request->referenceId], $errors[0]['context']);
     }
 
-    /**
-     * A checkout begun again as often as the plugin begins one is refused and begins nothing.
-     */
     public function test_a_checkout_begun_again_as_often_as_the_plugin_begins_one_is_refused_and_begins_nothing(): void
     {
         $plugin = $this->harness->plugin();
@@ -339,9 +302,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertCount(2 * PayPalPayments::MOST_BEGUN, $this->harness->paypal->orders(), 'No order is put in an older one\'s place, and none is made past the most.');
     }
 
-    /**
-     * A return from another checkout, or naming none, completes nothing.
-     */
     public function test_a_return_from_another_checkout_or_naming_none_completes_nothing(): void
     {
         $plugin = $this->harness->plugin();
@@ -370,9 +330,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$start->providerReference.'/capture'), 'PayPal is not asked to capture.');
     }
 
-    /**
-     * A checkout completed otherwise than it was begun, or never begun, completes nothing.
-     */
     public function test_a_checkout_completed_otherwise_than_it_was_begun_or_never_begun_completes_nothing(): void
     {
         $plugin = $this->harness->plugin();
@@ -396,9 +353,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * PayPal failing before anything is sent is refused as not done and a repeat takes once.
-     */
     public function test_paypal_failing_before_anything_is_sent_is_refused_as_not_done_and_a_repeat_takes_once(): void
     {
         $request = $this->checkout('chk-failing-0001');
@@ -422,9 +376,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A capture PayPal may have made is never answered as not done and a repeat takes once.
-     */
     public function test_a_capture_paypal_may_have_made_is_never_answered_as_not_done_and_a_repeat_takes_once(): void
     {
         foreach (['afterTaking' => 1, 'beforeTaking' => 0] as $fault => $takenFirst) {
@@ -449,9 +400,6 @@ final class PayPalCheckoutTest extends TestCase
         }
     }
 
-    /**
-     * An order that ran out or was voided, before the capture or between its read and its capture, is a failed charge.
-     */
     public function test_an_order_that_ran_out_or_was_voided_is_a_failed_charge_and_takes_nothing(): void
     {
         $cases = [
@@ -481,9 +429,6 @@ final class PayPalCheckoutTest extends TestCase
         }
     }
 
-    /**
-     * An order captured between its read and its capture answers that capture or throws when it cannot be read.
-     */
     public function test_an_order_captured_between_its_read_and_its_capture_answers_that_capture_or_throws_when_it_cannot_be_read(): void
     {
         $request = $this->checkout('chk-captured-meanwhile-0001');
@@ -510,9 +455,6 @@ final class PayPalCheckoutTest extends TestCase
         $plugin->completeCheckout($this->completion($unreadable, $begun, []));
     }
 
-    /**
-     * A capture PayPal turned away over its limit is refused as not done and takes nothing.
-     */
     public function test_a_capture_paypal_turned_away_over_its_limit_is_refused_as_not_done_and_takes_nothing(): void
     {
         $request = $this->checkout('chk-capture-limited-0001');
@@ -529,9 +471,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * A capture or a refund PayPal answers with a conflict is never answered as not done.
-     */
     public function test_a_capture_or_a_refund_paypal_answers_with_a_conflict_is_never_answered_as_not_done(): void
     {
         $conflict = (string) json_encode(['name' => 'RESOURCE_CONFLICT', 'details' => [['issue' => 'PREVIOUS_REQUEST_IN_PROGRESS', 'description' => 'A previous request on this resource is in progress.']], 'debug_id' => 'f1d1b2a3c4e6']);
@@ -560,9 +499,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertStringContainsString('409', $faults[0] ?? '');
     }
 
-    /**
-     * A 404 that is not PayPal's own word is never taken as the thing being gone.
-     */
     public function test_a_404_that_is_not_paypal_s_own_word_is_never_taken_as_the_thing_being_gone(): void
     {
         $page = '<html><body><h1>404 Not Found</h1></body></html>';
@@ -595,9 +531,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
-    /**
-     * Removing a saved account when PayPal fails on its side is never answered as not done.
-     */
     public function test_removing_a_saved_account_when_paypal_fails_on_its_side_is_never_answered_as_not_done(): void
     {
         $plugin = $this->harness->plugin();
@@ -609,9 +542,6 @@ final class PayPalCheckoutTest extends TestCase
         $plugin->deletePaymentMethod('vanyaccount00000001');
     }
 
-    /**
-     * Paypal out of reach is a time out and never an answer, or a refusal while no token is held.
-     */
     public function test_paypal_out_of_reach_is_a_time_out_and_never_an_answer_or_a_refusal_while_no_token_is_held(): void
     {
         $plugin = $this->harness->plugin();
@@ -633,9 +563,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(['POST '.PayPalSettings::API['sandbox'].'/v1/oauth2/token', 'POST '.PayPalSettings::API['sandbox'].'/v2/checkout/orders'], array_map(static fn (Request $made): string => $made->method().' '.$made->url(), array_slice($this->harness->paypal->requests(), count($before))));
     }
 
-    /**
-     * A fault of a call about a saved account names no token and no credential.
-     */
     public function test_a_fault_of_a_call_about_a_saved_account_names_no_token_and_no_credential(): void
     {
         $token = 'v8kk8451tsecretaccount';
@@ -666,9 +593,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([], $this->harness->log->entries(), 'Nothing is logged.');
     }
 
-    /**
-     * A pending capture is read as pending with PayPal's reason.
-     */
     public function test_a_pending_capture_is_read_as_pending_with_paypal_s_reason(): void
     {
         $request = $this->checkout('chk-pending-0001');
@@ -684,9 +608,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([PaymentStatus::Pending, 'PENDING ECHECK'], [$read->outcome, $read->detail]);
     }
 
-    /**
-     * A checkout that only saves keeps the payer's account in the vault.
-     */
     public function test_a_checkout_that_only_saves_keeps_the_payer_s_account_in_the_vault(): void
     {
         $plugin = $this->harness->plugin();
@@ -703,9 +624,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([PaymentMethodType::PaymentAccount, 'PayPal', null], [$saved->savedMethod?->type, $saved->savedMethod?->brand, $saved->savedMethod?->lastFour]);
     }
 
-    /**
-     * A save only checkout is bound by its state and by a setup token its return names.
-     */
     public function test_a_save_only_checkout_is_bound_by_its_state_and_by_a_setup_token_its_return_names(): void
     {
         $plugin = $this->harness->plugin();
@@ -727,9 +645,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertNotNull($saved->savedMethod);
     }
 
-    /**
-     * A refund already made under its reference is answered without asking again.
-     */
     public function test_a_refund_already_made_under_its_reference_is_answered_without_asking_again(): void
     {
         $request = $this->checkout('chk-refund-made-0001');
@@ -752,9 +667,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesGivenBack($refund->referenceId));
     }
 
-    /**
-     * A refund past what is left of its capture never works and gives nothing back.
-     */
     public function test_a_refund_past_what_is_left_of_its_capture_never_works_and_gives_nothing_back(): void
     {
         $request = $this->checkout('chk-refund-refused-0001');
@@ -782,9 +694,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(RefusalCode::NotFound, $unknown->code);
     }
 
-    /**
-     * A refund is asked for only once its order was read.
-     */
     public function test_a_refund_is_asked_for_only_once_its_order_was_read(): void
     {
         $request = $this->checkout('chk-refund-unread-0001');
@@ -809,9 +718,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(1, $this->harness->paypal->timesGivenBack($refund->referenceId));
     }
 
-    /**
-     * A reference longer than paypal keeps is sent as its digest and its refund is found by it.
-     */
     public function test_a_reference_longer_than_paypal_keeps_is_sent_as_its_digest_and_its_refund_is_found_by_it(): void
     {
         $long = 'chk:'.str_repeat('Lm3pQ7xZ', 15).'Ab12';
@@ -841,9 +747,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/payments/captures/'.$capture.'/refund'));
     }
 
-    /**
-     * A refund PayPal may have made is never answered as not done.
-     */
     public function test_a_refund_paypal_may_have_made_is_never_answered_as_not_done(): void
     {
         $request = $this->checkout('chk-refund-failing-0001');
@@ -860,9 +763,6 @@ final class PayPalCheckoutTest extends TestCase
         $plugin->refund(new PaymentRefundRequest('ref-while-failing-0001', 'key-ref-while-failing-0001', 'chk-not-kept-here-0001', (string) $paid->charge?->providerReference, new Money(2500, 'USD'), new Money(2500, 'USD')));
     }
 
-    /**
-     * A capture or a refund naming an amount that does not read is nonsense and never the amount asked.
-     */
     public function test_a_capture_or_a_refund_naming_an_amount_that_does_not_read_is_nonsense_and_never_the_amount_asked(): void
     {
         $request = $this->checkout('chk-unread-amount-0001');
@@ -889,9 +789,6 @@ final class PayPalCheckoutTest extends TestCase
         $plugin->refund(new PaymentRefundRequest('ref-unread-amount-0001', 'key-ref-unread-amount-0001', 'chk-not-kept-here-0002', 'CAPTUREUNREAD0001', new Money(1000, 'USD'), new Money(2500, 'USD')));
     }
 
-    /**
-     * A forint checkout is sent in whole units and read back in minor units.
-     */
     public function test_a_forint_checkout_is_sent_in_whole_units_and_read_back_in_minor_units(): void
     {
         $plugin = $this->harness->plugin();
@@ -911,9 +808,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(500000, $read->amount->amount);
     }
 
-    /**
-     * A part of a whole unit is refused for a checkout and fails for good for a refund and asks nobody.
-     */
     public function test_a_part_of_a_whole_unit_is_refused_for_a_checkout_and_fails_for_good_for_a_refund_and_asks_nobody(): void
     {
         $plugin = $this->harness->plugin();
@@ -928,9 +822,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal cannot take is sent to it.');
     }
 
-    /**
-     * Settings that are not complete refuse with the setting named and call nobody.
-     */
     public function test_settings_that_are_not_complete_refuse_with_the_setting_named_and_call_nobody(): void
     {
         $result = $this->harness->plugin(['clientSecret' => null])->createCheckout($this->checkout('chk-unset-settings-0001'));
@@ -942,9 +833,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests());
     }
 
-    /**
-     * Its own test proves the credentials and says what is not yet set.
-     */
     public function test_its_own_test_proves_the_credentials_and_says_what_is_not_yet_set(): void
     {
         $passed = $this->harness->plugin(['webhookId' => null])->selfTest();

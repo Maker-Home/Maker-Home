@@ -20,7 +20,7 @@ use Plugins\PayPal\PayPalTranslation;
 use Plugins\PayPal\SignedNoticeProof;
 
 /**
- * PayPal's signed notifications (SEC-26, INT-9, INT-16, R102, R205): each is proven at the
+ * PayPal's signed notifications (SEC-26, INT-9, INT-16): each is proven at the
  * door by PayPal's signature for the webhook in the settings, with the certificate fetched only from the
  * environment's own host and kept, named by PayPal's own id for it, and translated, as PayPal shows the
  * thing it names when it is read back, into a report of a charge, a refund, a dispute with where it
@@ -32,9 +32,6 @@ final class PayPalSignedNoticeTest extends TestCase
 
     private \DateTimeImmutable $now;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -43,9 +40,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->harness = new PayPalHarness($this->now);
     }
 
-    /**
-     * A capture notification signed for the webhook is proven and handed over as a charge.
-     */
     public function test_a_capture_notification_signed_for_the_webhook_is_proven_and_handed_over_as_a_charge(): void
     {
         $event = PayPalHarness::captureEvent('WH-58D329510W468432D-8HN650336L201105X', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', 'chk,Qm7aXz2Lp9Rt4Vb1Nc8D');
@@ -66,9 +60,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame('2027-01-15T08:00:01+00:00', $report->at->format('c'));
     }
 
-    /**
-     * A notification signed for another webhook or changed on the way is refused.
-     */
     public function test_a_notification_signed_for_another_webhook_or_changed_on_the_way_is_refused(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234J', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
@@ -84,9 +75,6 @@ final class PayPalSignedNoticeTest extends TestCase
         }
     }
 
-    /**
-     * A notification sent longer ago than the three days paypal retries over is refused.
-     */
     public function test_a_notification_sent_longer_ago_than_the_three_days_paypal_retries_over_is_refused(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234K', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
@@ -103,9 +91,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame(WebhookVerificationStatus::Refused, $ahead->status);
     }
 
-    /**
-     * The certificate is fetched from the environment's host once and kept.
-     */
     public function test_the_certificate_is_fetched_from_the_environment_s_host_once_and_kept(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234L', 'PAYMENT.CAPTURE.PENDING', '2GG279541U471931P', 'PENDING', null);
@@ -124,9 +109,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame(PayPalHarness::CERTIFICATE_URL, $fetched[0]->url());
     }
 
-    /**
-     * A certificate is kept for as long as it goes on verifying calls.
-     */
     public function test_a_certificate_is_kept_for_as_long_as_it_goes_on_verifying_calls(): void
     {
         $plugin = $this->harness->plugin();
@@ -144,9 +126,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'), 'Each call it verifies keeps it another day.');
     }
 
-    /**
-     * Forged calls naming new certificates never hold the fetch of one that verified before.
-     */
     public function test_forged_calls_naming_new_certificates_never_hold_the_fetch_of_one_that_verified_before(): void
     {
         $plugin = $this->harness->plugin();
@@ -167,9 +146,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertCount(3, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'));
     }
 
-    /**
-     * A notification whose signature verified and whose body does not read is proven and processed to nothing.
-     */
     public function test_a_notification_whose_signature_verified_and_whose_body_does_not_read_is_proven_and_processed_to_nothing(): void
     {
         $call = PayPalHarness::signed(['id' => 'NOT-OF-THE-WH-FORM', 'event_type' => 'PAYMENT.CAPTURE.COMPLETED', 'resource' => 'not an object'], $this->now, $this->now);
@@ -186,9 +162,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertStringContainsString('nothing was done', $processed->summary);
     }
 
-    /**
-     * A signed call sent as a form is kept and processed as a signed notification.
-     */
     public function test_a_signed_call_sent_as_a_form_is_kept_and_processed_as_a_signed_notification(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234F', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
@@ -210,9 +183,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertCount(1, $processed->reports, 'Processing takes it for the type proving and keeping took it for.');
     }
 
-    /**
-     * A certificate on the other environment's host cannot be proven now and any other host is refused.
-     */
     public function test_a_certificate_on_the_other_environment_s_host_cannot_be_proven_now_and_any_other_host_is_refused(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234M', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
@@ -243,9 +213,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests(), 'No address was fetched.');
     }
 
-    /**
-     * Calls naming certificates nobody has make one fetch.
-     */
     public function test_calls_naming_certificates_nobody_has_make_one_fetch(): void
     {
         $plugin = $this->harness->plugin();
@@ -265,9 +232,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertCount(2, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'), 'Once the claim runs out a certificate is fetched again.');
     }
 
-    /**
-     * No notification is proven until the webhook's id is set.
-     */
     public function test_no_notification_is_proven_until_the_webhook_s_id_is_set(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234N', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
@@ -278,9 +242,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
     }
 
-    /**
-     * A refund notification reports the refund and is about its capture.
-     */
     public function test_a_refund_notification_reports_the_refund_and_is_about_its_capture(): void
     {
         $event = [
@@ -314,9 +275,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame([PaymentReportType::Refund, '1JU08902781691411', 'ref:Ab12Cd34Ef56Gh78', '2GG279541U471931P', PaymentStatus::Succeeded, 1000], [$report->type, $report->providerReference, $report->referenceId, $report->chargeProviderReference, $report->outcome, $report->amount?->amount]);
     }
 
-    /**
-     * A denied capture and a dispute are each reported as themselves.
-     */
     public function test_a_denied_capture_and_a_dispute_are_each_reported_as_themselves(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234Q', 'PAYMENT.CAPTURE.DENIED', '2GG279541U471931P', 'DECLINED', null);
@@ -333,9 +291,6 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', '2GG279541U471931P', 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->providerReference, $disputed->chargeProviderReference, $disputed->amount?->amount, $disputed->disputeStatus]);
     }
 
-    /**
-     * A declined capture's notification reads the bank's codes as a declined capture's answer does.
-     */
     public function test_a_declined_capture_s_notification_reads_the_bank_s_codes_as_a_declined_capture_s_answer_does(): void
     {
         $cases = [
@@ -368,9 +323,6 @@ final class PayPalSignedNoticeTest extends TestCase
         }
     }
 
-    /**
-     * A dispute says where it stands, opened until PayPal resolves it and then won or lost.
-     */
     public function test_a_dispute_says_where_it_stands_opened_until_paypal_resolves_it_and_then_won_or_lost(): void
     {
         $cases = [
@@ -391,9 +343,6 @@ final class PayPalSignedNoticeTest extends TestCase
         }
     }
 
-    /**
-     * A resolved dispute whose outcome PayPal does not document reports nothing and says so.
-     */
     public function test_a_resolved_dispute_whose_outcome_paypal_does_not_document_reports_nothing_and_says_so(): void
     {
         foreach (['an outcome not documented' => 'SPLIT_THE_DIFFERENCE', 'no outcome' => null] as $case => $outcome) {
@@ -405,9 +354,6 @@ final class PayPalSignedNoticeTest extends TestCase
         }
     }
 
-    /**
-     * An event that reports nothing is processed and hands nothing over.
-     */
     public function test_an_event_that_reports_nothing_is_processed_and_hands_nothing_over(): void
     {
         $call = PayPalHarness::signed([

@@ -32,9 +32,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     /** The plugin's world, fresh for each test. */
     private SlackHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -91,9 +88,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         return RecordedSlack::CHANNEL;
     }
 
-    /**
-     * Its manifest fits the contracts and says it carries chat to a person and a channel.
-     */
     public function test_its_manifest_fits_the_contracts_and_says_it_carries_chat_to_a_person_and_a_channel(): void
     {
         $manifest = self::manifest();
@@ -108,9 +102,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertNull($manifest->setting('channels'), 'No setting names a channel.');
     }
 
-    /**
-     * A direct message is posted to the account with the token and answered with Slack's id.
-     */
     public function test_a_direct_message_is_posted_to_the_account_with_the_token_and_answered_with_slack_s_id(): void
     {
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-1', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), 'Your renewal', 'Plain words.'));
@@ -124,9 +115,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame(['channel' => RecordedSlack::ACCOUNT, 'text' => "Your renewal\nPlain words.", 'blocks' => self::shown("Your renewal\nPlain words."), 'unfurl_links' => false, 'unfurl_media' => false], $posts[0]->data());
     }
 
-    /**
-     * A post to a channel goes to that channel.
-     */
     public function test_a_post_to_a_channel_goes_to_that_channel(): void
     {
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-2', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'The workshop opens at six.'));
@@ -136,9 +124,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame('The workshop opens at six.', $this->harness->slack->requestsTo('chat.postMessage')[0]->data()['text']);
     }
 
-    /**
-     * A post to a channel the plugin has not listed is not refused by the plugin: Slack is asked, and its refusal answered.
-     */
     public function test_a_post_to_a_channel_not_listed_is_asked_of_slack_and_its_refusal_answered(): void
     {
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-3', MessageChannel::Chat, MessageRecipient::destination('C5555OTHERX'), null, 'Words.'));
@@ -148,11 +133,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertCount(1, $this->harness->slack->requestsTo('chat.postMessage'));
     }
 
-    /**
-     * What is shown is one plain run of rich text holding the subject and the text as written, which
-     * Slack draws with no formatting or mention, since it reads the `text` as markup even with
-     * `mrkdwn` off; the words a notification shows have a mention of everyone and a link escaped.
-     */
     public function test_marks_mentions_and_links_are_shown_as_written_and_escaped_in_the_notification(): void
     {
         $subject = 'A & <!here> *2*3*';
@@ -167,11 +147,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertFalse($posted['unfurl_media']);
     }
 
-    /**
-     * A word that is a whole https address is drawn as a link that shows the address, between plain runs
-     * of the words as written; an address in Slack's own form with a label, one of plain HTTP and one
-     * inside other characters stay text.
-     */
     public function test_a_whole_https_address_is_a_link_showing_the_address_and_other_forms_stay_text(): void
     {
         $text = "3 waiting. https://frontend.example.org/admin/taskLists/7?view=all\nSee <https://example.org|here>, http://example.org and (https://example.org/x) or https:// alone.";
@@ -186,9 +161,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertStringContainsString('https://frontend.example.org/admin/taskLists/7?view=all', $posted['text']);
     }
 
-    /**
-     * A message that ends in an address ends in its link, with no empty run after it.
-     */
     public function test_a_message_that_ends_in_an_address_ends_in_its_link(): void
     {
         $this->harness->transport()->send(new OutgoingMessage('message-link-end', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'https://example.org/a'));
@@ -197,10 +169,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame([['type' => 'link', 'url' => 'https://example.org/a', 'text' => 'https://example.org/a']], $elements);
     }
 
-    /**
-     * Text the core already escaped would show its escapes, so text arrives here as written: it is shown
-     * as written and escaped once for the notification.
-     */
     public function test_text_is_escaped_once(): void
     {
         $this->harness->transport()->send(new OutgoingMessage('message-escaped-once', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'Fish &amp; chips'));
@@ -210,9 +178,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame(self::shown('Fish &amp; chips'), $posted['blocks']);
     }
 
-    /**
-     * Blocks Slack finds too long or not of its form refuse the message, so the core tries another channel.
-     */
     public function test_blocks_slack_refuses_have_no_working_channel(): void
     {
         $this->harness->slack->postError = 'msg_blocks_too_long';
@@ -223,9 +188,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (msg_blocks_too_long).'], [$sent->code, $sent->devMessage]);
     }
 
-    /**
-     * The plugin keeps no answer of its own: the core records it and hands a message over once.
-     */
     public function test_it_keeps_no_answer_of_its_own(): void
     {
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-5', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), null, 'Words.'));
@@ -234,9 +196,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertNull($this->harness->store->get('sent:message-5'), 'Nothing is written to the plugin\'s store.');
     }
 
-    /**
-     * Another channel and an address that is no account's id have no working channel.
-     */
     public function test_another_channel_and_an_address_that_is_no_account_s_id_have_no_working_channel(): void
     {
         $transport = $this->harness->transport();
@@ -251,9 +210,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame([], $this->harness->slack->requests());
     }
 
-    /**
-     * An account or a channel Slack refuses has no working channel.
-     */
     public function test_an_account_or_a_channel_slack_refuses_has_no_working_channel(): void
     {
         $transport = $this->harness->transport();
@@ -268,9 +224,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertNull($this->harness->store->get('sent:message-8'));
     }
 
-    /**
-     * A token Slack refuses is unavailable and the refusal names no token.
-     */
     public function test_a_token_slack_refuses_is_unavailable_and_the_refusal_names_no_token(): void
     {
         $sent = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->send(new OutgoingMessage('message-10', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), null, 'Words.'));
@@ -281,9 +234,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertStringNotContainsString('Revoked', print_r($sent, true));
     }
 
-    /**
-     * Slack over its limit is unavailable so the message waits.
-     */
     public function test_slack_over_its_limit_is_unavailable_so_the_message_waits(): void
     {
         $this->harness->slack->overLimit = true;
@@ -295,9 +245,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame('Slack\'s chat.postMessage is over its rate limit for 30 seconds.', $sent->message, 'The wait is read from the Retry-After header.');
     }
 
-    /**
-     * Slack over its limit without saying how long is unavailable all the same.
-     */
     public function test_slack_over_its_limit_without_saying_how_long_is_unavailable_all_the_same(): void
     {
         $this->harness->slack->overLimit = true;
@@ -309,9 +256,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame([RefusalCode::Unavailable, 'Slack\'s chat.postMessage is over its rate limit.'], [$sent->code, $sent->message]);
     }
 
-    /**
-     * Slack out of reach is a time out whose message names no secret.
-     */
     public function test_slack_out_of_reach_is_a_time_out_whose_message_names_no_secret(): void
     {
         $this->harness->slack->unreachable = true;
@@ -324,9 +268,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         }
     }
 
-    /**
-     * Without the token nothing is posted and nothing is called.
-     */
     public function test_without_the_token_nothing_is_posted_and_nothing_is_called(): void
     {
         $sent = $this->harness->transport(['botToken' => null])->send(new OutgoingMessage('message-13', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), null, 'Words.'));
@@ -336,9 +277,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame([], $this->harness->slack->requests());
     }
 
-    /**
-     * A person's account is found by their email address.
-     */
     public function test_a_person_s_account_is_found_by_their_email_address(): void
     {
         $transport = $this->harness->transport();
@@ -356,9 +294,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame(['email' => RecordedSlack::ACCOUNT_EMAIL], $lookups[0]->data());
     }
 
-    /**
-     * Finding an account with a token Slack refuses is unavailable.
-     */
     public function test_finding_an_account_with_a_token_slack_refuses_is_unavailable(): void
     {
         $found = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->findAccountByEmail(RecordedSlack::ACCOUNT_EMAIL);
@@ -367,18 +302,12 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame(RefusalCode::Unavailable, $found->code);
     }
 
-    /**
-     * An address that is not one is never looked up.
-     */
     public function test_an_address_that_is_not_one_is_never_looked_up(): void
     {
         $this->assertNull($this->harness->transport()->findAccountByEmail('not an address'));
         $this->assertSame([], $this->harness->slack->requests());
     }
 
-    /**
-     * Its own test reads whom the token belongs to and names the workspace.
-     */
     public function test_its_own_test_reads_whom_the_token_belongs_to_and_names_the_workspace(): void
     {
         $outcome = $this->harness->transport()->selfTest();
@@ -388,9 +317,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertCount(1, $this->harness->slack->requestsTo('auth.test'));
     }
 
-    /**
-     * Its own test says what is missing without calling.
-     */
     public function test_its_own_test_says_what_is_missing_without_calling(): void
     {
         $outcome = $this->harness->transport(['botToken' => 'not-a-token'])->selfTest();
@@ -400,9 +326,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertSame([], $this->harness->slack->requests());
     }
 
-    /**
-     * Its own test says when events cannot be heard.
-     */
     public function test_its_own_test_says_when_events_cannot_be_heard(): void
     {
         $outcome = $this->harness->transport(['signingSecret' => null])->selfTest();
@@ -411,9 +334,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertStringContainsString('Events cannot be heard yet', $outcome->detail);
     }
 
-    /**
-     * Its own test with a token Slack refuses fails and says why.
-     */
     public function test_its_own_test_with_a_token_slack_refuses_fails_and_says_why(): void
     {
         $outcome = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->selfTest();
@@ -422,9 +342,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertStringContainsString('invalid_auth', $outcome->detail);
     }
 
-    /**
-     * A dump of the settings shows no secret.
-     */
     public function test_a_dump_of_the_settings_shows_no_secret(): void
     {
         $dump = print_r(SlackSettings::read(new PluginSettings(SlackHarness::settings())), true);
@@ -433,9 +350,6 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertStringNotContainsString(SlackHarness::SIGNING_SECRET, $dump);
     }
 
-    /**
-     * Nothing of a message or a secret reaches the log.
-     */
     public function test_nothing_of_a_message_or_a_secret_reaches_the_log(): void
     {
         $transport = $this->harness->transport();

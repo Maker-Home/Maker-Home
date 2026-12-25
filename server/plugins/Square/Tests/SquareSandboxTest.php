@@ -87,7 +87,7 @@ use Tests\TestCase;
  * - a card is saved from a payment made with no customer and keeps the `reference_id` it is given:
  *   proven by {@see test_a_saved_card_is_charged_with_the_payer_away_as_a_renewal_is()}; that its
  *   `card.*` notifications carry it is still to confirm, since no notification reaches this machine;
- * - a key Square no longer keeps makes a repeat of a payment answer `CARD_TOKEN_USED`: still to
+ * - a key Square has let go makes a repeat of a payment answer `CARD_TOKEN_USED`: still to
  *   confirm, since the sandbox's test tokens are never used up and its keys are not let go in a run;
  * - the list of payments reads by the time a payment changed (`updated_at_begin_time`, `sort_field`
  *   `UPDATED_AT`), and answers a cursor it does not take with 400 `BAD_REQUEST` naming `cursor`: proven by
@@ -133,9 +133,6 @@ final class SquareSandboxTest extends TestCase
     /** How long a wait sleeps between two looks, in microseconds. */
     private const int LOOK_EVERY = 1_000_000;
 
-    /**
-     * The test mode and the api version are read from square s own answer before any write.
-     */
     public function test_the_test_mode_and_the_api_version_are_read_from_square_s_own_answer_before_any_write(): void
     {
         $http = $this->app->make(Factory::class)->record();
@@ -153,9 +150,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertSame(SquareSdk::apiVersion(), $response->header('Square-Version'), 'Square answered under the version the SDK named.');
     }
 
-    /**
-     * A card is saved with no charge.
-     */
     public function test_a_card_is_saved_with_no_charge(): void
     {
         $plugin = $this->plugin();
@@ -175,9 +169,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertTrue($plugin->deletePaymentMethod($saved->savedMethod->token));
     }
 
-    /**
-     * A saved card is charged with the payer away as a renewal is.
-     */
     public function test_a_saved_card_is_charged_with_the_payer_away_as_a_renewal_is(): void
     {
         $plugin = $this->plugin();
@@ -196,9 +187,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertTrue($plugin->deletePaymentMethod($kept->savedMethod->token));
     }
 
-    /**
-     * A declined card answers a decline the plugin names rightly.
-     */
     public function test_a_declined_card_answers_a_decline_the_plugin_names_rightly(): void
     {
         $plugin = $this->plugin();
@@ -229,9 +217,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertSame(PaymentStatus::Failed, $listed->outcome, 'The declined payment is listed under its reference.');
     }
 
-    /**
-     * A send repeated under the same key makes no second payment.
-     */
     public function test_a_send_repeated_under_the_same_key_makes_no_second_payment(): void
     {
         $plugin = $this->plugin();
@@ -260,9 +245,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertTrue($plugin->deletePaymentMethod($first->savedMethod->token));
     }
 
-    /**
-     * A part refund then the rest then one sent twice makes one refund each.
-     */
     public function test_a_part_refund_then_the_rest_then_one_sent_twice_makes_one_refund_each(): void
     {
         $plugin = $this->plugin();
@@ -294,9 +276,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertSame(300, $read->getRefundedMoney()?->getAmount());
     }
 
-    /**
-     * A payment and a refund made at square outside the plugin are read back.
-     */
     public function test_a_payment_and_a_refund_made_at_square_outside_the_plugin_are_read_back(): void
     {
         $settings = $this->squareSettings();
@@ -327,9 +306,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertSame(75, $orders[0]->getNetAmounts()?->getTaxMoney()?->getAmount(), 'The sale\'s order is left as it was.');
     }
 
-    /**
-     * A cursor square does not take is answered so the period is read again.
-     */
     public function test_a_cursor_square_does_not_take_is_answered_so_the_period_is_read_again(): void
     {
         $now = $this->now();
@@ -340,9 +316,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertSame(RefusalCode::Unavailable, $page->code);
     }
 
-    /**
-     * A saved card is removed at square.
-     */
     public function test_a_saved_card_is_removed_at_square(): void
     {
         $plugin = $this->plugin();
@@ -374,9 +347,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertTrue($again, 'A card taken off already is done already.');
     }
 
-    /**
-     * What square lists for the hour equals what the plugin recorded to the cent.
-     */
     public function test_what_square_lists_for_the_hour_equals_what_the_plugin_recorded_to_the_cent(): void
     {
         $plugin = $this->plugin();
@@ -407,9 +377,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertTrue($plugin->deletePaymentMethod($sale->savedMethod->token));
     }
 
-    /**
-     * A payout square paid adds up from its entries.
-     */
     public function test_a_payout_square_paid_adds_up_from_its_entries(): void
     {
         $settings = $this->squareSettings();
@@ -437,9 +404,6 @@ final class SquareSandboxTest extends TestCase
         $this->assertNull($settlement->adjustments, 'Its entries account for all it paid out.');
     }
 
-    /**
-     * A lost charge is found within the stretch it was sent in, and a location square lacks is not the card gone.
-     */
     public function test_a_lost_charge_is_found_within_the_stretch_it_was_sent_in_and_a_location_square_lacks_is_not_the_card_gone(): void
     {
         $store = new MemoryPluginStore;

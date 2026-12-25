@@ -1,7 +1,6 @@
-// The server's sign-in pages, driven as a person does (API-13, SEC-16, SEC-18, SEC-20,
-// SEC-21, SEC-32, OPS-31): signing in with a password, with an emailed link, the same answer for an
-// address nobody signs in with, setting a first password from a set-up link, and signing out. Every page
-// passes the sign-in pages' checks (signInPages.js), and nothing reaches the console.
+// The server's sign-in pages, driven as a person does: a password, an emailed link, the same answer for an
+// address nobody signs in with, a first password from a set-up link, and signing out, every page passing the
+// sign-in pages' checks (API-13, SEC-16, SEC-18, SEC-20, SEC-21, SEC-32, OPS-31).
 //
 // A link a message would carry is taken from the sign-in pages' fixture, which makes one as the pages do:
 // a new link leaves an older one working, so the one the page asked for is still good.

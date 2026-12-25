@@ -10,13 +10,12 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * The plugin's own checkout script, run as a browser runs it, with Square's payment form faked as its
- * reference gives it (checkoutScriptRunner.js): the verification details it sends tokenize for a charge
- * and for a card saved with no charge, what it hands back, and how it tells each of Square's answers. A
- * refusal about the card names the card's field in Square's words; any other refusal says the payment
- * form could not start and writes Square's own error to the console. No other test reaches the script,
- * since the browser tests drive the development payment plugin's; this one needs Node.js, and is skipped,
- * saying so, where the machine has none.
+ * The plugin's own checkout script, run as a browser runs it with Square's payment form faked as its
+ * reference gives it (checkoutScriptRunner.js), tokenizes for a charge and for a card saved with no charge
+ * with the verification details it sends, names the card's field in Square's words in a refusal about the
+ * card, and says the payment form could not start, writing Square's own error to the console, on any other.
+ *
+ * It needs Node.js, and is skipped, saying so, where the machine has none.
  */
 final class CheckoutScriptTest extends TestCase
 {
@@ -26,9 +25,6 @@ final class CheckoutScriptTest extends TestCase
     /** The settings a checkout that charges gives the script. */
     private const array CHARGE = ['applicationId' => 'sandbox-sq0idb-RecordedApplication01', 'locationId' => 'LMAIN0001ONLINE', 'amount' => '25.00', 'currency' => 'USD', 'intent' => 'CHARGE', 'saveMethod' => false, 'checkout' => 'sqco_sampleCheckout'];
 
-    /**
-     * A charge sends the verification square requires with an empty billing contact and hands back the token.
-     */
     public function test_a_charge_sends_the_verification_square_requires_with_an_empty_billing_contact_and_hands_back_the_token(): void
     {
         $ran = self::ran(['settings' => self::CHARGE, 'tokenized' => ['status' => 'OK', 'token' => 'cnon:sample-token']]);
@@ -38,9 +34,6 @@ final class CheckoutScriptTest extends TestCase
         $this->assertSame([], $ran->logged);
     }
 
-    /**
-     * A card saved with no charge sends no amount.
-     */
     public function test_a_card_saved_with_no_charge_sends_no_amount(): void
     {
         $ran = self::ran(['settings' => [...self::CHARGE, 'amount' => '0.00', 'intent' => 'STORE', 'saveMethod' => true], 'tokenized' => ['status' => 'OK', 'token' => 'cnon:sample-token']]);
@@ -63,8 +56,6 @@ final class CheckoutScriptTest extends TestCase
     }
 
     /**
-     * A refusal about the card names what is wrong with it and writes nothing to the console.
-     *
      * @param  array<string, mixed>  $tokenized  Square's answer.
      * @param  string  $words  What the page says.
      */
@@ -76,9 +67,6 @@ final class CheckoutScriptTest extends TestCase
         $this->assertSame([null, $words, []], [$ran->entry, $ran->refused, $ran->logged]);
     }
 
-    /**
-     * A refusal of the request itself says the form could not start and writes square s error to the console.
-     */
     public function test_a_refusal_of_the_request_itself_says_the_form_could_not_start_and_writes_square_s_error_to_the_console(): void
     {
         $error = ['type' => 'VALIDATION_ERROR', 'field' => 'verificationDetails.billingContact', 'message' => 'verificationDetails.billingContact is required and must be a(n) object.'];
@@ -104,8 +92,6 @@ final class CheckoutScriptTest extends TestCase
     }
 
     /**
-     * A form that does not start is told so and its error is written to the console.
-     *
      * @param  array<string, mixed>  $case  How Square's form answers.
      * @param  string  $logged  What the console is given.
      */

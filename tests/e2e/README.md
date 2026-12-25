@@ -30,7 +30,7 @@ A browser test is required for signing in, joining and paying, buying in the Sto
 | `phone/` | `phone` | A phone 360 pixels wide | Every view the frontend can show, one row each in `views.js`, and the guard that fails on a page with no row; the public menu as a sheet, the calendar's chips behind More, the modal filling the screen and the subscribe card |
 | `portal/` | `portal` | A phone 360 pixels wide, with touch | The badge, buying in the Store, the member's home, the member's menu and the account menu, and the installable shell with the network cut |
 | `admin/` | `admin` | A desktop | Frontend components, the Billing switch, and the admin screens that keep a spec; every other admin screen is held by its feature tests |
-| `tablet/` | `tablet` | A tablet, with touch | The kit's pages at a tablet's size, until check-in and hand-over have screens of their own |
+| `tablet/` | `tablet` | A tablet, with touch | The kit's pages at a tablet's size |
 | `signIn/` | `signIn` | A desktop | Signing in on the frontend's own form, by password, by link and with a second factor; the dialog that confirms it is you; the person's own security pages; and the server's own sign-in pages, as a client that is not first-party uses them |
 | `stage/` | `stage` | No page | The server's smoke, the fixture address, and the helpers' own checks |
 | `helpers/` | `setup` | A desktop | What every spec uses, and the sign-in of the admin and the member, once a run, that the `admin`, `portal` and `phone` projects start from |

@@ -28,9 +28,6 @@ final class PayPalLegacyNoticeTest extends TestCase
 
     private \DateTimeImmutable $now;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -39,9 +36,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->harness = new PayPalHarness($this->now);
     }
 
-    /**
-     * A legacy notification is stored unproven and nobody is asked at the door.
-     */
     public function test_a_legacy_notification_is_stored_unproven_and_nobody_is_asked_at_the_door(): void
     {
         $call = PayPalHarness::legacy(PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment()), $this->now);
@@ -53,9 +47,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests());
     }
 
-    /**
-     * It is proven by sending it back exactly as it came to the address the settings fix.
-     */
     public function test_it_is_proven_by_sending_it_back_exactly_as_it_came_to_the_address_the_settings_fix(): void
     {
         $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['notify_url' => 'https://listener.example.org/confirm', 'item_name' => 'Monthly dues & more']));
@@ -72,9 +63,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([PayPalApi::USER_AGENT], $asked[0]->header('User-Agent'));
     }
 
-    /**
-     * The live environment asks PayPal's live address.
-     */
     public function test_the_live_environment_asks_paypal_s_live_address(): void
     {
         $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
@@ -84,9 +72,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame('https://ipnpb.paypal.com/cgi-bin/webscr', $this->harness->paypal->requests()[0]->url());
     }
 
-    /**
-     * A message PayPal does not confirm is refused.
-     */
     public function test_a_message_paypal_does_not_confirm_is_refused(): void
     {
         $sent = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
@@ -99,9 +84,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status, 'The core discards a refused message and counts it (SEC-28).');
     }
 
-    /**
-     * A message PayPal confirms for another account is proven and reports nothing.
-     */
     public function test_a_message_paypal_confirms_for_another_account_is_proven_and_reports_nothing(): void
     {
         $byId = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receiver_id' => 'ZZZZZZZZZZZZZ']));
@@ -127,9 +109,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         }
     }
 
-    /**
-     * A message posted again is named alike and a notice of no payment by its type and its body.
-     */
     public function test_a_message_posted_again_is_named_alike_and_a_notice_of_no_payment_by_its_type_and_its_body(): void
     {
         $payment = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
@@ -151,9 +130,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertNotSame($endedFirst, $endedNext, 'Another notice of the same type is another call.');
     }
 
-    /**
-     * A message with no merchant id is meant for the account by its address.
-     */
     public function test_a_message_with_no_merchant_id_is_meant_for_the_account_by_its_address(): void
     {
         $byReceiver = PayPalHarness::subscriptionPayment(['receiver_email' => 'Payments@Example.org', 'business' => 'someone-else@example.org']);
@@ -176,9 +152,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         }
     }
 
-    /**
-     * A message of paypal's other environment than the settings' cannot be proven now and says so once.
-     */
     public function test_a_message_of_paypal_s_other_environment_than_the_settings_cannot_be_proven_now_and_says_so_once(): void
     {
         $sandbox = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
@@ -208,9 +181,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame(WebhookVerificationStatus::VerifyWithSender, $same->status);
     }
 
-    /**
-     * Two part refunds of one payment are reported apart.
-     */
     public function test_two_part_refunds_of_one_payment_are_reported_apart(): void
     {
         $refund = static fn (string $id): array => PayPalHarness::subscriptionPayment(['txn_type' => '', 'payment_status' => 'Refunded', 'mc_gross' => '-10.00', 'txn_id' => $id, 'parent_txn_id' => '61E67681CH3238416']);
@@ -224,9 +194,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame(['7MS51296C8217391L', '8NT62307D9328402M'], array_map(static fn (mixed $report): ?string => $report instanceof SubscriptionReport ? $report->refundReference : null, $reports), 'Each carries the refund\'s own id, so the second is not taken for the first sent again.');
     }
 
-    /**
-     * Settings with either half of the account missing tell nothing now and ask nobody.
-     */
     public function test_settings_with_either_half_of_the_account_missing_tell_nothing_now_and_ask_nobody(): void
     {
         $withId = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
@@ -252,9 +219,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests());
     }
 
-    /**
-     * A payment received is reported with PayPal's time and the payment's id with its status.
-     */
     public function test_a_payment_received_is_reported_with_paypal_s_time_and_the_payment_s_id_with_its_status(): void
     {
         $processed = $this->harness->plugin()->handle($this->stored(PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment())));
@@ -269,9 +233,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame('2027-01-14T16:30:00+00:00', $report->at->setTimezone(new \DateTimeZone('UTC'))->format('c'), 'PayPal writes its time in its own zone.');
     }
 
-    /**
-     * Each type of message is translated as itself.
-     */
     public function test_each_type_of_message_is_translated_as_itself(): void
     {
         $cases = [
@@ -297,9 +258,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         }
     }
 
-    /**
-     * A refund names the payment it gives back and its amount without a sign.
-     */
     public function test_a_refund_names_the_payment_it_gives_back_and_its_amount_without_a_sign(): void
     {
         $fields = PayPalHarness::subscriptionPayment(['payment_status' => 'Reversed', 'mc_gross' => '-45.00', 'txn_id' => '7MS51296C8217391L', 'parent_txn_id' => '61E67681CH3238416']);
@@ -311,9 +269,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Reversed', 4500], [$report->type, $report->paymentReference, $report->providerStatus, $report->amount?->amount]);
     }
 
-    /**
-     * A sign up carries its amount and interval.
-     */
     public function test_a_sign_up_carries_its_amount_and_interval(): void
     {
         $fields = array_filter(PayPalHarness::subscriptionPayment(['txn_type' => 'subscr_signup', 'txn_id' => '', 'payment_status' => '', 'mc_gross' => '', 'mc_amount3' => '450.00', 'period3' => '1 Y', 'subscr_date' => '10:00:00 Feb 01, 2027 PST', 'payment_date' => '']), static fn (string $value): bool => $value !== '');
@@ -325,9 +280,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame('2027-02-01T18:00:00+00:00', $report->at->setTimezone(new \DateTimeZone('UTC'))->format('c'));
     }
 
-    /**
-     * What is reported is the same whatever character set the message names.
-     */
     public function test_what_is_reported_is_the_same_whatever_character_set_the_message_names(): void
     {
         $reports = [];
@@ -343,9 +295,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([[SubscriptionReportType::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'member@example.org']], array_values(array_unique($reports, SORT_REGULAR)), 'Only plain values are reported, and none depends on the character set.');
     }
 
-    /**
-     * A body of more variables than PHP reads is read whole and faults nothing.
-     */
     public function test_a_body_of_more_variables_than_php_reads_is_read_whole_and_faults_nothing(): void
     {
         $pairs = implode('&', array_map(static fn (int $index): string => 'v'.$index.'=1', range(0, 1000)));
@@ -361,9 +310,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([], $this->harness->log->entries());
     }
 
-    /**
-     * A body that repeats a variable or names one PHP would rewrite is refused before PayPal is asked.
-     */
     public function test_a_body_that_repeats_a_variable_or_names_one_php_would_rewrite_is_refused_before_paypal_is_asked(): void
     {
         $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receiver_id' => 'ZZZZZZZZZZZZZ']));
@@ -387,9 +333,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal might read otherwise than here is sent to it.');
     }
 
-    /**
-     * A message about no subscription records nothing.
-     */
     public function test_a_message_about_no_subscription_records_nothing(): void
     {
         $fields = PayPalHarness::subscriptionPayment(['txn_type' => 'web_accept']);
@@ -405,9 +348,6 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame([], $processed->reports);
     }
 
-    /**
-     * A call that is neither type of notification is refused at the door.
-     */
     public function test_a_call_that_is_neither_type_of_notification_is_refused_at_the_door(): void
     {
         $proof = $this->harness->plugin()->verify(new IncomingWebhook('hello', 'text/plain', [], $this->now));

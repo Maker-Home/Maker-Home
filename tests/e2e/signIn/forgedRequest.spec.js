@@ -1,13 +1,11 @@
-// The forged request (SEC-18, D176; docs/codingStandards.md, JavaScript and Browser tests):
-// a page on a sibling host name, which is the same site as the frontend and not the same origin, posts a
-// form to the frontend in a browser that is signed in there. The browser sends the frontend's cookies with
-// it, since the two names are one site and the session's cookie is SameSite=Lax, and marks it as coming
-// from the same site. The frontend's forgery check refuses it, because coming from the same site is never
-// enough and the form carries no secret of the browser's session, and nothing changes: the browser is
-// still signed in. Laravel leaves its check out under PHPUnit, so this is where the refusal is proven.
+// A form posted to the frontend from a page on a sibling host name, the same site and not the same origin,
+// in a browser signed in there, is refused by the frontend's forgery check with the browser still signed
+// in, since coming from the same site is never enough and the form carries no secret of the browser's
+// session (SEC-18; codingStandards.md, JavaScript and Browser tests).
 //
-// The sibling page is drawn by the spec itself, held for the whole test, so no request for it leaves the
-// browser; its host is the stage's third name (helpers/stage.js).
+// Laravel leaves its check out under PHPUnit, so this is where the refusal is proven. The sibling page is
+// drawn by the spec itself, held for the whole test, so no request for it leaves the browser; its host is
+// the stage's third name (helpers/stage.js).
 
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';

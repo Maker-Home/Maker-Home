@@ -1,7 +1,5 @@
-// The line "Add to your calendar" under the visitor's calendar, on a phone (EVT-14): a link to the
-// public calendar feed at the address the organization's read gives. With no chip on it is the feed of
-// every published event; once a visitor chooses a category's chip, the calendar is redrawn in place and
-// the line's address carries that category, so a calendar program subscribes to that category alone.
+// The line "Add to your calendar" under the visitor's calendar, on a phone: a link to the public calendar
+// feed, of every published event with no chip on and of one category once its chip is chosen (EVT-14).
 
 import { runFixture } from '../helpers/fixtures.js';
 import { chipLink, openPage } from '../helpers/pages.js';

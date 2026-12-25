@@ -1,10 +1,7 @@
-// Paying for a seat at a class with a card that is not saved (EVT-4, EVT-6, D222, R524),
-// on the sessions the publicSessionScreens fixture makes. A visitor presses "Continue to payment", which holds
-// the seat and lands on the checkout page with nothing between, types the card in the payment plugin's
-// test fields there, where the page waits for the charge, and is sent back to the session's page, which says they are registered and what the email holds. A decline offers
-// another try at the checkout page, and its way back finds the seat still held with Pay again. A member
-// signed in with no saved card pays the member's price by the same path. The checkout page is a page of
-// its own, and the way back opens the session.
+// Paying for a seat at a class with a card that is not saved: "Continue to payment" holds the seat and lands
+// on the checkout page, where the page waits for the charge, a decline offers another try with the seat
+// still held, and a member signed in with no saved card pays the member's price by the same path (EVT-3,
+// EVT-4, EVT-6).
 
 import { PASSWORD } from '../../admin/adminSession.js';
 import { ID, idPattern } from '../../helpers/ids.js';

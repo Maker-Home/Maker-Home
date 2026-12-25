@@ -1,6 +1,6 @@
-// The people screens (ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: New person is a page of
-// its own whose Guardian group stands only while the date of birth makes the person under 18; and the
-// list's table fits its card.
+// The people screens on a desktop: New person is a page of its own whose Guardian group stands only while
+// the date of birth makes the person under 18, and the list's table fits its card (ADM-1, ADM-2, MEM-14,
+// AGE-8).
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

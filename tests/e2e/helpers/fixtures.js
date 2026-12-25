@@ -1,4 +1,4 @@
-// The fixture address: the one way a spec builds what it needs (docs/codingStandards.md, Browser tests).
+// The fixture address: the one way a spec builds what it needs (codingStandards.md, Browser tests).
 //
 // The server serves POST /stage/fixtures/{fixture}/{method} in the testing environment only, which is
 // the stage's. It runs one method of a fixture class under server/database/fixtures/, through production

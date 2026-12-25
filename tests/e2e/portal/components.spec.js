@@ -1,10 +1,7 @@
-// The smoke of the kit's own shell for the member area, on a phone with touch (D168); the
-// overview and each group's page are held by admin/components.spec.js. Then what the kit's parts do on a phone: the
-// menu is a sheet opened by a link to its id, with the switch first, with script on and off; a dropdown
-// opens as a sheet from the foot of the screen, with Cancel, and closes by Cancel, the backdrop, Escape and
-// a turn past the breakpoint, and with script off by its button; a table stacks its rows as blocks and
-// leaves out a minor cell; the calendar is a list by day with no month; the gallery wraps within the screen and
-// a thumbnail opens in the modal.
+// The smoke of the kit's own shell for the member area, on a phone with touch, and what the kit's parts do
+// on a phone: the menu is a sheet opened by a link to its id, a dropdown opens as a sheet from the foot of
+// the screen, a table stacks its rows as blocks, the calendar is a list by day with no month, and the
+// gallery wraps within the screen with a thumbnail opening in the modal (OPS-18).
 
 import { chipLink, openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';

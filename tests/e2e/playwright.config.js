@@ -1,6 +1,6 @@
-// The browser tests' configuration (docs/codingStandards.md, Browser tests). Run it with mh test e2e
-// [project], never by hand: the front builds the stage this reads from the environment (helpers/stage.js)
-// and takes it down afterwards.
+// The browser tests' configuration (codingStandards.md, Browser tests), run with mh test e2e
+// [project] and never by hand, since the front builds the stage this reads from the environment
+// (helpers/stage.js) and takes it down afterwards.
 //
 // The projects follow the faces and their screens, each in its own folder: public, admin and signIn on a
 // desktop, portal on a phone with touch, tablet on a tablet, stage, the stage's own checks of the server,
@@ -9,11 +9,9 @@
 // it is you, and on the server's own pages as a client that is not first-party uses them. Every project
 // runs in Chromium. The setup project signs the admin and the member in once each and keeps each
 // browser's state in the run's folder; the admin, portal and phone projects depend on it and start from
-// that state (helpers/signIn.setup.js).
-//
-// The specs share one database, so they run one at a time, and a hang fails fast at ten seconds. A
-// failed test keeps a screenshot and a trace; the run keeps its HTML report, which the front moves to
-// tests/e2e/report/ when the run ends.
+// that state (helpers/signIn.setup.js). The specs share one database, so they run one at a time, and a
+// hang fails fast at ten seconds. A failed test keeps a screenshot and a trace; the run keeps its HTML
+// report, which the front moves to tests/e2e/report/ when the run ends.
 
 import { defineConfig, devices } from '@playwright/test';
 import { stage } from './helpers/stage.js';

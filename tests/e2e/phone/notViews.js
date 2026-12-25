@@ -1,7 +1,9 @@
 // The GET routes of the frontend that are not views (phone/views.spec.js), each with its reason: a
 // redirect, a download or a feed, a file a page loads, a call a page's script makes, a sign-out, or a
-// step only a form leads to. WAITING_FOR_A_FIXTURE lists the views whose state no fixture can make yet,
-// each saying what it needs; a fixture that makes it moves the route to a row of views.js.
+// step only a form leads to.
+//
+// WAITING_FOR_A_FIXTURE lists the views whose state no fixture makes, each saying what it needs; a fixture
+// that makes it moves the route to a row of views.js.
 
 /** Why a route is not a view. */
 const REDIRECT = 'a redirect';
@@ -97,7 +99,7 @@ export const NOT_VIEWS = {
     'development/calls/{callId}': `${FORM}: a call of the development bar, which admin/devBar.spec.js opens`,
 };
 
-/** A view whose record a fixture of JSON arguments cannot yet make, for a person the run signs in. */
+/** A view whose record no fixture of JSON arguments makes, for a person the run signs in. */
 const NO_FIXTURE = (what) => `needs a fixture that makes ${what}`;
 
 export const WAITING_FOR_A_FIXTURE = {

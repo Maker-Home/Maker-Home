@@ -1,8 +1,6 @@
-// The pay link in a message about a failed payment (PAY-24, SEC-32, D130; decision 57 of
-// the phase 2 plan), on a case the memberPaymentsScreens fixture opens with its link: opening the link
-// changes nothing and leaves an address with no secret; the page shows what is owed; one press pays it in
-// the development plugin's fields, the card becomes the saved one, and the Billing page, which reads the
-// server, shows nothing left to pay.
+// The pay link in a message about a failed payment: opening it changes nothing and leaves an address with
+// no secret, one press pays what is owed in the development plugin's fields, and the card becomes the saved
+// one (PAY-24, SEC-32).
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';

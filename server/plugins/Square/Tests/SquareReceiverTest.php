@@ -29,24 +29,20 @@ use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The notifications Square posts (SEC-26, INT-16) pass the `webhookReceiver` conformance
- * suite, and are proven as Square documents: the base64 of the HMAC-SHA256 under the subscription's
- * signature key of its notification address and the body, that address the settings' own, and a body
- * made within Square's day of retries, each named by Square's own event id. Each is translated into the
- * report its processing answers: a payment of the plugin's own application, a refund and a dispute of
- * one with where it stands, each told by the payment it names, read once, and a card on file the
- * plugin saved that Square changed or took off; what is about a register's payment, a card saved
- * elsewhere, a payout and anything else report nothing, and an object that cannot be read as the API
- * version of the plugin gives it is refused. Processing acts on nothing at Square.
+ * The notifications Square posts pass the `webhookReceiver` conformance suite, are proven as Square
+ * documents, the base64 of the HMAC-SHA256 under the subscription's signature key of the settings' own
+ * notification address and a body made within Square's day of retries, each named by Square's own event id,
+ * and are processed, acting on nothing at Square, into a report of a payment of the plugin's own
+ * application, a refund or a dispute of one with where it stands, each told by the payment it names, read
+ * once, or a card on file the plugin saved that Square changed or took off, into nothing for a register's
+ * payment, a card saved elsewhere, a payout and anything else, and into a refusal for an object that cannot
+ * be read as the plugin's API version gives it (SEC-26, INT-16).
  */
 final class SquareReceiverTest extends WebhookReceiverConformance
 {
     /** The plugin's world, fresh for each test. */
     private SquareHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -54,9 +50,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->harness = new SquareHarness;
     }
 
-    /**
-     * A call signed for another address is refused.
-     */
     public function test_a_call_signed_for_another_address_is_refused(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -68,9 +61,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
-    /**
-     * A call with no signature is refused and with no signature key set is unavailable.
-     */
     public function test_a_call_with_no_signature_is_refused_and_with_no_signature_key_set_is_unavailable(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -85,9 +75,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $unset->code);
     }
 
-    /**
-     * A call made within square's day of retries is proven and one older is not.
-     */
     public function test_a_call_made_within_square_s_day_of_retries_is_proven_and_one_older_is_not(): void
     {
         $arrives = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -102,9 +89,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame([WebhookVerificationStatus::Verified, WebhookVerificationStatus::Refused], [$retry->status, $old->status]);
     }
 
-    /**
-     * A refund and a dispute are named by their payment and reported as themselves.
-     */
     public function test_a_refund_and_a_dispute_are_named_by_their_payment_and_reported_as_themselves(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -124,9 +108,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertCount(2, $this->harness->square->requestsTo('GET', 'payments/'.$paid), 'Each reads the payment it names once.');
     }
 
-    /**
-     * A refund whose payment cannot be read now, or is read with no payment in it, waits and reports nothing.
-     */
     public function test_a_refund_whose_payment_cannot_be_read_now_or_is_read_with_no_payment_in_it_waits_and_reports_nothing(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -150,9 +131,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertCount(1, $later->reports, 'Once the payment is read, the refund is reported.');
     }
 
-    /**
-     * A refund a dispute and a card of the register's report nothing.
-     */
     public function test_a_refund_a_dispute_and_a_card_of_the_register_s_report_nothing(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -174,9 +152,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         }
     }
 
-    /**
-     * A dispute says where it stands by its state, and one in a state square does not document is refused.
-     */
     public function test_a_dispute_says_where_it_stands_by_its_state_and_one_in_a_state_square_does_not_document_is_refused(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -196,9 +171,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $unknown->code);
     }
 
-    /**
-     * A payment that names no application cannot be read and is refused.
-     */
     public function test_a_payment_that_names_no_application_cannot_be_read_and_is_refused(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -211,9 +183,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $processed->code);
     }
 
-    /**
-     * A card square updated or took off file is reported by its token.
-     */
     public function test_a_card_square_updated_or_took_off_file_is_reported_by_its_token(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -231,9 +200,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame([PaymentReportType::MethodRemoved, $token], [$removed->type, $removed->providerReference]);
     }
 
-    /**
-     * A register's payment and a payout hand nothing to the core.
-     */
     public function test_a_register_s_payment_and_a_payout_hand_nothing_to_the_core(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -248,9 +214,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame([[], []], [$sale->reports, $payout->reports]);
     }
 
-    /**
-     * A failed payment of its own is reported with its reason.
-     */
     public function test_a_failed_payment_of_its_own_is_reported_with_its_reason(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
@@ -261,9 +224,6 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame([PaymentReportType::Charge, 'reference-of-PAYDECLINED', PaymentStatus::Failed, 'payerMustAct'], [$report->type, $report->referenceId, $report->outcome, $report->failureReason?->value]);
     }
 
-    /**
-     * A payment of its own whose reference square kept only as its digest is reported without one.
-     */
     public function test_a_payment_of_its_own_whose_reference_square_kept_only_as_its_digest_is_reported_without_one(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);

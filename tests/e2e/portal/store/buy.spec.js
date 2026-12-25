@@ -1,8 +1,7 @@
-// Buying an item in the member's Store (POR-20, SVC-2, W-20), on a phone: the item fixture
-// makes an item offered by the month with one unit; the member opens the Store from the menu, sees its tile
-// with its free unit, opens the item's page and from it the page that buys it by the month, which shows what it charges
-// now before any press. The member has no saved card, so the page offers to save one first; the press goes
-// on to the checkout page, whose way back leads to the page that buys it. Nothing here moves money.
+// Buying an item in the member's Store on a phone: the member opens the Store from the menu, opens the item
+// and the page that buys it by the month, which shows what it charges now, is offered to save a card first,
+// and goes on to the checkout page, whose way back leads to the page that buys it, with no money moved
+// (POR-20, SVC-2, W-20).
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { ID, idPattern } from '../../helpers/ids.js';

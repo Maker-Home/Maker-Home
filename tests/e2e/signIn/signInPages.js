@@ -1,4 +1,4 @@
-// What every sign-in page the server serves must do (API-13, SEC-18, D190): carry a content
+// What every sign-in page the server serves must do (API-13, SEC-18): carry a content
 // security policy that allows no stylesheet and no script but the server's own files, set exactly one
 // cookie, the pages' own, pass axe in the dark theme they are shown in and work at 360 pixels wide.
 // openSignInPage() opens a page of the server's sign-in pages and makes those checks, under the console

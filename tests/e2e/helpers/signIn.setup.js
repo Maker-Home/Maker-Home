@@ -1,4 +1,4 @@
-// The setup project (docs/codingStandards.md, Browser tests): it signs the admin and the member in once
+// The setup project (codingStandards.md, Browser tests): it signs the admin and the member in once
 // each, through the frontend's own sign-in form, and keeps each browser's state in the run's folder, as
 // Playwright's documentation recommends for a sign-in many specs share. The admin project's browser starts
 // from the admin's state, the portal project's from the member's, and the phone project picks one for each

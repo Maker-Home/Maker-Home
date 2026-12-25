@@ -1,5 +1,5 @@
-// The plans screens (MEM-3, MEM-6, D238, D317), on a desktop: a plan changed on its page
-// by the head's Save, in place, with the people on it one press away.
+// The plans screens on a desktop: a plan changed on its page by the head's Save, in place, with the people
+// on it one press away (MEM-3, MEM-6).
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

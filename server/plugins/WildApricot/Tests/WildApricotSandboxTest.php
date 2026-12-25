@@ -43,11 +43,6 @@ use Tests\TestCase;
 #[Group('sandbox')]
 final class WildApricotSandboxTest extends TestCase
 {
-    /**
-     * The invoices and payments are read in outline from their lists, each once and the lists whole, and
-     * the documents of the first person with a payment are read in full, every payment allocated to
-     * something with an amount for each invoice it pays.
-     */
     public function test_invoices_and_payments_are_read_from_their_lists_with_the_amount_of_each_allocation(): void
     {
         $source = $this->source();

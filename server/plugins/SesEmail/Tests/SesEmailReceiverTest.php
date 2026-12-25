@@ -25,20 +25,17 @@ use Psr\Http\Message\RequestInterface;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
- * The SES plugin's receiver (MSG-6, SEC-26) passes the `webhookReceiver` conformance
- * suite, and proves a notice as Amazon documents its notice service: signed under the certificate at
- * the address in the settings, which alone is fetched, from the topic in the settings, signed recently.
- * A bounce or a complaint reaches the core's taker of reports, one report for each address; a
- * subscription confirmation is proven by confirming it with Amazon.
+ * The SES plugin's receiver passes the `webhookReceiver` conformance suite, proves a notice as Amazon
+ * documents its notice service, signed recently under the certificate at the address in the settings, which
+ * alone is fetched, and from the topic in the settings, hands a bounce or a complaint to the core's taker of
+ * reports, one report an address, and proves a subscription confirmation by confirming it with Amazon
+ * (MSG-6, SEC-26).
  */
 final class SesEmailReceiverTest extends WebhookReceiverConformance
 {
     /** The plugin's world, fresh for each test. */
     private SesHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -264,9 +261,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         return implode(',', array_keys($this->harness->reports->reports));
     }
 
-    /**
-     * A permanent bounce reports each address for good with SES's id and moment.
-     */
     public function test_a_permanent_bounce_reports_each_address_for_good_with_ses_s_id_and_moment(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -289,9 +283,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertStringNotContainsString('gone@example.org', $processed->summary);
     }
 
-    /**
-     * A notice is named by Amazon's own id for it, which its notice service sends again unchanged.
-     */
     public function test_a_notice_is_named_by_amazon_s_own_id_for_it(): void
     {
         $proof = $this->harness->transport()->verify($this->genuineCall('ses-message-30', 'notice-30', new \DateTimeImmutable('@1800000000')));
@@ -300,9 +291,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame('notice-30', $proof->eventId);
     }
 
-    /**
-     * A passing bounce is reported as not for good.
-     */
     public function test_a_passing_bounce_is_reported_as_not_for_good(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -313,9 +301,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertFalse(array_values($this->harness->reports->reports)[0]->permanent);
     }
 
-    /**
-     * A complaint from an identity's feedback notice is reported.
-     */
     public function test_a_complaint_from_an_identity_s_feedback_notice_is_reported(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -327,10 +312,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([DeliveryReportType::Complained, 'annoyed@example.org', true], [$report->type, $report->address, $report->permanent]);
     }
 
-    /**
-     * A bounce is reported for the address the message was sent to, not the final recipient its delivery
-     * status notice names, which for an address that forwards is another.
-     */
     public function test_a_bounce_is_reported_for_the_address_the_message_was_sent_to(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -343,9 +324,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(['member@example.org'], array_map(static fn (DeliveryReport $report): string => $report->address, array_values($this->harness->reports->reports)));
     }
 
-    /**
-     * A complaint whose feedback says the message is not spam reports nothing.
-     */
     public function test_a_complaint_saying_the_message_is_not_spam_reports_nothing(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -359,9 +337,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(0, $this->harness->reports->handed);
     }
 
-    /**
-     * The summary names the type of a notice from a fixed list, never with the notice's own words.
-     */
     public function test_the_summary_names_a_type_from_a_fixed_list_and_never_with_the_notice_s_words(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -376,9 +351,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame('SES reported another type of event about one message, for 0 address(es).', $processed->summary);
     }
 
-    /**
-     * A delivery reports nothing.
-     */
     public function test_a_delivery_reports_nothing(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -388,9 +360,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(0, $this->harness->reports->handed);
     }
 
-    /**
-     * When the core cannot take a report the call is refused so it holds its record.
-     */
     public function test_when_the_core_cannot_take_a_report_the_call_is_refused_so_it_holds_its_record(): void
     {
         $this->harness->reports->refusing = true;
@@ -403,9 +372,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $processed->code);
     }
 
-    /**
-     * A notice from another topic is refused without fetching anything.
-     */
     public function test_a_notice_from_another_topic_is_refused_without_fetching_anything(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -418,9 +384,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->key->fetched());
     }
 
-    /**
-     * A notice signed more than an hour before it arrives is refused.
-     */
     public function test_a_notice_signed_more_than_an_hour_before_it_arrives_is_refused(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -434,12 +397,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertStringContainsString('recently', (string) $proof->reason);
     }
 
-    /**
-     * A notice from the topic signed with a certificate at another address of Amazon's form is answered
-     * not now, so Amazon sends it again once the setting is corrected; an error giving both addresses is
-     * logged once an hour at most; that address is never fetched; and an address of another form is
-     * refused.
-     */
     public function test_a_notice_signed_with_another_of_amazon_s_certificates_waits_and_is_reported_once_an_hour(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -471,8 +428,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * A notice whose signature fields are not of Amazon's form is refused before anything is fetched.
-     *
      * @param  string  $field  The field.
      * @param  string|int|list<string>  $value  Its value.
      */
@@ -506,10 +461,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         ];
     }
 
-    /**
-     * The certificate is fetched once for many notices, by plugins made afresh for each, and fetched
-     * again when a signature fails under the one kept.
-     */
     public function test_the_certificate_is_kept_for_later_notices_and_fetched_again_when_a_signature_fails_under_it(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -531,9 +482,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([SigningKey::URL, SigningKey::URL], $this->harness->key->fetched(), 'A failed signature fetches the certificate again, once in ten minutes.');
     }
 
-    /**
-     * A certificate address that is not Amazon's is never fetched and nothing can be told.
-     */
     public function test_a_certificate_address_that_is_not_amazon_s_is_never_fetched_and_nothing_can_be_told(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -549,12 +497,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->key->fetched());
     }
 
-    /**
-     * An answer at the certificate's address that is not a certificate, one too large to be one, or no
-     * answer at all, is a certificate that cannot be had now: the notice waits, and nothing throws.
-     *
-     * @param  OutboundResponse  $response  What the address answers.
-     */
     #[DataProvider('answersThatAreNoCertificate')]
     public function test_an_answer_that_is_no_certificate_means_the_notice_cannot_be_proven_now(OutboundResponse $response): void
     {
@@ -583,10 +525,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         ];
     }
 
-    /**
-     * While the certificate cannot be fetched, a burst of notices makes one call out, not one each, and a
-     * signature that fails then fetches nothing more.
-     */
     public function test_a_failed_fetch_is_not_repeated_for_every_notice(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -601,10 +539,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([SigningKey::URL], $this->harness->key->fetched(), 'One call out while the fetch fails.');
     }
 
-    /**
-     * A fetch made fresh because a signature failed is not repeated for every notice whose signature fails,
-     * even when that fetch fails.
-     */
     public function test_a_failed_fresh_fetch_is_not_repeated_for_every_failed_signature(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -618,10 +552,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([SigningKey::URL, SigningKey::URL], $this->harness->key->fetched(), 'The kept one, and one fresh fetch.');
     }
 
-    /**
-     * A host that names a region of Amazon's form but of any length is not Amazon's, so the address a
-     * notice names is bounded before it is ever logged; Amazon's own regions are.
-     */
     public function test_only_an_address_with_a_region_of_amazon_s_own_size_is_amazon_s(): void
     {
         foreach (['us-east-1', 'eu-central-1', 'ap-southeast-2', 'us-gov-west-1'] as $region) {
@@ -642,9 +572,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'), 'Nothing of it is logged.');
     }
 
-    /**
-     * A certificate address the checked call refuses is never fetched.
-     */
     public function test_a_certificate_address_the_checked_call_refuses_is_never_fetched(): void
     {
         $this->harness->outbound->refuse(SigningKey::URL);
@@ -656,9 +583,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->key->fetched());
     }
 
-    /**
-     * Without the topic in the settings nothing can be told.
-     */
     public function test_without_the_topic_in_the_settings_nothing_can_be_told(): void
     {
         $proof = $this->harness->transport(['topicArn' => null])->verify($this->genuineCall('ses-message-12', 'notice-12', new \DateTimeImmutable('@1800000000')));
@@ -667,9 +591,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
     }
 
-    /**
-     * A body that is not a notice is refused.
-     */
     public function test_a_body_that_is_not_a_notice_is_refused(): void
     {
         $proof = $this->harness->transport()->verify($this->notice('{"hello": "world"}', new \DateTimeImmutable('@1800000000')));
@@ -678,9 +599,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
-    /**
-     * Asking back confirms the subscription with Amazon using the key in the settings.
-     */
     public function test_asking_back_confirms_the_subscription_with_amazon_using_the_key_in_the_settings(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -698,10 +616,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], array_filter($this->harness->amazon->requests, static fn (RequestInterface $request): bool => str_contains((string) $request->getUri(), 'Action=ConfirmSubscription&TopicArn')), 'The SubscribeURL the notice names is never visited.');
     }
 
-    /**
-     * A subscription confirmation whose signature verified is asked back as one that is signed, so the
-     * door stores it whatever the count of unproven calls from its address.
-     */
     public function test_a_signed_subscription_confirmation_is_asked_back_as_one_whose_signature_verified(): void
     {
         $proof = $this->harness->transport()->verify($this->confirmation('confirmation-5', new \DateTimeImmutable('@1800000000')));
@@ -710,9 +624,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([WebhookVerificationStatus::VerifyWithSender, true], [$proof->status, $proof->signed]);
     }
 
-    /**
-     * A token Amazon did not issue is refused when asked back.
-     */
     public function test_a_token_amazon_did_not_issue_is_refused_when_asked_back(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -724,9 +635,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
-    /**
-     * Amazon out of reach when asked back holds the call.
-     */
     public function test_amazon_out_of_reach_when_asked_back_holds_the_call(): void
     {
         $this->harness->amazon->unreachable = true;
@@ -738,9 +646,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
     }
 
-    /**
-     * A notification is never asked back.
-     */
     public function test_a_notification_is_never_asked_back(): void
     {
         $proof = $this->harness->transport()->verifyWithSender($this->stored($this->genuineCall('ses-message-13', 'notice-13', new \DateTimeImmutable('@1800000000'))));
@@ -750,9 +655,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([], $this->harness->amazon->requests);
     }
 
-    /**
-     * The end of the subscription is proven and warned of.
-     */
     public function test_the_end_of_the_subscription_is_proven_and_warned_of(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
@@ -767,9 +669,6 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertTrue($this->harness->log->has('warning', 'The notice topic\'s subscription has ended'));
     }
 
-    /**
-     * Nothing of a notice or a secret reaches the log.
-     */
     public function test_nothing_of_a_notice_or_a_secret_reaches_the_log(): void
     {
         $at = new \DateTimeImmutable('@1800000000');

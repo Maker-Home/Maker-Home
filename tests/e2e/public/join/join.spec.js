@@ -1,12 +1,7 @@
-// Joining online (MEM-4, MEM-5, D224, D243), with the development payment plugin, whose
-// fields are plain test fields that choose the outcome. The joiningScreens fixture makes a plan the public
-// can buy and the agreement that holds memberships. A visitor goes from the public home to Join, chooses
-// the plan, gives their details, typing the address twice, signs the agreement on its own page by typing
-// their name, pays at the checkout page and is told they are a member; the record is read back through
-// the server. Choosing another plan lets the joining go and goes back to the plans. Before paying, the
-// visitor is shown the address the confirmation goes to, and may press "Edit" and correct it on the form.
-// Once paid, "Done" forgets the joining in this browser. A person signed in joins as themselves from the
-// warning at the top of their home, which a good standing then no longer draws.
+// Joining online with the development payment plugin: a visitor chooses a plan, gives their details, signs
+// the agreement on its own page, corrects the confirmation address before paying, pays and is a member,
+// Done forgets the joining in the browser, and a person signed in joins as themselves from the warning at
+// the top of their home (MEM-4, MEM-5, AGR-5).
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { ID, idPattern } from '../../helpers/ids.js';
@@ -112,7 +107,7 @@ test('a visitor joins from the public home and is told they are a member', async
     const donePage = new URL(page.url()).pathname;
     await page.getByTestId('joinDoneButton').click();
     await expect(page.getByTestId('plans')).toBeVisible();
-    // Done forgot the joining in this browser, so its page is no longer found here.
+    // Done forgot the joining in this browser, so its page is not found here.
     expectErrorStatus(page, donePage, 404);
     await page.goto(donePage);
     await expect(page.getByTestId('joinDone')).toHaveCount(0);

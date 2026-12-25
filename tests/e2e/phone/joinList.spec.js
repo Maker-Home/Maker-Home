@@ -1,8 +1,9 @@
-// A visitor joins a mailing list from the visitor's home (MSG-3, SEC-16). A fixture makes a
-// list open to the public. On a phone the visitor types an address at example.test into the
-// card beside the calendar, chooses the list where several are open, presses Subscribe and sees the card
-// redrawn in place as "Check your email." The address is the development mail folder's alone: the
-// development email plugin writes there, and nothing reaches a real address.
+// A visitor joins a mailing list from the visitor's home, on a phone: an address typed into the card beside
+// the calendar, the list chosen where several are open, and Subscribe redrawing the card in place as "Check
+// your email." (MSG-3, SEC-16).
+//
+// The address is the development mail folder's alone: the development email plugin writes there, and
+// nothing reaches a real address.
 
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';

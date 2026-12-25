@@ -704,11 +704,12 @@ final class StandardsVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Whether this file is under either app's `tests/`.
+     * Whether this file is under either app's `tests/` or a plugin's `Tests/`.
      */
     private function isInTests(): bool
     {
-        return str_starts_with($this->relative, 'server/tests/') || str_starts_with($this->relative, 'referenceFrontend/tests/');
+        return str_starts_with($this->relative, 'server/tests/') || str_starts_with($this->relative, 'referenceFrontend/tests/')
+            || (str_starts_with($this->relative, 'server/plugins/') && str_contains($this->relative, '/Tests/'));
     }
 
     /**

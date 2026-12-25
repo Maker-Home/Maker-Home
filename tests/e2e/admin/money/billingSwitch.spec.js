@@ -1,15 +1,11 @@
-// The Billing switch page, driven as an admin does (MIG-14, MIG-16, MIG-29): a member the
-// import source bills by hand, refreshed from the source just now, is listed ready, beside one the source
-// still renews automatically, listed with that reason. The first is switched to billing here behind the
-// "are you sure" and the dialog that confirms it is you, read as "Switched on" a day, and handed back
-// with a reason, under the reauthentication that still stands. Refresh itself, which runs the import source, is held by the feature tests: the stage
-// reaches no source.
+// The Billing switch page, driven as an admin does: a member the import source bills by hand, refreshed
+// from the source just now, is listed ready beside one the source still renews automatically, and is
+// switched to billing here behind the "are you sure" and the dialog that confirms it is you, then handed
+// back with a reason under the reauthentication that still stands (MIG-14, MIG-16, MIG-29).
 //
-// It needs the fixture billingSwitchScreens on the server, whose method ground makes a member the import
-// source bills by hand, paid through a day ahead, with a saved card and a finished refresh, and one the
-// source still renews automatically, and answers both members' names. The spec signs an admin of its own
-// in, so the dialog that confirms it is you is asked here and no standing reauthentication of another
-// spec answers it.
+// Refresh itself, which runs the import source, is held by the feature tests, since the stage reaches no
+// source. The spec signs an admin of its own in, so the dialog that confirms it is you is asked here and
+// no standing reauthentication of another spec answers it.
 
 import { expect, test } from '../../helpers/watch.js';
 import { runFixture } from '../../helpers/fixtures.js';

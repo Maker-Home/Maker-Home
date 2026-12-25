@@ -1,8 +1,6 @@
-// The guided tour of the bar over the list of people (POR-21, ADM-1), on a wide screen, for
-// an admin of its own who has not taken it: it starts by itself the first time the browser opens the
-// list, and the "?" button starts it again. A step whose control is not displayed is left out: Clear all
-// is not drawn while nothing is set, so its step is left out. The last step, Save view, lights Views,
-// since the tour opens no menu. The watch fails any breach of the content security policy.
+// The guided tour of the bar over the list of people, on a wide screen, for an admin of its own who has not
+// taken it: it starts by itself the first time the browser opens the list, the "?" button starts it again, a
+// step whose control is not displayed is left out, and the last step lights Views (POR-21, ADM-1).
 
 import { NO_STATE } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';

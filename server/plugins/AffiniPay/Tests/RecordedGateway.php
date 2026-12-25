@@ -8,52 +8,33 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentStatus;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
-use Plugins\AffiniPay\AffiniPayPlugin;
 use Plugins\AffiniPay\GatewayApi;
 use Psr\Clock\ClockInterface;
 
 /**
  * The payment gateway as its API reference documents it, faked in Laravel's HTTP client and kept in
- * memory: the merchant (`GET /v1/merchant`), charges (`POST /v1/charges`) and their refunds, transactions
+ * memory.
+ *
+ * It answers the merchant (`GET /v1/merchant`), charges (`POST /v1/charges`) and their refunds, transactions
  * read by id and by `source_id`, saved cards (made from a one-time token, read, listed and filtered by
  * `reference`, deleted), events (`GET /v1/events/{id}`) and the search of transactions (`GET
  * /v1/transactions`, by `start_date` and `end_date`, a page at a time, in the order of `created`, at most
- * the size a test sets a page). Every call is made with the secret key as the
- * HTTP Basic user and no password, and any other key is answered 401 `not_authorized`. A refusal is the
- * reference's body, `messages` each with a `code`, at the status the reference gives for that code; a
- * second transaction under one `source_id` is 409 `resource_exists`. The account takes US dollars alone:
- * a charge in another currency is refused with `unsupported_currency`, and a refund in another currency
- * than its charge's with `currency_mismatch`, both before anything is done; a charge to a card account
- * that is not the merchant's is 404 `resource_not_found`.
- *
- * What the hosted fields would give is played by {@see issueToken()}: a one-time token for a test card
- * whose charges, and the refunds of them, end as a test chooses, as the reference's test cards do (4242
- * 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined). A token works once. A decline is answered
- * 422 with its code, and the failed transaction is kept under its `source_id`. The refunds of a charge
- * are held to what it took, all of them together, as the reference has it: in any number, up to the
- * amount of the charge. A test fails one request by its route once ({@see failNext()}), refused before
- * the gateway acts or acted on with its answer lost, and runs something of its own while one request is
- * on its way, before the gateway acts on it ({@see duringNext()}). Nothing leaves the process.
- *
- * What it plays that the reference does not confirm, each to be proven by a case of
- * {@see AffiniPaySandboxTest} once a test account exists, the plugin's list of what is still to confirm
- * (R365): the answer to a one-time token used or run out and to a deleted card (422
- * `no_payment_method`); which of `no_payment_method` and `resource_exists` the gateway answers first for a
- * used token under a `source_id` already taken; a read by `source_id` made just after a write that finds
- * nothing ({@see $sourceReadsMissed}); a declined charge's transaction kept under its `source_id`, and a
- * declined refund's; that a refund keeps its `source_id`, so a second refund under one is refused with
- * `resource_exists` and gives back nothing more; which of `refund_exceeds_transaction` and `resource_exists`
- * it answers first for a refund asked again; a refund refused for its charge's status (422
- * `not_valid_for_transaction_status`) and its amounts (422 `invalid_data`); `test_mode` and
- * `merchant_accounts` on the merchant; a transaction read by its id (`GET /v1/transactions/{id}`) and a
- * card read by its id (`GET /v1/cards/{id}`); that the list of cards is filtered by `reference`; that an
- * event is answered by its id with its record as it stood when the event was made, and not as the record
- * now stands; that every transaction names its `currency`, and the currency codes; whether the search's
- * dates are inclusive (played here as including both ends), that its paging by page number is steady, and
- * what it answers a key without the right to search (played here as 403); a card's `reference` of
- * at most 64 characters; the frame host of the hosted fields and the host their script calls to make a
- * token, which the hosted fields page does not name ({@see AffiniPayPlugin::checkoutHosts()}); and every
- * answer at 429.
+ * the size a test sets a page). Every call is made with the secret key as the HTTP Basic user and no
+ * password, and any other key is answered 401 `not_authorized`. A refusal is the reference's body,
+ * `messages` each with a `code`, at the status the reference gives for that code; a second transaction
+ * under one `source_id` is 409 `resource_exists`. The account takes US dollars alone: a charge in another
+ * currency is refused with `unsupported_currency`, and a refund in another currency than its charge's with
+ * `currency_mismatch`, both before anything is done; a charge to a card account that is not the merchant's
+ * is 404 `resource_not_found`. What the hosted fields would give is played by {@see issueToken()}: a
+ * one-time token for a test card whose charges, and the refunds of them, end as a test chooses, as the
+ * reference's test cards do (4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined). A token works
+ * once. A decline is answered 422 with its code, and the failed transaction is kept under its `source_id`.
+ * The refunds of a charge are held to what it took, all of them together, as the reference has it: in any
+ * number, up to the amount of the charge. A test fails one request by its route once ({@see failNext()}),
+ * refused before the gateway acts or acted on with its answer lost, and runs something of its own while
+ * one request is on its way, before the gateway acts on it ({@see duringNext()}). Nothing leaves the
+ * process. What it plays that the reference does not confirm is the plugin's list of what is still to
+ * confirm, the header of {@see AffiniPaySandboxTest}.
  */
 final class RecordedGateway
 {

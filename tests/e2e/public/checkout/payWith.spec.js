@@ -1,8 +1,6 @@
-// Choosing the way to pay (PAY-4): where the payment settings offer two plugins for what a
-// checkout pays, the paying form draws "Pay with" with both in the settings' order, the first chosen, and
-// the member who picks the second reaches that plugin's checkout. On a phone's width. A member with an open
-// invoice and two payment plugins offered for it is made by the memberPaymentsScreens fixture
-// (`secondPlugin`).
+// Choosing the way to pay, on a phone's width: where the payment settings offer two plugins for what a
+// checkout pays, the paying form draws "Pay with" with both in the settings' order, the first chosen, and the
+// member who picks the second reaches that plugin's checkout (PAY-4).
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { ID, idPattern } from '../../helpers/ids.js';

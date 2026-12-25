@@ -10,7 +10,9 @@ use Plugins\GoogleCalendar\GoogleCalendarApi;
 
 /**
  * Google's token address and the Google Calendar API, faked in Laravel's HTTP client in the shapes
- * Google's reference pages give, every id and value made up. The service account's key is a key pair made
+ * Google's reference pages give, every id and value made up.
+ *
+ * The service account's key is a key pair made
  * here for the tests alone, and the token address takes a JWT only when its RS256 signature is proven
  * with that pair's public key and its claims are the service account's, the one scope, the token address
  * and an hour from the clock's time. The calendar holds events by their ids: `events.insert` (409

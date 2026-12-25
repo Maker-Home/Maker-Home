@@ -1,12 +1,11 @@
-// The member's badge on a phone (`docs/reference/accessDecision.md`, ACC-5, ACC-26, ACC-28, POR-3, POR-4,
-// POR-5): the first signed-in page at a phone's width enrolls the phone once, asking nothing, and the
-// badge page draws a code of 41 modules a side; the bench's reader key checks it, allowed and told the
-// phone is new, and the same code again is refused as used; 8 seconds on the page draws another code;
-// the button shows at a phone's width and not at a desk's, where nothing is enrolled; a phone revoked on
-// the security page has its next code refused and is offered to be set up again; and a sign-out leaves no
-// key behind and revokes the phone. What the portal keeps with the network cut is portal/shell/. Each test
-// signs a member of its own in, since enrolling, revoking and signing out each change what the browser
-// and the member hold.
+// The member's badge on a phone (`docs/reference/accessDecision.md`): the first signed-in page at a phone's
+// width enrolls the phone once, the badge page draws a code the bench's reader key checks, allowed once and
+// refused as used again, a new code comes in 8 seconds, the button shows at a phone's width alone, a phone
+// revoked on the security page has its next code refused, and a sign-out leaves no key behind and revokes the
+// phone (ACC-5, ACC-26, ACC-28, POR-3, POR-4, POR-5).
+//
+// Each test signs a member of its own in, since enrolling, revoking and signing out each change what the
+// browser and the member hold.
 
 import { openPage } from '../../helpers/pages.js';
 import { NO_STATE } from '../../helpers/stage.js';

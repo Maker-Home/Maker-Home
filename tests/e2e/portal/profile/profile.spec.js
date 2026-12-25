@@ -1,6 +1,5 @@
-// The portal's profile, on a phone (POR-9, D186, W-87, D317): a page that is its form,
-// under the record head with Back, Save and Discard; a member keeps their own contact details. Save redraws
-// the form in place: a mark set on the window before it survives, so the page was not loaded again.
+// The portal's profile on a phone, a page that is its form under the record head, whose Save redraws the
+// form in place (POR-9, W-87).
 
 import { expect, test } from '../../helpers/watch.js';
 import { openPortalPage } from '../shell/portalPages.js';

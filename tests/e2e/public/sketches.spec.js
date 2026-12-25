@@ -1,18 +1,6 @@
 // The approved sketches drawn whole from the kit's parts (/components/sketches/visitorHome, visitorPanel,
-// memberPanel, memberHome, badge), on a desktop: each passes axe, does not scroll sideways, carries the
-// policy, sets one cookie, logs nothing and is drawn in the light theme, which a page for nobody signed in
-// is. Then the measures the sketches hold, wide and on a phone: the
-// headline block flush under the header with the content 78rem wide, Sign in the small button, List,
-// Month and Week on a wide screen alone; the panel's two sides side by side with the line upright, or
-// one above the other with the line across and the jump to the member's side; the facts four in a row
-// or two by two; the member's panel of one side; and the panel opened in the modal over the component
-// page, as wide as what it holds, and closed by its round close. With script off the panel is the box at
-// the top of its own page, and its close is a link back to the home. On a phone the member's home has the
-// badge button in its header, the standing's warning at the top and the badge tile first under it; on a
-// wide screen neither the button nor the tile, and the warning at the top over the calendar. The home has
-// no membership card. The badge
-// page has no menu, Close, and the code's panel as wide as a phone allows with its lines under it on the
-// screen.
+// memberPanel, memberHome, badge) pass the smoke checks in the light theme and hold the sketches' measures,
+// wide and on a phone, with and without script.
 
 import { checkAccessibility } from '../helpers/accessibility.js';
 import { NARROWEST, openPage } from '../helpers/pages.js';

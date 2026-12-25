@@ -33,9 +33,6 @@ use Tests\TestCase;
 #[Group('sandbox')]
 final class SesEmailSandboxTest extends TestCase
 {
-    /**
-     * Its own test passes with the sandbox's settings.
-     */
     public function test_its_own_test_passes_with_the_sandbox_s_settings(): void
     {
         $outcome = $this->transport()->selfTest();
@@ -44,9 +41,6 @@ final class SesEmailSandboxTest extends TestCase
         $this->assertTrue($outcome->passed, $outcome->detail);
     }
 
-    /**
-     * A message is taken by Amazon and answered with its id.
-     */
     public function test_a_message_is_taken_by_amazon_and_answered_with_its_id(): void
     {
         $sent = $this->transport()->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Email, MessageRecipient::person($this->sandbox()['to']), 'A sandbox message', 'This message checks that the plugin sends through Amazon SES.'));

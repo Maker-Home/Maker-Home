@@ -1,4 +1,4 @@
-// The console watch every spec runs under (docs/codingStandards.md, Browser tests): a spec imports `test`
+// The console watch every spec runs under (codingStandards.md, Browser tests): a spec imports `test`
 // and `expect` from here and not from @playwright/test.
 //
 // While a test runs, its browser context is watched, so every page in it is, a page the spec opens itself
@@ -6,14 +6,12 @@
 // page error, a console error, a breach of the content security policy and a request to a host that is
 // not the stage's. Any of them fails the test when it ends, with every one listed. A breach is caught
 // twice over: the browser logs it as a console error, and a listener for the securitypolicyviolation
-// event, added before any of a page's own script runs, logs what it blocked.
-//
-// A spec that needs a second context, an admin beside a member, makes it with the newContext fixture,
-// which applies the same watch and the project's own options, and closes it when the test ends.
-//
-// A page that refuses answers with its true status, and the browser logs that as a console error of its
-// own. A spec about such a page says so first, with expectErrorStatus(page, address, status): the watch
-// then lets that one message through, for that one address and that one status, and nothing else.
+// event, added before any of a page's own script runs, logs what it blocked. A spec that needs a second
+// context, an admin beside a member, makes it with the newContext fixture, which applies the same watch
+// and the project's own options, and closes it when the test ends. A page that refuses answers with its
+// true status, and the browser logs that as a console error of its own. A spec about such a page says so
+// first, with expectErrorStatus(page, address, status): the watch then lets that one message through, for
+// that one address and that one status, and nothing else.
 
 import { test as base, expect } from '@playwright/test';
 import { stage, stageHosts } from './stage.js';

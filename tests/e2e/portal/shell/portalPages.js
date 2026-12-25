@@ -1,4 +1,4 @@
-// What the portal's specs share (`docs/requirements/portal.md`): the member the setup project signed in,
+// What the portal's specs share: the member the setup project signed in,
 // whose state the portal project's browser holds; signing a fresh member in on the frontend's own sign-in
 // form with the portalGroundScreens fixture's password, for a spec that changes the member's sign-in;
 // opening a portal page with the checks every page owes; and giving a reauthentication with the password

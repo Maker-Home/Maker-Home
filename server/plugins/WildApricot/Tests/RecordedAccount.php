@@ -12,9 +12,10 @@ use Plugins\WildApricot\AccountApi;
 
 /**
  * The account's API faked in Laravel's HTTP client, answering in the shapes a read of a real account
- * found, with sample values only. Beside each shape is what it stands on: the account's own answers, or
- * the vendor's description of its API where the account was not asked.
+ * found, with sample values only.
  *
+ * Beside each shape is what it stands on: the account's own answers, or the vendor's description of its
+ * API where the account was not asked.
  * - The token address answers a token for the key it holds, with the account's number and its view
  *   scopes (the account's answers).
  * - The account itself answers its time zone, as an offset from universal time in minutes, and its
@@ -52,7 +53,7 @@ use Plugins\WildApricot\AccountApi;
  *   answers).
  * - A payment carries `Donation` as an id and an address or null, `PaymentOrigin`, `PaymentProgress`,
  *   `RefundedAmount`, and `PaymentMethodID` empty or, on a payment by card, the card's network and last
- *   four digits as one line of text; `PublicComment` only where it was written (the account's answers).
+ *   four digits as one line of text; `PublicComment` only when one was written (the account's answers).
  * - A payment's allocations are a list, each with `InvoiceDate`, `InvoiceNumber`, `PaymentDate` and
  *   `PaymentType`, and one that gave money back is to a refund, with `Refund` and `RefundDate` and no
  *   invoice; a payment allocated to nothing, or a donation's, has none (the account's answers).
@@ -88,10 +89,6 @@ use Plugins\WildApricot\AccountApi;
  *   switched on, its status and its field values by name; and a contact is made (`POST /contacts`) with its
  *   email address, names, level and whether its membership is switched on; each answers the contact (the
  *   vendor's description; what the account then does of its own is to confirm, and is not played).
- *
- * A contact or a document can be added, changed or removed between two calls, as on a live account, and
- * a test can act before each answer, or have a request not answered in the time it was given, as the
- * HTTP client reports a request that ran out of time. Every request is kept, with the time it was given.
  */
 final class RecordedAccount
 {

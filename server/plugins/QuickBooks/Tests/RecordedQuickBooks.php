@@ -10,11 +10,13 @@ use Illuminate\Http\Client\Request;
 use Plugins\QuickBooks\QuickBooksApi;
 
 /**
- * QuickBooks Online and Intuit's OAuth endpoints, recorded (QBO-1 to QBO-10; codingStandards,
- * Tests): a company held in memory that answers as Intuit's documentation gives. It makes objects with ids of
- * its own, answers a repeat of a request id with the first answer (QBO-10, to confirm), reads objects back,
- * runs the few query conditions the plugin writes, voids and deletes, keeps uploads, renews tokens by
- * replacing the refresh token, and answers a fault a test lines up for a path, in `Fault.Error[0]`'s shape.
+ * QuickBooks Online and Intuit's OAuth endpoints, recorded: a company held in memory that answers as Intuit's
+ * documentation gives (QBO-1 to QBO-10).
+ *
+ * It makes objects with ids of its own, answers a repeat of a request id with the first answer (QBO-10, to
+ * confirm), reads objects back, runs the few query conditions the plugin writes, voids and deletes, keeps
+ * uploads, renews tokens by replacing the refresh token, and answers a fault a test lines up for a path, in
+ * `Fault.Error[0]`'s shape.
  */
 final class RecordedQuickBooks
 {

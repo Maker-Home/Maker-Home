@@ -1,11 +1,10 @@
-// The portal's installable, offline shell, on a phone (POR-1, POR-2, POR-3): the member's
-// menu opens as a sheet by its button and holds the bar's entries, the account menu under the person's
-// name holds their profile, their sign-in and security and signing out, and a member with no role sees no
-// switch to the admin pages; the manifest and the worker are valid and the portal installs; with the
-// network cut the portal opens as the badge, with the line that says the phone is offline; the worker's
-// store holds the badge page and its files, nothing of the person and no answer to a signed-in request;
-// signing out keeps the mark of the offer to install (POR-23); and the page for an old browser passes the
-// checks every page owes at 360 pixels. The test of signing out signs a member of its own in.
+// The portal's installable, offline shell on a phone: the member's menu as a sheet, the account menu under
+// the person's name, no switch to the admin pages for a member with no role, a valid manifest and worker,
+// the portal opening as the badge with the network cut, the worker's store holding nothing of the person,
+// signing out keeping the mark of the offer to install, and the page for an old browser passing the checks
+// every page owes (POR-1, POR-2, POR-3, POR-23).
+//
+// The test of signing out signs a member of its own in.
 
 import { openPage } from '../../helpers/pages.js';
 import { NO_STATE, stage } from '../../helpers/stage.js';

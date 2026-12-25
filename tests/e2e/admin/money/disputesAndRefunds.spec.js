@@ -1,6 +1,6 @@
-// The admin's disputes and refunds (PAY-10, PAY-11, PAY-16, W-15, W-16), on a desktop: the
-// menu offers Disputes; the Disputes page, with the open ones as it opens and every one on its chip, the
-// payments list, and the stuck charges and stuck refunds it leads to, each passing the accessibility check.
+// The admin's disputes and refunds on a desktop: the menu offers Disputes, and the Disputes page, the
+// payments list, and the stuck charges and stuck refunds it leads to each pass the accessibility check
+// (PAY-10, PAY-11, PAY-16, W-15, W-16).
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';

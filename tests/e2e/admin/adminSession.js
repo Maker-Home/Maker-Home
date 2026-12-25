@@ -1,25 +1,19 @@
-// What every spec of the admin screens shares: signing a person in at the frontend as a person does, on
-// the frontend's own sign-in form with the password and, for an admin, its second factor step
-// (SEC-2, SEC-59, API-13: a role's powers are live only in a sign-in session where a second factor was
-// proven); and confirming it is you, in the one dialog the frontend draws over the page the action was
-// pressed on, whose one answer sends the kept form, or, for a page that only reads, opens that page again.
-// The browser never leaves the frontend for either.
+// What every spec of the admin screens shares: signing a person in at the frontend as a person does, with the
+// password and, for an admin, its second factor step, since a role's powers are live only in a sign-in
+// session where a second factor was proven (SEC-2, SEC-59, API-13), and confirming it is you in the one
+// dialog the frontend draws over the page the action was pressed on, the browser never leaving the frontend.
 //
 // Each admin fixture answers the admin's authenticator secret and recovery codes. The server accepts a
 // code of the time step now and of the one either side, each once, and the fixture's set-up used the
 // code of its own step, so a spec types the next step's code and then the current one, and once both
-// are used, a recovery code, each once. Nothing waits for the clock.
-//
-// The steps whose code the server has taken are kept in the run's folder, so a spec in a later worker,
-// signed in through the setup project's stored state, does not offer a code the setup's sign-in used.
-//
-// The admin project's browser is signed in once, by the setup project (helpers/signIn.setup.js), and a
-// spec reads that admin with signedInAdmin(). A spec that changes the admin's sign-in or what is kept for
-// them signs a fresh admin in with signInAsAdmin(), in a context with no stored state.
-//
-// The guided tour of a list's bar starts by itself the first time a browser opens a list with the bar,
-// and dims the page until it is closed. So an admin signed in here has it kept as taken, unless the spec
-// asks for it, as the tour's own spec does.
+// are used, a recovery code, each once, and nothing waits for the clock. The steps whose code the server
+// has taken are kept in the run's folder, so a spec in a later worker, signed in through the setup
+// project's stored state, does not offer a code the setup's sign-in used. The admin project's browser is
+// signed in once, by the setup project (helpers/signIn.setup.js), and a spec reads that admin with
+// signedInAdmin(); a spec that changes the admin's sign-in or what is kept for them signs a fresh admin in
+// with signInAsAdmin(), in a context with no stored state. The guided tour of a list's bar starts by
+// itself the first time a browser opens a list with the bar, and dims the page until it is closed, so an
+// admin signed in here has it kept as taken, unless the spec asks for it, as the tour's own spec does.
 
 import fs from 'node:fs';
 import { authenticatorCode } from '../signIn/authenticatorCodes.js';

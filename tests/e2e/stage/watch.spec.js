@@ -1,6 +1,6 @@
 // The console watch (helpers/watch.js) is on the browser context, so it covers a page a spec opens itself
-// and a popup as surely as the page fixture; the newContext fixture gives a second context with the
-// project's own options, watched by the same code. And a call from Node to a .localhost name reaches the
+// and a popup as surely as the page fixture, the newContext fixture gives a second context with the
+// project's own options, watched by the same code, and a call from Node to a .localhost name reaches the
 // stage (helpers/loopback.js), not the development web server.
 
 import { stage } from '../helpers/stage.js';

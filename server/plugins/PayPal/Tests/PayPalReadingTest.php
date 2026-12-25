@@ -16,21 +16,17 @@ use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalReading;
 
 /**
- * What the PayPal plugin reads as its payouts (PAY-14, PAY-51): each withdrawal of the
- * account's balance to the bank, made by hand or by PayPal's automatic sweep, with the payments, refunds,
- * chargebacks and fees it carried since the withdrawal before it, read from PayPal's transaction search
- * as recorded, the clock stopped. Each adds up, a balance left in the account is an adjustment, the records
- * before the period are read back in windows PayPal takes, and a period PayPal may not show whole yet is
- * read again later.
+ * The PayPal plugin reads as its payouts each withdrawal of the account's balance to the bank, made by hand
+ * or by PayPal's automatic sweep, with the payments, refunds, chargebacks and fees it carried since the
+ * withdrawal before it, from PayPal's transaction search, each adding up, a balance left in the account an
+ * adjustment, the records before the period read back in windows PayPal takes, and a period PayPal may not
+ * show whole yet read again later (PAY-14, PAY-51).
  */
 final class PayPalReadingTest extends TestCase
 {
     /** The plugin's world, fresh for each test. */
     private PayPalHarness $harness;
 
-    /**
-     * A fresh world.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -38,9 +34,6 @@ final class PayPalReadingTest extends TestCase
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * A withdrawal is read with its payments a refund a chargeback and the fees and adds up.
-     */
     public function test_a_withdrawal_is_read_with_its_payments_a_refund_a_chargeback_and_the_fees_and_adds_up(): void
     {
         $paypal = $this->harness->paypal;
@@ -66,9 +59,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame([$this->format($this->period()->from), $this->format($this->period()->until)], [$searches[0]['start_date'] ?? null, $searches[0]['end_date'] ?? null], 'In UTC, with seconds.');
     }
 
-    /**
-     * An automatic sweep and a manual withdrawal are each a payout of what came before it.
-     */
     public function test_an_automatic_sweep_and_a_manual_withdrawal_are_each_a_payout_of_what_came_before_it(): void
     {
         $paypal = $this->harness->paypal;
@@ -86,9 +76,6 @@ final class PayPalReadingTest extends TestCase
             array_map(static fn (PaymentSettlement $payout): array => [$payout->gross, $payout->fees, $payout->net, $payout->chargeProviderReferences], $page->settlements));
     }
 
-    /**
-     * A partial withdrawal leaves its balance as an adjustment of it and of the next.
-     */
     public function test_a_partial_withdrawal_leaves_its_balance_as_an_adjustment_of_it_and_of_the_next(): void
     {
         $paypal = $this->harness->paypal;
@@ -106,9 +93,6 @@ final class PayPalReadingTest extends TestCase
             array_map(static fn (PaymentSettlement $payout): array => [$payout->gross, $payout->adjustments, $payout->net], $page->settlements), 'The 40.00 left in the balance is taken off the one and added to the next.');
     }
 
-    /**
-     * A payout that took back more than it carried pays out below nothing.
-     */
     public function test_a_payout_that_took_back_more_than_it_carried_pays_out_below_nothing(): void
     {
         $paypal = $this->harness->paypal;
@@ -125,9 +109,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertEquals([new Money(1000, 'USD'), new Money(5000, 'USD'), new Money(0, 'USD'), null, new Money(-4000, 'USD')], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net], 'The money that came into the balance under the withdrawal is what it paid out, below nothing.');
     }
 
-    /**
-     * What a withdrawal carried is read back across two windows before the period.
-     */
     public function test_what_a_withdrawal_carried_is_read_back_across_two_windows_before_the_period(): void
     {
         $paypal = $this->harness->paypal;
@@ -148,9 +129,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame([$this->format($this->period()->from->modify('-62 days')), $this->format($this->period()->from->modify('-31 days'))], [$searches[2]['start_date'] ?? null, $searches[2]['end_date'] ?? null]);
     }
 
-    /**
-     * A withdrawal with none before it in thirteen windows carries what they hold and is logged.
-     */
     public function test_a_withdrawal_with_none_before_it_in_thirteen_windows_carries_what_they_hold_and_is_logged(): void
     {
         $paypal = $this->harness->paypal;
@@ -167,9 +145,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertCount(1, $logged);
     }
 
-    /**
-     * A period that ended within three hours is refused and nothing is asked.
-     */
     public function test_a_period_that_ended_within_three_hours_is_refused_and_nothing_is_asked(): void
     {
         $now = $this->harness->clock->now();
@@ -186,9 +161,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertCount(1, $settled->settlements);
     }
 
-    /**
-     * Pages follow the cursor and a cursor it did not give is refused.
-     */
     public function test_pages_follow_the_cursor_and_a_cursor_it_did_not_give_is_refused(): void
     {
         $paypal = $this->harness->paypal;
@@ -214,9 +186,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame(RefusalCode::InvalidArgument, $foreign->code, 'A payment\'s id is no withdrawal of the period.');
     }
 
-    /**
-     * PayPal not allowing the search asks an admin to set it and settings not complete are refused before it.
-     */
     public function test_paypal_not_allowing_the_search_asks_an_admin_to_set_it_and_settings_not_complete_are_refused_before_it(): void
     {
         $this->harness->paypal->refusesSearch();
@@ -230,9 +199,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertCount(1, $this->harness->paypal->searches(), 'Settings not complete send nothing.');
     }
 
-    /**
-     * A reading PayPal refuses until an admin acts is a problem on the plugin's page until it answers again.
-     */
     public function test_a_reading_paypal_refuses_until_an_admin_acts_is_a_problem_on_its_page_until_it_answers_again(): void
     {
         $plugin = $this->harness->plugin();
@@ -251,9 +217,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame([], $plugin->problems(), 'Once the reading answers, the problem is gone.');
     }
 
-    /**
-     * PayPal failing on its side is read again later.
-     */
     public function test_paypal_failing_on_its_side_is_read_again_later(): void
     {
         $this->harness->paypal->refusesSearch(503);
@@ -264,9 +227,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
     }
 
-    /**
-     * A hold and its release in two payouts are no money returned in either.
-     */
     public function test_a_hold_and_its_release_in_two_payouts_are_no_money_returned_in_either(): void
     {
         $paypal = $this->harness->paypal;
@@ -284,9 +244,6 @@ final class PayPalReadingTest extends TestCase
             array_map(static fn (PaymentSettlement $payout): array => [$payout->returned, $payout->adjustments], $page->settlements), 'A dispute\'s hold and its release are adjustments.');
     }
 
-    /**
-     * A refund beside a withdrawal the bank sent back is the money returned.
-     */
     public function test_a_refund_beside_a_withdrawal_the_bank_sent_back_is_the_money_returned(): void
     {
         $paypal = $this->harness->paypal;
@@ -303,9 +260,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertEquals([new Money(10000, 'USD'), new Money(2000, 'USD'), new Money(5000, 'USD'), new Money(13000, 'USD')], [$payout->gross, $payout->returned, $payout->adjustments, $payout->net], 'The withdrawal sent back is an adjustment.');
     }
 
-    /**
-     * A fee refunded lowers the fees.
-     */
     public function test_a_fee_refunded_lowers_the_fees(): void
     {
         $paypal = $this->harness->paypal;
@@ -321,9 +275,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertEquals([new Money(200, 'USD'), null, null], [$payout->fees, $payout->returned, $payout->adjustments]);
     }
 
-    /**
-     * A read of three pages asks one access token.
-     */
     public function test_a_read_of_three_pages_asks_one_access_token(): void
     {
         $paypal = $this->harness->paypal;
@@ -343,9 +294,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertEquals(new Money(4000, 'USD'), $page->settlements[0]->gross);
     }
 
-    /**
-     * A token run out asks one new one and a second refusal asks an admin.
-     */
     public function test_a_token_run_out_asks_one_new_one_and_a_second_refusal_asks_an_admin(): void
     {
         $paypal = $this->harness->paypal;
@@ -364,9 +312,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame(RefusalCode::SettingsNeeded, $refused->code);
     }
 
-    /**
-     * The same record given on two pages is counted once.
-     */
     public function test_the_same_record_given_on_two_pages_is_counted_once(): void
     {
         $paypal = $this->harness->paypal;
@@ -386,9 +331,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame([], $this->warnings(), 'A record given again as it was is no clash.');
     }
 
-    /**
-     * A window past the pages one read takes asks an admin.
-     */
     public function test_a_window_past_the_pages_one_read_takes_asks_an_admin(): void
     {
         $paypal = $this->harness->paypal;
@@ -404,9 +346,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertCount(20, $paypal->searches());
     }
 
-    /**
-     * A record at the period's start is in exactly one payout where the window read back meets the period.
-     */
     public function test_a_record_at_the_period_s_start_is_in_exactly_one_payout_where_the_window_read_back_meets_the_period(): void
     {
         $paypal = $this->harness->paypal;
@@ -422,9 +361,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertEquals([new Money(1000, 'USD'), null], [$page->settlements[0]->gross, $page->settlements[0]->adjustments]);
     }
 
-    /**
-     * A withdrawal with nothing since the one before has the whole of it as its adjustment.
-     */
     public function test_a_withdrawal_with_nothing_since_the_one_before_has_the_whole_of_it_as_its_adjustment(): void
     {
         $paypal = $this->harness->paypal;
@@ -438,9 +374,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertEquals([new Money(0, 'USD'), new Money(0, 'USD'), null, new Money(2500, 'USD'), new Money(2500, 'USD'), []], [$payout->gross, $payout->fees, $payout->returned, $payout->adjustments, $payout->net, $payout->chargeProviderReferences]);
     }
 
-    /**
-     * A currency with no minor unit adds up.
-     */
     public function test_a_currency_with_no_minor_unit_adds_up(): void
     {
         $paypal = $this->harness->paypal;
@@ -455,9 +388,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertEquals([new Money(1000, 'JPY'), new Money(40, 'JPY'), null, new Money(960, 'JPY'), [$payment]], [$payout->gross, $payout->fees, $payout->adjustments, $payout->net, $payout->chargeProviderReferences]);
     }
 
-    /**
-     * What does not fit is said once for the read by event code and status alone.
-     */
     public function test_what_does_not_fit_is_said_once_for_the_read_by_event_code_and_status_alone(): void
     {
         $paypal = $this->harness->paypal;
@@ -481,9 +411,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertStringNotContainsString($twice, (string) json_encode($warnings), 'No id is logged.');
     }
 
-    /**
-     * Records of the same second fall in order by their id on every read.
-     */
     public function test_records_of_the_same_second_fall_in_order_by_their_id(): void
     {
         $paypal = $this->harness->paypal;
@@ -498,9 +425,6 @@ final class PayPalReadingTest extends TestCase
         $this->assertSame($sorted, self::ids($page->settlements));
     }
 
-    /**
-     * A record of another currency is left out of a withdrawal.
-     */
     public function test_a_record_of_another_currency_is_left_out_of_a_withdrawal(): void
     {
         $paypal = $this->harness->paypal;

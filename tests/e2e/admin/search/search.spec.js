@@ -1,11 +1,11 @@
-// The search box in the admin's header (D212), driven as an admin does. The stage has no
-// search engine, so where a spec needs groups the results page, as the box's script fetches it, is
-// answered by a page of three groups that carries the results template's marks; every other request
-// reaches the stage. Groups show under the box after the pause, and nothing from one character. The
-// focus stays in the box: Down and Up move the choice, wrap, and pass from one group to the next; Enter
-// opens the chosen line. With script off the box is a plain form that opens the results page. At 360
-// pixels the header holds the magnifier in place of the box, and typing on the results page draws its
-// results in place.
+// The search box in the admin's header, driven as an admin does: groups show under the box after the pause
+// and nothing from one character, the focus stays in the box while Down, Up and Enter move and open the
+// choice, with script off the box is a plain form that opens the results page, and at 360 pixels the header
+// holds the magnifier in place of the box (ADM-13).
+//
+// The stage has no search engine, so where a spec needs groups the results page, as the box's script
+// fetches it, is answered by a page of three groups that carries the results template's marks; every
+// other request reaches the stage.
 
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';

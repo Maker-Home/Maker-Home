@@ -17,20 +17,16 @@ use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalTranslation;
 
 /**
- * A capture the card's bank turned down (PAY-21, R183): PayPal answers the order
- * `COMPLETED` with its capture `DECLINED` and the bank's code in the capture's processor response, and the
- * reason is read from that code, so a card that is expired, stolen or closed asks the member for another
- * method at once and only a card that may say yes later is tried again. A code PayPal does not document,
- * and a decline that names none, ask for another method, and so does an advice code that says to stop or
- * to get the card's new details.
+ * A capture the card's bank turned down, which PayPal answers as the order `COMPLETED` with its capture
+ * `DECLINED` and the bank's code in the capture's processor response, takes its reason from that code, so a
+ * card that is expired, stolen or closed asks the member for another method at once, only a card that may
+ * say yes later is tried again, and a code PayPal does not document, a decline that names none and an advice
+ * code that says to stop or to get the card's new details ask for another method (PAY-21).
  */
 final class PayPalDeclineTest extends TestCase
 {
     private PayPalHarness $harness;
 
-    /**
-     * Everything a test is given, fresh.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -38,9 +34,6 @@ final class PayPalDeclineTest extends TestCase
         $this->harness = new PayPalHarness;
     }
 
-    /**
-     * Each class of the bank's codes is its reason and every other code asks for another method.
-     */
     public function test_each_class_of_the_bank_s_codes_is_its_reason_and_every_other_code_asks_for_another_method(): void
     {
         $classes = [
@@ -63,9 +56,6 @@ final class PayPalDeclineTest extends TestCase
         $this->assertSame(PaymentFailureReason::TryAgainLater, PayPalTranslation::declineReason(['status' => 'DECLINED', 'processor_response' => ['response_code' => '5120', 'payment_advice_code' => '02']]));
     }
 
-    /**
-     * A card declined at the checkout fails with the reason of its code and the code in its detail.
-     */
     public function test_a_card_declined_at_the_checkout_fails_with_the_reason_of_its_code_and_the_code_in_its_detail(): void
     {
         $cases = [
@@ -95,9 +85,6 @@ final class PayPalDeclineTest extends TestCase
         }
     }
 
-    /**
-     * A saved card that expired or was reported stolen is not tried again and one short of funds is.
-     */
     public function test_a_saved_card_that_expired_or_was_reported_stolen_is_not_tried_again_and_one_short_of_funds_is(): void
     {
         $cases = ['5400' => PaymentFailureReason::PayerMustAct, '9520' => PaymentFailureReason::NeverWorks, '5120' => PaymentFailureReason::TryAgainLater];
