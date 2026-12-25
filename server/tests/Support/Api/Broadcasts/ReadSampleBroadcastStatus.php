@@ -9,6 +9,8 @@ use Tests\Support\Api\People\SampleStatus;
 /**
  * An operation with no input whose folder is the tag broadcasts, so a sample route declared by its path asks a
  * permission of the area messages.
+ *
+ * It answers that it is up, and changes nothing.
  */
 final readonly class ReadSampleBroadcastStatus
 {

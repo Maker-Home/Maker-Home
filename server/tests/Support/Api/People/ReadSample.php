@@ -8,6 +8,8 @@ use Tests\Support\Api\SampleRecord;
 
 /**
  * Read one sample.
+ *
+ * A sample record of the tests, read by its id as any record is.
  */
 final readonly class ReadSample
 {
