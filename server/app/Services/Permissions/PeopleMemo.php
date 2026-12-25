@@ -68,6 +68,22 @@ final class PeopleMemo
     }
 
     /**
+     * Keep people a caller's records are about, read already for a page, so the questions asked of each record
+     * read none of them again. A person kept already stays as kept.
+     *
+     * @param  Caller  $caller  The caller.
+     * @param  list<Person>  $people  The people, as read.
+     */
+    public function keep(Caller $caller, array $people): void
+    {
+        $kept = $this->byKey[$caller] ?? [];
+        foreach ($people as $person) {
+            $kept[$person->id] ??= $person;
+        }
+        $this->byKey[$caller] = $kept;
+    }
+
+    /**
      * Forget everything kept: a person has been saved or deleted.
      */
     public function forget(): void

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\Refunds;
 
 use App\Http\Requests\Refunds\ListRefundOrdersRequest;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
-use App\Models\PaymentReports\RefundOrder;
 use App\Services\Ledger\PayerListVisibility;
 use App\Services\PaymentReports\RefundOrderList;
 use App\Services\PaymentReports\RefundOrders;
@@ -57,6 +56,6 @@ final readonly class ListRefundOrders
             return $page;
         }
 
-        return $page->withItems(array_map(fn (RefundOrder $order): PaymentReportsRefundOrder => PaymentReportsRefundOrder::of($this->orders->view($order)), $page->items));
+        return $page->withItems(array_map(PaymentReportsRefundOrder::of(...), $this->orders->views($page->items)));
     }
 }

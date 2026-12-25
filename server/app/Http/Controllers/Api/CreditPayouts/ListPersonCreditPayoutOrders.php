@@ -6,12 +6,12 @@ namespace App\Http\Controllers\Api\CreditPayouts;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Ledger\LedgerPayoutOrder;
-use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerVisibility;
 use App\Services\Ledger\PayoutOrders;
 use App\Support\Api\Page;
+use App\Support\Ledger\PayoutOrderView;
 use App\Support\Refusal;
 
 /**
@@ -55,13 +55,12 @@ final readonly class ListPersonCreditPayoutOrders
             return $page;
         }
 
-        return $page->withItems(array_map(function (CreditPayoutOrder $order): LedgerPayoutOrder {
-            $view = $this->orders->view($order);
+        return $page->withItems(array_map(static function (?PayoutOrderView $view): LedgerPayoutOrder {
             if ($view === null) {
                 throw new \LogicException('An order names its payer and its admin, both on file.');
             }
 
             return LedgerPayoutOrder::of($view);
-        }, $page->items));
+        }, $this->orders->views($page->items)));
     }
 }

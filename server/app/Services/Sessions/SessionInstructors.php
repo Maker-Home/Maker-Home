@@ -356,6 +356,28 @@ final readonly class SessionInstructors implements Teaching
     }
 
     /**
+     * Which of some events each of some people teaches now, in one statement for them all, by the one rule
+     * {@see self::counted()} states, as {@see self::listTaught()} answers for one.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
+     * @return array<int, list<int>> By the person's row key, the row keys of the sessions they teach; one who teaches none is left out.
+     */
+    #[\Override]
+    public function listTaughtByEach(array $personKeys, array $sessionKeys): array
+    {
+        if ($personKeys === [] || $sessionKeys === []) {
+            return [];
+        }
+        $taught = [];
+        foreach ($this->counted($personKeys)->whereIn('sessions.id', $sessionKeys)->get(['session_instructors.person_id', 'sessions.id']) as $row) {
+            $taught[(int) $row->person_id][] = (int) $row->id;
+        }
+
+        return $taught;
+    }
+
+    /**
      * The classes a person teaches now, as {@see self::counted()} states them, of one program or of any.
      *
      * @param  int  $personKey  The person's row key.
@@ -458,9 +480,9 @@ final readonly class SessionInstructors implements Teaching
      * instructors reach it no more, as once its attendance is submitted, and an admin who manages sessions
      * takes and submits it.
      *
-     * @param  int  $personKey  The person's row key.
+     * @param  int|list<int>  $personKey  The person's row key, or the row keys of some people.
      */
-    private function counted(int $personKey): QueryBuilder
+    private function counted(int|array $personKey): QueryBuilder
     {
         $at = CarbonImmutable::instance($this->days->now());
         $now = $at->format(self::MOMENT);
@@ -468,7 +490,7 @@ final readonly class SessionInstructors implements Teaching
 
         return $this->connections->connection()->table('session_instructors')
             ->join('sessions', 'sessions.id', '=', 'session_instructors.session_id')
-            ->where('session_instructors.person_id', $personKey)
+            ->whereIn('session_instructors.person_id', is_int($personKey) ? [$personKey] : $personKey)
             // A private session is never published, and counts as any other does; a draft counts for nothing.
             ->where(static function (QueryBuilder $shown): void {
                 $shown->whereNotNull('sessions.published_at')->orWhere('sessions.private', true);

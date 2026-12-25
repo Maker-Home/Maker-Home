@@ -12,6 +12,7 @@ use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\People\Person;
 use App\Services\Audit\ChangeActivitySource;
 use App\Support\Api\Caller;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -96,6 +97,19 @@ final class ChangeActivityTest extends MembershipsTestCase
              */
             #[\Override]
             public function listVisibleClasses(Caller $caller, array $people): array
+            {
+                return [];
+            }
+
+            /**
+             * No class of anyone's fields.
+             *
+             * @param  Caller  $caller  Who is calling.
+             * @param  list<PublicId>  $personIds  The people's public ids.
+             * @return array<string, list<VisibilityClass>>
+             */
+            #[\Override]
+            public function listVisibleClassesOfIds(Caller $caller, array $personIds): array
             {
                 return [];
             }

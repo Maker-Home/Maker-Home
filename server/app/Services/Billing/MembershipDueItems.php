@@ -385,7 +385,7 @@ final readonly class MembershipDueItems implements DueItemSource
      *
      * @throws \LogicException When a household or a payer is not on file, which neither ever leaves.
      */
-    private function payersOf(array $memberships): array
+    public function payersOf(array $memberships): array
     {
         $householdKeys = array_values(array_unique(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships), static fn (?int $key): bool => $key !== null)));
         $households = $householdKeys === [] ? [] : Household::query()->whereIn('id', $householdKeys)->get()->keyBy('id')->all();

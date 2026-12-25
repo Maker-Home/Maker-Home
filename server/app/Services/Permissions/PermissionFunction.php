@@ -1328,6 +1328,36 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     }
 
     /**
+     * The classes each of many people's fields are seen in by the caller, known by their public ids, as
+     * {@see visibleClasses()} answers for each: with no person read where the caller's holdings answer alone, as
+     * they do for a token issued for one record, a caller who sees every class of everyone and a caller with no
+     * person; otherwise with the people read at once and asked of {@see listVisibleClasses()}, an id that names
+     * nobody left out.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<PublicId>  $personIds  The people's public ids.
+     * @return array<string, list<VisibilityClass>> By each person's public id.
+     */
+    #[\Override]
+    public function listVisibleClassesOfIds(Caller $caller, array $personIds): array
+    {
+        $ids = array_values(array_unique(array_map(static fn (PublicId $personId): string => $personId->value, $personIds)));
+        if ($ids === []) {
+            return [];
+        }
+        if (self::isAuthorizedForItsSubjectAlone($caller)) {
+            return $this->listVisibleToSubject($caller, $ids);
+        }
+        $everyone = array_values(array_filter(VisibilityClass::cases(), fn (VisibilityClass $class): bool => $this->checkGrantForAllRecordsUnstamped($caller, $class->getVisibilityPermission()) === true));
+        if ($caller->personId === null || count($everyone) === count(VisibilityClass::cases())) {
+            return array_fill_keys($ids, $everyone);
+        }
+        $people = Person::query()->whereIn('public_id', $ids)->whereNull('merged_into_person_id')->get()->all();
+
+        return $people === [] ? [] : $this->listVisibleClasses($caller, array_values($people));
+    }
+
+    /**
      * The people of a list the caller holds a permission for, as {@see checkRecordUnstamped()} answers an
      * operation open to the every-record key and its mine twin: every one where the caller holds the key for
      * every record, else those the twin's relationships reach, within the token's scope, read with the

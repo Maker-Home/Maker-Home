@@ -15,6 +15,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations of the checkout guard: how checkout stands, the pause and the resume, and the counts the guard
@@ -22,6 +23,8 @@ use Tests\Support\CheckoutGuard\TestChallengePlugin;
  */
 final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
 {
+    use CountsStatements;
+
     public function test_anyone_reads_checkout_open_with_no_challenge_while_no_challenge_plugin_is_on_and_the_answer_is_not_stored(): void
     {
         $this->settings->set(ChallengeSettings::PLUGIN, $this->ids->next()->value);
@@ -186,6 +189,25 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
 
         $this->assertCount(1, $items);
         $this->assertSame(['address', $address, 2, 0, 'ownNumber'], [$items[0]['source'], $items[0]['subject'], $items[0]['starts'], $items[0]['declines'], $items[0]['threshold']]);
+    }
+
+    public function test_a_page_of_four_alerts_of_four_payers_costs_the_statements_of_one(): void
+    {
+        [$viewerId, $as] = $this->person();
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutAlertView);
+        $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 2);
+        $this->settings->set(CheckoutGuardSettings::PAUSE_DECLINES, 100);
+        $people = $this->app->make(PersonFixture::class);
+        foreach (range(1, 4) as $number) {
+            $payer = $this->asAdmin(static fn (): Person => $people->person());
+            $this->decline(2, fn (int $i): CheckoutAttempt => $this->payerAttempt($payer->publicId()));
+        }
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/checkoutAlerts?limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.source', 'payer');
+        $one = $this->statementCount($page(1));
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'payer'), 'id')), 'Four alerts, each of a payer of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_a_signed_in_payer_at_their_number_is_named_to_every_caller_who_reads_the_alert(): void

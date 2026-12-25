@@ -17,6 +17,7 @@ use App\Support\NoShows\NoShowSettings;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * Deciding a block from registering, and excusing a no-show: an approval runs for the days its step gives and tells the
@@ -25,6 +26,23 @@ use Tests\ApiTestCase;
  */
 final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
 {
+    use CountsStatements;
+
+    public function test_a_page_of_four_blocks_of_four_people_costs_the_statements_of_one(): void
+    {
+        foreach (range(1, 4) as $number) {
+            $this->waitingBlock();
+        }
+        $as = $this->reader();
+        // The list is newest first, so the page holds the test's own blocks alone.
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/registrationBlocks?limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'person'), 'id')), 'Four blocks, each of a person of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
+    }
+
     public function test_an_approval_runs_for_its_steps_days_to_the_start_of_a_day_tells_the_person_once_and_keeps_what_they_hold(): void
     {
         [$person, $block] = $this->waitingBlock();

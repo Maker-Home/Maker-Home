@@ -252,7 +252,26 @@ final readonly class DiscountCodes
      */
     public function forPersonPublicId(DiscountCode $code): ?string
     {
-        return $code->for_person_id === null ? null : Person::query()->whereKey($code->for_person_id)->value('public_id');
+        return $this->forPersonPublicIds([$code])[$code->id];
+    }
+
+    /**
+     * The public id of the one person each of some codes is for, read in one statement for them all.
+     *
+     * @param  list<DiscountCode>  $codes  The codes.
+     * @return array<int, ?string> By the codes' row keys; null for a code for anyone.
+     */
+    public function forPersonPublicIds(array $codes): array
+    {
+        $keys = array_values(array_unique(array_filter(array_map(static fn (DiscountCode $code): ?int => $code->for_person_id, $codes), static fn (?int $key): bool => $key !== null)));
+        $ids = $keys === [] ? [] : Person::query()->whereKey($keys)->pluck('public_id', 'id')->all();
+        $answers = [];
+        foreach ($codes as $code) {
+            $id = $code->for_person_id === null ? null : $ids[$code->for_person_id] ?? null;
+            $answers[$code->id] = is_string($id) ? $id : null;
+        }
+
+        return $answers;
     }
 
     /**
@@ -260,7 +279,26 @@ final readonly class DiscountCodes
      */
     public function affiliationTypeOf(DiscountCode $code): ?AffiliationType
     {
-        return $code->affiliation_type_id === null ? null : AffiliationType::query()->whereKey($code->affiliation_type_id)->first();
+        return $this->affiliationTypesOf([$code])[$code->id];
+    }
+
+    /**
+     * The affiliation type each of some codes is limited to, read in one statement for them all.
+     *
+     * @param  list<DiscountCode>  $codes  The codes.
+     * @return array<int, ?AffiliationType> By the codes' row keys; null for a code for anyone.
+     */
+    public function affiliationTypesOf(array $codes): array
+    {
+        $keys = array_values(array_unique(array_filter(array_map(static fn (DiscountCode $code): ?int => $code->affiliation_type_id, $codes), static fn (?int $key): bool => $key !== null)));
+        /** @var array<int, AffiliationType> $types */
+        $types = $keys === [] ? [] : AffiliationType::query()->whereKey($keys)->get()->keyBy('id')->all();
+        $answers = [];
+        foreach ($codes as $code) {
+            $answers[$code->id] = $code->affiliation_type_id === null ? null : $types[$code->affiliation_type_id] ?? null;
+        }
+
+        return $answers;
     }
 
     /**

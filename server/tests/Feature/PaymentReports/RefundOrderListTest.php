@@ -12,6 +12,7 @@ use App\Support\Payments\PaymentsSettings;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * listRefundOrders through the whole API layer: the orders newest first, kept to some states and to those stuck or not,
@@ -19,6 +20,31 @@ use Tests\ApiTestCase;
  */
 final class RefundOrderListTest extends PaymentReportsTestCase
 {
+    use CountsStatements;
+
+    public function test_a_page_of_four_orders_of_four_payers_costs_the_statements_of_one(): void
+    {
+        $this->confirmed($this->paid()['payment'], 300);
+        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
+        // The list is newest first, so the page holds the test's own orders alone.
+        $page = fn (int $limit): \Closure => function () use ($limit, $as): TestResponse {
+            $response = $this->callOperation('GET', '/api/v1/refundOrders?limit='.$limit, headers: $as)->assertStatus(200);
+            $this->app->forgetInstance(ListRefundOrdersRequest::class);
+
+            return $response;
+        };
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+        foreach (range(2, 4) as $number) {
+            $this->confirmed($this->paid()['payment'], 100 * $number);
+        }
+
+        $items = (array) $page(4)()->json('items');
+        $this->assertCount(4, array_unique(array_column(array_column($items, 'payer'), 'id')), 'Four orders, each of a payer of their own.');
+        $this->assertSame([400, 300, 200, 300], array_column(array_column($items, 'amount'), 'amount'));
+        $this->assertSame($one, $this->statementCount($page(4)));
+    }
+
     public function test_an_admin_lists_refund_orders_newest_first_by_state_and_a_refund_is_stuck_only_past_the_age(): void
     {
         $paid = $this->paid([1800], refunds: 'pending');

@@ -17,7 +17,9 @@ use App\Models\SessionReviews\SessionReview;
 use App\Models\SessionReviews\SessionReviewPicture;
 use App\Models\SessionReviews\SessionReviewQuestion;
 use App\Models\Sessions\Session;
+use App\Services\Permissions\PeopleMemo;
 use App\Services\Sessions\SessionRepository;
+use App\Support\Api\Caller;
 use App\Support\Files\PictureUrls;
 
 /**
@@ -32,12 +34,14 @@ final readonly class SessionReviewResources
      * @param  SessionRepository  $sessions  Each session's title.
      * @param  SessionReviewPictures  $pictures  Each review's pictures.
      * @param  PictureUrls  $addresses  The URL of each picture.
+     * @param  PeopleMemo  $peopleKept  Keeps each review's person for the caller of a page, whom the permission function asks of each review.
      */
     public function __construct(
         private SessionReviewStatus $status,
         private SessionRepository $sessions,
         private SessionReviewPictures $pictures,
         private PictureUrls $addresses,
+        private PeopleMemo $peopleKept,
     ) {}
 
     /**
@@ -55,9 +59,11 @@ final readonly class SessionReviewResources
      *
      * @param  list<SessionReview>  $reviews  The reviews.
      * @param  bool  $withQuestions  Whether each carries its questions, as the read gives them; a list's rows do not.
+     * @param  ?Caller  $caller  The caller of a page, for whom each review's person is kept as read, so the question of each
+     *                           review's pictures asks nothing more of it; null to keep nothing.
      * @return list<SessionReviewResource>
      */
-    public function many(array $reviews, bool $withQuestions = false): array
+    public function many(array $reviews, bool $withQuestions = false, ?Caller $caller = null): array
     {
         if ($reviews === []) {
             return [];
@@ -66,6 +72,14 @@ final readonly class SessionReviewResources
         $registrations = Registration::query()->whereKey(array_map(static fn (SessionReview $review): int => $review->registration_id, $reviews))->get()->keyBy('id')->all();
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
+        foreach ($reviews as $review) {
+            if (isset($registrations[$review->registration_id])) {
+                $review->setRelation('registration', $registrations[$review->registration_id]);
+            }
+        }
+        if ($caller !== null) {
+            $this->peopleKept->keep($caller, array_values($people));
+        }
         /** @var array<int, Session> $sessions */
         $sessions = Session::query()->whereKey(array_values(array_unique(array_map(static fn (SessionReview $review): int => $review->session_id, $reviews))))->get()->keyBy('id')->all();
         /** @var array<int, Program> $programs */

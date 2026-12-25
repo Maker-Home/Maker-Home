@@ -116,10 +116,29 @@ final readonly class LegacySubscriptionEnds
      */
     public function chargeableMethodOf(Person $payer): ?PaymentMethod
     {
-        $method = $this->methods->savedFor($payer);
-        $plugin = $method === null ? null : $this->methods->pluginOf($method);
+        return $this->chargeableMethodsOf([$payer])[$payer->id] ?? null;
+    }
 
-        return $plugin !== null && $plugin->fits() === true && $plugin->state === PluginState::InUse ? $method : null;
+    /**
+     * The saved method of each of some people that the billing schedule can charge now, as
+     * {@see chargeableMethodOf()} judges one, the methods and their plugins read once for them all.
+     *
+     * @param  list<Person>  $payers  The people.
+     * @return array<int, PaymentMethod> By the person's row key; one with none is left out.
+     */
+    public function chargeableMethodsOf(array $payers): array
+    {
+        $methods = $this->methods->savedForEach($payers);
+        $plugins = $this->methods->installedPlugins(array_values(array_map(static fn (PaymentMethod $method): int => $method->plugin_id, $methods)));
+        $chargeable = [];
+        foreach ($methods as $personKey => $method) {
+            $plugin = $plugins[$method->plugin_id];
+            if ($plugin !== null && $plugin->fits() === true && $plugin->state === PluginState::InUse) {
+                $chargeable[$personKey] = $method;
+            }
+        }
+
+        return $chargeable;
     }
 
     /**

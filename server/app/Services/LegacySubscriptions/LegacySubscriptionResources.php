@@ -62,40 +62,81 @@ final readonly class LegacySubscriptionResources
      */
     public function of(LegacySubscription $subscription): LegacySubscriptionResource
     {
-        $person = Person::query()->whereKey($subscription->person_id)->first() ?? throw new \LogicException('A subscription\'s person is always on file.');
-        $membership = Membership::query()->whereKey($subscription->membership_id)->first() ?? throw new \LogicException('A subscription\'s membership is always on file.');
-        $details = $this->subscriptions->getDetails($subscription);
-        $active = $subscription->status() === LegacySubscriptionStatus::Active;
-        $expected = $active ? $this->notPaid->expectedOn($subscription) : null;
-        $late = $this->lateAfter($expected);
-        $method = $this->ends->chargeableMethodOf($this->dueItems->payerOf($membership));
-        $savedAt = $method?->saved_at;
-        $canceledOn = $subscription->ended_at === null ? null : ($subscription->ended_on ?? $this->days->dayOf($subscription->ended_at));
-        $paidThrough = $canceledOn === null ? null : $this->statuses->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
-        $plugin = $this->methods->installedPlugin($subscription->plugin_id);
+        return $this->many([$subscription])[0];
+    }
 
-        return new LegacySubscriptionResource(
-            $subscription->publicId(),
-            self::idOf((string) $this->methods->pluginIdOf($subscription->plugin_id)),
-            $subscription->provider_reference,
-            $subscription->payer_email,
-            Reference::of($person),
-            $membership->publicId(),
-            $details->amount === null ? null : MoneyResource::of($details->amount),
-            $details->intervalMonths,
-            $subscription->status(),
-            $late,
-            $subscription->linked_by,
-            $details->lastPaymentOn,
-            $expected,
-            $subscription->ended_at,
-            $savedAt === null ? null : $this->days->dayOf($savedAt),
-            $canceledOn,
-            $paidThrough === null ? null : MembershipDetails::addDays($paidThrough, 1),
-            $plugin?->manifest->cancelUrl,
-            $plugin?->manifest->cancelInstructions,
-            $subscription->end_note,
-        );
+    /**
+     * The answers for some subscriptions, in their order, as {@see of()} answers one: their people, memberships,
+     * histories, payers' saved methods and plugins read once for them all, so a page costs what a page of one
+     * does (API-5).
+     *
+     * @param  list<LegacySubscription>  $subscriptions  The subscriptions.
+     * @return list<LegacySubscriptionResource>
+     *
+     * @throws \LogicException When a subscription's person or membership is not on file, which neither ever leaves.
+     */
+    public function many(array $subscriptions): array
+    {
+        if ($subscriptions === []) {
+            return [];
+        }
+        /** @var array<int, Person> $people */
+        $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (LegacySubscription $subscription): int => $subscription->person_id, $subscriptions))))->get()->keyBy('id')->all();
+        /** @var array<int, Membership> $memberships */
+        $memberships = Membership::query()->whereKey(array_values(array_unique(array_map(static fn (LegacySubscription $subscription): int => $subscription->membership_id, $subscriptions))))->get()->keyBy('id')->all();
+        $ownMemberships = [];
+        foreach ($subscriptions as $subscription) {
+            $ownMemberships[$subscription->id] = $memberships[$subscription->membership_id] ?? throw new \LogicException('A subscription\'s membership is always on file.');
+        }
+        $details = $this->subscriptions->getDetailsOf($subscriptions);
+        $active = array_values(array_filter($subscriptions, static fn (LegacySubscription $subscription): bool => $subscription->status() === LegacySubscriptionStatus::Active));
+        $expected = $this->notPaid->expectedOnEach($active, $details, $memberships);
+        $payers = $this->dueItems->payersOf(array_values($memberships));
+        $payerPeople = [];
+        foreach ($payers as $payer) {
+            $payerPeople[$payer->id] = $payer;
+        }
+        $methods = $this->ends->chargeableMethodsOf(array_values($payerPeople));
+        $ended = array_values(array_unique(array_map(static fn (LegacySubscription $subscription): int => $subscription->membership_id, array_filter($subscriptions, static fn (LegacySubscription $subscription): bool => $subscription->ended_at !== null))));
+        $standings = $ended === [] ? [] : $this->statuses->getDetailsByMembership(array_values(array_intersect_key($memberships, array_flip($ended))));
+        $pluginKeys = array_map(static fn (LegacySubscription $subscription): int => $subscription->plugin_id, $subscriptions);
+        $pluginIds = $this->methods->pluginIdsOf($pluginKeys);
+        $plugins = $this->methods->installedPlugins($pluginKeys);
+        $answers = [];
+        foreach ($subscriptions as $subscription) {
+            $person = $people[$subscription->person_id] ?? throw new \LogicException('A subscription\'s person is always on file.');
+            $membership = $ownMemberships[$subscription->id];
+            $detailsOf = $details[$subscription->id];
+            $expectedOn = $expected[$subscription->id] ?? null;
+            $savedAt = ($methods[$payers[$membership->id]->id] ?? null)?->saved_at;
+            $canceledOn = $subscription->ended_at === null ? null : ($subscription->ended_on ?? $this->days->dayOf($subscription->ended_at));
+            $paidThrough = $canceledOn === null ? null : $standings[$membership->id]->paidThrough();
+            $plugin = $plugins[$subscription->plugin_id];
+            $answers[] = new LegacySubscriptionResource(
+                $subscription->publicId(),
+                self::idOf($pluginIds[$subscription->plugin_id] ?? ''),
+                $subscription->provider_reference,
+                $subscription->payer_email,
+                Reference::of($person),
+                $membership->publicId(),
+                $detailsOf->amount === null ? null : MoneyResource::of($detailsOf->amount),
+                $detailsOf->intervalMonths,
+                $subscription->status(),
+                $this->lateAfter($expectedOn),
+                $subscription->linked_by,
+                $detailsOf->lastPaymentOn,
+                $expectedOn,
+                $subscription->ended_at,
+                $savedAt === null ? null : $this->days->dayOf($savedAt),
+                $canceledOn,
+                $paidThrough === null ? null : MembershipDetails::addDays($paidThrough, 1),
+                $plugin?->manifest->cancelUrl,
+                $plugin?->manifest->cancelInstructions,
+                $subscription->end_note,
+            );
+        }
+
+        return $answers;
     }
 
     /**
@@ -132,10 +173,7 @@ final readonly class LegacySubscriptionResources
             return [];
         }
 
-        return array_values(array_map(
-            fn (LegacySubscription $subscription): LegacySubscriptionResource => $this->of($subscription),
-            LegacySubscription::query()->whereIn('membership_id', $membershipKeys)->orderBy('id')->get()->all(),
-        ));
+        return $this->many(array_values(LegacySubscription::query()->whereIn('membership_id', $membershipKeys)->orderBy('id')->get()->all()));
     }
 
     /**

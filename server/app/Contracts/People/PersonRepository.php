@@ -46,6 +46,15 @@ interface PersonRepository
     public function find(string $publicId): ?Person;
 
     /**
+     * The people who stand among some public ids, as {@see find()} answers each, read in one statement for them
+     * all: an id of the wrong shape, one never given and a person merged into another are left out.
+     *
+     * @param  list<string>  $publicIds  The ids as they arrived.
+     * @return array<string, Person> By public id.
+     */
+    public function findMany(array $publicIds): array;
+
+    /**
      * The public ids of every record merged into the person with a public id, through any number of
      * merges (MEM-14): the merged records name the person kept and are never removed, so the kept
      * person's history is read under all of them. None for an id that names nobody.

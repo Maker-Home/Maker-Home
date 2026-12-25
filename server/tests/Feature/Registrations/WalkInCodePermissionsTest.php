@@ -17,6 +17,7 @@ use App\Services\Sessions\SessionRepository;
 use App\Support\Api\Caller;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * Who may make a walk-in code: an instructor of the class with a live second factor, with an instructor of another
@@ -25,6 +26,26 @@ use App\Support\Refusal;
  */
 final class WalkInCodePermissionsTest extends WalkInCodesTestCase
 {
+    use CountsStatements;
+
+    public function test_a_page_of_four_codes_of_four_instructors_costs_the_statements_of_one_for_an_instructor_of_the_class(): void
+    {
+        [$session, $teacher] = $this->taughtClass();
+        $makers = [$this->people->withSignIn(), $this->people->withSignIn(), $this->people->withSignIn(), $this->people->withSignIn()];
+        $this->teach($session, [$teacher, ...$makers]);
+        $this->press($session, $this->signedIn(person: $makers[0])[1])->assertStatus(201);
+        [, $as] = $this->signedIn(person: $teacher);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/walkInCodes?limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+        foreach (array_slice($makers, 1) as $maker) {
+            $this->press($session, $this->signedIn(person: $maker)[1])->assertStatus(201);
+        }
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'createdBy'), 'id')), 'Four codes, each made by an instructor of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
+    }
+
     public function test_an_instructor_of_the_class_with_a_live_second_factor_makes_a_code_shown_once(): void
     {
         [$session, $teacher] = $this->taughtClass();

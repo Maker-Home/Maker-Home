@@ -165,10 +165,11 @@ abstract class BillingTestCase extends PaymentsTestCase
      * A payer, with a saved card at the fake company whose charges end as a word chooses, or none.
      *
      * @param  ?string  $word  How its charges end; null for no saved method.
+     * @param  ?string  $name  Their name; a made-up one when null.
      */
-    protected function payer(?string $word = 'succeeded'): Person
+    protected function payer(?string $word = 'succeeded', ?string $name = null): Person
     {
-        $payer = $this->people->person();
+        $payer = $this->people->person(name: $name);
         if ($word !== null) {
             $this->savedFake($payer, $this->plugin, $word);
         }

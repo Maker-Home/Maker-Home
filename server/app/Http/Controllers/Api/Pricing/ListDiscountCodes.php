@@ -33,10 +33,13 @@ final readonly class ListDiscountCodes
         if ($page instanceof Refusal) {
             return $page;
         }
-        $uses = $this->codes->usesOf($page->items);
+        $codes = $page->items;
+        $uses = $this->codes->usesOf($codes);
+        $people = $this->codes->forPersonPublicIds($codes);
+        $types = $this->codes->affiliationTypesOf($codes);
         $items = [];
-        foreach ($page->items as $code) {
-            $items[] = DiscountCode::of($code, $uses[$code->id], $this->codes->forPersonPublicId($code), $this->codes->affiliationTypeOf($code));
+        foreach ($codes as $code) {
+            $items[] = DiscountCode::of($code, $uses[$code->id], $people[$code->id], $types[$code->id]);
         }
 
         return new DiscountCodeList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);

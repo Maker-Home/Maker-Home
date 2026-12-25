@@ -86,13 +86,13 @@ final readonly class LegacySubscriptionListing
             return $read;
         }
 
-        return $read->withItems(array_map(function (mixed $subscription): LegacySubscriptionResource {
+        return $read->withItems($this->resources->many(array_map(static function (mixed $subscription): LegacySubscription {
             if (! $subscription instanceof LegacySubscription) {
                 throw new \LogicException('A page of subscriptions holds subscriptions.');
             }
 
-            return $this->resources->of($subscription);
-        }, $read->items));
+            return $subscription;
+        }, $read->items)));
     }
 
     /**

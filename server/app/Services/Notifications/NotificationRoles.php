@@ -43,14 +43,30 @@ final readonly class NotificationRoles
      */
     public function roleIdsOf(NotificationEntry $entry): array
     {
-        if ($entry->startingRoleKeys === []) {
-            return [];
+        return $this->roleIdsOfEach([$entry])[$entry->key];
+    }
+
+    /**
+     * The ids of the roles each of some notifications tells, in the order they were made, as {@see roleIdsOf()}
+     * answers one: the roles read once for them all.
+     *
+     * @param  list<NotificationEntry>  $entries  The notifications.
+     * @return array<string, list<PublicId>> By the notification's key.
+     */
+    public function roleIdsOfEach(array $entries): array
+    {
+        $keys = array_values(array_unique(array_merge(...array_map(static fn (NotificationEntry $entry): array => $entry->startingRoleKeys, $entries))));
+        /** @var list<Role> $roles */
+        $roles = $keys === [] ? [] : array_values($this->grants->inUse()->whereIn('starting_key', $keys)->orderBy('id')->get()->all());
+        $answers = [];
+        foreach ($entries as $entry) {
+            $answers[$entry->key] = array_values(array_map(
+                static fn (Role $role): PublicId => $role->publicId(),
+                array_filter($roles, static fn (Role $role): bool => in_array($role->starting_key, $entry->startingRoleKeys, true)),
+            ));
         }
 
-        return array_values(array_map(
-            static fn (Role $role): PublicId => $role->publicId(),
-            $this->grants->inUse()->whereIn('starting_key', $entry->startingRoleKeys)->orderBy('id')->get()->all(),
-        ));
+        return $answers;
     }
 
     /**

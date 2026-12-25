@@ -200,7 +200,26 @@ final readonly class LedgerReader
      */
     public function payoutOf(CreditPayoutOrder $order): ?CreditPayout
     {
-        return CreditPayout::query()->where('credit_payout_order_id', $order->id)->first();
+        return $this->payoutsOf([$order])[$order->id] ?? null;
+    }
+
+    /**
+     * The confirmation of each of some orders to pay credit out, read in one statement.
+     *
+     * @param  list<CreditPayoutOrder>  $orders  The orders.
+     * @return array<int, CreditPayout> By the order's row key; one not confirmed is left out.
+     */
+    public function payoutsOf(array $orders): array
+    {
+        if ($orders === []) {
+            return [];
+        }
+        $payouts = [];
+        foreach (CreditPayout::query()->whereIn('credit_payout_order_id', array_map(static fn (CreditPayoutOrder $order): int => $order->id, $orders))->orderBy('id')->get() as $payout) {
+            $payouts[$payout->credit_payout_order_id] ??= $payout;
+        }
+
+        return $payouts;
     }
 
     /**
@@ -210,7 +229,30 @@ final readonly class LedgerReader
      */
     public function payerOf(CreditPayoutOrder $order): ?Person
     {
-        return Person::query()->whereKey($order->payer_person_id)->first();
+        return $this->payersOf([$order])[$order->id] ?? null;
+    }
+
+    /**
+     * The person each of some orders pays credit out to, read in one statement.
+     *
+     * @param  list<CreditPayoutOrder>  $orders  The orders.
+     * @return array<int, Person> By the order's row key; one whose person is not on file is left out.
+     */
+    public function payersOf(array $orders): array
+    {
+        if ($orders === []) {
+            return [];
+        }
+        $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (CreditPayoutOrder $order): int => $order->payer_person_id, $orders))))->get()->keyBy('id');
+        $payers = [];
+        foreach ($orders as $order) {
+            $payer = $people->get($order->payer_person_id);
+            if ($payer instanceof Person) {
+                $payers[$order->id] = $payer;
+            }
+        }
+
+        return $payers;
     }
 
     /**

@@ -132,4 +132,22 @@ final class HidingAuthorizer implements Authorizer, BatchVisibility, GrantsOneKe
 
         return $answers;
     }
+
+    /**
+     * The answer for each person known by their id, as {@see visibleClasses()} gives it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<PublicId>  $personIds  The people's public ids.
+     * @return array<string, list<VisibilityClass>> By each person's public id.
+     */
+    #[\Override]
+    public function listVisibleClassesOfIds(Caller $caller, array $personIds): array
+    {
+        $answers = [];
+        foreach ($personIds as $personId) {
+            $answers[$personId->value] = $this->visibleClasses($caller, $personId);
+        }
+
+        return $answers;
+    }
 }

@@ -360,7 +360,7 @@ final readonly class WalkInCodes
     /**
      * The makers of some codes who still let a person in with them, the one rule both where a code stands
      * and whether it still lifts what it lifts ask: a maker who still teaches the code's session and is not
-     * suspended, in a fixed number of statements for each maker.
+     * suspended, in a fixed number of statements for them all.
      *
      * @param  list<WalkInCode>  $codes  The codes.
      * @param  CarbonImmutable  $now  The moment asked about.
@@ -372,11 +372,9 @@ final readonly class WalkInCodes
         $makerKeys = array_values(array_unique(array_map(static fn (WalkInCode $code): int => $code->made_by_person_id, $codes)));
         $suspended = array_fill_keys($this->suspensions->listSuspendedAt($makerKeys, $now), true);
         $lettingIn = [];
-        foreach ($makerKeys as $makerKey) {
-            if (isset($suspended[$makerKey])) {
-                continue;
-            }
-            foreach ($this->teaching->listTaught($makerKey, $sessionKeys) as $sessionKey) {
+        $teaching = array_values(array_filter($makerKeys, static fn (int $makerKey): bool => ! isset($suspended[$makerKey])));
+        foreach ($this->teaching->listTaughtByEach($teaching, $sessionKeys) as $makerKey => $taught) {
+            foreach ($taught as $sessionKey) {
                 $lettingIn[$sessionKey.':'.$makerKey] = true;
             }
         }

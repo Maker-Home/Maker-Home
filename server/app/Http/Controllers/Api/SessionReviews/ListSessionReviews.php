@@ -75,6 +75,6 @@ final readonly class ListSessionReviews
         /** @var list<SessionReview> $items */
         $items = $page->items;
 
-        return $page->withItems($this->resources->many($items));
+        return $page->withItems($this->resources->many($items, caller: Caller::of($request)));
     }
 }

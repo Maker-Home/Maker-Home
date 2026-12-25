@@ -6,6 +6,7 @@ namespace App\Support\Api;
 
 use App\Contracts\Authorizer;
 use App\Contracts\BilledRecordResource;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\PersonRecordResource;
@@ -35,6 +36,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -167,6 +169,9 @@ final readonly class ResponseWriter
         $reached = [];
         $print = [];
         $hiddenBy = null;
+        if (self::isPageOfList($result)) {
+            $this->readPeopleOfPage($caller, $result);
+        }
         $this->photos?->read($caller, $result);
         $fields = $this->given($result, $caller, $people, $reached, $print, hiddenBy: $hiddenBy);
         $this->photos?->forget();
@@ -520,6 +525,88 @@ final readonly class ResponseWriter
     private function visibleClasses(Caller $caller, PublicId $personId): array
     {
         return $this->seen->of($caller, $personId, fn (): array => $this->permissions->visibleClasses($caller, $personId));
+    }
+
+    /**
+     * What the caller sees of every person whose record a page of a list holds, however deep, asked of the
+     * permission function once for them all and kept for the request ({@see VisibleClasses}), so writing the page
+     * asks nothing more of each row's person and costs no more with more rows (API-5). A record read for its
+     * caller with its page ({@see PersonRecordVisibility}) carries its classes and is not asked; a person already
+     * known is not asked again; and where the permission function answers one person at a time, each is asked as
+     * the page is written.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  object  $page  The page.
+     */
+    private function readPeopleOfPage(Caller $caller, object $page): void
+    {
+        if (! $this->permissions instanceof BatchVisibility) {
+            return;
+        }
+        $owners = [];
+        $visited = [];
+        self::collectOwners($page, $owners, $visited);
+        $unknown = array_values(array_filter($owners, fn (PublicId $personId): bool => $this->seen->known($caller, $personId) === null));
+        if ($unknown === []) {
+            return;
+        }
+        $classes = $this->permissions->listVisibleClassesOfIds($caller, $unknown);
+        foreach ($unknown as $personId) {
+            if (array_key_exists($personId->value, $classes)) {
+                $this->seen->of($caller, $personId, static fn (): array => $classes[$personId->value]);
+            }
+        }
+    }
+
+    /**
+     * Whether an answer is a page of a list: a {@see Page}, or a list's own page, whose fields are its `items` and
+     * the cursors of the pages beside it, as the contract writes every page.
+     *
+     * @param  object  $answer  What the operation returned.
+     */
+    private static function isPageOfList(object $answer): bool
+    {
+        return $answer instanceof Page || (property_exists($answer, 'nextCursor') && isset($answer->items) && is_array($answer->items));
+    }
+
+    /**
+     * The person of every record of one person a value holds, however deep, whose classes the writer would ask
+     * of the permission function: a resource's public fields, a list's items and a JSON object's values; a model,
+     * a moment, an id and an enum hold none.
+     *
+     * @param  object|array<mixed>|scalar|null  $value  The value.
+     * @param  array<string, PublicId>  $owners  The people found, by public id.
+     * @param  array<int, true>  $visited  The objects walked.
+     *
+     * @param-out array<string, PublicId> $owners
+     * @param-out array<int, true> $visited
+     */
+    private static function collectOwners(mixed $value, array &$owners, array &$visited): void
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                self::collectOwners($item, $owners, $visited);
+            }
+
+            return;
+        }
+        if (! is_object($value) || $value instanceof Model || $value instanceof \DateTimeInterface || $value instanceof \UnitEnum || $value instanceof PublicId || $value instanceof \Closure) {
+            return;
+        }
+        $id = spl_object_id($value);
+        if (isset($visited[$id])) {
+            return;
+        }
+        $visited[$id] = true;
+        if ($value instanceof PersonRecordResource && ! ($value instanceof PersonRecordVisibility && $value->visibleClasses() !== null)) {
+            $owner = $value->personId();
+            if ($owner !== null) {
+                $owners[$owner->value] = $owner;
+            }
+        }
+        foreach (get_object_vars($value) as $field) {
+            self::collectOwners($field, $owners, $visited);
+        }
     }
 
     /**

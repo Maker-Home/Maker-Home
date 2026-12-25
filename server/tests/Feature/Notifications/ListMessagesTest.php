@@ -35,6 +35,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
+use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
@@ -46,6 +47,8 @@ use Tests\Support\Notifications\TransportOutbox;
  */
 final class ListMessagesTest extends AttendanceTestCase
 {
+    use CountsStatements;
+
     /** The permissions of an admin who reads every message. */
     private const array READER = [Permission::MessagesMessageView, Permission::MembersPersonView];
 
@@ -137,6 +140,22 @@ final class ListMessagesTest extends AttendanceTestCase
         $this->assertSame([$missing->status(), $missing->json('error.code')], [$placed->status(), $placed->json('error.code')], 'A post to a destination is no message to a person.');
     }
 
+    public function test_a_page_of_four_messages_to_four_people_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn(self::READER);
+        $this->notify($this->people->person());
+        // The list is newest first, so the page holds the test's own messages alone.
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->list('?limit='.$limit, $as)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+        foreach (range(2, 4) as $number) {
+            $this->notify($this->people->person());
+        }
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'person'), 'id')), 'Four messages, each to a person of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
+    }
+
     /**
      * A class with a student and its teacher, the student's question and the teacher's answer, a message an admin
      * wrote to the student under their own name and a notice of the system to the student, each delivered.
@@ -160,6 +179,18 @@ final class ListMessagesTest extends AttendanceTestCase
         $this->app->forgetInstance(SendAdminMessageRequest::class);
         $written = $this->callOperation('POST', '/api/v1/people/'.$student->public_id.'/adminMessages', ['text' => 'Your badge is ready.', 'sentAs' => 'admin'], [...$asAdmin, 'Idempotency-Key' => 'adminMessage-'.self::idempotencyKey()])->assertStatus(201)->json('id');
         $this->asJob(fn (): bool => $this->app->make(AdminMessageNotices::class)->send($written));
+        $this->notify($student);
+
+        return ['student' => $student, 'teacher' => $teacher, 'admin' => $admin, 'registration' => $registration];
+    }
+
+    /**
+     * A notice of the system to a person, of a type of its own, delivered.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function notify(Person $person): void
+    {
         $entry = new NotificationEntry(
             key: 'test.listed'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
             hook: null,
@@ -174,13 +205,11 @@ final class ListMessagesTest extends AttendanceTestCase
             samples: ['name' => 'Sample Person'],
         );
         $this->app->make(NotificationCatalogue::class)->declare($entry);
-        $this->asJob(function () use ($entry, $student): bool {
-            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($student), ['name' => $student->display_name]), 'listed-'.$this->unknownId()->value);
+        $this->asJob(function () use ($entry, $person): bool {
+            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name]), 'listed-'.$this->unknownId()->value);
 
             return true;
         });
-
-        return ['student' => $student, 'teacher' => $teacher, 'admin' => $admin, 'registration' => $registration];
     }
 
     /**

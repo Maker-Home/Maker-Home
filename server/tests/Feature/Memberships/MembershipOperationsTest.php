@@ -18,6 +18,7 @@ use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on memberships: assignMembership, readMembership and listPersonMemberships through the real permission
@@ -26,6 +27,8 @@ use Tests\ApiTestCase;
  */
 final class MembershipOperationsTest extends MembershipsTestCase
 {
+    use CountsStatements;
+
     /** The fields of a membership as a caller who is not an admin is given it, in their order. */
     private const array FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterProgram', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'status', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'createdAt', 'updatedAt', 'givenBack', 'heldAsCredit'];
 
@@ -240,6 +243,22 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $byHousehold = $this->callOperation('GET', '/api/v1/memberships?householdId='.$household->public_id, headers: $as);
         $this->assertSame([$family->public_id], array_column((array) $byHousehold->json('items'), 'id'));
         $this->assertSame($household->public_id, $byHousehold->json('items.0.householdId'));
+    }
+
+    public function test_a_page_of_four_memberships_costs_the_statements_of_one(): void
+    {
+        $plan = $this->fixture->plan();
+        $this->fixture->inGoodStanding($plan);
+        [, $as] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/memberships?planId='.$plan->public_id.'&limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+        foreach (range(2, 4) as $number) {
+            $this->fixture->inGoodStanding($plan);
+        }
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'person'), 'id')), 'Four holders, each a person of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     /**

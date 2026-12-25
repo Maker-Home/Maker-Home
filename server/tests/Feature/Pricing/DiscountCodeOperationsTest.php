@@ -200,6 +200,24 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertSame([$code->public_id, $payer->public_id, 'registration', null], [$claims[0]['discountCodeId'], $claims[0]['payerId'], $claims[0]['orderType'], $claims[0]['releasedAt']]);
     }
 
+    public function test_a_page_of_four_codes_each_for_a_person_or_an_affiliation_type_of_its_own_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MembersPersonView]);
+        // The list is newest first, so a page holds the codes just made alone.
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/discountCodes?limit='.$limit, headers: $as)->assertStatus(200);
+        foreach (['forPersonId' => fn (): object => $this->pricing->shareCode(forPerson: $this->people->person()), 'affiliationType.id' => fn (): object => $this->pricing->holdersCode($this->pricing->affiliationType())] as $field => $made) {
+            $made();
+            $page(1)()->assertJsonCount(1, 'items');
+            $one = $this->statementCount($page(1));
+            foreach (range(2, 4) as $number) {
+                $made();
+            }
+
+            $this->assertCount(4, array_unique(array_map(static fn (array $item): mixed => data_get($item, $field), (array) $page(4)()->json('items'))), "Four codes, each with a {$field} of its own.");
+            $this->assertSame($one, $this->statementCount($page(4)), $field);
+        }
+    }
+
     public function test_a_page_of_four_claims_by_four_payers_costs_the_statements_of_one(): void
     {
         $code = $this->pricing->shareCode();

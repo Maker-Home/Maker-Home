@@ -96,7 +96,26 @@ final readonly class PaymentMethods
      */
     public function savedFor(Person $person): ?PaymentMethod
     {
-        return PaymentMethod::query()->where('person_id', $person->id)->whereNotNull('saved_at')->whereNull('ended_at')->first();
+        return $this->savedForEach([$person])[$person->id] ?? null;
+    }
+
+    /**
+     * The method each of some people's renewals are charged to now, read in one statement.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, PaymentMethod> By the person's row key; one with none is left out.
+     */
+    public function savedForEach(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $methods = [];
+        foreach (PaymentMethod::query()->whereIn('person_id', array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people))))->whereNotNull('saved_at')->whereNull('ended_at')->get() as $method) {
+            $methods[$method->person_id] = $method;
+        }
+
+        return $methods;
     }
 
     /**
@@ -156,9 +175,44 @@ final readonly class PaymentMethods
      */
     public function installedPlugin(int $pluginKey): ?InstalledPlugin
     {
-        $publicId = $this->pluginIdOf($pluginKey);
+        return $this->installedPlugins([$pluginKey])[$pluginKey];
+    }
 
-        return $publicId === null ? null : $this->registry->find($publicId);
+    /**
+     * Some plugins as installed, by their records' row keys, the records read in one statement.
+     *
+     * @param  list<int>  $pluginKeys  The row keys of their records.
+     * @return array<int, ?InstalledPlugin> By each row key asked; null for one not installed now.
+     */
+    public function installedPlugins(array $pluginKeys): array
+    {
+        $publicIds = $this->pluginIdsOf($pluginKeys);
+        $plugins = [];
+        foreach (array_unique($pluginKeys) as $pluginKey) {
+            $publicId = $publicIds[$pluginKey] ?? null;
+            $plugins[$pluginKey] = $publicId === null ? null : $this->registry->find($publicId);
+        }
+
+        return $plugins;
+    }
+
+    /**
+     * The public ids of some plugins, by their records' row keys, read in one statement.
+     *
+     * @param  list<int>  $pluginKeys  The row keys of their records.
+     * @return array<int, string> By the record's row key; one not on file is left out.
+     */
+    public function pluginIdsOf(array $pluginKeys): array
+    {
+        if ($pluginKeys === []) {
+            return [];
+        }
+        $ids = [];
+        foreach (PluginRecord::query()->whereKey(array_values(array_unique($pluginKeys)))->get(['id', 'public_id']) as $record) {
+            $ids[$record->id] = $record->public_id;
+        }
+
+        return $ids;
     }
 
     /**
@@ -168,7 +222,7 @@ final readonly class PaymentMethods
      */
     public function pluginIdOf(int $pluginKey): ?string
     {
-        return PluginRecord::query()->whereKey($pluginKey)->first()?->public_id;
+        return $this->pluginIdsOf([$pluginKey])[$pluginKey] ?? null;
     }
 
     /**

@@ -10,11 +10,13 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\People\SuppressionReason;
 use App\Models\Notifications\Message;
 use App\Models\Permissions\Role;
 use App\Services\Notifications\Receivers\EntryDestinations;
+use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\SuppressionListService;
 use App\Services\Tasks\TaskListSummaries;
 use App\Support\Api\Caller;
@@ -26,6 +28,7 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on the catalogue of notifications: listing and reading it with its long and its short version,
@@ -33,6 +36,8 @@ use Tests\ApiTestCase;
  */
 final class NotificationOperationsTest extends NotificationsTestCase
 {
+    use CountsStatements;
+
     /** The fields of a notification, in their order. */
     private const array FIELDS = ['key', 'etag', 'hook', 'audience', 'group', 'roleIds', 'channels', 'canBeTurnedOff', 'timing', 'longVersion', 'shortVersion', 'destinations', 'enabled'];
 
@@ -53,6 +58,38 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertNull($all->json('nextCursor'));
         $this->callOperation('GET', '/api/v1/notifications?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', '/api/v1/notifications?audience=person', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['audience']]]);
+    }
+
+    public function test_a_page_of_four_notifications_to_roles_costs_the_statements_of_one(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
+        $stem = 'test.counted'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop'));
+        foreach (['A' => StartingRoles::BOARD, 'B' => StartingRoles::MEMBERSHIP, 'C' => StartingRoles::EVENTS, 'D' => StartingRoles::TREASURER] as $letter => $role) {
+            $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(
+                key: $stem.$letter,
+                hook: HookName::RoleGranted,
+                receivers: RoleHoldersOfEntry::class,
+                audience: Audience::Role,
+                group: NotificationGroup::Security,
+                channels: [Channel::Email],
+                canBeTurnedOff: false,
+                everywhere: false,
+                timing: Timing::AtOnce,
+                defaults: [Wording::long('Something', 'Hello {name}.')],
+                samples: ['name' => 'Sample Person'],
+                startingRoleKeys: [(string) StartingRoles::keyOf($role)],
+            ));
+        }
+        // The list is in key order, so the page starts at the test's first and holds its four alone.
+        $path = $this->pageFrom('/api/v1/notifications?', $stem.'A', $as, 'key');
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.key', $stem.'A');
+        $one = $this->statementCount($page(1));
+
+        $items = (array) $page(4)()->json('items');
+        $this->assertSame([$stem.'A', $stem.'B', $stem.'C', $stem.'D'], array_column($items, 'key'));
+        $this->assertCount(4, array_unique(array_map(static fn (array $item): string => (string) json_encode($item['roleIds']), $items)), 'Each tells roles of its own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_a_notification_is_read_with_what_its_part_declares_and_an_unknown_key_is_not_found(): void

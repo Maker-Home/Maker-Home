@@ -131,6 +131,28 @@ final readonly class PersonRecordService implements PersonRepository
     }
 
     /**
+     * The people who stand among some public ids, read in one statement, each kept for {@see find()} as read.
+     *
+     * @param  list<string>  $publicIds  The ids as they arrived.
+     * @return array<string, Person> By public id.
+     */
+    #[\Override]
+    public function findMany(array $publicIds): array
+    {
+        $ids = array_values(array_unique(array_filter($publicIds, static fn (string $id): bool => ! PublicId::fromText($id) instanceof Refusal)));
+        if ($ids === []) {
+            return [];
+        }
+        $found = [];
+        foreach (Person::query()->whereIn('public_id', $ids)->whereNull('merged_into_person_id')->get() as $person) {
+            $found[$person->public_id] = $person;
+            $this->memo->put(self::class.'::find', $person->public_id, $person);
+        }
+
+        return $found;
+    }
+
+    /**
      * The ids of every record merged into a person.
      *
      * @param  string  $publicId  The kept person's id.

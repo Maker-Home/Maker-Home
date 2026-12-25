@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Support\ActedBy;
 use App\Support\Ledger\LedgerSettings;
 use App\Support\Refusal;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * Reading one order to pay credit out and listing a person's: whether it was confirmed, is waiting or has lapsed,
@@ -19,6 +20,8 @@ use App\Support\Refusal;
  */
 final class PayoutOrderOperationsTest extends LedgerTestCase
 {
+    use CountsStatements;
+
     /** An admin who may pay credit out and be given every payer. */
     private const array ADMIN = [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView];
 
@@ -52,6 +55,27 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
         $this->assertSame(['lapsed', 'confirmed'], [$stateAt($waiting), $stateAt($confirmed)]);
         $this->settings->set(LedgerSettings::PAYOUT_ORDER_DAYS, $days + 5);
         $this->assertSame('waiting', $stateAt($waiting));
+    }
+
+    public function test_a_page_of_four_orders_each_ordered_and_confirmed_by_admins_of_their_own_costs_the_statements_of_one(): void
+    {
+        $payer = $this->people->person();
+        $confirmed = function (int $amount) use ($payer): void {
+            [$by] = $this->admin();
+            [$confirmer] = $this->admin();
+            $this->assertNotInstanceOf(Refusal::class, $this->ledger()->confirmPayout($this->order($payer, $amount, $by), ActedBy::person($confirmer)));
+        };
+        $confirmed(100);
+        [, $as] = $this->admin();
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders?limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+        foreach (range(2, 4) as $number) {
+            $confirmed(100 * $number);
+        }
+
+        $this->assertSame(['confirmed', 'confirmed', 'confirmed', 'confirmed'], array_column((array) $page(4)()->json('items'), 'state'));
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_an_admin_lists_a_persons_orders_the_newest_first_with_where_each_stands(): void

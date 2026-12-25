@@ -18,11 +18,13 @@ use App\Enums\Recovery\RecoveryCause;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\Plan;
 use App\Models\Recovery\RecoveryCaseLine;
 use App\Services\Billing\MembershipDueItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\LegacySubscriptions\LegacySubscriptionDetails;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
@@ -144,11 +146,50 @@ final readonly class LegacySubscriptionsNotPaid
      */
     public function expectedOn(LegacySubscription $subscription): ?string
     {
-        $details = $this->subscriptions->getDetails($subscription);
+        return self::expectedFrom($this->subscriptions->getDetails($subscription), fn (): ?int => $this->planMonths($subscription));
+    }
+
+    /**
+     * The day each of some subscriptions' next payment is expected, as {@see expectedOn()} answers one, from what
+     * their history says of them and their memberships: the plans read once, of those whose history gives no
+     * interval.
+     *
+     * @param  list<LegacySubscription>  $subscriptions  The subscriptions.
+     * @param  array<int, LegacySubscriptionDetails>  $details  What each one's history says, by its row key.
+     * @param  array<int, Membership>  $memberships  The memberships they pay for, by row key; one not among them is not on file.
+     * @return array<int, ?string> By the subscriptions' row keys, `Y-m-d`.
+     */
+    public function expectedOnEach(array $subscriptions, array $details, array $memberships): array
+    {
+        $planned = [];
+        foreach ($subscriptions as $subscription) {
+            $membership = $memberships[$subscription->membership_id] ?? null;
+            if ($membership !== null && $details[$subscription->id]->lastPaymentOn !== null && $details[$subscription->id]->intervalMonths === null) {
+                $planned[$membership->id] = $membership;
+            }
+        }
+        $plans = $planned === [] ? [] : $this->plans->plansNow(array_values($planned));
+        $expected = [];
+        foreach ($subscriptions as $subscription) {
+            $expected[$subscription->id] = self::expectedFrom($details[$subscription->id], static fn (): ?int => self::monthsOf($plans[$subscription->membership_id] ?? null));
+        }
+
+        return $expected;
+    }
+
+    /**
+     * The day a next payment is expected, from what a subscription's history says: one interval after its last
+     * payment, by the interval last reported or else its plan's term; null where no payment is on record.
+     *
+     * @param  LegacySubscriptionDetails  $details  What its history says.
+     * @param  \Closure(): ?int  $planMonths  The months of its plan's term, asked only where its history gives no interval.
+     */
+    private static function expectedFrom(LegacySubscriptionDetails $details, \Closure $planMonths): ?string
+    {
         if ($details->lastPaymentOn === null) {
             return null;
         }
-        $months = $details->intervalMonths ?? $this->planMonths($subscription);
+        $months = $details->intervalMonths ?? $planMonths();
 
         return $months === null ? null : self::addMonths($details->lastPaymentOn, $months);
     }
@@ -211,8 +252,17 @@ final readonly class LegacySubscriptionsNotPaid
     private function planMonths(LegacySubscription $subscription): ?int
     {
         $membership = Membership::query()->whereKey($subscription->membership_id)->first();
-        $plan = $membership === null ? null : $this->plans->now($membership);
 
+        return self::monthsOf($membership === null ? null : $this->plans->now($membership));
+    }
+
+    /**
+     * The months of a plan's term; null for no plan.
+     *
+     * @param  ?Plan  $plan  The plan.
+     */
+    private static function monthsOf(?Plan $plan): ?int
+    {
         return match ($plan?->term) {
             PlanTerm::Monthly => 1,
             PlanTerm::Yearly => 12,

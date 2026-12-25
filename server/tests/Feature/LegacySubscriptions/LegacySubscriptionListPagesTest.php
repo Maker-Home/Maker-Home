@@ -9,6 +9,7 @@ use App\Models\People\Person;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * listLegacySubscriptions is cut to its caller and kept to `paymentLate` before its page is cut, in the same statements
@@ -16,6 +17,8 @@ use Illuminate\Testing\TestResponse;
  */
 final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
 {
+    use CountsStatements;
+
     /** What an admin who sees every subscription's person holds. */
     private const array ADMIN = [Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
@@ -55,6 +58,24 @@ final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
         $this->assertNotContains($paid['id'], array_merge(...$lateList));
         $this->assertContains($paid['id'], array_merge(...$onTime));
         $this->assertSame([], array_intersect($lateIds, array_merge(...$onTime)), 'No late one is on the list of the rest.');
+    }
+
+    public function test_a_page_of_four_subscriptions_of_four_people_costs_the_statements_of_one(): void
+    {
+        $stem = 'Counted '.$this->ids->next()->value;
+        $made = function (int $number) use ($stem): string {
+            // The list is by name: the test's people are named in the order they are made.
+            return $this->subscribed('I-SUB-PAGE-'.$number.'-', $stem.' '.$number)['id'];
+        };
+        $ids = array_map($made, range(1, 4));
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $path = $this->pageFrom('/api/v1/legacySubscriptions?', $ids[0], $admin);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $admin)->assertStatus(200);
+        $page(1)()->assertJsonPath('items.0.id', $ids[0]);
+        $one = $this->statementCount($page(1));
+
+        $this->assertSame($ids, array_column((array) $page(4)()->json('items'), 'id'));
+        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_the_cut_costs_the_same_statements_however_many_subscriptions_and_payment_late_as_many_more_for_each(): void
@@ -98,11 +119,12 @@ final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
      * A member whose subscription at the payment company paid once now.
      *
      * @param  string  $prefix  The start of the company's id for the subscription.
+     * @param  ?string  $name  The member's name; a made-up one when null.
      * @return array{person: Person, id: string}
      */
-    private function subscribed(string $prefix): array
+    private function subscribed(string $prefix, ?string $name = null): array
     {
-        ['person' => $person, 'email' => $email] = $this->member();
+        ['person' => $person, 'email' => $email] = $this->member(name: $name);
         $key = $prefix.$this->ids->next()->value;
         $this->send($this->paymentReport($key, 'PAY-'.$key, 2500, $email));
 

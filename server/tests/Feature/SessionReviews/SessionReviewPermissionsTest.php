@@ -7,6 +7,7 @@ namespace Tests\Feature\SessionReviews;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Support\Permissions\StartingRoles;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * Who reaches session reviews: a review is read by its own person, its link and an admin who views every review,
@@ -15,6 +16,22 @@ use App\Support\Permissions\StartingRoles;
  */
 final class SessionReviewPermissionsTest extends SessionReviewsTestCase
 {
+    use CountsStatements;
+
+    public function test_a_page_of_four_reviews_of_four_people_costs_the_statements_of_one_for_an_admin_who_reads_reviews_alone(): void
+    {
+        $session = $this->reviewedClass();
+        $this->handedIn($session, 4);
+        $this->deliver($session);
+        $as = $this->signedIn([Permission::EventsSessionReviewView])[1];
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/sessionReviews?sessionId='.$session->public_id.'&limit='.$limit, headers: $as)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'person'), 'id')), 'Four reviews, each of a person of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
+    }
+
     public function test_a_review_is_read_by_its_person_and_an_admin_who_views_reviews_and_by_nobody_else(): void
     {
         $session = $this->reviewedClass();

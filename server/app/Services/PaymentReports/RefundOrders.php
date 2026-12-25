@@ -51,6 +51,7 @@ use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -143,23 +144,67 @@ final readonly class RefundOrders
      */
     public function view(RefundOrder $order): RefundOrderView
     {
-        $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
-        $payer = Person::query()->whereKey($payment->payer_person_id)->first();
-        if ($payer === null) {
-            throw new \LogicException('A payment\'s payer is always on file.');
+        return $this->views([$order])[0];
+    }
+
+    /**
+     * Some orders as they are read, as {@see view()} reads one, in their order: their payments, payers, lines,
+     * refunds, admins and keys read once for them all, so a page of orders costs what a page of one does (API-5).
+     *
+     * @param  list<RefundOrder>  $orders  The orders.
+     * @return list<RefundOrderView>
+     *
+     * @throws \LogicException When an order's payment or payer is not on file, which a merge, the only way a
+     *                         person goes, never leaves.
+     */
+    public function views(array $orders): array
+    {
+        if ($orders === []) {
+            return [];
         }
-        $lines = [];
-        $ordered = $this->linesOf($order);
-        $invoiceLines = InvoiceLine::query()->whereIn('id', array_map(static fn (RefundOrderLine $line): int => $line->invoice_line_id, $ordered))->get()->keyBy('id');
-        foreach ($ordered as $line) {
-            $invoiceLine = $invoiceLines->get($line->invoice_line_id);
-            if ($invoiceLine instanceof InvoiceLine) {
-                $lines[] = ['lineId' => $invoiceLine->publicId(), 'amount' => $line->amount];
+        $orderKeys = array_map(static fn (RefundOrder $order): int => $order->id, $orders);
+        /** @var array<int, Payment> $payments */
+        $payments = Payment::query()->whereKey(array_values(array_unique(array_map(static fn (RefundOrder $order): int => $order->payment_id, $orders))))->get()->keyBy('id')->all();
+        /** @var array<int, Person> $payers */
+        $payers = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))))->get()->keyBy('id')->all();
+        /** @var array<int, list<RefundOrderLine>> $orderedLines */
+        $orderedLines = [];
+        foreach (RefundOrderLine::query()->whereIn('refund_order_id', $orderKeys)->orderBy('position')->get() as $line) {
+            $orderedLines[$line->refund_order_id][] = $line;
+        }
+        $invoiceLineKeys = [];
+        foreach ($orderedLines as $lines) {
+            foreach ($lines as $line) {
+                $invoiceLineKeys[] = $line->invoice_line_id;
             }
         }
-        $refund = Refund::query()->where('reference', $order->public_id)->first();
+        $invoiceLines = InvoiceLine::query()->whereIn('id', array_values(array_unique($invoiceLineKeys)))->get()->keyBy('id');
+        /** @var array<string, Refund> $refunds */
+        $refunds = [];
+        foreach (Refund::query()->whereIn('reference', array_map(static fn (RefundOrder $order): string => $order->public_id, $orders))->orderBy('id')->get() as $refund) {
+            $refunds[$refund->reference] ??= $refund;
+        }
+        $admins = $this->ledger->personIds([...array_map(static fn (RefundOrder $order): ?int => $order->ordered_by_person_id, $orders), ...array_map(static fn (RefundOrder $order): ?int => $order->confirmed_by_person_id, $orders)]);
+        $keys = $this->keys->referencesOf([...array_map(static fn (RefundOrder $order): ?int => $order->ordered_by_integration_key_id, $orders), ...array_map(static fn (RefundOrder $order): ?int => $order->confirmed_by_integration_key_id, $orders)]);
+        $views = [];
+        foreach ($orders as $order) {
+            $payment = $payments[$order->payment_id] ?? throw (new ModelNotFoundException)->setModel(Payment::class, [$order->payment_id]);
+            $payer = $payers[$payment->payer_person_id] ?? null;
+            if ($payer === null) {
+                throw new \LogicException('A payment\'s payer is always on file.');
+            }
+            $lines = [];
+            foreach ($orderedLines[$order->id] ?? [] as $line) {
+                $invoiceLine = $invoiceLines->get($line->invoice_line_id);
+                if ($invoiceLine instanceof InvoiceLine) {
+                    $lines[] = ['lineId' => $invoiceLine->publicId(), 'amount' => $line->amount];
+                }
+            }
+            $refund = $refunds[$order->public_id] ?? null;
+            $views[] = new RefundOrderView($order, $payer, $payment->publicId(), $lines, $this->stateOf($order), $refund?->publicId(), $order->ordered_by_person_id === null ? null : $admins[$order->ordered_by_person_id] ?? null, $order->confirmed_by_person_id === null ? null : $admins[$order->confirmed_by_person_id] ?? null, $order->ordered_by_integration_key_id === null ? null : $keys[$order->ordered_by_integration_key_id] ?? null, $order->confirmed_by_integration_key_id === null ? null : $keys[$order->confirmed_by_integration_key_id] ?? null, $this->stuck->refund($order));
+        }
 
-        return new RefundOrderView($order, $payer, $payment->publicId(), $lines, $this->stateOf($order), $refund?->publicId(), $this->ledger->personId($order->ordered_by_person_id), $this->ledger->personId($order->confirmed_by_person_id), $this->keys->referenceOf($order->ordered_by_integration_key_id), $this->keys->referenceOf($order->confirmed_by_integration_key_id), $this->stuck->refund($order));
+        return $views;
     }
 
     /**

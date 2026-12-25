@@ -9,6 +9,7 @@ use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * A holding of an extra item from its take to its unit found empty: ended by its member, in grace, expired, its unit
@@ -16,6 +17,29 @@ use Illuminate\Support\Facades\DB;
  */
 final class RecurringItemLifecycleTest extends RecurringItemsTestCase
 {
+    use CountsStatements;
+
+    public function test_a_page_of_four_holdings_of_four_people_costs_the_statements_of_one(): void
+    {
+        $item = $this->items->item();
+        $term = $this->yearly($item);
+        $hold = function () use ($item, $term): void {
+            $this->items->unit($item);
+            $this->holdings->given($this->member(), $term, $this->people->person());
+        };
+        $hold();
+        [, $admin] = $this->signedIn([Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$item->public_id.'&limit='.$limit, headers: $admin)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+        foreach (range(2, 4) as $number) {
+            $hold();
+        }
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'holder'), 'id')), 'Four holdings, each of a person of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
+    }
+
     public function test_an_ended_holding_keeps_its_unit_until_it_is_confirmed_empty(): void
     {
         $member = $this->member();

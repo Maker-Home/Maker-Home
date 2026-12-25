@@ -6,6 +6,7 @@ namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Items\ItemWaitlistEntry;
+use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations of the waitlists of extra items: joining, a person's entries and an item's listed, an entry read and
@@ -13,6 +14,24 @@ use App\Models\Items\ItemWaitlistEntry;
  */
 final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
 {
+    use CountsStatements;
+
+    public function test_a_page_of_four_places_of_four_people_costs_the_statements_of_one(): void
+    {
+        $item = $this->fullItem();
+        $this->joined($item, $this->member());
+        [, $admin] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/waitlistEntries?limit='.$limit, headers: $admin)->assertStatus(200);
+        $page(1)()->assertJsonCount(1, 'items');
+        $one = $this->statementCount($page(1));
+        foreach (range(2, 4) as $number) {
+            $this->joined($item, $this->member());
+        }
+
+        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'person'), 'id')), 'Four places, each of a person of their own.');
+        $this->assertSame($one, $this->statementCount($page(4)));
+    }
+
     public function test_a_member_joins_a_full_item_once_and_reads_where_they_stand(): void
     {
         $member = $this->member();

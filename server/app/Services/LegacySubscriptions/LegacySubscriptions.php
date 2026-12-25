@@ -260,20 +260,57 @@ final readonly class LegacySubscriptions
      */
     public function getDetails(LegacySubscription $subscription): LegacySubscriptionDetails
     {
-        $made = $subscription->amount !== null && $subscription->currency !== null ? new Money($subscription->amount, $subscription->currency) : null;
-        if ($subscription->provider_reference === null) {
-            return new LegacySubscriptionDetails($made, $subscription->interval_months, null);
-        }
-        $history = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->provider_reference);
-        $amount = (clone $history)->whereNotNull('amount')->orderByDesc('reported_at')->orderByDesc('id')->first();
-        $interval = (clone $history)->whereNotNull('interval_months')->orderByDesc('reported_at')->orderByDesc('id')->first();
-        $payment = (clone $history)->where('type', SubscriptionReportType::PaymentReceived->value)->orderByDesc('reported_at')->orderByDesc('id')->first();
+        return $this->getDetailsOf([$subscription])[$subscription->id];
+    }
 
-        return new LegacySubscriptionDetails(
-            $amount !== null && $amount->amount !== null && $amount->currency !== null ? new Money($amount->amount, $amount->currency) : $made,
-            $interval->interval_months ?? $subscription->interval_months,
-            $payment === null ? null : $this->days->dayOf($payment->reported_at),
-        );
+    /**
+     * What each of some subscriptions' history says of it now, as {@see getDetails()} answers one: the newest
+     * report that gives an amount, an interval and a payment received read once for them all.
+     *
+     * @param  list<LegacySubscription>  $subscriptions  The subscriptions.
+     * @return array<int, LegacySubscriptionDetails> By the subscriptions' row keys.
+     */
+    public function getDetailsOf(array $subscriptions): array
+    {
+        $reported = array_values(array_filter($subscriptions, static fn (LegacySubscription $subscription): bool => $subscription->provider_reference !== null));
+        $newest = static function (\Closure $kept) use ($reported): array {
+            if ($reported === []) {
+                return [];
+            }
+            $query = LegacySubscriptionReport::query()
+                ->whereIn('plugin_id', array_values(array_unique(array_map(static fn (LegacySubscription $subscription): int => $subscription->plugin_id, $reported))))
+                ->whereIn('subscription_reference', array_values(array_unique(array_map(static fn (LegacySubscription $subscription): string => (string) $subscription->provider_reference, $reported))));
+            $rows = [];
+            // The newest of each subscription's history, by the payment company's own time.
+            foreach ($kept($query)->selectRaw('distinct on (plugin_id, subscription_reference) *')->orderBy('plugin_id')->orderBy('subscription_reference')->orderByDesc('reported_at')->orderByDesc('id')->get() as $report) {
+                $rows[$report->plugin_id.':'.$report->subscription_reference] = $report;
+            }
+
+            return $rows;
+        };
+        $amounts = $newest(static fn (Builder $history): Builder => $history->whereNotNull('amount'));
+        $intervals = $newest(static fn (Builder $history): Builder => $history->whereNotNull('interval_months'));
+        $payments = $newest(static fn (Builder $history): Builder => $history->where('type', SubscriptionReportType::PaymentReceived->value));
+        $details = [];
+        foreach ($subscriptions as $subscription) {
+            $made = $subscription->amount !== null && $subscription->currency !== null ? new Money($subscription->amount, $subscription->currency) : null;
+            if ($subscription->provider_reference === null) {
+                $details[$subscription->id] = new LegacySubscriptionDetails($made, $subscription->interval_months, null);
+
+                continue;
+            }
+            $key = $subscription->plugin_id.':'.$subscription->provider_reference;
+            $amount = $amounts[$key] ?? null;
+            $interval = $intervals[$key] ?? null;
+            $payment = $payments[$key] ?? null;
+            $details[$subscription->id] = new LegacySubscriptionDetails(
+                $amount !== null && $amount->amount !== null && $amount->currency !== null ? new Money($amount->amount, $amount->currency) : $made,
+                $interval->interval_months ?? $subscription->interval_months,
+                $payment === null ? null : $this->days->dayOf($payment->reported_at),
+            );
+        }
+
+        return $details;
     }
 
     /**

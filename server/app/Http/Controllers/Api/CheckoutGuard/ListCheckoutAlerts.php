@@ -62,6 +62,7 @@ final readonly class ListCheckoutAlerts
         if ($page instanceof Refusal) {
             return $page;
         }
+        $payers = $this->payers(array_values(array_map(static fn (\stdClass $row): string => (string) $row->source_key, array_filter($page->items, static fn (\stdClass $row): bool => CheckoutGuardSource::from((string) $row->source_type) === CheckoutGuardSource::Payer))));
         $items = [];
         foreach ($page->items as $row) {
             $source = CheckoutGuardSource::from((string) $row->source_type);
@@ -70,7 +71,7 @@ final readonly class ListCheckoutAlerts
             $items[] = new CheckoutAlert(
                 $source,
                 $source->shown() ? (string) $row->source_key : null,
-                $source === CheckoutGuardSource::Payer ? $this->payer((string) $row->source_key) : null,
+                $source === CheckoutGuardSource::Payer ? $payers[(string) $row->source_key] ?? null : null,
                 (int) $row->starts,
                 (int) $row->attempts,
                 $declines,
@@ -84,15 +85,27 @@ final readonly class ListCheckoutAlerts
     }
 
     /**
-     * The payer counted, as the person kept where they were merged into another; the answer leaves them
-     * out where the caller is not signed in.
+     * The payers counted, each as the person kept where they were merged into another, read once for the page;
+     * the answer leaves them out where the caller is not signed in.
      *
-     * @param  string  $personId  The payer's public id, as counted.
+     * @param  list<string>  $personIds  The payers' public ids, as counted.
+     * @return array<string, Reference> By the id as counted; one who is not on file is left out.
      */
-    private function payer(string $personId): ?Reference
+    private function payers(array $personIds): array
     {
-        $person = $this->people->find($this->people->resolveMergedIds([$personId])[$personId] ?? $personId);
+        if ($personIds === []) {
+            return [];
+        }
+        $kept = $this->people->resolveMergedIds($personIds);
+        $people = $this->people->findMany(array_map(static fn (string $personId): string => $kept[$personId] ?? $personId, $personIds));
+        $payers = [];
+        foreach ($personIds as $personId) {
+            $person = $people[$kept[$personId] ?? $personId] ?? null;
+            if ($person !== null) {
+                $payers[$personId] = Reference::of($person);
+            }
+        }
 
-        return $person === null ? null : Reference::of($person);
+        return $payers;
     }
 }

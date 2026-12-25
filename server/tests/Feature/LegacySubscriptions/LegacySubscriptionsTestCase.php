@@ -53,12 +53,13 @@ abstract class LegacySubscriptionsTestCase extends BillingTestCase
      * on a monthly plan, with no saved method: the subscription at the payment company is how they pay.
      *
      * @param  int  $price  The plan's price, in minor units.
+     * @param  ?string  $name  Their name; a made-up one when null.
      * @return array{person: Person, membership: Membership, email: string, today: string}
      */
-    protected function member(int $price = 2500): array
+    protected function member(int $price = 2500, ?string $name = null): array
     {
         $today = $this->billingToday();
-        $person = $this->payer(null);
+        $person = $this->payer(null, $name);
         $email = 'legacy-'.$this->ids->next()->value.'@example.org';
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwnAddress($person, $email)));
         $membership = $this->paidMembership($person, $this->planOf(PlanTerm::Monthly, $price), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));

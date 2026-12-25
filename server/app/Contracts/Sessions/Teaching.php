@@ -44,6 +44,16 @@ interface Teaching
     public function listTaught(int $personKey, array $sessionKeys): array;
 
     /**
+     * Which of some sessions each of some people teaches now, as {@see self::listTaught()} answers for one, found
+     * once for them all: the question of a list whose rows each name a person who must still teach their session.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
+     * @return array<int, list<int>> By the person's row key, the row keys of the sessions they teach; one who teaches none is left out.
+     */
+    public function listTaughtByEach(array $personKeys, array $sessionKeys): array;
+
+    /**
      * The query of the classes a person teaches now, by the rule {@see self::isSessionInstructor()} asks of one,
      * as their row keys (`sessions.id`), for a query to keep to: the programs part reads the people registered
      * for them as the person's students (EVT-1). Only those of a program, or of one program, where asked.
