@@ -54,7 +54,7 @@ use Psr\Clock\ClockInterface;
  * abandoned line stopped is started again at this run's end. A failure before the pull changes nothing
  * but a backup, so its line is taken out again. The version left is printed at the end and in any
  * failure after the pull. Going back is the old code, with the newest backup made before the update
- * where it migrated, as production/goingBack.md says.
+ * where it migrated, as production/README.md, Going back, says.
  * Once the migrations have applied, or where none is applied once the routes and views are built,
  * `mh plugins waiting` lists each plugin in use that is handed to nothing, which an update placed in its
  * folder can make (INT-12, SEC-25); it is shown and never fails the update. So is
@@ -237,7 +237,7 @@ final readonly class UpdateCommand
      * An unfinished line of the record: when, the version left, the backup, who ran it, whether the
      * connector is stopped. A line that names the person it was made for (`after a backup made for <id>`,
      * `before its backup, for <id>`) is read too, so that an update stopped part way under such a line is
-     * resumed (production/hostThatRanEarlierCode.md).
+     * resumed (production/README.md, Update).
      */
     private const string UNFINISHED_LINE = '/^(\S+ \S+) UTC left ([0-9a-f]{40,64}), (after a backup made,?|before its backup,|with no backup,) (?:by|for) (.+?)((?:, with the connector stopped)?); unfinished$/';
 
@@ -790,7 +790,7 @@ final readonly class UpdateCommand
             return null;
         }
         if ($this->processes->capture(['go', 'version'], $this->workplace->root)->exitCode !== 0) {
-            return 'Go is not installed on this host, and '.implode(', ', $toBuild).' must be built: install it with sudo apt-get install -y golang-go (production/README.md, step 14); the migrations were not run.';
+            return 'Go is not installed on this host, and '.implode(', ', $toBuild).' must be built: install it with sudo apt-get install -y golang-go (production/README.md, What the host needs); the migrations were not run.';
         }
         $version = '-X main.version='.substr($reached, 0, 12);
         foreach ($toBuild as $folder) {
@@ -913,7 +913,7 @@ final readonly class UpdateCommand
         // The upstream is written `<remote>/<branch>`, so the remote the pull reads is its first part.
         $remote = explode('/', trim($upstream->output), 2)[0];
         if ($this->goFolders() !== [] && $this->processes->capture(['go', 'version'], $this->workplace->root)->exitCode !== 0) {
-            return ['Go is not installed on this host, and the update builds the Go programs with it. Nothing was stopped or changed. Install it with sudo apt-get install -y golang-go (production/README.md, step 14), then run mh update again.', $remote];
+            return ['Go is not installed on this host, and the update builds the Go programs with it. Nothing was stopped or changed. Install it with sudo apt-get install -y golang-go (production/README.md, What the host needs), then run mh update again.', $remote];
         }
 
         return [null, $remote === '' ? 'origin' : $remote];

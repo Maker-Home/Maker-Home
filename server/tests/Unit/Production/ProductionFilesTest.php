@@ -532,10 +532,8 @@ final class ProductionFilesTest extends TestCase
 
     public function test_the_lost_server_and_going_back_put_the_stored_files_back_once_the_server_alone_runs_on_the_restored_database_and_code(): void
     {
-        $readme = (string) file_get_contents(self::root().'/production/README.md');
-        $section = static fn (string $file): string => (string) file_get_contents(self::root().'/production/'.$file);
-        $lost = $section('lostServer.md');
-        $back = $section('goingBack.md');
+        $lost = self::readmeSection('### A lost server');
+        $back = self::readmeSection('### Going back');
 
         foreach (['A lost server' => $lost, 'Going back' => $back] as $name => $steps) {
             $restore = (int) strpos($steps, './mh backup restore <');
@@ -545,12 +543,12 @@ final class ProductionFilesTest extends TestCase
             $this->assertGreaterThan((int) strpos($steps, 'MH_DB'), $files, "{$name}: once the server runs on the restored database, whose records name the files.");
         }
         $this->assertLessThan(
-            (int) strpos($lost, 'the scheduler and the workers now too'),
+            (int) strpos($lost, 'Then start every service'),
             (int) strpos($lost, './mh backup restore-files <'),
             'On a lost server the files are back before the scheduler can make a backup that lacks them.',
         );
         $this->assertLessThan(
-            (int) strpos($back, '9. Start everything on the old code'),
+            (int) strpos($back, 'Start everything on the old code'),
             (int) strpos($back, './mh backup restore-files <'),
             'Going back, too, the files are back before any service but the server starts.',
         );
@@ -560,13 +558,12 @@ final class ProductionFilesTest extends TestCase
         $this->assertLessThan((int) strpos($lost, './mh backup restore-files <'), $checkout, 'It does so before the stored files are put back.');
         $this->assertMatchesRegularExpression('/storedFiles-\.\*-<its batch>/', $lost, 'Step 3 looks for the stored files of the same batch.');
         $this->assertStringContainsString('./mh files unrecorded', $back, 'Going back names the files kept since the backup, which no record names now.');
-        $this->assertStringNotContainsString('not in the database\'s backup', $readme.self::production());
+        $this->assertStringNotContainsString('not in the database\'s backup', self::readme().self::production());
     }
 
     public function test_the_lost_servers_step_three_names_the_newest_backup_by_the_time_in_its_name(): void
     {
-        $readme = (string) file_get_contents(self::root().'/production/lostServer.md');
-        if (preg_match('#`(ls /var/lib/makerhome/backups \| [^`]+)`#', $readme, $command) !== 1) {
+        if (preg_match('#^\s*(ls /var/lib/makerhome/backups \| [^\n]+)$#m', self::readmeSection('### A lost server'), $command) !== 1) {
             $this->fail('The lost server\'s step 3 names no command that lists the drive.');
         }
         $drive = sys_get_temp_dir().'/backupDrive'.bin2hex(random_bytes(4));
@@ -692,10 +689,8 @@ final class ProductionFilesTest extends TestCase
     {
         $compose = self::production();
         $taking = array_keys(array_filter(self::services($compose), static fn (string $service): bool => in_array('MH_ENCRYPTION_KEY', self::handedVariables($compose, $service), true)));
-        $readme = (string) file_get_contents(self::root().'/production/replacingTheMasterKey.md');
-        if (preg_match('/^# Replacing the master key\n(.*?)(?=^## |\z)/ms', $readme, $section) !== 1
-            || preg_match('/^2\. .*?`(docker compose [^`]*--force-recreate[^`]*)`/m', $section[1], $command) !== 1) {
-            $this->fail('production/replacingTheMasterKey.md has no step 2 that makes services again.');
+        if (preg_match('/^2\. .*?`(docker compose [^`]*--force-recreate[^`]*)`/m', self::readmeSection('## Keys'), $command) !== 1) {
+            $this->fail('production/README.md, Keys, has no step 2 that makes services again.');
         }
         preg_match_all('/(?<=\s)(mh-[a-z-]+)/', $command[1], $named);
 
@@ -755,20 +750,21 @@ final class ProductionFilesTest extends TestCase
             $compose.'mh-frontend php artisan route:cache',
             $compose.'mh-frontend php artisan view:cache',
         ];
-        $install = (string) file_get_contents(self::root().'/production/README.md');
-        $back = (string) file_get_contents(self::root().'/production/goingBack.md');
+        $install = self::readmeSection('### 4. The images, the packages and the server');
 
-        foreach (['The install' => [$install, $compose.'mh-server php server/artisan package:discover'], 'Going back' => [$back, $compose.'mh-frontend php artisan package:discover']] as $name => [$steps, $discover]) {
-            $after = (int) strpos($steps, $discover);
-            $this->assertGreaterThan(0, $after, "{$name} finds the packages.");
+        foreach ([$compose.'mh-server php server/artisan package:discover', $compose.'mh-frontend php artisan package:discover'] as $discover) {
+            $after = (int) strpos($install, $discover);
+            $this->assertGreaterThan(0, $after, 'The install finds both apps\' packages.');
             foreach ($builds as $build) {
-                $this->assertGreaterThan($after, (int) strpos($steps, $build), "{$name}: {$build}, once the packages are found.");
-            }
-            foreach (['artisan config:cache', 'artisan event:cache', 'artisan optimize'] as $never) {
-                $this->assertStringNotContainsString($never, $steps, "{$name} never runs {$never}: a cached configuration would stop a restart taking a changed environment, and optimize:clear empties the cache of sign-in waits.");
+                $this->assertGreaterThan($after, (int) strpos($install, $build), "The install: {$build}, once the packages are found.");
             }
         }
-        $this->assertStringContainsString('env()` answers null', $install, 'The install says why the configuration is not cached.');
+        foreach (['artisan config:cache', 'artisan event:cache', 'artisan optimize'] as $never) {
+            $this->assertStringNotContainsString($never, self::readme(), "Production never runs {$never}: a cached configuration would stop a restart taking a changed environment, and optimize:clear empties the cache of sign-in waits.");
+        }
+        foreach (['### Going back', '### A lost server'] as $heading) {
+            $this->assertMatchesRegularExpression('/git checkout <[^>]+>`, and run step 4\'s commands again/', self::readmeSection($heading), "{$heading} builds the old code's packages, routes and views with the install's commands.");
+        }
 
         $development = [...array_values(array_diff_key(self::composeFiles(), ['production/compose.yml' => true])), ...array_map(static fn (string $file): string => (string) file_get_contents($file), glob(self::root().'/dev/*.sh') ?: [])];
         foreach (['route:cache', 'view:cache', 'config:cache', 'event:cache', 'optimize'] as $cache) {
@@ -867,6 +863,35 @@ final class ProductionFilesTest extends TestCase
     private static function root(): string
     {
         return dirname(__DIR__, 4);
+    }
+
+    /**
+     * The one written page of production.
+     */
+    private static function readme(): string
+    {
+        return (string) file_get_contents(self::root().'/production/README.md');
+    }
+
+    /**
+     * One section of the written page: from its heading line to the next heading of the same or a higher
+     * level, or the end.
+     *
+     * @param  string  $heading  The heading line, its marks included (`## Keys`).
+     */
+    private static function readmeSection(string $heading): string
+    {
+        $level = strlen($heading) - strlen(ltrim($heading, '#'));
+        $next = '/^#{1,'.$level.'} /m';
+        $readme = self::readme();
+        $start = strpos($readme, $heading."\n");
+        if ($start === false) {
+            self::fail("production/README.md has no section {$heading}.");
+        }
+        $body = substr($readme, $start + strlen($heading) + 1);
+        $end = preg_match($next, $body, $found, PREG_OFFSET_CAPTURE) === 1 ? (int) $found[0][1] : strlen($body);
+
+        return substr($body, 0, $end);
     }
 
     /**

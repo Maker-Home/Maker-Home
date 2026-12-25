@@ -9,7 +9,7 @@
  * the one reader of the value). The keyring block is the master key and the retired ones, read here and
  * nowhere else; Laravel's own key is derived from it (App\Support\Secrets\FrameworkKeys), and key:generate
  * is never used. Replacing the master key (SEC-64, SEC-29, OPS-30) is the procedure of
- * production/replacingTheMasterKey.md; every store of values kept under the master key is registered with
+ * production/README.md, Keys; every store of values kept under the master key is registered with
  * the command that encrypts them again, mh oneoff reencrypt-secrets, so that the procedure covers all of
  * them. What a replacement ends, by design, and nothing brings back: every refresh token and one-time code
  * of the OAuth server, whose own encryption names no key version (SEC-64), so each client signs its people

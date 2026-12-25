@@ -21,7 +21,7 @@ apt-get install -y --no-install-recommends ffmpeg espeak-ng
 loginctl enable-linger makerhome
 ```
 
-Go is installed as [`production/README.md`](../production/README.md) step 14 says. Then, as the account:
+Go is installed as [`production/README.md`](../production/README.md), What the host needs, says. Then, as the account:
 
 ```sh
 sudo -iu makerhome sh /opt/makerhome/referenceRTSPBarcodeReader/etc/install.sh

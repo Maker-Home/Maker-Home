@@ -11,7 +11,7 @@
  * MH_BACKUP_KEY, on the development key, on a backup key that is a master key, or with a retired key of
  * the current key's version (App\Support\Backups\BackupKeyRules).
  *
- * Replacing the backup key, beside the master key's replacement (production/replacingTheMasterKey.md):
+ * Replacing the backup key, beside the master key's replacement (production/README.md, Keys):
  * make a new key with mh config generate-key and give it the next version; move the old one into
  * MH_BACKUP_KEY_PREVIOUS and put the new one in MH_BACKUP_KEY; make every server service again, since a
  * restart does not reread the environment file; keep a sealed

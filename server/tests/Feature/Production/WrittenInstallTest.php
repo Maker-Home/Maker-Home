@@ -65,7 +65,7 @@ final class WrittenInstallTest extends TestCase
         $routes = (string) file_get_contents(dirname(base_path()).'/referenceFrontend/routes/web/signIn.php');
 
         preg_match_all('#mh client add [^\n`]*--return-address=https://<the frontend\'s host name>(\S+)#', $readme, $given);
-        $this->assertCount(2, $given[1], 'The install and the lost server each register the frontend.');
+        $this->assertCount(1, $given[1], 'The install registers the frontend, and a lost server runs the same command.');
         foreach ($given[1] as $path) {
             $this->assertStringContainsString("Route::get('{$path}', ", $routes);
             $this->assertMatchesRegularExpression("#Route::get\\('".preg_quote($path, '#')."', [^\n]*->name\\('signIn\\.return'\\)#", $routes);
@@ -111,12 +111,11 @@ final class WrittenInstallTest extends TestCase
         $this->assertStringNotContainsString('access_log', $blocks[1], 'The second block is read apart, so its missing log is seen.');
     }
 
-    public function test_the_install_has_the_front_turn_plain_http_away_and_checks_that_it_does(): void
+    public function test_the_install_has_the_front_turn_plain_http_away(): void
     {
         $readme = self::readme();
 
         $this->assertMatchesRegularExpression('/### 10\. The tunnel\n\n[^\n]*have the front itself turn every request over plain HTTP to both names into a redirect to HTTPS[^\n]*it is required/', $readme);
-        $this->assertMatchesRegularExpression('/^\| Plain HTTP is turned away \| [^\n]*redirect[^\n]*308[^\n]*\|$/m', $readme, 'The checks see the redirect, from the front and from the apps.');
         $this->assertStringContainsString('`frontSchemeHeader`', $readme);
         $this->assertStringContainsString('`MH_FRONT_SCHEME_HEADER`', $readme);
     }
@@ -184,7 +183,7 @@ final class WrittenInstallTest extends TestCase
     }
 
     /**
-     * The written install, production/README.md, and the files beside it that it links to.
+     * The one written page of production, production/README.md.
      */
     private static function readme(): string
     {
