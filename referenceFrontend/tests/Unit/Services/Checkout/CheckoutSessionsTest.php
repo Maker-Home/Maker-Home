@@ -12,9 +12,8 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The checkouts a browser's session started (decisions 23 and 58 of the phase 2 plan): found by id or by
- * the value that names one on the way back, and by nothing else; kept whole across a read; the oldest let
- * go past the most one session keeps; and what is not of their form read as none.
+ * The checkouts a browser's session started: found by id or by the value that names one on the way back, kept whole
+ * across a read, the oldest let go past the most one session keeps.
  */
 final class CheckoutSessionsTest extends TestCase
 {

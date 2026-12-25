@@ -8,6 +8,9 @@ use App\Services\Admin\AdminResponses;
 use App\Support\Api\ShownRefusal;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A refused page is answered with the one status that fits its code, on every screen.
+ */
 final class AdminResponsesTest extends TestCase
 {
     public function test_a_refused_page_is_answered_with_the_one_status_that_fits_its_code_on_every_screen(): void

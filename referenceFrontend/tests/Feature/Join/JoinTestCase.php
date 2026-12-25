@@ -12,9 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CreditAnswers;
 
 /**
- * What the tests of joining online share: the API faked by route, and the answers of the plans, of a
- * purchase and of an agreement's version, each as the contract gives it. Unless a test says otherwise,
- * one agreement holds memberships, from a year before today, so joining asks it.
+ * What the tests of joining online share: the API faked by route, and the answers of the plans, of a purchase and of an
+ * agreement's version, each as the contract gives it.
+ *
+ * Unless a test says otherwise, one agreement holds memberships, from a year before today, so joining asks it.
  */
 abstract class JoinTestCase extends CheckoutTestCase
 {

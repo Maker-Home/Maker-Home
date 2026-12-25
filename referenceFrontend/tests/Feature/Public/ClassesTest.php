@@ -11,16 +11,11 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The visitor's Classes page and a program's page for a visitor (POR-8, EVT-17, EVT-41): the
- * page reads listPrograms and listSessions as a visitor in one round, every page of each; it groups the programs
- * by category A to Z, a program under every category it names and "Other classes" last, each a card with its
- * picture, its next class with the seats where few are left, and both prices, a program for members marked
- * Members with its member's price for members; the programs that need instructors and have no class coming stand in
- * the fold at the end with Interested in teaching, each card a link to the program's own page. A program's
- * page is a page of its own: its head, its coming classes each with Register beside the prices, Request a
- * date with Sign in to ask, its picture, its facts and its description, and a program for members draws so too,
- * offering Sign in on its classes and no visitor's price. A person signed in is sent on to their own Classes page; the
- * public menu offers Classes after Home.
+ * The visitor's Classes page and a program's page for a visitor: the page reads listPrograms and listSessions as a
+ * visitor in one round and groups the programs by category A to Z with "Other classes" last, each a card with its
+ * picture, its next class and both prices, the programs that need instructors standing in the fold at the end, a
+ * program's page a page of its own with Register beside the prices of its coming classes, a program for members
+ * offering Sign in, and a person signed in sent on to their own Classes page (POR-8, EVT-17, EVT-41).
  */
 final class ClassesTest extends PortalTestCase
 {

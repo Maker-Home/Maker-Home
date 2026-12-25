@@ -12,11 +12,10 @@ use Illuminate\Session\Store;
 use Tests\TestCase;
 
 /**
- * The version a form was drawn from (API-26, App\Support\Admin\RecordTags): the tag a form
- * carries is the record's as the view read it, or, after a refusal of the same form that put back what was
- * sent with its tag, the tag that was sent; an empty one for a record given with none. The controller reads it back as
- * sent, null only where the form has no such field. The kit draws it beside the forgery token, in a form's
- * own page, in a box that asks first and in a form a view writes itself.
+ * The version a form was drawn from: the tag a form carries is the record's as the view read it, or the tag that was
+ * sent after a refusal of the same form, an empty one for a record given with none, the controller reads it back as
+ * sent, and the kit draws it beside the forgery token in a form's own page, in a box that asks first and in a form a
+ * view writes itself (API-26).
  */
 final class KitRecordTagTest extends TestCase
 {

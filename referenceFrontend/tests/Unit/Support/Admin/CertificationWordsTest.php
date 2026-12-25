@@ -15,10 +15,8 @@ use App\Support\Admin\CertificationWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A certification's words: how long a period lasts, each way of renewal in plain words and the same for the
- * case and the text the API sent, a holding's state with its tone and its last grant as a row shows them, its note cut short, a
- * value this client does not know read as plain words or as a state that does not count, and the day of a
- * grant told in the organization's time zone.
+ * A certification's words for its period, each way of renewal, a holding's state and last grant, a value this client
+ * does not know, and the day of a grant in the organization's time zone.
  */
 final class CertificationWordsTest extends TestCase
 {

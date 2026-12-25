@@ -13,16 +13,12 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The member's membership (MEM-9, POR-6), with the client faked: the card on the Billing page
- * with the membership's standing, plan and last day, and what it offers in each state; the page that says what
- * canceling means, with the day it would end and the extra services still held; the press that cancels and
- * the one that keeps, each with the API's refusal in its own words on the Billing page.
+ * The member's membership, with the client faked: the card on the Billing page with the membership's standing, plan and
+ * last day and what it offers in each state, the page that says what canceling means, and the press that cancels and
+ * the one that keeps, each with the API's refusal in its own words (MEM-9, POR-6).
  */
 final class MembershipTest extends PortalTestCase
 {
-    /**
-     * Give what the Billing page reads beside the record.
-     */
     #[\Override]
     protected function setUp(): void
     {

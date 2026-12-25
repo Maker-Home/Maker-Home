@@ -7,10 +7,9 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 
 /**
- * The Messages card of a person's page (ADM-2, MSG-8, ADM-1): the list of the messages sent to the
- * person with its bar in place, its first ten from the person's read; each row names who it is from and opens the
- * message in the window; a filter is sent to the person's list and kept in the address, the page's other cards'
- * fields beside it; a caller not shown the messages is told so in their place.
+ * The Messages card of a person's page: the list of the messages sent to the person with its bar in place, each row
+ * opening the message in the window, a filter sent to the person's list and kept in the address beside the other cards'
+ * fields, and a caller not shown the messages told so in their place (ADM-2, MSG-8, ADM-1).
  */
 final class PersonMessagesCardTest extends AdminTestCase
 {

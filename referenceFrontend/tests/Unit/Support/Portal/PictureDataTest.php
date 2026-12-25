@@ -8,6 +8,9 @@ use App\ApiClient\FileAnswer;
 use App\Support\Portal\PictureData;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A picture of a type drawn is a data address of its type, and anything else is not drawn.
+ */
 final class PictureDataTest extends TestCase
 {
     public function test_a_picture_of_a_type_drawn_is_a_data_address_of_its_type(): void

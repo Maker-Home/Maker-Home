@@ -16,23 +16,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's screens of certifications (CERT-1, CERT-2, CERT-4, CERT-6, CERT-9), with the
- * client faked: the Certifications page and its menu entry in the Access group; a certification's page
- * with its Facts, Required by and its Holders, each with its note and the reason it was revoked, and Grant
- * and Revoke drawn disabled for a caller who may not; a new certification's page and a certification's page,
- * each sending what the operation takes (the rest of the page as its form is CertificationPageTest's); Delete, and its refusal in the API's words; Grant from the
- * certification's page, which searches the roll, and the form on the person's that grants with a note
- * through the reauthentication, and a grant refused for missing requirements (CERT-15) drawn again with a
- * warning naming each with what asks it and Grant anyway, which sends the override with what was typed only
- * where this session drew the warning for that person and certification, once, through the reauthentication
- * too, is offered again with its key after an unsure answer, and is drawn disabled where the server refused
- * it to the caller; a holder's row saying what a grant was made
- * without; Revoke with the reason; the Requires card on a tool's and an area's page,
- * with Add through the reauthentication and Remove, an area saying of each whether it is required. Each
- * page drawn with its view permission alone leaves out no control. The Certifications card on a person's
- * page is PersonPageTest's. Each press and each modal acts in place: a revoke redraws the certification's holders, a grant or a revoke on a person's page that page's
- * Certifications card, and Add and Remove the place's Requires card; a refused Delete or Remove is drawn
- * in its part, beside the press.
+ * The admin's screens of certifications, with the client faked: the Certifications page, a certification's page with
+ * its Holders, Grant through the reauthentication with a grant refused for missing requirements drawn again with Grant
+ * anyway, Revoke with the reason, the Requires card on a tool's and an area's page, each press acting in place, and
+ * each control drawn disabled for a caller who may not (CERT-1, CERT-2, CERT-4, CERT-6, CERT-9, CERT-15).
  */
 final class CertificationScreensTest extends AdminScreenTestCase
 {

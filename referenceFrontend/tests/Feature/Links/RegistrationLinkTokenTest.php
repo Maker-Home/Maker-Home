@@ -15,10 +15,9 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\TestCase;
 
 /**
- * A call from the pages a registration's confirmation opens carries the link's token and never the token
- * of a person signed in through the same browser (SEC-32), the exchange of the link and the
- * public read of the session carry neither. The frontend's own transport is used whole, over a faked HTTP
- * client, so the test reads the Authorization header each call really sent.
+ * A call from the pages a registration's confirmation opens carries the link's token and never the token of a person
+ * signed in through the same browser, and the exchange of the link and the public read of the session carry neither,
+ * through the frontend's own transport whole over a faked HTTP client (SEC-32).
  */
 final class RegistrationLinkTokenTest extends TestCase
 {

@@ -17,14 +17,10 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * A person's onboarding (MEM-22, MEM-13, MEM-18, AGR-5, CERT-15, ACC-30, POR-12), with the client
- * faked: the page's reads; its head, with the photo and both names and nothing else of the record; each
- * step of what the orientation requires as the server says it is met, with who did it and when where the record
- * is read; the orientation and its requirements left out where entering requires nothing; each step's button
- * drawn disabled without its permission; and each step's
- * form, its call and its answer, sent from the modal, after which the page read again holds the head and
- * the steps with the new state and the notice. Opened from a class, "Back to {class}" above the steps,
- * which a page opened from the tool's own first page does not draw.
+ * A person's onboarding, with the client faked: the page's reads, its head with the photo and both names and nothing
+ * else of the record, each step of what the orientation requires as the server says it is met, each step's button drawn
+ * disabled without its permission, each step's form sent from the modal after which the page read again holds the new
+ * state, and "Back to {class}" where opened from a class (MEM-22, MEM-13, MEM-18, AGR-5, CERT-15, ACC-30, POR-12).
  */
 final class OnboardingPersonTest extends PortalTestCase
 {
@@ -97,7 +93,7 @@ final class OnboardingPersonTest extends PortalTestCase
     /**
      * A signature of the agreement.
      *
-     * @param  string  $place  Where it was signed.
+     * @param  string  $place  The place it was signed at.
      * @param  string  $at  When.
      * @return array<string, mixed>
      */

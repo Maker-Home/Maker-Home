@@ -18,12 +18,10 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The member's Store (POR-20, PAY-18, SVC-2, SVC-4, SVC-8, W-20), with the client faked:
- * the card Recurring and the cards Items and Donations from their two reads; each button's words for a
- * price paid once, a recurring price and a donation; buying each, with the price shown before the press,
- * paid by the saved card and back at the Store once paid; a donation of an amount the giver chooses; a
- * member with no saved card sent to the checkout page and brought back; an item with no free unit; End and
- * Stop; the card Recurring on the Billing page; the menu's entry; and each refusal in the API's words.
+ * The member's Store, with the client faked: the card Recurring and the cards Items and Donations from their two reads,
+ * each button's words for a price paid once, a recurring price and a donation, buying each paid by the saved card or
+ * through the checkout page, a donation of an amount the giver chooses, End and Stop, the menu's entry, and each
+ * refusal in the API's words (POR-20, PAY-18, SVC-2, SVC-4, SVC-8, W-20).
  */
 final class StoreTest extends CheckoutTestCase
 {

@@ -9,9 +9,9 @@ use App\Support\Kit\NoPermission;
 use Tests\TestCase;
 
 /**
- * The kit's button (`<x-button>`, docs/codingStandards.md, Pages): a link or a button in the look of its
- * variant, with the marks of the modal, the parts it redraws and a press that only shows, and drawn disabled with the kit's one
- * sentence where the person may not make its call.
+ * The kit's button (`<x-button>`): a link or a button in the look of its variant, with the marks of the modal, the
+ * parts it redraws and a press that only shows, drawn disabled with the kit's one sentence where the person may not
+ * make its call (`codingStandards.md`, Pages).
  */
 final class KitButtonTest extends TestCase
 {

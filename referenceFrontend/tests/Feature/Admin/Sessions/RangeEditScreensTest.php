@@ -11,12 +11,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Edit and the Instructors card of a session of a run (EVT-15), with the client faked: each
- * asks This session, This and following sessions or All sessions as three plain radios, a choice that would
- * change nothing drawn disabled but This session, which a session that is over still takes, the count on the
- * button alone, and sends the choice, a button of a range sending its own; Post to is drawn
- * disabled for a range and sends nothing then; a session of no run asks nothing; and each press is drawn
- * disabled for a person who may not manage sessions.
+ * Edit and the Instructors card of a session of a run, with the client faked: each asks This session, This and
+ * following sessions or All sessions as three plain radios with a choice that would change nothing drawn disabled,
+ * sends the choice, Post to drawn disabled for a range, a session of no run asking nothing, and each press drawn
+ * disabled for a person who may not manage sessions (EVT-15).
  */
 final class RangeEditScreensTest extends SessionsScreenTestCase
 {

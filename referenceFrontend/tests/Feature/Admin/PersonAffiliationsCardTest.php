@@ -8,12 +8,10 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
 
 /**
- * A person's affiliations for a lower price on their admin page (MEM-23): the Affiliations card, read
- * with the person, lists each affiliation with its type, the day it expires and who recorded it, an ended one
- * greyed with its day and reason; Record an affiliation opens its form in a modal, which offers the types not
- * retired and the day it expires, and sends both with its key; End opens a form that asks the reason and
- * sends it with the affiliation's tag. Record an affiliation is drawn disabled without its permission and on the
- * caller's own record, and End without its permission.
+ * A person's affiliations for a lower price on their admin page: the Affiliations card listing each with its type,
+ * expiry and who recorded it, Record an affiliation opening its form in a modal and sending both fields with its key,
+ * End sending the reason with the affiliation's tag, and each drawn disabled without its permission and Record on the
+ * caller's own record (MEM-23).
  */
 final class PersonAffiliationsCardTest extends AdminTestCase
 {

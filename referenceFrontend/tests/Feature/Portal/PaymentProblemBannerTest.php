@@ -13,10 +13,9 @@ use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
  * The banner of a payment problem at the top of every portal page (App\Providers\PortalPaymentProblemServiceProvider,
- * App\Services\Portal\PaymentProblems): each open case the server lists for the person, with what it owes,
- * what it is for, the day the membership's grace ends where the case gives one, and Pay now to the Billing
- * page's To pay; a line where there are more; nothing where none is open or the read fails; one call a
- * page, with the open standings.
+ * App\Services\Portal\PaymentProblems): each open case the server lists for the person with what it owes and Pay now to
+ * the Billing page's To pay, a line where there are more, nothing where none is open or the read fails, and one call a
+ * page (PAY-23, PAY-26).
  */
 final class PaymentProblemBannerTest extends PortalTestCase
 {

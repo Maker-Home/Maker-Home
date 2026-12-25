@@ -15,9 +15,8 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * The list of settings and the organization's card (OPS-9, OPS-16) through the whole
- * frontend, the API answering as the contract describes listSettings, readOrganization, setOrganizationLogo
- * and removeOrganizationLogo. A setting's own page is {@see SettingPageTest}'s.
+ * The list of settings and the organization's card through the whole frontend, the API answering as the contract
+ * describes listSettings, readOrganization, setOrganizationLogo and removeOrganizationLogo (OPS-9, OPS-16).
  */
 final class SettingsScreensTest extends SystemScreenTestCase
 {

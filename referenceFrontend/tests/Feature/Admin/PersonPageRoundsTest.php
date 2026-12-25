@@ -16,18 +16,10 @@ use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\ItemAnswers as I;
 
 /**
- * The rounds an admin's page of a person reads in (docs/codingStandards.md, Pages: a page that needs
- * several answers asks for them at once, and reads a record once, naming the includes it draws): the read
- * of who is calling first, alone; then the person, with the eleven includes the cards draw, with the
- * organization; then, once the person is given, every read of every section the caller may open that needs
- * only the person, the account with its three includes and the neighbors where the page was opened from the
- * list among them, together; then a membership billed that the person's read does not carry, once the
- * account is given; then the plan of a membership with free months left. Opened with nothing more in its
- * address, the page makes thirteen calls. The page is held for a caller who holds every permission, for one who
- * lacks each section's permissions in turn, whose section's reads are left out of every round, for a person
- * refused, after whom nothing is read, and for an account refused, after which nothing that waits on it is
- * read. Each test names every call the page makes, in order, and each round sent together, so a change that
- * adds a call, or moves one between rounds, fails here. The section's tests hold what each read draws.
+ * The rounds an admin's page of a person reads in: the read of who is calling first alone, then the person with the
+ * includes the cards draw and the organization, then every read of every section the caller may open together, then
+ * what waits on the account, with each test naming every call in order and each round sent together, so a change that
+ * adds a call or moves one between rounds fails here (`codingStandards.md`, Pages).
  */
 final class PersonPageRoundsTest extends AdminTestCase
 {
@@ -134,8 +126,8 @@ final class PersonPageRoundsTest extends AdminTestCase
     }
 
     /**
-     * Each section the caller may not open, by the permissions that open it, and the reads it no longer
-     * makes in the second round, with whether Billing's later rounds go too, and the paths it reads, none of
+     * Each section the caller may not open, by the permissions that open it, and the reads it then leaves
+     * out of the second round, with whether Billing's later rounds go too, and the paths it reads, none of
      * which is called.
      *
      * @return array<string, array{0: list<PermissionKey>, 1: list<string>, 2: bool, 3: list<string>}>

@@ -19,11 +19,12 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and
- * the API faked by answers shaped as the contract describes them, by method and path. What the
- * person may do is the API's answer to readCurrentToken and listPersonPermissions, scripted by
- * {@see holding()}, which also scripts the organization, whose time zone ({@see ZONE}) times are shown in.
- * A person's record says by default that they have no photo and no private photo, so a page reads none.
+ * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and the API faked by
+ * answers shaped as the contract describes them, by method and path.
+ *
+ * What the person may do is the API's answer to readCurrentToken and listPersonPermissions, scripted with the
+ * organization, whose time zone ({@see ZONE}) times are shown in; a person's record says by default that they have no
+ * photo and no private photo, so a page reads none.
  */
 abstract class AdminTestCase extends TestCase
 {
@@ -75,7 +76,7 @@ abstract class AdminTestCase extends TestCase
 
     /**
      * Assert that a page draws every control a person lacks the permission for, disabled, in place of
-     * leaving it out (docs/codingStandards.md, Pages), as {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}
+     * leaving it out (`codingStandards.md`, Pages), as {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}
      * does for the screens scripted that way: the page is drawn twice, from answers scripted afresh
      * before each, for a person who holds every permission there is and then for one who holds the
      * page's view permissions alone, each drawing with its controllers made afresh. Each control the
@@ -149,7 +150,7 @@ abstract class AdminTestCase extends TestCase
 
     /**
      * Assert that a page draws a control disabled for want of a permission, as `<x-permitted-action>`
-     * draws it (docs/codingStandards.md, Pages): every element of its `data-testid` is a button that
+     * draws it (`codingStandards.md`, Pages): every element of its `data-testid` is a button that
      * cannot be pressed, with the kit's sentence as its title, so no working control of it is drawn.
      *
      * @param  TestResponse<Response>  $response  The page.

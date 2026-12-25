@@ -7,9 +7,8 @@ namespace Tests\Unit\SignIn;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The frontend's sign-in code and pages hold nothing of the development machine's sample admins
- * (OPS-37, D199): their addresses, short names, names and passwords reach the server as
- * any typed value does, and only the server knows them.
+ * The frontend's sign-in code and pages hold nothing of the development machine's sample admins, whose values reach the
+ * server as any typed value does (OPS-37, API-13).
  */
 final class SignInFormHoldsNoSampleAdminTest extends TestCase
 {

@@ -19,12 +19,12 @@ use Tests\Support\ScriptedApiTransport;
 use Tests\TestCase;
 
 /**
- * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and
- * the API faked by answers shaped as the contract describes them (api/openapi.json), each
- * scripted by its operation's method and path ({@see ScriptedApiTransport}).
+ * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and the API faked by
+ * answers shaped as the contract describes them (api/openapi.json), each scripted by its operation's method and path
+ * ({@see ScriptedApiTransport}).
  *
- * What the person may do is the API's answer: {@see holding()} scripts `readCurrentToken` and
- * `listPersonPermissions`, which the menu and the pages ask.
+ * What the person may do is the API's answer to `readCurrentToken` and `listPersonPermissions`, which the menu and the
+ * pages ask, scripted with the permissions a test names.
  */
 abstract class IntegrationScreenTestCase extends TestCase
 {
@@ -37,7 +37,7 @@ abstract class IntegrationScreenTestCase extends TestCase
     /** The API as the test scripts it. */
     protected ScriptedApiTransport $api;
 
-    /** The moment the test runs at, to the minute, which every moment in an answer is built from. */
+    /** The moment the test runs at, to the minute, which every moment in an answer is counted from. */
     private static ?CarbonImmutable $now = null;
 
     #[\Override]
@@ -64,7 +64,7 @@ abstract class IntegrationScreenTestCase extends TestCase
 
     /**
      * Assert that a page draws every control a person lacks the permission for, disabled, in place of
-     * leaving it out (docs/codingStandards.md, Pages), as {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}
+     * leaving it out (`codingStandards.md`, Pages), as {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}
      * does for the screens scripted that way: the page is drawn twice, from answers scripted afresh
      * before each, for a person who holds every permission there is and then for one who holds the
      * page's view permissions alone, each drawing with its controllers made afresh. Each control the

@@ -10,18 +10,17 @@ use App\Services\Api\HttpApiTransport;
 use Illuminate\Http\Client\Response;
 
 /**
- * A transport that answers each call by its method and path, as a test scripts them, and records every
- * call with what it sent. A route given several answers gives them in order and then keeps giving the
- * last, so a page that asks twice in one request, or the menu that asks on every page, needs one answer.
- * A call nobody scripted fails the test. Every answer scripted is one the contract gives
- * ({@see ContractAnswers}), or the test fails as it scripts it, but for the two that say they are not.
- * Answers scripted with {@see respondTo()} are given to a call of that method, path and query, in order
- * and then the last again, before any scripted by method and path: two calls of one route sent together
- * take their answers by what they ask, not by the order they are sent in.
+ * A transport that answers each call by its method and path, as a test scripts them, and records every call with what
+ * it sent, so that a page that asks twice in one request, or the menu that asks on every page, needs one answer: a
+ * route given several answers gives them in order and then keeps giving the last, and a call nobody scripted fails the
+ * test.
  *
- * An answer scripted with {@see respondWithHeaders()} carries headers, as the server's does: on a call
- * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
- * would, each time it is given, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
+ * Every answer scripted is one the contract gives ({@see ContractAnswers}), or the test fails as it scripts it, but for
+ * the two that say they are not; an answer scripted for a method, path and query is given to a call that asks that
+ * query, in order and then the last again, before any scripted by method and path, so two calls of one route sent
+ * together take their answers by what they ask; and an answer scripted with headers carries them as the server's does,
+ * the browser's handle it gives on a first-party call reaching the holder of the handle each time it is given, and the
+ * call recorded with the handle it sent ({@see ScriptedHeaders}).
  */
 final class RoutedApiTransport implements ApiTransport
 {
@@ -184,7 +183,7 @@ final class RoutedApiTransport implements ApiTransport
     }
 
     /**
-     * Forget every answer scripted and not yet given, keeping the answers given to a route nothing is
+     * Forget every answer scripted and still waiting, keeping the answers given to a route nothing is
      * scripted for: a test that draws a page a second time scripts its answers again from the start.
      */
     public function forgetResponses(): void

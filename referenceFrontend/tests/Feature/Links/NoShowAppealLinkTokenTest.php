@@ -15,11 +15,8 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\TestCase;
 
 /**
- * The pages a no-show's appeal link opens, in a browser where another person is signed in, call with the
- * link's token and never with that person's (EVT-22, SEC-32): the appeal is sent as the
- * link, the exchange and the public read of the class carry no token, and the person stays signed in. The
- * frontend's own transport is used whole, over a faked HTTP client, so the test reads the Authorization
- * header each call really sent.
+ * The pages a no-show's appeal link opens, in a browser where another person is signed in, call with the link's token
+ * and never with that person's, through the frontend's own transport whole over a faked HTTP client (EVT-22, SEC-32).
  */
 final class NoShowAppealLinkTokenTest extends TestCase
 {

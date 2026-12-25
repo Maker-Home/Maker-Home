@@ -8,10 +8,9 @@ use App\ApiClient\PermissionKey;
 use Illuminate\Http\UploadedFile;
 
 /**
- * A session's description and picture on the session's forms: they are its program's, so no form of a
- * session asks either. In their place the card Set on the program draws the program's picture small where it
- * has one, under the line that says so, with Open the program, drawn disabled for a person who may not change
- * programs. New session asks a picture only for a new program, among its fields.
+ * A session's description and picture on the session's forms are its program's, so no form of a session asks either,
+ * the card Set on the program draws the program's picture small with Open the program drawn disabled for a person who
+ * may not change programs, and New session asks a picture only for a new program (EVT-1).
  */
 final class ClassPictureScreensTest extends SessionsScreenTestCase
 {

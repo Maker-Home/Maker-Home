@@ -43,6 +43,10 @@ use Tests\Support\FakeApiTransport;
 use Tests\Support\FixedClock;
 use Tests\Support\MemoryLogger;
 
+/**
+ * The HTTP transport to the API: what a call carries, how a refusal, an unreachable server, a redirect and a body
+ * outside the envelope are answered, and a token the API did not take renewed once and the call made once more.
+ */
 final class HttpApiTransportTest extends TestCase
 {
     private Factory $http;

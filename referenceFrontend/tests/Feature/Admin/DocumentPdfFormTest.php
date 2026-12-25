@@ -12,13 +12,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * An agreement's next version given as a PDF on Edit's form (AGR-1, AGR-3, CNT-7), with the
- * client faked: Type, Text or PDF, starting at the document's own, and PDF drawn disabled with why on a
- * document that need not be signed; with PDF, the one publish with the file's bytes in base64, the title,
- * the day and the key, its sentence, and 'Nothing changed' where the answer is the version drawn
- * from; no file and a file over the limit answered on the field with nothing sent; the server's refusals
- * drawn in its words with the title put back and the file not; the key kept after an outcome not known;
- * Text sent as before; and the badge PDF on the versions list.
+ * An agreement's next version given as a PDF on Edit's form, with the client faked: PDF drawn disabled on a document
+ * that need not be signed, the one publish with the file's bytes in base64 and the key, no file and a file over the
+ * limit answered on the field with nothing sent, and the server's refusals drawn with the title put back and the file
+ * not (AGR-1, AGR-3, CNT-7).
  */
 final class DocumentPdfFormTest extends AdminScreenTestCase
 {

@@ -11,11 +11,9 @@ use App\Support\FrontendWiring;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin screens for clients (API-14, API-17, D185): the list, registering a client
- * with its secret shown once and kept nowhere, an app's page that is its form, changing and removing one
- * through a reauthentication, the
- * API's refusals in its words, the words that say an app acts as each person who signs in through it,
- * and the screens not offered to a person who may not view clients.
+ * The admin screens for clients: the list, registering a client with its secret shown once and kept nowhere, an app's
+ * page that is its form, changing and removing one through a reauthentication, and the screens not offered to a person
+ * who may not view clients (API-14, API-17).
  */
 final class ClientsScreensTest extends AdminScreenTestCase
 {

@@ -16,21 +16,14 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The member's page of their registrations and the card "Yours" on their home (POR-8,
- * EVT-7): what is coming up first, from the sessions the server lists as theirs, each with when and where,
- * how it stands and a cancel box that says first what is given back; a registration being paid with no
- * cancel; one the server says may be canceled no more saying it is too late, with no cancel; then the past and canceled ones as the server lists them; one menu entry; canceling from the
- * page; and the card with the next two and the way to the page, drawn only where there is something.
- * A registration says what it rests on and what depends on it, and the cancel of one that others rest on
- * warns, names them, sends that they are canceled too, and comes back with the warning where the server
- * refuses a cancel that did not say so (CERT-5). A cancel acts in place, redrawing what is coming up and
- * the past and canceled ones, with its refusal inside what is coming up.
+ * The member's page of their registrations and the card "Yours" on their home, with the client faked: what is coming up
+ * first with a cancel box that says first what is given back, a registration being paid or too late with no cancel, the
+ * past and canceled ones, the card with the next two, a registration saying what it rests on and what depends on it
+ * with the cancel of one that others rest on warning and sending that they are canceled too, and a cancel acting in
+ * place (POR-8, EVT-7, CERT-5).
  */
 final class RegistrationsTest extends PortalTestCase
 {
-    /**
-     * The person stands on no waiting list, unless a test says otherwise.
-     */
     #[\Override]
     protected function setUp(): void
     {

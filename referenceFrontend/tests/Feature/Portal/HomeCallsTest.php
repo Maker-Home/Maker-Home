@@ -10,16 +10,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * The calls the member's home makes (App\Http\Controllers\Portal\Home\ShowHome), exactly, for four people:
- * a plain member, an instructor, an admin whose role's powers are live and an admin whose are not. The read
- * of who is calling goes first, alone; then two rounds sent together, the first with the payment
- * problem's cases the shell asks for every page of the portal, the second asking what needs the first's
- * answers; then what is read in turn as the page is drawn. The card Yours asks for the person's own
- * list in the second round, beside the calendar's, for every person, and the Admin card asks for no task list
- * where the server could only answer that the second factor is needed. The calendar's list draws the
- * times areas are taken by private sessions, as its month and week do (EVT-26), so the second round asks
- * listAreaBusyTimes beside the sessions it draws them among. A change that adds a call to the home, or
- * moves one between rounds, fails here.
+ * The calls the member's home makes (App\Http\Controllers\Portal\Home\ShowHome), exactly, for four people: the read of
+ * who is calling first alone, then two rounds sent together, then what is read in turn as the page is drawn, so a
+ * change that adds a call to the home or moves one between rounds fails here (EVT-26).
  */
 final class HomeCallsTest extends PortalTestCase
 {
@@ -55,7 +48,6 @@ final class HomeCallsTest extends PortalTestCase
     }
 
     /**
-     * @param  string  $who  Who is signed in.
      * @param  list<list<string>>  $rounds  The calls of each round sent together, by their operations.
      * @param  list<string>  $calls  Every call the home makes for them, in order.
      */

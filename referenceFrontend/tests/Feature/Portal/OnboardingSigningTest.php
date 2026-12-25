@@ -16,14 +16,11 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * The steps of the agreements a person's onboarding requires, the code and the link (MEM-22, AGR-5,
- * AGR-6, CERT-15, ACC-30), with the client faked: each agreement required a step of its own, titled by it, and no
- * other agreement asked; Show code to sign for that agreement, and the code's panel it draws open,
- * with the steps never reading themselves again; the panel signed and ended; New code and
- * Close; the row's line once a link is sent, to the address on record and to one typed; Email the link
- * and Record paper signature with the one agreement their step names, Email the link sent, and refused at its field; a refusal of the code in the row; and each
- * control drawn disabled without the permission. And the code's secret: drawn only as what the script draws
- * the QR code from, in no log line, and gone from the session after Close.
+ * The steps of the agreements a person's onboarding requires, the code and the link, with the client faked: each
+ * agreement required a step of its own, Show code to sign and the code's panel it draws open, Email the link and Record
+ * paper signature with the one agreement their step names, each control drawn disabled without the permission, and the
+ * code's secret drawn only as what the script draws the QR code from, in no log line and gone from the session after
+ * Close (MEM-22, AGR-5, AGR-6, CERT-15, ACC-30).
  */
 final class OnboardingSigningTest extends PortalTestCase
 {

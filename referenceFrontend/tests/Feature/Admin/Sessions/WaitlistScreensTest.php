@@ -9,11 +9,9 @@ use App\Support\Admin\Sessions\SessionWords;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The card "Waiting list" on the admins' page of a session (EVT-31,
- * `listSessionWaitlistEntries`), drawn where the session has a waiting list, for an admin the API says may see
- * every registration: which way it works, then each person waiting in order, by name or by the address of
- * a place made without signing in, with since when and whether a seat is offered and until when; with
- * nobody, "Nobody is waiting."
+ * The card "Waiting list" on the admins' page of a session (`listSessionWaitlistEntries`), drawn where the session has
+ * a waiting list for an admin the API says may see every registration: which way it works, each person waiting in order
+ * with since when and whether a seat is offered, and "Nobody is waiting." with nobody (EVT-31).
  */
 final class WaitlistScreensTest extends SessionsScreenTestCase
 {

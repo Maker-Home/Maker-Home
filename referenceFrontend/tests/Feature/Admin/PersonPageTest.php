@@ -18,11 +18,10 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers;
 
 /**
- * A person's page as an admin reads it (ADM-2, MEM-21, SLK-2, MIG-29, AUD-7, MSG-8, R582):
- * the Overview, a card for each thing that reads, whose one button opens a form of its own, and the
- * Messages section with the messages and the channels. The page reads only what it draws when it opens, each
- * act is offered only to a caller the API says may use it, and each refusal is shown in the API's words.
- * The Details section, which is the page's form, and the forms of Add guardian and Merge records are PeopleTest's.
+ * A person's page as an admin reads it: the Overview with a card for each thing that reads, whose one button opens a
+ * form of its own, and the Messages section, the page reading only what it draws when it opens, each act offered only
+ * to a caller the API says may use it, and each refusal shown in the API's words (ADM-2, MEM-21, SLK-2, MIG-29, AUD-7,
+ * MSG-8, API-25).
  */
 final class PersonPageTest extends AdminTestCase
 {

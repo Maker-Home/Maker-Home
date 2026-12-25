@@ -7,6 +7,10 @@ namespace Tests\Unit\Support\Portal;
 use App\Support\Portal\PortalSlots;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The portal's slots: cards and banners stand by position then name, none may be added twice, and first cards are kept
+ * apart from the other cards and in order.
+ */
 final class PortalSlotsTest extends TestCase
 {
     public function test_cards_and_banners_stand_by_position_and_then_by_name(): void

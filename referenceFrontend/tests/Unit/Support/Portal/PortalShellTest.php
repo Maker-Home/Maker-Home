@@ -7,6 +7,10 @@ namespace Tests\Unit\Support\Portal;
 use App\Support\Portal\PortalShell;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The portal's shell: the worker's address changes when a file of the shell or the badge page changes, a file's address
+ * carries its modification time, the manifest lists each icon, and a long name is shortened to its initials (POR-2).
+ */
 final class PortalShellTest extends TestCase
 {
     public function test_the_worker_address_changes_when_a_file_of_the_shell_changes(): void

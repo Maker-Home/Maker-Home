@@ -11,18 +11,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * Every press that sends an operation taking the answer to the check draws the check
- * (SEC-12, SEC-15): every public checkout form and every public step of signing in. The operations are
- * those whose request, as the contract declares it, has the field `challengeAnswer`. Each place in the
- * frontend that sends one either draws `<x-feature::signIn.challenge>`, or a sign-in form's
- * `<x-feature::signIn.check>`, on the page whose form makes the press, and passes the answer on, or is a
- * signed-in person paying, or saving a card, for themselves, whom the guard never asks a check of, which
- * the table below says of each. An operation
- * that takes the answer and is in neither table fails here, so a new one is drawn before it ships, and so
- * does a press that starts a purchase's checkout through the shared start and is open to a visitor.
+ * Every press that sends an operation taking the answer to the check draws the check, every public checkout form and
+ * every public step of signing in: an operation whose request has the field `challengeAnswer` and is in neither table
+ * fails here, so a new one is drawn before it ships (SEC-12, SEC-15).
  *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole contract, so it is in the group rules, which `mh test rules` runs for a change that
+ * adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class ChallengeCoverageTest extends TestCase

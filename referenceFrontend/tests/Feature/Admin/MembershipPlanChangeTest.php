@@ -12,15 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * An admin changes a member's plan for them (MEM-7, PAY-39, PAY-41), with the client faked: the
- * membership's page offers Change plan to whoever may change memberships; the plans, every plan, the one it is
- * on left out; the review of a move up with what the payer is charged today; the review of a move down with its
- * two ways, the chosen one sent with its day and the refund the review showed, each way back to the payment
- * method or as credit worded as the preview answers it, the way that refunds disabled for an admin who may not
- * refund payments, a move made now with a refund led to the refund's page, and a refund that has moved drawn
- * again in the API's words; a change the API holds for the end of a free term, with its day, nothing due and no
- * line; Confirm through a recent reauthentication, sent once with its key;
- * a change scheduled, with Cancel change.
+ * An admin changes a member's plan for them, with the client faked: Change plan offered to whoever may change
+ * memberships, the review of a move up with what is charged today and of a move down with its two ways, the way that
+ * refunds disabled for an admin who may not refund payments, Confirm through a recent reauthentication sent once with
+ * its key, and a change scheduled with Cancel change (MEM-7, PAY-39, PAY-41).
  */
 final class MembershipPlanChangeTest extends AdminTestCase
 {

@@ -26,16 +26,11 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The pages a waiting list's link opens, for a place joined without signing in (EVT-31,
- * SEC-32), with the client faked. The landing exchanges the secret and goes on to the place's page,
- * keeping the token, and one that does not work leads to the page that says so. The place's page says
- * where the place stands in the server's state alone, with the presses that state offers. Taking the
- * seat, which pays, is tested whole: it opens the purchase with the name typed and the form's key, and
- * goes on to the session's page for an agreement not signed, to the checkout for the total the server answered,
- * or completes a free seat; a press sent again with the same key is answered as the first and opens no
- * second purchase; an offer that ended is drawn in the server's words and opens nothing; no page says the
- * seat is the person's before its purchase is paid or completed; and with no token it calls nothing. No
- * thanks and Leave the list end the place behind the kit's box, in place.
+ * The pages a waiting list's link opens, for a place joined without signing in, with the client faked: the landing
+ * exchanges the secret and goes on to the place's page, the page says where the place stands in the server's state
+ * alone, taking the seat opens the purchase with the form's key and goes on to the checkout or completes a free seat, a
+ * press sent again with the same key opens no second purchase, no page says the seat is the person's before its
+ * purchase is paid, and No thanks and Leave the list end the place in place (EVT-31, SEC-32).
  */
 final class WaitlistLinksTest extends PortalTestCase
 {

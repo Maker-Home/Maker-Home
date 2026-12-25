@@ -11,12 +11,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The screens of a session that recurs (EVT-15, EVT-8), driven through the pages with the
- * API's answers scripted: Repeat under the times of the session's Edit and of New session, its list of the
- * usual rules and its custom rule, what each sends, what Save calls and in what order, and what is said
- * when the repeat alone is refused; the run's rule drawn disabled; the session's one line of its rule, with
- * All sessions in this run leading to the list kept to the run; and the three plain choices on Cancel
- * and on Edit, the button's count, and what each sends.
+ * The screens of a session that recurs, driven through the pages with the API's answers scripted: Repeat under the
+ * times with its usual rules and its custom rule, what each sends and what Save calls in what order, the run's rule
+ * drawn disabled, the session's one line of its rule leading to the list kept to the run, and the three plain choices
+ * on Cancel and on Edit (EVT-15, EVT-8).
  */
 final class RecurringSessionScreensTest extends SessionsScreenTestCase
 {
@@ -97,7 +95,6 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
     }
 
     /**
-     * @param  int  $dayOfMonth  The session's day of the month.
      * @param  array<string, mixed>  $typed  What the form sends.
      * @param  array<string, mixed>  $sent  The recurrence the API is sent.
      */

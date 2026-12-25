@@ -9,11 +9,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The group Age rules on a tool's and an area's page (AGE-4, PRM-13), with the client faked,
- * beside what its save sends (PlaceEditScreensTest): under a band an area above holds, that area named with a
- * link to its page and its line in force; a sentence where every age is let in by themselves; and the group
- * drawn disabled with no Save and no More on a deleted tool. And the words the access record gives each
- * reason the client knows.
+ * The group Age rules on a tool's and an area's page, with the client faked: under a band an area above holds, that
+ * area named with a link to its page and its line in force, a sentence where every age is let in by themselves, the
+ * group drawn disabled with no Save on a deleted tool, and the words the access record gives each reason (AGE-4,
+ * PRM-13).
  */
 final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 {

@@ -14,6 +14,11 @@ use App\Support\Admin\ReauthenticationType;
 use App\Support\Api\ShownRefusal;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The dialog that confirms it is you offers a begun reauthentication's known ways, a passkey only with its challenge,
+ * names the person's own record as the page names it, and is not read back where it would send the answer off the
+ * frontend (SEC-59).
+ */
 final class ConfirmDialogTest extends TestCase
 {
     public function test_a_begun_reauthentication_offers_its_known_ways_and_a_passkey_only_with_its_challenge(): void

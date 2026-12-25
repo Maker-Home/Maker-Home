@@ -12,20 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\DefaultButton;
 
 /**
- * The page that writes a document's text, and the document's one Edit (CNT-1, CNT-7, AGR-1,
- * SEC-19), with the client faked: New document and the Edit of a text, each a page at the full width whose
- * text area holds the Markdown the editor is drawn over, with no inline script or style; the text area sent
- * alone, as with script off, saved with its line breaks kept and the editor's switch never read; a
- * document in the older marks loaded unchanged, with the line that says it is now read as Markdown; who can
- * read it and the menu's tick saved with the text in one save, the version first and then the document's
- * change, each only where it changed and each with the tag the call before answered; a text sent as it
- * was loaded, an older one among them, publishing no version; who can read an agreement, a missing
- * audience and the menu's tick of a person whose roles do not manage the document never read; a refusal
- * of the second call after the version saved, drawn with what was typed, the tag of the document as it
- * now stands, the line that says what was saved and a new key; the text typed kept on every refusal, with
- * the tag it was sent with; the menu's tick drawn disabled kept as the document has it after Preview; the
- * presses, the forms and the development page this page replaced, gone; and the editor's committed files
- * the ones their README names.
+ * The page that writes a document's text, and the document's one Edit, with the client faked: the text area sent alone
+ * with its line breaks kept, who can read it and the menu's tick saved with the text in one save each only where it
+ * changed and each with the tag the call before answered, a text sent as loaded publishing no version, and a refusal of
+ * the second call drawn with what was typed and the tag of the document as it now stands (CNT-1, CNT-7, AGR-1, SEC-19).
  */
 final class DocumentEditPageTest extends AdminScreenTestCase
 {

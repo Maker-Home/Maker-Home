@@ -8,11 +8,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\VersionPdfs;
 
 /**
- * The page that reads an agreement the person signed, opened from their profile (POR-9,
- * AGR-2, D297), with the client faked: the text of the version they signed, an earlier one included, with
- * the version, when and the name they signed with, and no form; a guardian's signature and a voided one
- * said as such; a signature that is not the person's own, or a version the server does not have, is not
- * found; a refusal of the list is drawn in the server's words; and a visitor is sent to sign in.
+ * The page that reads an agreement the person signed, opened from their profile, with the client faked: the text of the
+ * version they signed with the version, when and the name they signed with and no form, a guardian's and a voided
+ * signature said as such, a signature that is not the person's own or a version the server does not have not found, and
+ * a visitor sent to sign in (POR-9, AGR-2, CNT-7).
  */
 final class SignedAgreementPageTest extends PortalTestCase
 {

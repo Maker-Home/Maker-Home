@@ -10,9 +10,9 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The search pages a line of pills adds from (App\Http\Controllers\Admin\Picks, docs/codingStandards.md,
- * Pages): each lists by name what its set holds, each result marked for the panel and a link back to the
- * form, and a person who may not list the set is told so in the kit's sentence and nothing is asked.
+ * The search pages a line of pills adds from (App\Http\Controllers\Admin\Picks): each lists by name what its set holds,
+ * each result marked for the panel with a link back to the form, and a person who may not list the set is told so in
+ * the kit's sentence with nothing asked (`codingStandards.md`, Pages).
  */
 final class PickSearchesTest extends AdminScreenTestCase
 {

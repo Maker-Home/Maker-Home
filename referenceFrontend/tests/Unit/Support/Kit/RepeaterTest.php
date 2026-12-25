@@ -8,9 +8,8 @@ use App\Support\Kit\Repeater;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The kit's list of like rows with script off (App\Support\Kit\Repeater): a press of Add or Remove read
- * from the field it sends, a list inside a row of another (a group's items) by its
- * dotted name.
+ * The kit's list of like rows with script off: a press of Add or Remove read from the field it sends, and a list inside
+ * a row of another by its dotted name.
  */
 final class RepeaterTest extends TestCase
 {

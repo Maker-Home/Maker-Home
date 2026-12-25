@@ -12,10 +12,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's set-up pages act in place (public/assets/parts.js): each press, each Save and each modal's save
- * answers 204 with MH-Go at the page it was made on, and the page read again draws each part it names
- * with the new state and the done line marked as the notice. A press whose answer shows a secret once
- * (a new key, a replaced key, a new app) is a page of its own and names no part.
+ * The admin's set-up pages act in place (public/assets/parts.js): each press, each Save and each modal's save answers
+ * 204 with MH-Go at the page it was made on, the page read again draws each part it names with the new state and the
+ * done line as the notice, and a press whose answer shows a secret once is a page of its own and names no part.
  */
 final class SetUpInPlaceTest extends AdminScreenTestCase
 {

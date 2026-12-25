@@ -10,9 +10,9 @@ use App\Support\Admin\Roles\ShellAccess;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Who has a shell: every system admin with a tick where the setting names them, and those it names who
- * are not among them apart, split by whether the API answered that they hold the role no longer; a save
- * sends only the ticks that changed.
+ * Who has a shell: every system admin with a tick where the setting names them, those it names who are not among them
+ * apart, split by whether the API answered that they hold the role still, and a save sending only the ticks that
+ * changed (OPS-31).
  */
 final class ShellAccessTest extends TestCase
 {

@@ -16,14 +16,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * New session in two steps (EVT-1, W-39, W-54, D317), with the client faked: the pick, one card
- * Program with New program… unfolding a new program's fields, whose Next goes on to the second step for the
- * program chosen or made; and the second step, drawn by the session's own view with no session, for every way
- * in (New session, Duplicate, Book an area, Schedule a session), under the record head with its title and the
- * program's name, its button, Back alone to where it was opened from, and neither More nor Discard; the three
- * sections a new session sends, and none it does not; every field and the button drawn disabled for a person
- * who may not make a session; and a refusal coming back to the page it was sent from, at its field, with what
- * was typed.
+ * New session in two steps, with the client faked: the pick, one card Program with New program… unfolding a new
+ * program's fields, and the second step drawn by the session's own view for every way in, under the record head with
+ * Back alone to the page it was opened from, the three sections a new session sends, every field drawn disabled for a
+ * person who may not make a session, and a refusal coming back at its field with what was typed (EVT-1, W-39, W-54).
  */
 final class NewSessionPageTest extends SessionsScreenTestCase
 {

@@ -12,13 +12,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * The presses on a person's own passkeys and security keys (App\Http\Controllers\Portal\Passkeys), each
- * made from How you sign in and coming back there (its list is SignInSecurityTest's): a set-up begun
- * through a reauthentication, answered by the one step with its name filled in from the browser, and the
- * server's options handed to passkey.js untouched; what the browser made registered and the new recovery
- * codes shown once, with one Done; a refused registration, whose name the next press carries; and a
- * passkey removed through a reauthentication (POR-16, SEC-2, D199). The browser's answer is a
- * secret: no test finds it in the session, the log or a page, and none finds the codes after their page.
+ * The presses on a person's own passkeys and security keys (App\Http\Controllers\Portal\Passkeys), each made from How
+ * you sign in and coming back there: a set-up begun through a reauthentication with the server's options handed to
+ * passkey.js untouched, what the browser made registered and the new recovery codes shown once, a refused registration,
+ * and a passkey removed through a reauthentication, with the browser's answer and the codes found in no session, log or
+ * later page (POR-16, SEC-2).
  */
 final class PasskeysTest extends PortalTestCase
 {

@@ -7,15 +7,11 @@ namespace Tests\Feature\Portal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * What a limited plan grants, where a member chooses a plan to move up to (MEM-3, MEM-7,
- * ACC-16): under its price, the areas it names and its hours put short; a plan that names neither says
- * neither.
+ * What a limited plan grants, where a member chooses a plan to move up to: under its price, the areas it names and its
+ * hours put short, and a plan that names neither says neither (MEM-3, MEM-7, ACC-16).
  */
 final class PlanChoiceLimitsTest extends PortalTestCase
 {
-    /**
-     * Give what the Billing page reads beside the record.
-     */
     #[\Override]
     protected function setUp(): void
     {

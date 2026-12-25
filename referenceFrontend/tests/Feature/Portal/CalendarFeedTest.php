@@ -13,12 +13,10 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The calendar feeds' two places on the pages (EVT-14, API-23, D200): the card "Your
- * calendar" on the registrations page, which makes the person's secret address through the dialog that
- * confirms it is them and shows it once, on the page that answers the press and in nothing kept after;
- * and the line "Add to your calendar" under the visitor's calendar alone, a link to the public feed at the
- * address the organization's read gives, with the category chosen, drawn again when the calendar is
- * redrawn in place, and not drawn where the organization could not be read.
+ * The calendar feeds' two places on the pages: the card "Your calendar" on the registrations page, which makes the
+ * person's secret address through the dialog that confirms it is them and shows it once, and the line "Add to your
+ * calendar" under the visitor's calendar alone, a link to the public feed with the category chosen, not drawn where the
+ * organization could not be read (EVT-14, API-23, SEC-59).
  */
 final class CalendarFeedTest extends PortalTestCase
 {
@@ -33,13 +31,11 @@ final class CalendarFeedTest extends PortalTestCase
 
     private MemoryLogger $log;
 
-    /**
-     * Keep the log in memory, so a test can look in it, and list nothing on the page but the card.
-     */
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
+        // The log is kept in memory, so a test can look in it.
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([]));

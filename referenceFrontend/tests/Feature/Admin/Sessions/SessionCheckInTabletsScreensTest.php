@@ -14,11 +14,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The card "Check-in tablets" on the admins' page of a session (HW-11), with the client
- * faked: each tablet with its location and status where the server gives them, Point here on one
- * available, "Pointed here" and Release behind its "are you sure" on one pointed here, "In use" on one
- * that is neither; none set up; drawn disabled for a person who may not point one; and Point and Release
- * redrawing the card in place, or the page whole, with a refusal in the tablet's row.
+ * The card "Check-in tablets" on the admins' page of a session, with the client faked: each tablet with its location
+ * and status, Point here, "Pointed here" and Release behind its "are you sure", drawn disabled for a person who may not
+ * point one, and Point and Release redrawing the card in place with a refusal in the tablet's row (HW-11).
  */
 final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
 {

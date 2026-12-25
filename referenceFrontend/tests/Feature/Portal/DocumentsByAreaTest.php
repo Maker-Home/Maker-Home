@@ -10,12 +10,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The member's Resources page, one list grouped by area (POR-15, CNT-2, CNT-7, EVT-11),
- * with the client faked: the organization's group first and each area by name, each item by title, documents
- * before links; a menu document the person is not in the audience of left out, whatever they may read; a holding's
- * documents under its certification's area; a registration's under its session's first area; an item reached two
- * ways drawn once; Sign it beside a document still to sign; the search past ten items; Show older, where the
- * groups grow; and three calls for the page. A document's or a link's description stands under its title.
+ * The member's Resources page, one list grouped by area, with the client faked: the organization's group first and each
+ * area by name, a menu document the person is not in the audience of left out, a holding's documents under its
+ * certification's area and a registration's under its session's first area, an item reached two ways drawn once, Sign
+ * it beside a document still to sign, the search past ten items, and three calls for the page (POR-15, CNT-2, CNT-7,
+ * EVT-11).
  */
 final class DocumentsByAreaTest extends PortalTestCase
 {

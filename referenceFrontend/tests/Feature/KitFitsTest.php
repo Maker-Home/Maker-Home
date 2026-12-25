@@ -7,9 +7,9 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * The kit's part that stands only while a choice of its form fits it (`<x-fits>`, App\Support\Kit\Fits):
- * the server writes its first state from the choice's current value, by the rule public/assets/formFits.js
- * keeps after, with the mark the script reads.
+ * The kit's part that stands only while a choice of its form fits it (`<x-fits>`, App\Support\Kit\Fits): the server
+ * writes its first state from the choice's current value, by the rule public/assets/formFits.js keeps after, with the
+ * mark the script reads.
  */
 final class KitFitsTest extends TestCase
 {

@@ -17,10 +17,9 @@ use Tests\Support\PageCells;
 use Tests\Support\PluginAnswers;
 
 /**
- * The plugins screens (ADM-4, INT-2, INT-4, INT-6, INT-11, INT-15): the list with its
- * filters and pages, one plugin with its manifest, settings and faults, each form sent as the
- * operation takes it, a secret never drawn back, the dialog that confirms it is you, each refusal in the API's
- * words, and nothing offered to a person without the permission.
+ * The plugins screens: the list with its filters and pages, one plugin with its manifest, settings and faults, each
+ * form sent as the operation takes it, a secret never drawn back, the dialog that confirms it is you, each refusal in
+ * the API's words, and nothing offered to a person without the permission (ADM-4, INT-2, INT-4, INT-6, INT-11, INT-15).
  */
 final class PluginsScreenTest extends IntegrationScreenTestCase
 {

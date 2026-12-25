@@ -19,12 +19,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * The hooks and webhooks screens (ADM-5, INT-8, INT-9, OPS-13): outgoing subscriptions
- * listed; the delivery log read under the list's bar, with the webhook a subscription sets said in a line, and
- * a delivery's page, resent; incoming webhooks listed under the bar, with the plugins read once, and a
- * message's page, retried and given up; the built-in views; the reauthentications these operations ask for;
- * each refusal in the API's words; and nothing offered to a person without the permission. A subscription's
- * page, New webhook and the stepping of the three pages are {@see WebhookPagesTest}.
+ * The hooks and webhooks screens: outgoing subscriptions listed, the delivery log under the list's bar with a
+ * delivery's page resent, incoming webhooks under the bar with a message's page retried and given up, the
+ * reauthentications these operations ask for, and nothing offered to a person without the permission (ADM-5, INT-8,
+ * INT-9, OPS-13).
  */
 final class HooksScreenTest extends IntegrationScreenTestCase
 {

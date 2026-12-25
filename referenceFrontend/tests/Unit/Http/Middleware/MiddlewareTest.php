@@ -28,6 +28,11 @@ use Tests\Support\FixedClock;
 use Tests\Support\FixedRandomSource;
 use Tests\Support\MemorySignInStore;
 
+/**
+ * The frontend's middleware: the content security policy on every answer, HTTPS told to the browser for a year, a
+ * request id and a deadline for each request, a signed-in person's page theirs alone and never stored, and the front's
+ * headers believed only as the wiring names them (SEC-18, SEC-19).
+ */
 final class MiddlewareTest extends TestCase
 {
     public function test_every_answer_carries_the_policy_with_nothing_inline_and_no_other_host(): void

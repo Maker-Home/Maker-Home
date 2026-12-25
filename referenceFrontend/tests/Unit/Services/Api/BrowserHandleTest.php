@@ -7,6 +7,10 @@ namespace Tests\Unit\Services\Api;
 use App\Services\Api\BrowserHandle;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The browser's handle: the cookie's value sent and written again only when an answer replaces it, a value not of the
+ * server's shape not kept, and a forgotten handle not sent with its cookie taken away.
+ */
 final class BrowserHandleTest extends TestCase
 {
     /** A handle as the server gives one. */

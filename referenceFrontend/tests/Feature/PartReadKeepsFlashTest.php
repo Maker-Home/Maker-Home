@@ -18,13 +18,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * A part's own read, the GET a part of a page sends to read itself again (public/assets/parts.js, the
- * header MH-Read-Again), uses up nothing that was flashed (App\Http\Middleware\StartBrowserSession): so
- * the done line a press flashed is still there for the press's own read after it, also where the read
- * writes something at once (a renewal of the token), and on a page that asks no sign-in as on one that
- * does. Otherwise it is a request like any other: its session is written as it ends, and that makes the
- * session's life longer as a page load does. Without the header a read uses up what was flashed. Each
- * request is read from the session store as another PHP worker would read it.
+ * A part's own read, the GET a part of a page sends to read itself again (public/assets/parts.js, the header
+ * MH-Read-Again), uses up nothing that was flashed (App\Http\Middleware\StartBrowserSession), so the done line a press
+ * flashed is still there for the press's own read after it, while a read without the header uses up what was flashed,
+ * each request read from the session store as another PHP worker would read it.
  */
 final class PartReadKeepsFlashTest extends TestCase
 {

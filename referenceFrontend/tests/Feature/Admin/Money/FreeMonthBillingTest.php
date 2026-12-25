@@ -12,11 +12,9 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\ItemAnswers as I;
 
 /**
- * Free months on the admin's billing screens (PAY-73, PAY-32), with the client faked: a
- * payer's Billing section says how many free months a membership has left, where it has any, and what they do
- * on its plan's term, with the day it renews on a yearly plan, leading to its page, and draws the next charge's line a free month covers with the change that takes its dues off, as
- * the server answers it, for a monthly and a yearly plan; the upcoming renewals mark a renewal a free month
- * covers as the server marks it.
+ * Free months on the admin's billing screens, with the client faked: a payer's Billing section says how many free
+ * months a membership has left and what they do on its plan's term, draws the next charge's line a free month covers as
+ * the server answers it, and the upcoming renewals mark a renewal a free month covers (PAY-73, PAY-32).
  */
 final class FreeMonthBillingTest extends AdminScreenTestCase
 {

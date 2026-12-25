@@ -12,12 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The documents' pages under the record head (ADM-1, CNT-1, CNT-4, CNT-7, AGR-1, D317): a
- * document's page opened from the list steps through it, asking readDocumentNeighbors with the list's filter
- * once the document is given, and keeps the list's address on every link and form that comes back to it; one
- * opened directly offers Back alone, to Documents. A version's page steps through the document's versions by
- * their numbers, with no read of neighbors. New document and Publish version are pages of their own, each with Back alone and its button, which is drawn disabled with why where the
- * person may not press it, and a refusal comes back with what was typed and the head marked as changed.
+ * The documents' pages under the record head: a document's page opened from the list steps through it with the list's
+ * filter and keeps the list's address on every link and form, a version's page steps through the document's versions,
+ * and New document and Publish version are pages of their own with Back alone and their button (ADM-1, CNT-1, CNT-4,
+ * CNT-7, AGR-1).
  */
 final class DocumentPagesStepTest extends AdminScreenTestCase
 {

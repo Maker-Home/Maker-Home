@@ -15,11 +15,10 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The links a program lists of its own, on its admin page (EVT-11): the card Links beside
- * Documents under the tab Documents and store items, drawn with the rows of a session's links, with no limit;
- * Save sends the list whole, in the order of the positions, by its own call after the program's change, only
- * where it changed; the card drawn disabled with the kit's sentence, and never sent, for a person who may not
- * change the program; and a new program's links sent once it is made.
+ * The links a program lists of its own, on its admin page: the card Links drawn with the rows of a session's links,
+ * Save sending the list whole in the order of the positions by its own call after the program's change only where it
+ * changed, the card drawn disabled and never sent for a person who may not change the program, and a new program's
+ * links sent once it is made (EVT-11).
  */
 final class ProgramLinksScreensTest extends AdminScreenTestCase
 {

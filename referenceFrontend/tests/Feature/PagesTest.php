@@ -28,8 +28,8 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The pages and the layer every request passes through: the policy, the one cookie, private for a
- * signed-in person, the link to the source, the three faces and the component page.
+ * The pages and the layer every request passes through: the policy, the one cookie, private for a signed-in person, the
+ * link to the source, the three faces and the component page (SEC-18, POR-17).
  */
 final class PagesTest extends TestCase
 {
@@ -60,10 +60,6 @@ final class PagesTest extends TestCase
         ];
     }
 
-    /**
-     * @param  string  $path  The page.
-     * @param  bool  $signedIn  Whether a person is signed in.
-     */
     #[DataProvider('pages')]
     public function test_every_page_carries_the_policy_the_source_link_and_nothing_inline(string $path, bool $signedIn): void
     {
@@ -108,10 +104,6 @@ final class PagesTest extends TestCase
         ];
     }
 
-    /**
-     * @param  string  $path  The page.
-     * @param  bool  $signedIn  Whether a person is signed in.
-     */
     #[DataProvider('signOutForms')]
     public function test_every_sign_out_form_is_marked_so_what_the_portal_keeps_is_forgotten(string $path, bool $signedIn): void
     {
@@ -255,9 +247,6 @@ final class PagesTest extends TestCase
         );
     }
 
-    /**
-     * @param  int  $status  The status the page answers.
-     */
     #[DataProvider('errorStatuses')]
     public function test_every_error_status_is_the_frontends_own_page_in_its_layout_with_nothing_inline(int $status): void
     {

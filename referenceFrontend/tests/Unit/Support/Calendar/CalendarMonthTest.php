@@ -9,7 +9,7 @@ use App\Support\Calendar\CalendarMonth;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Each moment is counted from the clock, and each assertion holds for any month the clock is in.
+ * The calendar's month, for any month the clock is in.
  */
 final class CalendarMonthTest extends TestCase
 {

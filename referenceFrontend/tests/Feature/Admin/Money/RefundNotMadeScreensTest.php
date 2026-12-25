@@ -16,15 +16,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * A refund for a canceled session that was not made, on the treasurer's task list of payments with no member
- * (EVT-8, PAY-10, QUE-2, QUE-3): the item says why, with the amount owed, and offers the
- * payment's own Refund, not for a payment made outside this site, and Record a refund made outside. Each
- * opens the payment's form in a modal holding the amount owed and the item's lines, sends the amount as
- * those lines, and a refund recorded outside redraws the task list's tasks in place with a notice; a refusal is
- * drawn in the modal. Both are drawn disabled for a person who may not refund. Each form reads the item
- * again and keeps only its lines, at no more than it owes, whatever the address was edited to name. An
- * order made from the item goes on to its page marked as from the task list, which goes back to the task list,
- * and its confirmation does too; one from the payment's page goes back to the payment.
+ * A refund for a canceled session that was not made, on the treasurer's task list of payments with no member: the item
+ * says why with the amount owed and offers the payment's own Refund and Record a refund made outside, each opening the
+ * payment's form in a modal that reads the item again and keeps only its lines at no more than it owes, both drawn
+ * disabled for a person who may not refund (EVT-8, PAY-10, QUE-2, QUE-3).
  */
 final class RefundNotMadeScreensTest extends AdminScreenTestCase
 {
@@ -305,7 +300,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
 
     /**
      * Assert that a form is the payment's plain form, holding no item's line, with the notice that the
-     * refund is no longer waiting.
+     * refund has stopped waiting.
      *
      * @param  string  $html  The form's page.
      */

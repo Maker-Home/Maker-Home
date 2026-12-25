@@ -21,15 +21,11 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The pages of an emailed link, through the frontend's whole layer with the API scripted as the contract
- * answers (API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21, D199): the landing that opens every
- * type of link and goes on at once to its page, the press, the password a set-up or reset link sets, the press
- * of a link that confirms a new sign-in address, undoes a change of it or confirms an address for messages
- * with what each page says once it is done, the request for a reset link or a sign-in link with the one
- * sentence its page says after it, and the page that says a link does not work, drawn where the link or its
- * form stands. Each page sends what was typed and shows what the server answered, and decides nothing, but
- * that a form drawn for another link than the one open now is sent nowhere, and that the landing draws no page
- * and opens nothing for what a browser does not navigate to.
+ * The pages of an emailed link, through the frontend's whole layer with the API scripted as the contract answers: the
+ * landing that opens every type of link and goes on at once to its page, the press of each type with what its page says
+ * once done, the request for a reset or a sign-in link, the page that says a link does not work, each page sending what
+ * was typed and deciding nothing, a form drawn for another link than the one open sent nowhere, and the landing drawing
+ * no page for what a browser does not navigate to (API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21).
  */
 final class LinkPagesTest extends TestCase
 {
@@ -373,12 +369,7 @@ final class LinkPagesTest extends TestCase
     }
 
     /**
-     * @param  string  $type  The link's type.
-     * @param  string  $page  Its page.
      * @param  list<string>  $words  What its page says.
-     * @param  string  $operation  Its press's call.
-     * @param  string  $done  The test id of what its page says once it is done.
-     * @param  string  $doneWords  What its page says then.
      */
     #[DataProvider('actingLinks')]
     public function test_a_link_that_signs_nobody_in_goes_on_to_its_page_whose_press_sends_the_opening_and_comes_back_to_say_it_is_done(string $type, string $page, array $words, string $operation, string $done, string $doneWords): void
@@ -551,10 +542,7 @@ final class LinkPagesTest extends TestCase
     }
 
     /**
-     * @param  string  $method  The press's method.
-     * @param  string  $path  Where it is sent.
      * @param  array<string, string>  $fields  What it sends.
-     * @param  string  $operation  The call it makes.
      */
     #[DataProvider('presses')]
     public function test_a_key_that_may_not_sign_people_in_is_the_sign_in_forms_own_page_on_every_page_of_a_link(string $method, string $path, array $fields, string $operation): void
@@ -594,10 +582,6 @@ final class LinkPagesTest extends TestCase
         ];
     }
 
-    /**
-     * @param  string  $path  The page.
-     * @param  string  $referrer  The referrer policy it carries.
-     */
     #[DataProvider('pages')]
     public function test_every_page_of_a_link_carries_the_policy_and_nothing_inline_and_needs_nobody_signed_in(string $path, string $referrer): void
     {

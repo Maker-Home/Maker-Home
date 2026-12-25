@@ -16,15 +16,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
- * The admin's invoices (PAY-5, PAY-12, PAY-19, ADM-1, D268, W-15), with the client faked:
- * the list drawn from what it declares, under the list's bar, with Status, Type, Overdue and Created shown
- * from the start, each day sent as the moment it begins, the payer set elsewhere and said in a line, the
- * built-in views, a mended address, Export in the header, and each row carrying the list's address; one
- * invoice with its lines, what paid each and what is owed, every amount drawn as money, the legal name it
- * keeps where the answer gives it, who it was raised for where it passed to a new payer, stepping through
- * the list it was opened from above its head, or Back alone; raising an invoice by hand and charging it as a step of its own, each refused in the
- * API's words where the role may not; a line adjusted; a payment made outside recorded; and the money
- * group of the menu.
+ * The admin's invoices, with the client faked: the list drawn from what it declares under the list's bar, one invoice
+ * with its lines, what paid each and what is owed, stepping through the list it was opened from, raising an invoice by
+ * hand and charging it as a step of its own each refused where the role may not, a line adjusted, and a payment made
+ * outside recorded (PAY-5, PAY-12, PAY-19, ADM-1, W-15).
  */
 final class InvoicesScreensTest extends AdminScreenTestCase
 {

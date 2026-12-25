@@ -10,16 +10,9 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * An area's requirements on its page, a group of its form (ACC-30), with the client faked: the
- * group Requirements draws the area's own rows, offering an agreement signed and the ID check, and those from
- * each area above under them, read only, naming that area; the head's Save sends the rows whole, only where
- * they changed from what the page drew, with the area's own certifications as a read just before the calls
- * gives them and the tag the page was drawn with, through the reauthentication; a refused row is drawn on that
- * row in the server's words; a save over a change made meanwhile is drawn again with the rows typed and the
- * requirements as they now stand; a read at the save that gives no certifications sends nothing; where the
- * list of agreements is refused the group draws the requirements in words and sends nothing; and the group is
- * drawn disabled with the kit's sentence for a person who may not manage areas. A tool's page lists what its
- * area and each area above require, read only, with no form.
+ * An area's requirements on its page, a group of its form, with the client faked: the area's own rows with those from
+ * each area above read only, Save sending the rows whole only where they changed through the reauthentication, and the
+ * group drawn disabled for a person who may not manage areas (ACC-30).
  */
 final class AreaRequirementsScreensTest extends AdminScreenTestCase
 {

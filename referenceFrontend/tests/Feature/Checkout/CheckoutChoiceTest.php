@@ -15,11 +15,9 @@ use Illuminate\Http\Request;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The kit's reading of the way to pay a press chose (PAY-4), with the client faked: the
- * check a press that opens something before its checkout makes first ({@see CheckoutStarts::checkChoice()}),
- * and the plugin its checkout is then started through ({@see CheckoutStarts::plugin()}). No plugin the
- * person did not see and choose is ever given: a choice no longer offered is refused, and so is no choice
- * where several are; one offered is given where none was chosen; the check and the start read each use once.
+ * The kit's reading of the way to pay a press chose, with the client faked: no plugin the person did not see and choose
+ * is ever given, a choice the server stopped offering is refused and so is no choice where several are, one offered is given
+ * where none was chosen, and the check and the start read each use once (PAY-4).
  */
 final class CheckoutChoiceTest extends CheckoutTestCase
 {

@@ -9,6 +9,10 @@ use App\ApiClient\Weekday;
 use App\Support\Admin\HoursWords;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Opening hours in words: a period as its day and times, with midnight as the end of the day, and the short form
+ * joining consecutive days with the same periods.
+ */
 final class HoursWordsTest extends TestCase
 {
     public function test_a_period_is_its_day_and_its_times_with_the_end_of_the_day_as_midnight(): void

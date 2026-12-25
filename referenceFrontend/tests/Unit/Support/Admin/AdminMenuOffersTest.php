@@ -9,6 +9,9 @@ use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * An entry of the admin menu is offered only to a person who holds its permission.
+ */
 final class AdminMenuOffersTest extends TestCase
 {
     public function test_an_entry_is_offered_only_to_a_person_who_holds_its_permission(): void

@@ -10,16 +10,14 @@ use App\Services\Api\HttpApiTransport;
 use Illuminate\Http\Client\Response;
 
 /**
- * A transport that answers each operation by its method and path, as a test scripts it, and records
- * every call whole: its query, its body and its headers. Every answer scripted is one the contract gives
- * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see respond()} is
- * given once, in order; one scripted with {@see always()} is given to every call after the scripted ones
- * run out; one scripted with {@see alwaysFor()} is given to every call that asks its query, before either.
- * A call nobody scripted fails the test.
+ * A transport that answers each operation by its method and path, as a test scripts it, and records every call whole,
+ * its query, its body and its headers, with a call nobody scripted failing the test.
  *
- * An answer scripted with {@see respondWithHeaders()} carries headers, as the server's does: on a call
- * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
- * would, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
+ * Every answer scripted is one the contract gives ({@see ContractAnswers}), or the test fails as it scripts it; an
+ * answer scripted once is given once in order, one scripted for every call is given to every call after the scripted
+ * ones run out, one scripted for every call that asks a query is given before either; and an answer scripted with
+ * headers carries them as the server's does, the browser's handle it gives on a first-party call reaching the holder of
+ * the handle, and the call recorded with the handle it sent ({@see ScriptedHeaders}).
  */
 final class ScriptedApiTransport implements ApiTransport
 {

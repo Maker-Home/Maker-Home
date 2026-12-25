@@ -21,12 +21,10 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The press that registers and charges the saved card waits for the charge (PAY-16,
- * EVT-3): the server orders it and a worker carries it out, so the press reads it, a short pause apart,
- * and answers only once it is settled. Settled on a later read, the panel says the person is registered;
- * failed, that the card was not charged and what to do; never settled while the press waits, that it is
- * taking longer than usual and nothing needs paying again, with a link and a script that check again, and
- * the page then reads the charge until it is settled. A check again never sends the registration again.
+ * The press that registers and charges the saved card waits for the charge: the press reads it, a short pause apart,
+ * and answers only once it is settled, saying the person is registered, that the card was not charged and what to do,
+ * or that it is taking longer than usual with a link and a script that check again, and a check again never sends the
+ * registration again (PAY-16, EVT-3).
  */
 final class ChargeWaitTest extends PortalTestCase
 {

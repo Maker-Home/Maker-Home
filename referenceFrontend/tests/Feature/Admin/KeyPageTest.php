@@ -18,15 +18,10 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * A key's page, which is its form, and the new key's page (API-22, INT-14, SEC-60, ADM-1, D317):
- * the page steps through the list of keys as it was filtered (readIntegrationKeyNeighbors), and its rows lead to
- * it with the list's address; Save sends what the old form sent, the networks first and then the name and how
- * often it calls, each call with the tag the one before it answered, and nothing for a form sent as drawn;
- * networks are set, cleared or left alone from the fields the page draws; the
- * dialog that confirms it is you stands over the page and the form sent again keeps where the page was opened
- * from; a refusal after the networks saved keeps what was typed; a tampered form gives a key no permission, no
- * end and no app; Revoke and Replace send what they sent, once; and a new key is made on a page of its own,
- * whose answer shows the key once, on a whole page kept nowhere, and never again.
+ * A key's page, which is its form, and the new key's page: the page steps through the list of keys as filtered, Save
+ * sends the networks first and then the name and how often it calls, each call with the tag the one before answered and
+ * nothing for a form sent as drawn, a tampered form gives a key no permission, no end and no app, and a new key is
+ * shown once on a whole page kept nowhere (API-22, INT-14, SEC-60, ADM-1).
  */
 final class KeyPageTest extends AdminScreenTestCase
 {

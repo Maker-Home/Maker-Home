@@ -18,14 +18,12 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Show code to sign and Email the link on the teaching card (AGR-6, POR-12), with the
- * client faked: the waiting row's link, which opens the page of the code in the modal, and its line before a
- * link is sent, once one is, and once one went to an address typed; the page making a code as it opens, and
- * drawing the code kept when opened again, the kit's code panel open, signed and ended, New code and Close;
- * a registration not on the roster not found; Email the link on the person's sheet with the address on record and the guardian's line, Send's
- * body, the sentence after it, and a refusal back at the field or at the top of the sheet; both drawn
- * disabled without the permission and left out once attendance is submitted. And the code's secret: drawn only as what the
- * script draws the QR code from, in no log line, and gone from the session after Close.
+ * Show code to sign and Email the link on the teaching card, with the client faked: the waiting row's link opening the
+ * page of the code in the modal and its line before and after a link is sent, the page making a code as it opens and
+ * drawing the code kept when opened again, Email the link on the person's sheet with Send's body and a refusal back at
+ * the field, both drawn disabled without the permission and left out once attendance is submitted, and the code's
+ * secret drawn only as what the script draws the QR code from, in no log line and gone from the session after Close
+ * (AGR-6, POR-12).
  */
 final class TeachingSignatureRequestsTest extends PortalTestCase
 {

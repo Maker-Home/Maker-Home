@@ -12,8 +12,7 @@ use App\Support\Admin\RecoveryWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words of the payments board and a recovery case's page: the days overdue from the due day, the next step, and a message's notification, channel and
- * status.
+ * The words of the payments board and a recovery case's page.
  */
 final class RecoveryWordsTest extends TestCase
 {

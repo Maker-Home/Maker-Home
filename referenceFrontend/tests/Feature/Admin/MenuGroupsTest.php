@@ -10,8 +10,8 @@ use App\Support\Admin\AdminMenuGroup;
 use Tests\TestCase;
 
 /**
- * The admin menu as the application builds it: every entry a part adds names its group, so none falls
- * under More, and the home stands alone first.
+ * The admin menu as the application builds it: every entry a part adds names its group, so none falls under More, and
+ * the home stands alone first.
  */
 final class MenuGroupsTest extends TestCase
 {

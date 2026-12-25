@@ -14,9 +14,9 @@ use App\Support\Kit\NoPermission;
 use Tests\TestCase;
 
 /**
- * The kit's field (`<x-field>`, docs/codingStandards.md, Pages): the label tied to its input, the hint and
- * the server's words for a refused field under it and named by aria-describedby, what was typed kept when
- * its form is drawn again, and drawn disabled, never left out, where the person may not change it.
+ * The kit's field (`<x-field>`): the label tied to its input, the hint and the server's words for a refused field under
+ * it named by aria-describedby, what was typed kept when its form is drawn again, and drawn disabled, never left out,
+ * where the person may not change it (`codingStandards.md`, Pages).
  */
 final class KitFieldTest extends TestCase
 {

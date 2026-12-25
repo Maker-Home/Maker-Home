@@ -7,9 +7,9 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The Back to the top button the page shell draws at the right edge of every page: drawn hidden, a link
- * to the top named for a screen reader, with its script loaded, on a page of the admin's area, of the
- * member's area and of the public pages alike.
+ * The Back to the top button the page shell draws at the right edge of every page: drawn hidden, a link to the top
+ * named for a screen reader, with its script loaded, on a page of the admin's area, of the member's area and of the
+ * public pages alike.
  */
 final class UpButtonTest extends AdminScreenTestCase
 {

@@ -13,12 +13,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * The Shadow billing page (MIG-15, MIG-40), with the client faked: the menu's entry in
- * the Billing switch group, each term beside what the source charged with tax as its own amount, the
- * words of each difference, a row with nothing expected or nothing charged yet, the link to the report,
- * and the list's bar (ADM-1): its declaration, Day and Difference shown from the start and
- * sent as the operation takes them, Any difference sent as every difference, a mended address, and a
- * refusal shown above the rows.
+ * The Shadow billing page, with the client faked: each term beside what the source charged, the words of each
+ * difference, the link to the report, and the list's bar with its filters sent as the operation takes them (MIG-15,
+ * MIG-40, ADM-1).
  */
 final class ShadowBillingScreenTest extends AdminScreenTestCase
 {

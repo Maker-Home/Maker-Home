@@ -18,18 +18,13 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The portal's security page (App\Http\Controllers\Portal\Security): where the person is signed in,
- * ending one session or all, the phones with their badge and revoking one, personal tokens made through
- * the dialog that confirms it is you and revoked, each with what it can do and made with everything or only
- * what the server's list lets the person choose, and the way to the portal's sign-in security pages
- * (POR-5, POR-16, SEC-21, API-18, ACC-28). Signing this browser out revokes the phone's
- * badge that the form names, before the sign-in ends.
+ * The portal's security page (App\Http\Controllers\Portal\Security): where the person is signed in, ending one session
+ * or all, the phones with their badge and revoking one, personal tokens made through the dialog that confirms it is you
+ * and revoked, each with what it can do, the way to the portal's sign-in security pages, and signing this browser out
+ * revoking the phone's badge the form names before the sign-in ends (POR-5, POR-16, SEC-21, API-18, ACC-28).
  */
 final class SecurityTest extends PortalTestCase
 {
-    /**
-     * Give the list of the person's phones, which a test scripts itself only to say something else: none.
-     */
     #[\Override]
     protected function setUp(): void
     {

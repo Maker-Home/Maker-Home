@@ -14,15 +14,11 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A check-in, a scan and Start class too early, on the teacher card (EVT-9, INS-2), with
- * the client faked: an answer `tooEarly` draws the kit's confirm box open, marked for the script to show as
- * a modal, with the server's words and one button whose form sends the same press with `allowEarly`, so it
- * works with script off; once confirmed, the class is remembered for the person and the next check-ins,
- * scans and Start class at it are sent with `allowEarly` and not asked again, never at another class or
- * for another person; a scan sent as its script sends it is answered in the panel's
- * line with Check in, which sends no code and asks for it again; the plain refusal is drawn as any is. And Classes you teach, which keeps a
- * class closed to its instructors with the line that says so and a link to its card, the line left out for a
- * person who may still take its attendance by a role (EVT-11).
+ * A check-in, a scan and Start class too early, on the teacher card, with the client faked: an answer `tooEarly` draws
+ * the kit's confirm box open with the server's words and one button whose form sends the same press with `allowEarly`,
+ * once confirmed the class is remembered for the person so the next presses at it are sent with `allowEarly` and never
+ * at another class or for another person, and Classes you teach keeps a class closed to its instructors with the line
+ * that says so (EVT-9, INS-2, EVT-11).
  */
 final class TeachingEarlyTest extends PortalTestCase
 {

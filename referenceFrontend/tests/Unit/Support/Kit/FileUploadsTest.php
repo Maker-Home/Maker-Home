@@ -9,9 +9,8 @@ use Illuminate\Http\UploadedFile;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The kit's one reader of a file a form sends (App\Support\Kit\FileUploads): its three answers, the words
- * for a file that did not arrive with the largest file read from PHP's own setting, and that it is the
- * only reader, since no controller reads an uploaded file by itself.
+ * The kit's one reader of a file a form sends: its three answers, the words for a file that did not arrive with the
+ * largest file read from PHP's own setting, and that no controller reads an uploaded file by itself.
  */
 final class FileUploadsTest extends TestCase
 {

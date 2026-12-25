@@ -13,13 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The member's badge on the phone (App\Http\Controllers\Portal\Badge; `docs/reference/accessDecision.md`, ACC-5,
- * ACC-26, ACC-28, POR-3, POR-4): the badge page is generic, opens no session, sets no cookie and holds
- * nothing of a person; the frontend's time is answered to anyone; enrolling calls enrollBadge for the
- * signed-in person alone, with the key, the browser's short name and a key for a repeat, passes the
- * forgery check by the browser's same-origin mark, and answers the cap as its code; whether a phone is
- * still enrolled is read from the person's own list; and the scripts make the key not extractable, draw
- * the code with DOM methods and forget the badge at sign-out.
+ * The member's badge on the phone (App\Http\Controllers\Portal\Badge): the badge page is generic, opens no session,
+ * sets no cookie and holds nothing of a person, enrolling calls enrollBadge for the signed-in person alone with the
+ * key, the browser's short name and a key for a repeat, and the scripts make the key not extractable, draw the code
+ * with DOM methods and forget the badge at sign-out (ACC-5, ACC-26, ACC-28, POR-3, POR-4;
+ * `reference/accessDecision.md`).
  */
 final class BadgeTest extends PortalTestCase
 {

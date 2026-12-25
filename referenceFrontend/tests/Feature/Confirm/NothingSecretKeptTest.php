@@ -17,11 +17,10 @@ use Tests\Support\RespondsTogetherInTurn;
 use Tests\Support\ScriptedApi;
 
 /**
- * The answers of the dialog that confirms it is you are never kept (LOG-3, SEC-19, D200):
- * a code, a recovery code, a password and the password in use are passed on to the server in the body of
- * one call and are in no log, no session entry, no page drawn after, and no exception as reported, with
- * the development machine's debug pages on, whether the answer was taken, refused, or met a failure,
- * and whether the form was sent from its page or from a modal (App\Http\Middleware\RespondToModal).
+ * The answers of the dialog that confirms it is you are never kept: a code, a recovery code, a password and the
+ * password in use are passed on to the server in the body of one call and are in no log, no session entry, no page
+ * drawn after and no exception as reported, with debug on, whether taken, refused or failed, and whether sent from its
+ * page or from a modal (LOG-3, SEC-19, SEC-59).
  */
 final class NothingSecretKeptTest extends AdminTestCase
 {

@@ -20,6 +20,11 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\MemorySignInStore;
 use Tests\Support\ScriptedApiTransport;
 
+/**
+ * The portal menu's entries stand by position then label, two may not open one route, an entry with a question is
+ * offered only when it answers yes, an entry is marked on its route and every route under it, and a group with one
+ * entry is that entry alone.
+ */
 final class PortalMenuTest extends TestCase
 {
     public function test_entries_stand_by_position_and_then_by_label(): void

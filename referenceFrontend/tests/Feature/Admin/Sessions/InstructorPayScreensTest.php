@@ -15,17 +15,11 @@ use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * How the instructors of a program and of a class are paid (INS-3), with the client faked:
- * the Instructor pay card of each page, drawn only where the answer carries the arrangement and, on an
- * session, only for a class, its line for each type, From the program, each instructor's percent and Equal
- * parts, and no press of its own, the old forms gone; Edit enabled for a person who may set the pay alone;
- * the group Instructor pay of a program's Edit and of a class's Edit, drawn from the arrangement in force,
- * disabled and never sent without the permission to set it, sent only where it changed, last after the
- * record's own calls and with the tag the call before answered; From the program, which clears a class's own;
- * a program reading no From the program; a field that cannot be read, which sends nothing; a refusal of the pay,
- * or of the picture before it, which keeps what was typed; the pay sent only for a class as read that stays one;
- * the group for This session alone of a run; none once a class is canceled or its attendance submitted with pay
- * set; and, where none was set then, the group to set it once.
+ * How the instructors of a program and of a class are paid, with the client faked: the Instructor pay card of each page
+ * drawn only where the answer carries the arrangement, the group Instructor pay of each Edit drawn from the arrangement
+ * in force, disabled and never sent without the permission to set it, sent only where it changed and last with the tag
+ * the call before answered, From the program clearing a class's own, and the group for This session alone of a run
+ * (INS-3).
  */
 final class InstructorPayScreensTest extends SessionsScreenTestCase
 {
@@ -121,7 +115,7 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
     }
 
     /**
-     * The fields of a class canceled an hour ago, whose pay can no longer be set, so its page says it in words.
+     * The fields of a class canceled an hour ago, whose pay cannot be set now, so its page says it in words.
      *
      * @return array{cancellation: array{canceledAt: string, reason: string}}
      */

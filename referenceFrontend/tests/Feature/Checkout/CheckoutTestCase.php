@@ -16,9 +16,9 @@ use Tests\Support\CountedPause;
 use Tests\Support\FixedRandomSource;
 
 /**
- * What the tests of the checkout and of the pages that pay share: the API faked by route, the pause
- * between two reads counted and never waited, a random source that gives the same bytes, and the answers
- * of the checkout operations, each as the contract gives it.
+ * What the tests of the checkout and of the pages that pay share: the API faked by route, the pause between two reads
+ * counted and never waited, a random source that gives the same bytes, and the answers of the checkout operations, each
+ * as the contract gives it.
  */
 abstract class CheckoutTestCase extends PortalTestCase
 {

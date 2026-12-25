@@ -12,18 +12,13 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The screens of a role that needs certifications (PRM-7, PRM-8, CERT-8), with the client
- * faked: the ticks of the certifications in use on a role's page and a new role's form, drawn disabled
- * for anyone but a system admin; the step before saving with the server's preview of who would stop; the
- * save that sends what the role needs; the report's card of the roles stopped by training, ten at a time,
- * and the lines of what a holding lacks and when one due stops; and a certification's Delete refused
- * because a role needs it, in the server's words.
+ * The screens of a role that needs certifications, with the client faked: the ticks of the certifications in use drawn
+ * disabled for anyone but a system admin, the step before saving with the server's preview of who would stop, the save
+ * that sends what the role needs, the report's card of the roles stopped by training, and a certification's Delete
+ * refused because a role needs it (PRM-7, PRM-8, CERT-8).
  */
 final class RoleNeedsScreensTest extends AdminScreenTestCase
 {
-    /**
-     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
-     */
     #[\Override]
     protected function setUp(): void
     {

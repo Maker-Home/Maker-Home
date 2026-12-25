@@ -15,10 +15,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The presses of a session's page act in place (public/assets/parts.js): each is sent as the page's
- * script sends it, naming its parts, is answered with the page itself to go to, and that page holds each
- * part it names with the change drawn and the sentence of what was done marked as the notice. Without the
- * header the same press answers the page whole, as the other tests of the page hold.
+ * The presses of a session's page act in place (public/assets/parts.js): each is sent as the page's script sends it
+ * naming its parts, is answered with the page itself to go to, and that page holds each part it names with the change
+ * drawn and the sentence of what was done as the notice, while without the header the same press answers the page
+ * whole.
  */
 final class SessionPageInPlaceTest extends SessionsScreenTestCase
 {

@@ -8,11 +8,10 @@ use App\Support\Kit\PictureUrl;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one rule by which a page draws a picture the API gives as the URL of its read (MEM-13,
- * EVT-1, SVC-1, SEC-62): the pictures' one address with the API's path and version for a page drawn for a
- * person signed in; the API's own path under the frontend's address for a visitor's page, for a program's or
- * an item's picture and nothing else; the frontend's own public address of a picture, which the
- * server hands a listing, read the same; and nothing for a URL that is no picture read.
+ * The one rule by which a page draws a picture the API gives as the URL of its read: the pictures' one address for a
+ * person signed in, the API's own path under the frontend's address for a visitor's page of a program's or an item's
+ * picture, the frontend's own public address read the same, and nothing for a URL that is no picture read (MEM-13,
+ * EVT-1, SVC-1, SEC-62).
  */
 final class PictureUrlTest extends TestCase
 {

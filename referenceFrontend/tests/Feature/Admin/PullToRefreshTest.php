@@ -7,9 +7,9 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The pull to refresh indicator the page shell draws above the top edge of every page: drawn hidden and
- * out of a screen reader's hearing, with its script loaded, on a page of the admin's area, of the
- * member's area and of the public pages alike.
+ * The pull to refresh indicator the page shell draws above the top edge of every page: drawn hidden and out of a screen
+ * reader's hearing, with its script loaded, on a page of the admin's area, of the member's area and of the public pages
+ * alike.
  */
 final class PullToRefreshTest extends AdminScreenTestCase
 {

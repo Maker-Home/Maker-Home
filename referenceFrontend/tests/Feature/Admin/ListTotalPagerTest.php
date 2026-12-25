@@ -10,12 +10,9 @@ use Illuminate\Http\Request;
 use Tests\TestCase;
 
 /**
- * The pager says the list's total beside its links (ADM-1, <x-pager>): "142 total"
- * with the links; the total alone where the list fits on one page; the number and a plus where the count
- * stopped at its ceiling; the links alone where the answer carries no total; nothing of an empty
- * list, whose own empty state says so; and "Previous page" between "First page" and "Next page", a link
- * back where the list answers a cursor for the page before and disabled where it does not, as "First page"
- * is on a page whose answer has no page before, however it was reached.
+ * The pager says the list's total beside its links, the total alone where the list fits on one page, a plus where the
+ * count stopped at its ceiling, nothing of an empty list, and Previous page a link back only where the list answers a
+ * cursor for the page before (ADM-1).
  */
 final class ListTotalPagerTest extends TestCase
 {

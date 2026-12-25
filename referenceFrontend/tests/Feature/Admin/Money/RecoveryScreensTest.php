@@ -14,9 +14,9 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The admin's cases of a failed payment (PAY-21 to PAY-26, R647), with the client faked:
- * a person's cases on the Billing tab of their page, one case's page with its lines, its charges and its next
- * retry, closing it with a reason, and the task list of payments to recover leading to a case's page.
+ * The admin's cases of a failed payment, with the client faked: a person's cases on the Billing tab of their page, one
+ * case's page with its lines, charges and next retry, closing it with a reason, and the task list of payments to
+ * recover leading to a case's page (PAY-21 to PAY-26).
  */
 final class RecoveryScreensTest extends AdminScreenTestCase
 {

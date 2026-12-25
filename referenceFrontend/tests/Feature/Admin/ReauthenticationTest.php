@@ -18,9 +18,9 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * An action the API says needs a reauthentication (SEC-59, SEC-19, D200): the browser goes
- * back to the page the form came from with the one dialog over it, which says in the server's words what
- * is about to be done, and one answer gives the reauthentication and sends the form, with no further press.
+ * An action the API says needs a reauthentication: the browser goes back to the page the form came from with the one
+ * dialog over it, which says in the server's words what is about to be done, and one answer gives the reauthentication
+ * and sends the form with no further press (SEC-59, SEC-19).
  */
 final class ReauthenticationTest extends AdminTestCase
 {

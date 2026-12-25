@@ -13,15 +13,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Deleting an area with what uses it (ACC-29), with the client faked: Delete on an area's
- * page opens its dialog, which names what moves as the API's preview gives it, each part with how many more
- * the person can't see, names the sessions and programs whose door kept unlocked is turned off, says how many
- * people are told of the move, says that past sessions keep the area, and asks "Move what is inside to", offering
- * the areas that may take it and never the area itself or one inside it; the press sends `moveTo`, acts in
- * place and draws the area deleted; a refusal is drawn in the dialog in the API's words; a double booking
- * is drawn with Delete anyway, which sends it allowed; an area nothing uses is asked nothing more; a retire that asks a reauthentication goes through the dialog and
- * is sent again with the area chosen; and Delete is drawn disabled for a person who may not manage areas,
- * and, on the area's page and the Areas page, saying what is lacking where they may not move what is inside.
+ * Deleting an area with what uses it, with the client faked: Delete opens its dialog, which names what moves as the
+ * API's preview gives it and asks where to move what is inside, offering the areas that may take it, the press sends
+ * `moveTo` and acts in place, a double booking is drawn with Delete anyway, a retire that asks a reauthentication goes
+ * through the dialog, and Delete is drawn disabled for a person who may not manage areas (ACC-29).
  */
 final class RetireAreaScreensTest extends AdminScreenTestCase
 {

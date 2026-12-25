@@ -11,9 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The frontend's concurrency, MH_FRONTEND_CONCURRENCY: the host's, written at install, with no built-in
- * value, so one that is not a whole number above nought stops a request at boot and the making of the
- * transport, naming the variable; a command boots without it.
+ * The frontend's concurrency, MH_FRONTEND_CONCURRENCY, the host's with no built-in value: one that is not a whole
+ * number above nought stops a request at boot and the making of the transport, naming the variable, and a command boots
+ * without it.
  */
 final class ConcurrencySettingTest extends TestCase
 {

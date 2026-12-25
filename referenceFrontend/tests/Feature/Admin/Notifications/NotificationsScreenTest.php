@@ -13,12 +13,9 @@ use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\InPlace;
 
 /**
- * The catalogue of notifications (NTF-1, MSG-2): listed a page at a time, each notification and
- * its trigger named in words with its group and whether it is on for the organization, and the screen not
- * offered to a person without the permission. Above the list, each group of notifications with its state
- * (NTF-1, MIG-42): On, Off and that nothing in it is sent, or how many are on, read from the list of the
- * group; Enable all and Disable all sent in place through the group's operations, and drawn disabled for a
- * person who may not make them. A notification's own page is {@see NotificationPageTest}'s.
+ * The catalogue of notifications, listed a page at a time with each notification's trigger, group and whether it is on,
+ * each group above the list with its state and Enable all and Disable all sent in place and drawn disabled for a person
+ * who may not make them, and the screen not offered without the permission (NTF-1, MSG-2, MIG-42).
  */
 final class NotificationsScreenTest extends IntegrationScreenTestCase
 {

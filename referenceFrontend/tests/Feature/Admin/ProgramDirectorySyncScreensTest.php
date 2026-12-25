@@ -16,16 +16,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A program's Synced program directory card (SLK-4, SLK-12), with the client faked: the
- * directory syncs of the people who completed the program, read with the set and the program, and of the
- * holders of each certification it grants, read with that set and the certification, each with its channel
- * named with its chat service, the directory it follows, Last synced and Status, and Stop syncing redrawing
- * the card; with none, the button named for the one chat service, or for several, or drawn disabled for
- * none, which opens the Directory sync form with its directory fixed to the program, where the program's
- * completers are chosen from the start and the holders of a certification it grants are offered, drawn
- * disabled where it grants none, and the choice is sent with the record it names; a fixed set the form does
- * not offer refused; the card for a person who may not see directory syncs, and its presses drawn disabled
- * for one who may not manage them.
+ * A program's Synced program directory card, with the client faked: the directory syncs of the program's completers and
+ * of the holders of each certification it grants, each with its channel, directory, Last synced and Status, Stop
+ * syncing redrawing the card, the button opening the Directory sync form with its directory fixed to the program, and
+ * the card and its presses for a person who may not see or manage directory syncs (SLK-4, SLK-12).
  */
 final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
 {

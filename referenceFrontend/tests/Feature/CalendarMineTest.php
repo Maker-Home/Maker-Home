@@ -10,10 +10,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * The calendar for a member signed in (EVT-2, EVT-3, POR-8): a line's button reads
- * "Register" where the server says they may register and "Details" otherwise, a line they are registered
- * for carries "You are registered", and the chip Mine asks the server for their own; a visitor's calendar
- * has no chip Mine, and an address that names it is read without it.
+ * The calendar for a member signed in: a line's button reads "Register" where the server says they may register and
+ * "Details" otherwise, a line they are registered for carries "You are registered", the chip Mine asks the server for
+ * their own, and a visitor's calendar has no chip Mine (EVT-2, EVT-3, POR-8).
  */
 final class CalendarMineTest extends PortalTestCase
 {

@@ -28,10 +28,9 @@ use Tests\Support\MemorySignInStore;
 use Tests\Support\ScriptedApiTransport;
 
 /**
- * The one place the development bar's choice is read and written, over a scripted API, as the theme's is:
- * nobody signed in has no bar, the start is on for a development site and off for a production one, the
- * kept word of the app data wins over the cookie once a sign-in, and a choice is kept in the cookie and by a
- * merge naming the bar alone.
+ * The one place the development bar's choice is read and written, over a scripted API, as the theme's is: on from the
+ * start for a development site and off for a production one, the kept word of the app data winning over the cookie once
+ * signed in (`reference/architecture.md`).
  */
 final class DevBarChoiceTest extends TestCase
 {

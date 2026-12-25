@@ -10,7 +10,7 @@ use App\Support\Calendar\CalendarSpan;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Each moment is counted from the clock, and each assertion holds for any month the clock is in.
+ * The calendar's span, for any month the clock is in.
  */
 final class CalendarSpanTest extends TestCase
 {

@@ -15,14 +15,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The first pages of joining online (MEM-4, D224), with the client faked, under the
- * organization's name: the Become a member page, with what membership includes, the plans the public can
- * buy, each with its price as money is written, who it covers, its description as a list of text and one
- * button, a yearly plan's saving, the steps of joining and the words about membership, and one plan that
- * needs approval with how to apply and none; the plan's form, which asks a visitor what the operation asks, with the email address twice, and a
- * person signed in nothing; two addresses that differ, refused before anything is sent; the
- * press, which sends what was typed once, keeps the purchase's secret in the session alone and goes on to
- * the first agreement; and each refusal the operation gives, drawn in the server's words above the form.
+ * The first pages of joining online, with the client faked: the Become a member page with the plans the public can buy,
+ * the plan's form which asks a visitor what the operation asks with the email address twice and a person signed in
+ * nothing, two addresses that differ refused before anything is sent, the press sending what was typed once and keeping
+ * the purchase's secret in the session alone, and each refusal drawn in the server's words above the form (MEM-4).
  */
 final class JoinStartTest extends JoinTestCase
 {

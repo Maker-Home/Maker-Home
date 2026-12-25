@@ -20,13 +20,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A session's waiting list on its panel (EVT-6, EVT-31, W-43), drawn from what the server
- * answers: for a member who may join a full class, one waiting, one offered a seat, one waiting where
- * everyone is told and a seat is open, one not waiting there, and one the server keeps out for another
- * reason; for a visitor, the email address the place's messages go to. Joining, leaving and taking the
- * seat, each with its call and back to the session, and a refusal drawn in the server's words. On the
- * session's own page joining and leaving act in place, redrawing the side and the facts with what was done
- * as the notice; taking the seat registers, and is a page of its own.
+ * A session's waiting list on its panel, drawn from what the server answers: each state for a member who may join a
+ * full class and the email address for a visitor, joining, leaving and taking the seat each with its call and back to
+ * the session, a refusal drawn in the server's words, and on the session's own page joining and leaving acting in place
+ * while taking the seat is a page of its own (EVT-6, EVT-31, W-43).
  */
 final class WaitlistTest extends PortalTestCase
 {

@@ -13,11 +13,10 @@ use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 
 /**
- * The head of the admin's page of one person (ADM-2, PAY-32): the name, the standing, the
- * plan with the day it is paid through, a suspension's moment and reason, the acts on the whole person in
- * More, each acting in place, and the links to the page's sections, Billing flagged while something is
- * overdue and its section closed to a caller who may not see a person's money; opened from another page of
- * the admin screens, Back alone leads there and every press keeps it.
+ * The head of the admin's page of one person: the name, the standing, the plan with the day it is paid through, a
+ * suspension's moment and reason, the acts on the whole person in More each acting in place, the links to the page's
+ * sections with Billing flagged while something is overdue, and Back alone leading where the page was opened from
+ * (ADM-2, PAY-32).
  */
 final class PersonHeadTest extends AdminTestCase
 {

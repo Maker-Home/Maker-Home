@@ -9,10 +9,9 @@ use App\Support\Kit\Pills;
 use Tests\TestCase;
 
 /**
- * The kit's line of pills (resources/views/components/pills-field.blade.php, docs/codingStandards.md,
- * Pages): a set chosen from many, each chosen thing a pill that sends it, None while empty, a remove mark
- * and an add control that are buttons of the form with script off, a template of a pill for the script, and
- * the panel its combobox opens in.
+ * The kit's line of pills (resources/views/components/pills-field.blade.php): a set chosen from many, each chosen thing
+ * a pill that sends it, None while empty, a remove mark and an add control that are buttons of the form with script
+ * off, a template of a pill for the script, and the panel its combobox opens in (`codingStandards.md`, Pages).
  */
 final class KitPillsFieldTest extends TestCase
 {

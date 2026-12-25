@@ -19,6 +19,11 @@ use Tests\Support\FixedClock;
 use Tests\Support\MemoryLogger;
 use Tests\Support\MemorySignInStore;
 
+/**
+ * The current person is what the read of who is calling answers once a request, only a permission beyond what standing
+ * gives counts as a role's, an operation built in for members or a relationship answers whoever stands in it, and
+ * nobody signed in holds nothing and asks the API nothing.
+ */
 final class CurrentPersonTest extends TestCase
 {
     /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */

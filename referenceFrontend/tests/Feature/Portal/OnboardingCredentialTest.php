@@ -18,15 +18,11 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * The step of a credential a person's onboarding requires (MEM-22, CERT-15, ACC-6, ACC-18, ACC-28),
- * with the client faked: titled by what it accepts, an access card, a QR badge or either, with Assign card, Scan
- * badge or both, whatever the organization's hardware reads; done or not as the server says, with no card, with
- * one, with one unassigned, and for a caller who may not see cards; Assign card's form, its two fields and its
- * save from the modal, after which the steps read again say the card is assigned; a refusal drawn in the modal
- * in the server's words with the number's field empty and the name kept; Assign card drawn disabled without the
- * permission to assign a card; Scan badge, which says whose the badge is or the server's refusal, drawn disabled
- * without the permission to list people and gone once the badge has been used. The card's number and the
- * badge's code are each held to be in no page, address, session, flashed field or log line after they are sent.
+ * The step of a credential a person's onboarding requires, with the client faked: titled by what it accepts with Assign
+ * card, Scan badge or both, done or not as the server says, Assign card's form and its save from the modal, a refusal
+ * drawn in the modal with the number's field empty, each press drawn disabled without its permission, and the card's
+ * number and the badge's code in no page, address, session, flashed field or log line after they are sent (MEM-22,
+ * CERT-15, ACC-6, ACC-18, ACC-28).
  */
 final class OnboardingCredentialTest extends PortalTestCase
 {

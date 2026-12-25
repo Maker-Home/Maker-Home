@@ -10,6 +10,9 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * An agreement's lifetime, hold and paragraphs in plain words, and the expiry question's answer by what was ticked.
+ */
 final class AgreementWordsTest extends TestCase
 {
     public function test_an_agreements_lifetime_hold_and_paragraphs_are_said_plainly(): void

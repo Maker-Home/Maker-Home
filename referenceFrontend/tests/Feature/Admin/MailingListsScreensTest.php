@@ -23,16 +23,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The mailing list pages (MSG-3, MSG-4, MIG-25, ADM-1, D317), with the client faked: the Mailing
- * lists page with each list's type, recipients and status, each row leading to its page with the list's
- * address; New mailing list, a page that is its form, which makes a computed list of a set, with the record a
- * set names chosen from the plans, roles, certifications or sessions, or a subscribed list open to the public,
- * a refused read drawn disabled, and the idempotency key it draws and sends again after a sending whose
- * outcome is not known; a list's page, which is its form under the record head, stepping through the list,
- * saved by Save with its version tag, a form sent as drawn calling nothing, with its recipients paged in
- * place after the form, or a sentence for a person who may not see them; taking a list over from the import
- * and deleting it from More, each confirmed and redrawn in place, keeping where the page was opened from;
- * and each control a person who may not manage lists is shown disabled.
+ * The mailing list pages, with the client faked: the Mailing lists page, New mailing list as a page that is its form
+ * with the idempotency key it sends again after an unsure answer, a list's page which is its form saved with its
+ * version tag, taking a list over from the import and deleting it each redrawn in place, and each control drawn
+ * disabled for a person who may not manage lists (MSG-3, MSG-4, MIG-25, ADM-1).
  */
 final class MailingListsScreensTest extends AdminScreenTestCase
 {

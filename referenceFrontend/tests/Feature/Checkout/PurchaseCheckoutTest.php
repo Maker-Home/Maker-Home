@@ -10,10 +10,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The checkout page serving a purchase's checkout (PAY-2; App\Services\Checkout\PurchaseCheckouts),
- * with the client faked: paid, the browser goes straight back to the purchase's page, which says what was
- * bought; dropped, the page offers the way back; refused because of where the purchase stands, it says
- * what to do next beside the way back. A checkout of invoices paid is still drawn paid on the page.
+ * The checkout page serving a purchase's checkout (App\Services\Checkout\PurchaseCheckouts), with the client faked:
+ * paid, the browser goes straight back to the purchase's page, dropped, the page offers the way back, refused because
+ * of where the purchase stands, it says what to do next, and a checkout of invoices paid is still drawn paid (PAY-2).
  */
 final class PurchaseCheckoutTest extends CheckoutTestCase
 {

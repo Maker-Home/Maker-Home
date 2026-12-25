@@ -8,6 +8,10 @@ use App\Support\Admin\PendingReauthentication;
 use App\Support\Admin\ReauthenticationType;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A pending reauthentication keeps the form's fields as sent, is read back as it was unless it would send the browser
+ * to another site, counts the dialogs it went through once, and is sent only for the person who sent it (SEC-59).
+ */
 final class PendingReauthenticationTest extends TestCase
 {
     public function test_nested_fields_are_kept_as_the_form_sent_them(): void

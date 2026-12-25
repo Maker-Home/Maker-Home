@@ -14,9 +14,12 @@ use Tests\Support\CalendarAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The base of the admin session screens' tests: answers of the sessions operations as the contract
- * describes them, built from the test's clock and never from a fixed date, under placeholder names. The
- * organization's zone is not UTC, so a time read or shown in UTC is told apart.
+ * The base of the admin session screens' tests: answers of the sessions operations as the contract describes them,
+ * built from the test's clock and never from a fixed date, under placeholder names.
+ *
+ * The organization's zone is not UTC, so a time read or shown in UTC is told apart; the clock stands still through each
+ * test, since a test builds its answers and what it expects to see from the clock more than once and a page shows a
+ * moment to the minute.
  */
 abstract class SessionsScreenTestCase extends AdminScreenTestCase
 {
@@ -44,16 +47,6 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
     /** The version tag a form of a row carries where a test sends the form without drawing its page first. */
     protected const string ROW_TAG = '"r0a0b0c0d0e0f00112233445566778899"';
 
-    /**
-     * The clock stands still through each test, since a test builds its answers and what it expects to
-     * see from the clock more than once, and a page shows a moment to the minute: read a second apart
-     * across the turn of a minute, the two would not agree. The program's instructors, which a session's
-     * page reads for its Instructors card, are none unless a test says otherwise, the roster types are
-     * the two the server declares, nobody has scanned a pass for the session, and no place to post sessions
-     * to is set up. The page is its form, so it reads the lists its fields choose from: no category, no
-     * program and no area unless a test says otherwise, and the class's program as {@see program()} answers it;
-     * and nobody is registered, waiting or holding a seat.
-     */
     #[\Override]
     protected function setUp(): void
     {

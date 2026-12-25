@@ -12,10 +12,9 @@ use App\Support\SignIn\TokenGrant;
 use Illuminate\Session\EncryptedStore;
 
 /**
- * The dialog that confirms it is you as every admin screen uses it (App\Services\Admin\Reauthentications): an
- * answer counts only for the form that waits under its state, only until the reauthentication runs out, and only
- * once; and a form whose reauthentication the server could not take, because the browser was not signed in there,
- * is kept across a new sign-in for the same person.
+ * The dialog that confirms it is you as every admin screen uses it (App\Services\Admin\Reauthentications): an answer
+ * counts only for the form that waits under its state, only until the reauthentication runs out, and only once, and a
+ * form whose reauthentication the server could not take is kept across a new sign-in for the same person (SEC-59).
  */
 final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 {

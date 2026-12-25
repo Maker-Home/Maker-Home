@@ -16,11 +16,10 @@ use Tests\Support\Admin\ViolationAnswers as V;
 use Tests\Support\InPlace;
 
 /**
- * The Violations tab of a person's page (VIO-10, ADM-2), with the client faked: the person's
- * violations with each row's status, Open and Withdraw, the Tally from the person's read with the two
- * thresholds and its Review, the Last review, and the Summary's line; every control drawn disabled for an admin
- * who may only read violations; the tab drawn disabled, with none of its reads made, for one who may not; and
- * Withdraw from a row, which redraws the tab's parts in place.
+ * The Violations tab of a person's page, with the client faked: the person's violations with each row's status, the
+ * Tally with the two thresholds and its Review, every control drawn disabled for an admin who may only read violations,
+ * the tab drawn disabled with none of its reads made for one who may not, and Withdraw redrawing the tab's parts in
+ * place (VIO-10, ADM-2).
  */
 final class PersonViolationsSectionTest extends AdminTestCase
 {

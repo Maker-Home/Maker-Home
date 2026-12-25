@@ -14,9 +14,8 @@ use Tests\Support\ItemAnswers as S;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The family account (MEM-2, PRM-15, D142, D187), with the client faked: the page as the
- * payer, another adult and a person under 18 on the account each see it, the page of one person on it,
- * and a person named in the path who is not on the account.
+ * The family account, with the client faked: the page as the payer, another adult and a person under 18 on the account
+ * each see it, the page of one person on it, and a person named in the path who is not on the account (MEM-2, PRM-15).
  */
 final class HouseholdTest extends PortalTestCase
 {

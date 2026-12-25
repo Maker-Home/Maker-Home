@@ -11,11 +11,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * This browser's device id (App\Http\Middleware\KeepDeviceId, App\Services\Portal\DeviceId;
- * ACC-26): a page of the portal gives a browser that has none a random id in the cookie
- * `__Host-mhDevice`, kept a year and written again with each answer; a browser keeps the id it holds, and
- * one of another shape is replaced; enrolling a phone sends the id the browser holds as the device the
- * enrollment is for, and none where it holds none yet; and signing out leaves it.
+ * This browser's device id (App\Http\Middleware\KeepDeviceId, App\Services\Portal\DeviceId): a page of the portal gives
+ * a browser that has none a random id in the cookie `__Host-mhDevice`, kept a year, a browser keeps the id it holds and
+ * one of another shape is replaced, enrolling a phone sends the id the browser holds, and signing out leaves it
+ * (ACC-26).
  */
 final class DeviceCookieTest extends PortalTestCase
 {

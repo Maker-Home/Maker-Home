@@ -22,14 +22,11 @@ use Tests\Support\InPlace;
 use Tests\Support\VersionPdfs;
 
 /**
- * A document signed at a check-in tablet (HW-11, AGR-6, AGR-8), with the client faked and
- * the clock stopped: the frontend's one signing page in the tablet's frame, read with the code the
- * tablet keeps for that request alone, with nothing a touch could follow; a person under 18's two parts
- * drawn from `signers`; the last part signed goes back to check-in, which says the person is checked in,
- * and forgets the code; Cancel forgets it; a minute without a press or a read of the page while shown
- * forgets it and the page goes back; a mark that the page was hidden keeps it ten minutes from the first
- * mark of that stretch and no longer; nothing outlives the request; and the phone's page does not take
- * the tablet's code.
+ * A document signed at a check-in tablet, with the client faked and the clock stopped: the frontend's one signing page
+ * in the tablet's frame read with the code the tablet keeps for that request alone, a person under 18's two parts drawn
+ * from `signers`, the last part signed going back to check-in and forgetting the code, a minute without a press
+ * forgetting it, a mark that the page was hidden keeping it ten minutes from the first mark of that stretch at most,
+ * and the phone's page not taking the tablet's code (HW-11, AGR-6, AGR-8).
  */
 final class TabletSigningTest extends SigningTestCase
 {

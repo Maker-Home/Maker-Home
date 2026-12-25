@@ -18,9 +18,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The list of people, a new person, a person's page with the forms its Details and Guardians cards open,
- * and merging two records (ADM-1, ADM-2, MEM-1, MEM-13, MEM-14, AGE-8, MIG-25): what each
- * sends the API and shows of its answers, and every refusal in the API's words.
+ * The list of people, a new person, a person's page with the forms its Details and Guardians cards open, and merging
+ * two records: what each sends the API and shows of its answers, and every refusal in the API's words (ADM-1, ADM-2,
+ * MEM-1, MEM-13, MEM-14, AGE-8, MIG-25).
  */
 final class PeopleTest extends AdminTestCase
 {

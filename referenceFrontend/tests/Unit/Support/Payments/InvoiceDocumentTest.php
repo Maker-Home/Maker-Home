@@ -12,9 +12,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * The invoice document's words and figures (PAY-13), one test for each state an invoice is in:
- * its stamp in its tone, the line under the balance due, and the totals, which end in the balance due or in
- * what is credited to the account.
+ * The invoice document's words and figures for each state an invoice is in: its stamp in its tone, the line under the
+ * balance due, and the totals (PAY-13).
  */
 final class InvoiceDocumentTest extends TestCase
 {

@@ -10,6 +10,11 @@ use App\Support\SystemRandomSource;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The frontend's wiring answers each value without a trailing slash on an address, a missing value stops the first use
+ * naming the variable, the clock is Carbon's in UTC so a test can move it, and the system random source gives the bytes
+ * asked for.
+ */
 final class SupportTest extends TestCase
 {
     public function test_the_wiring_answers_each_value_without_a_trailing_slash_on_an_address(): void

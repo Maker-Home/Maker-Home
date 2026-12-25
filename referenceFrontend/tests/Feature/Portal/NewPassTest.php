@@ -14,17 +14,13 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Send a new pass, on the person's page of registrations (EVT-33): offered on each
- * registration the server says has a working session pass and is not canceled, coming up or past, and on
- * no other; the press sends `reissueRegistrationPass` with the box's own idempotency key and redraws the
- * row in place saying the new pass is on its way; a refusal is drawn on its row in the server's words;
- * and a press whose outcome is not known gives the same key back to that box.
+ * Send a new pass, on the person's page of registrations: offered on each registration the server says has a working
+ * session pass and is not canceled, the press sending `reissueRegistrationPass` with the box's own idempotency key and
+ * redrawing the row in place, a refusal drawn on its row, and a press whose outcome is not known giving the same key
+ * back to that box (EVT-33).
  */
 final class NewPassTest extends PortalTestCase
 {
-    /**
-     * The person stands on no waiting list.
-     */
     #[\Override]
     protected function setUp(): void
     {

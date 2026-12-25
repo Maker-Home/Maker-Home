@@ -9,9 +9,9 @@ use App\Support\Admin\Lists\ListBarTour;
 use App\Support\Tours\TourStep;
 
 /**
- * The guided tour of the bar over an admin list (POR-21, ADM-1), on the list of people:
- * one tour declared for the bar, drawn by <x-list-bar> under its row and marked to start by itself, with
- * the "?" button, named Take the tour, last in the row, and each control it lights naming itself as the step's target.
+ * The guided tour of the bar over an admin list, on the list of people: one tour declared for the bar, drawn by
+ * <x-list-bar> under its row with the "?" button last in the row, and each control it lights naming itself as the
+ * step's target (POR-21, ADM-1).
  */
 final class ListBarTourTest extends AdminTestCase
 {

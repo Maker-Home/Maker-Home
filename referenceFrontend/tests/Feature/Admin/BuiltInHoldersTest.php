@@ -13,12 +13,8 @@ use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 
 /**
- * A control of an operation built in for a relationship to the record (PRM-15) is drawn
- * enabled for whoever the page's read shows stands in it, as the server would answer them, and disabled
- * for anyone else without the permission: on a person's page, Save of their details for the person
- * themselves and for their guardian; the Billing section, and the links to the household's people, for an
- * adult of the household, a person with no date of birth on record among them, and not for one under 18,
- * whom the server refuses.
+ * A control of an operation built in for a relationship to the record is drawn enabled for whoever the page's read
+ * shows stands in it, as the server would answer them, and disabled for anyone else without the permission (PRM-15).
  */
 final class BuiltInHoldersTest extends AdminTestCase
 {
@@ -58,7 +54,9 @@ final class BuiltInHoldersTest extends AdminTestCase
         ];
     }
 
-    /** @param array<string, mixed> $age */
+    /**
+     * @param  array<string, mixed>  $age
+     */
     #[DataProvider('adults')]
     public function test_a_household_adult_is_offered_the_billing_section_and_the_households_people(array $age): void
     {
@@ -81,7 +79,9 @@ final class BuiltInHoldersTest extends AdminTestCase
         ];
     }
 
-    /** @param array<string, mixed> $age */
+    /**
+     * @param  array<string, mixed>  $age
+     */
     #[DataProvider('under18')]
     public function test_a_person_of_the_household_under_18_is_not_offered_what_the_server_refuses_them(array $age): void
     {

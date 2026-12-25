@@ -15,16 +15,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Demand on the admin's side (EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
- * the client faked: each tab and the people interested in a program drawn with their rows and empty; a
- * program's row leading to its people, its offers and Schedule a class; the Demand tab on the list's bar (ADM-1): its
- * declaration, its two filters shown from the start and asked of the API, a task list's link drawing its
- * pill, the mend after the tab and role checks, and a refusal above the rows;
- * Close, Set program, Accept for a class and for a program with a double booking's second press, Decline,
- * and Accept and Decline of an instructor application, each as the call it sends; a refusal kept on its
- * form; each control drawn disabled for a person without its permission, the menu's entry among them;
- * the items of the four task lists with their words and where they lead; and the Demand card of a program's
- * page.
+ * Demand on the admin's side, with the client faked: each tab and the people interested in a program, the Demand tab on
+ * the list's bar with its two filters asked of the API, Close, Set program, Accept and Decline each as the call it
+ * sends, each control drawn disabled for a person without its permission, the items of the four task lists with where
+ * they lead, and the Demand card of a program's page (EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3, ADM-1).
  */
 final class DemandScreensTest extends SessionsScreenTestCase
 {

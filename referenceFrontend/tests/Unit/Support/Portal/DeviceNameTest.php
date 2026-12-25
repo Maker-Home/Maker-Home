@@ -8,6 +8,9 @@ use App\Support\Portal\DeviceName;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A browser's string is shown by a short name, and a long one it cannot name is cut short.
+ */
 final class DeviceNameTest extends TestCase
 {
     /**

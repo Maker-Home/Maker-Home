@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * The markup of the frontend's views as the walking tests of the kit read it (docs/codingStandards.md,
- * Pages): every view's source with its Blade comments removed, the tags in it, each tag's classes and
- * attributes, and the words a button shows. A tag is read up to its own `>`: one inside quotes, inside an
- * echo, inside parentheses or in `->` and `=>` does not end it, so a tag that carries Blade is read whole.
+ * The markup of the frontend's views as the walking tests of the kit read it: every view's source with its Blade
+ * comments removed, the tags in it, each tag's classes and attributes, and the words a button shows
+ * (`codingStandards.md`, Pages).
+ *
+ * A tag is read up to its own `>`: one inside quotes, inside an echo, inside parentheses or in `->` and `=>` does not
+ * end it, so a tag that carries Blade is read whole.
  */
 final class ViewMarkup
 {

@@ -10,6 +10,11 @@ use App\Support\Calendar\CalendarQuery;
 use App\Support\Ids;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The calendar's query: an empty address asks this month unfiltered, the calendar's own words are read and written back
+ * in the chips' order, a word or an id that is not the calendar's is dropped, and a chip adds or drops its word and
+ * keeps the rest.
+ */
 final class CalendarQueryTest extends TestCase
 {
     /**

@@ -7,6 +7,10 @@ namespace Tests\Unit\Support\Kit;
 use App\Support\Kit\AccountMark;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The account mark is the first letters of the first two words of the name, and none for a name with no letter or no
+ * name.
+ */
 final class AccountMarkTest extends TestCase
 {
     public function test_the_mark_is_the_first_letters_of_the_first_two_words(): void

@@ -11,6 +11,10 @@ use App\Support\Admin\Home\HomeNumbers;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A tile of the home's numbers is given only to a person who holds each of its permissions, in position, and two tiles
+ * may not show one metric (QUE-1).
+ */
 final class HomeNumbersTest extends TestCase
 {
     public function test_a_tile_is_given_only_to_a_person_who_holds_each_of_its_permissions_in_position(): void

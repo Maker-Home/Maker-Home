@@ -7,10 +7,9 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * The scripts that send forms read a form's method and its address from its attributes
- * (public/assets/modal.js, sendOnce.js, parts.js): a field named `method` or `action`, such as how a
- * payment was made, hides the form's own property, and a POST form so read would be taken for a GET and
- * go as a whole page, unsent once and out of the modal.
+ * The scripts that send forms read a form's method and its address from its attributes (public/assets/modal.js,
+ * sendOnce.js, parts.js), since a field named `method` or `action` hides the form's own property, and a POST form so
+ * read would be taken for a GET and go as a whole page.
  */
 final class FormAttributesReadTest extends TestCase
 {

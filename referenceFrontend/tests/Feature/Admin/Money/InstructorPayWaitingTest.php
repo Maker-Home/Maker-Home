@@ -11,12 +11,9 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The treasurer's page of instructor pay and its Waiting tab (INS-4, INS-5), with the
- * client faked: the menu entry, offered and drawn disabled; the lines that wait grouped under each class,
- * with each column's words for a pay line and a correction; Approve, which removes its row; Change
- * amount's form, its save, after which the instructor's rows of the class leave the tab, and a refusal
- * drawn in it; both buttons disabled with their words for a person who may not manage instructor pay;
- * the empty tab; and the task leading to its row.
+ * The treasurer's page of instructor pay and its Waiting tab, with the client faked: the lines that wait grouped under
+ * each class, Approve removing its row, Change amount's form and its refusal, both buttons disabled with their words
+ * for a person who may not manage instructor pay, and the task leading to its row (INS-4, INS-5).
  */
 final class InstructorPayWaitingTest extends AdminScreenTestCase
 {
@@ -29,9 +26,6 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
     /** The list's path on the API. */
     private const string LIST = '/api/v1/personEarnings';
 
-    /**
-     * Every page of the tabs reads the reimbursement requests beside the lines: none, unless a test says so.
-     */
     #[\Override]
     protected function setUp(): void
     {

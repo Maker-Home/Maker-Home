@@ -7,6 +7,9 @@ namespace Tests\Unit\Support;
 use App\Support\LocalPath;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A local path is one on the frontend, and anything that could lead to another host or end a header is the home page.
+ */
 final class LocalPathTest extends TestCase
 {
     public function test_a_path_on_the_frontend_is_one(): void

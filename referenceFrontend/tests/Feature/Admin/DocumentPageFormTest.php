@@ -13,15 +13,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A document's page, which is its form (CNT-1, CNT-7, AGR-1, AGR-3, D317), with the client
- * faked: who may change what on it, signing above all, for the five people who save it (a person who
- * manages documents and not agreements, one who manages agreements and not documents, one who may set
- * signing and not clear it, one who may change nothing, and a deleted document's page); each field's
- * refusal at its field, for each of the four calls; the order of the calls and the tag each carries; an
- * agreement's page publishing no version; the three types drawn in their sections; the two rounds of reads;
- * and a file added or removed leaving the form alone: its press names its own parts, the page read again
- * draws every field as it was drawn and carries the new tag, the server's guard stays whole, the form's tag,
- * key and token stand outside every section, and the Files card carries the list the editor reads.
+ * A document's page, which is its form, with the client faked: who may change what on it for the five people who save
+ * it, each field's refusal at its field for each of the four calls, the order of the calls and the tag each carries,
+ * and a file added or removed leaving the form alone (CNT-1, CNT-7, AGR-1, AGR-3).
  */
 final class DocumentPageFormTest extends AdminScreenTestCase
 {

@@ -183,7 +183,7 @@ final class CalendarAnswers
     }
 
     /**
-     * The person's confirmed registration for the session, as readRegistration answers it, which an
+     * The person's confirmed registration for the session, as readRegistration answers it, which a
      * session's `yours` carries as its `registration`.
      *
      * @return array<string, mixed>

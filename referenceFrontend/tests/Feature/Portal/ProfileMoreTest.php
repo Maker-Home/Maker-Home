@@ -14,16 +14,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The profile's photo and the organization's own fields (MEM-13, DIR-1), with the client
- * faked: the profile, which is its form, holds the photo, which its one Save sends after the details, as the bytes
- * chosen or removed, and offers the device's camera, which fills the one field; Remove my photo is offered
- * wherever the person has a picture, and a removal that finds no photo they gave, their picture being their
- * Gravatar, saves as done; the box Use my Gravatar, drawn where the organization looks pictures up, goes with
- * the details; the same form holds More about you, the organization's own fields, from the values on record
- * and without the fields admins keep, which its one Save sends after the details and before the photo,
- * every value, an empty one cleared, and a refusal of which says what was saved and keeps what was typed;
- * the private photo is drawn to look at, never sent; and the
- * person's own picture, at an address that names nobody, for the account mark.
+ * The profile's photo and the organization's own fields, with the client faked: the profile, which is its form, holds
+ * the photo sent by its one Save after the details with Remove my photo and the device's camera, the box Use my
+ * Gravatar where the organization looks pictures up, More about you from the values on record sent after the details
+ * and before the photo, the private photo drawn to look at and never sent, and the person's own picture at an address
+ * that names nobody (MEM-13, DIR-1).
  */
 final class ProfileMoreTest extends PortalTestCase
 {

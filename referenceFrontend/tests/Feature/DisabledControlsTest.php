@@ -10,26 +10,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * A control a person lacks the permission for is drawn disabled, never left out (docs/codingStandards.md,
- * Pages), and the check of it can be run again on every change. Every template is compiled as Blade
- * compiles it, and every class of the frontend but the generated client is read as PHP reads it, so their
- * comments fall away, as the check of the words reads them ({@see WordsTest}).
+ * A control a person lacks the permission for is drawn disabled, never left out, on every template and every class of
+ * the frontend walked: a view hides no control for want of a permission, a key that begins `may` is a permission and
+ * nothing else, no page asks a permission the read of who is calling never lists, and every form's own page of an admin
+ * screen draws its Save by the permission of the call it makes (`codingStandards.md`, Pages).
  *
- * - A view hides no control for want of a permission: no `@if`, `@elseif` or `@unless` reads a name
- *   that begins `$may`, a key that begins `may`, or calls `holds(`. A permission reaches a view only as
- *   the `when` of a kit part.
- * - A key that begins `may` is a permission and nothing else: its value is the question of whether the
- *   person holds a permission, or several joined by `&&` or `||`, with no state of a record joined in.
- * - No page asks a permission the read of who is calling never lists: one that no role and no standing
- *   gives, only a relationship to one record, so that it is held by nobody the page asks of.
- * - Every form's own page of an admin screen (<x-modal-page>) draws its Save by the permission of the call
- *   it makes: it names the `operation`, or is given the server's own answer as its `when`, so that the
- *   page reached at its own address draws Save disabled where its opener is. A portal page asks nothing
- *   of keys and draws what the server answers ({@see ControlsFollowOperationsTest}), and a record shown
- *   to read has no Save.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class DisabledControlsTest extends TestCase

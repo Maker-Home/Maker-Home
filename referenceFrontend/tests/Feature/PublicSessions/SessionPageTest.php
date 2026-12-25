@@ -20,16 +20,11 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * One session's own page, `/sessions/{sessionId}` (EVT-2, EVT-12, EVT-28, SEC-16), drawn from
- * readSession as the scripted answers give it: for a visitor the two sides, each with its price, the
- * nonmember's form, the member's sign-in that comes back to the session, and the closing line under both;
- * for a person signed in one side with the price the server says they pay; one line in place of the sides
- * for a session nobody registers for; the facts, what it asks, a
- * move and a canceling; a session for members drawn whole to a caller outside its audience, with, for a
- * visitor, the two sides in place of registering, the reasons to join where they are written, the plans joined online with the way to joining
- * and the member's price with the sign-in, and for a person signed in outside its audience the plans alone; a
- * draft, a private session and an unknown id as the not-found page. Each stands by itself with script off.
- * The nonmember's side in each of its states is NonmemberRegisterTest.
+ * One session's own page, `/sessions/{sessionId}`, drawn from readSession as the scripted answers give it: for a
+ * visitor the two sides with the member's sign-in that comes back to the session, for a person signed in one side with
+ * the price the server says they pay, one line for a session nobody registers for, a session for members drawn whole to
+ * a caller outside its audience with the plans joined online, and a draft, a private session and an unknown id as the
+ * not-found page, each standing by itself with script off (EVT-2, EVT-12, EVT-28, SEC-16).
  */
 final class SessionPageTest extends PortalTestCase
 {

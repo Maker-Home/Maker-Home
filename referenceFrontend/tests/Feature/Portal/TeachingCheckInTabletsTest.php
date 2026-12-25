@@ -15,10 +15,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * The card "Check-in tablets" on the teaching card (HW-11, POR-12), with the client
- * faked: the class's tablets with Point here and "Pointed here" with Release; drawn disabled where the
- * server says the person may not point one at the class; and Point and Release redrawing the card in
- * place, each landing on the roster's address it was pressed on.
+ * The card "Check-in tablets" on the teaching card, with the client faked: the class's tablets with Point here and
+ * "Pointed here" with Release, drawn disabled where the server says the person may not point one at the class, and
+ * Point and Release redrawing the card in place, each landing on the roster's address it was pressed on (HW-11,
+ * POR-12).
  */
 final class TeachingCheckInTabletsTest extends PortalTestCase
 {

@@ -11,9 +11,8 @@ use App\Support\Admin\Lists\ListReader;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one reader of a list's address (ADM-1): it keeps each field the list declares whose
- * value the operation allows, in the order the list's address writes them, and drops everything else,
- * a filter offered only beside another among it where that other is not kept.
+ * The one reader of a list's address keeps each field the list declares whose value the operation allows, in the list's
+ * order, and drops everything else (ADM-1).
  */
 final class ListReaderTest extends TestCase
 {

@@ -12,12 +12,10 @@ use App\Support\SignIn\TokenGrant;
 use Tests\Support\InPlace;
 
 /**
- * A membership's page under the record head (MEM-6, MEM-9, MEM-11, PAY-73, ADM-1, D317): no
- * Save, Back alone to the person or to the page it was opened from, its acts in More and Switch plan where
- * Save would stand. Its presses change what a person is billed, so who may press what and what is sent has its
- * full set: each press a person is known not to be allowed is refused before anything is sent, and its refusal
- * is seen; the membership's own person is not refused for want of the permission; where the token cannot be
- * read the press is sent for the server to answer; and each press comes back to the page as it was opened.
+ * A membership's page under the record head, with no Save, its acts in More and Switch plan where Save would stand:
+ * each press a person is known not to be allowed is refused before anything is sent, the membership's own person is not
+ * refused for want of the permission, and each press comes back to the page as it was opened (MEM-6, MEM-9, MEM-11,
+ * PAY-73, ADM-1).
  */
 final class MembershipPageTest extends AdminTestCase
 {

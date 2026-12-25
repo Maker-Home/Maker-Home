@@ -5,25 +5,21 @@ declare(strict_types=1);
 namespace Tests;
 
 /**
- * One PHPUnit run's own world, as the server's test runs have theirs (docs/codingStandards.md, Unit and
- * integration tests). The frontend has no database, so a run is a name, a temp directory and a log.
+ * One PHPUnit run's own world, as the server's test runs have theirs: the frontend has no database, so a run is a name,
+ * a temp directory and a log (`codingStandards.md`, Unit and integration tests).
  *
- * Each run takes a unique name, `mh_frontrun_<hex>`, which keys everything it owns, so any number of
- * runs can go at once on one machine:
- *
- * - a temp directory of its own, exported as `TMPDIR` before anything asks for the temp directory, so
- *   every `sys_get_temp_dir()` and `tempnam()` in the run lands inside it;
- * - Laravel's storage folder (`LARAVEL_STORAGE_PATH`) and its cache files inside that directory, so a
- *   run never writes into the checkout or into a service's volume; the session files are there too;
- * - a log file there too, which the run's environment names (`MH_LOG_WRITE=file`, `MH_LOG_FILE`);
- * - the frontend's own environment block with values made for the run: a session store key, a key, a
- *   client secret, and addresses under `.test`, which no test reaches, since every call is faked.
- *
- * The run holds an exclusive lock on `run.lock` in its directory for its whole life, taken before the
- * directory has the run's name. When a run ends it removes its directory, after copying its log to
- * `referenceFrontend/tests/testLog`; a run that was killed is cleared by the next run to start, which
- * removes a directory of the prefix only once it can take that directory's lock. With `MH_TEST_KEEP=1`
- * the run is named `mh_frontkeep_<hex>`, outside the reaper's prefix, and nothing is removed.
+ * Each run takes a unique name, `mh_frontrun_<hex>`, which keys everything it owns, so any number of runs can go at
+ * once on one machine: a temp directory of its own, exported as `TMPDIR` before anything asks for the temp directory,
+ * so every `sys_get_temp_dir()` and `tempnam()` in the run lands inside it; Laravel's storage folder
+ * (`LARAVEL_STORAGE_PATH`) and its cache and session files inside that directory, so a run never writes into the
+ * checkout or into a service's volume; a log file there too, which the run's environment names (`MH_LOG_WRITE=file`,
+ * `MH_LOG_FILE`); and the frontend's own environment block with values made for the run, a session store key, a key, a
+ * client secret and addresses under `.test`, which no test reaches since every call is faked. The run holds an
+ * exclusive lock on `run.lock` in its directory for its whole life, taken before the directory has the run's name; when
+ * a run ends it removes its directory after copying its log to `referenceFrontend/tests/testLog`, a run that was killed
+ * is cleared by the next run to start, which removes a directory of the prefix only once it can take that directory's
+ * lock, and with `MH_TEST_KEEP=1` the run is named `mh_frontkeep_<hex>`, outside the reaper's prefix, and nothing is
+ * removed.
  */
 final class TestRun
 {

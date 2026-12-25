@@ -21,14 +21,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\RespondsTogetherInTurn;
 
 /**
- * The address that serves the PDF of a version given as one (AGR-1, AGR-2, SEC-17, SEC-19;
- * App\Http\Controllers\Public\Documents\ShowVersionPdf), with the client's answers scripted: to a visitor
- * and to a person signed in, one call, and the file with exactly the headers that make it an attachment of
- * type PDF that is not sniffed, not kept and runs nothing, under the file's own policy in place of the
- * page policy; any other type given as bytes alone; a disposition that is not an attachment given as one;
- * a refusal drawn in the API's words with its status and no bytes, with no menu and no link but Back to
- * the frontend's page the person came from; and every other answer of the frontend
- * given the page policy, whatever policy it carried.
+ * The address that serves the PDF of a version given as one (App\Http\Controllers\Public\Documents\ShowVersionPdf),
+ * with the client's answers scripted: to a visitor and to a person signed in, one call, the file with exactly the
+ * headers that make it an attachment of type PDF that is not sniffed, not kept and runs nothing, under the file's own
+ * policy, a refusal drawn in the API's words with no bytes, and every other answer of the frontend given the page
+ * policy (AGR-1, AGR-2, SEC-17, SEC-19).
  */
 final class VersionPdfTest extends PortalTestCase
 {

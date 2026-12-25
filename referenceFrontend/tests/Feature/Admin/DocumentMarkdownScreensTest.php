@@ -7,12 +7,9 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A document's text written in Markdown on the admin's screens (CNT-7, SEC-19): the
- * document's page, a version's page and the form's Preview each draw it through the one component that
- * draws every format, strong, a numbered list, a quote and a rule among it, a script typed into it as text,
- * a link to another scheme as typed, and the document's own picture from the admin's address for it.
- * Preview draws the text as Markdown, the format the server keeps a new version in, whatever format the
- * document's version stands in now.
+ * A document's text written in Markdown on the admin's screens: the document's page, a version's page and the form's
+ * Preview each draw it through the one component that draws every format, a script typed into it as text, and Preview
+ * draws the text as Markdown whatever format the version stands in (CNT-7, SEC-19).
  */
 final class DocumentMarkdownScreensTest extends AdminScreenTestCase
 {

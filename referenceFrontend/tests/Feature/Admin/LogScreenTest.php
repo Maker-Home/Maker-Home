@@ -11,11 +11,9 @@ use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 
 /**
- * The stored log's screen (LOG-4, SEC-59) through the whole frontend, the API answering
- * as the contract describes listLogEntries, which asks for a recent reauthentication. The lines are drawn
- * under the list's bar, from what the list declares: When, Level, Request id and Done by shown from the
- * start and the line's id under Add filter, each day sent as the moment it begins, each link into the
- * log drawing its pill, a mended address and a refusal above the lines.
+ * The stored log's screen through the whole frontend, the API answering as the contract describes listLogEntries, which
+ * asks for a recent reauthentication: the lines drawn under the list's bar from what the list declares, each link into
+ * the log drawing its pill (LOG-4, SEC-59).
  */
 final class LogScreenTest extends SystemScreenTestCase
 {

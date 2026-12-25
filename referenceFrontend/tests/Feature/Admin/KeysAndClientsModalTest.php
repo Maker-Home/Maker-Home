@@ -12,12 +12,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The keys and clients screens around their pages: registering a client in a modal (public/assets/modal.js,
- * <x-modal-page>), whose page holds one modal body, whose refusal goes back to the form's own page, never to the
- * page under the modal, and which, asking a reauthentication each time, closes the modal for the one dialog that
- * confirms it is you, whose answer draws the secret on a whole page, never a modal's, and keeps it nowhere; a
- * new key's answer drawn as a whole page too; a key's and an app's page sent with the tag it was drawn with;
- * and the lists, which stack on a phone and say what to do when they are empty.
+ * The keys and clients screens around their pages: registering a client in a modal whose refusal goes back to the
+ * form's own page and whose reauthentication closes the modal for the one dialog that confirms it is you, a secret
+ * drawn on a whole page and kept nowhere, a key's and an app's page sent with the tag it was drawn with, and the lists
+ * stacking on a phone (API-14, API-22).
  */
 final class KeysAndClientsModalTest extends AdminScreenTestCase
 {

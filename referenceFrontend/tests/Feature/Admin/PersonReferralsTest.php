@@ -7,10 +7,9 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 
 /**
- * A person's referrals on their admin page (REF-1, REF-4), with the client faked: in the
- * Memberships card, "Referred by" the member who referred them, leading to that member's page, with the
- * referral's status, and "{n} referrals", leading to the list of referrals kept to the referrals they made,
- * drawn disabled for a caller who may not list every membership; and neither where the server answers none.
+ * A person's referrals on their admin page, with the client faked: in the Memberships card, "Referred by" leading to
+ * the referring member's page with the referral's status, and "{n} referrals" leading to the list of referrals they
+ * made, drawn disabled for a caller who may not list every membership (REF-1, REF-4).
  */
 final class PersonReferralsTest extends AdminTestCase
 {

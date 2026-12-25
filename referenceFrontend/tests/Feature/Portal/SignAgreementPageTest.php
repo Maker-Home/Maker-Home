@@ -15,17 +15,11 @@ use Tests\Support\InPlace;
 use Tests\Support\VersionPdfs;
 
 /**
- * The page of its own that signs an agreement, the liability waiver among them (AGR-1,
- * AGR-2, AGR-5, CNT-7), and its form: the whole text of the version the address names, drawn as that
- * version is drawn, as typed or with the marks, the line that says it is signed once and kept on
- * the profile, and the box ticked and the full name typed to sign it, the box required by the page and by
- * the form's handling; signing comes back to the session's panel it was opened from,
- * or to the profile, and opened in the modal over the profile closes into its card of agreements redrawn; a refusal comes back to the page in the server's words with the name typed; a person
- * who has signed is told so with the day and offered no form, unless a newer version asks them to sign
- * again by a day, when the form is drawn with both days; a newer version opens in its place, and one
- * published between the page and the press refuses the version drawn; a link sent before, naming a key,
- * and an agreement the server does not give, go to the profile with a notice; and a visitor is sent to
- * sign in.
+ * The page of its own that signs an agreement, the liability waiver among them, and its form: the whole text of the
+ * version the address names, the box ticked and the full name typed to sign it, signing coming back to the session's
+ * panel or the profile it was opened from, a refusal coming back with the name typed, a person who has signed told so
+ * and offered no form unless a newer version asks them to sign again, a version published between the page and the
+ * press refusing the version drawn, and a visitor sent to sign in (AGR-1, AGR-2, AGR-5, CNT-7).
  */
 final class SignAgreementPageTest extends PortalTestCase
 {

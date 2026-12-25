@@ -12,13 +12,9 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The Approved and Paid tabs of the treasurer's page of instructor pay (INS-6), with the
- * client faked: the cards of what each instructor is owed, with the server's total; a card whose total is
- * not above nothing offering no Record payment; Record payment's form sending the lines ticked and
- * leaving out one unticked, after which the card leaves the tab; each refusal drawn in the form; the
- * payments, a payment's own page and the filter by instructor; Void, and a voided payment that offers
- * nothing; Record payment and Void disabled with their words; the empty tabs; and the task of
- * instructor pay saying where its line stands and leading to its tab.
+ * The Approved and Paid tabs of the treasurer's page of instructor pay, with the client faked: the cards of what each
+ * instructor is owed, Record payment's form sending the lines ticked, each refusal drawn in the form, a payment's own
+ * page, Void, both disabled with their words, and the task of instructor pay leading to its tab (INS-6).
  */
 final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 {
@@ -28,9 +24,6 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     /** What is owed, on the API. */
     private const string DUE = '/api/v1/personPaymentsDue';
 
-    /**
-     * Every page of the tabs reads the reimbursement requests beside the lines: none, unless a test says so.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -198,7 +191,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 
     /**
      * The refusals of recordPersonPayment a page draws: each one's status, its answer, the lines the
-     * server owes once it has refused (a line it refused is no longer among them), and where each field
+     * server owes once it has refused (a line it refused is not among them), and where each field
      * it names is drawn: `left` above the lines, for a line that has left the list, or `field` beside a
      * field of the form.
      *

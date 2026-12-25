@@ -15,12 +15,10 @@ use Illuminate\Support\Carbon;
 use Tests\Support\InPlace;
 
 /**
- * The System status page (ADM-17, OPS-12, SEC-59) through the whole frontend, the API
- * answering as the contract describes readSystemStatus, listMigrations, readSearchState,
- * readBackupStatus and scheduleJob: the calls it makes on opening, each line of the Database and Server
- * cards in each state, the migrations under the list's bar with their deferred steps, Try again sent as
- * a page and in place, through the reauthentication, no part that reads itself again, and each control
- * a person lacks the permission for drawn disabled.
+ * The System status page through the whole frontend, the API answering as the contract describes its operations: the
+ * calls it makes on opening, each line of the Database and Server cards in each state, the migrations under the list's
+ * bar with their deferred steps, Try again sent as a page and in place through the reauthentication, and each control a
+ * person lacks the permission for drawn disabled (ADM-17, OPS-12, SEC-59).
  */
 final class SystemStatusScreenTest extends SystemScreenTestCase
 {

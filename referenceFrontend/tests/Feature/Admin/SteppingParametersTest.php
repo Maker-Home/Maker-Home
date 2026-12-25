@@ -12,9 +12,8 @@ use Tests\Feature\Admin\Sessions\SessionsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Stepping from a record whose page's path names more than the record (ADM-1): the route's
- * other parameters, given as they are, stand in every neighbor's link beside the neighbor's id, and a page
- * that gives none links as before.
+ * Stepping from a record whose page's path names more than the record: the route's other parameters stand in every
+ * neighbor's link beside the neighbor's id, and a page that gives none links by the id alone (ADM-1).
  */
 final class SteppingParametersTest extends SessionsScreenTestCase
 {

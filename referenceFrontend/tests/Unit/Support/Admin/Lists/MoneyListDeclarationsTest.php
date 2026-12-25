@@ -22,15 +22,9 @@ use App\Support\Api\OperationPermission;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The declarations of the lists of invoices and of payments agree with the contract
- * (ADM-1, API-5): each filter is a query field of the list's operation, and of the read of neighbors where
- * the list has one, a choice offers the values its enum holds, a range of days taken as moments is of
- * moments in the contract, and each names the permissions the contract says show its field
- * (`x-shownWith`). Neither has a search or an order, since neither operation takes one; the payer is set
- * elsewhere; and the invoices' built-in views are Unpaid, Partially paid and Overdue. Shadow billing, the
- * upcoming renewals, the billing runs and a discount code's claims agree with their operations too, each choice
- * a value its field's pattern takes where the field is a list of values; the payments board and the disputes
- * step, and agree with their lists and their reads of neighbors.
+ * The declarations of the money lists agree with the contract: each filter is a query field of the list's operation and
+ * of its read of neighbors, a choice offers its enum's values, and each names the permissions that show its field
+ * (ADM-1, API-5).
  */
 final class MoneyListDeclarationsTest extends TestCase
 {

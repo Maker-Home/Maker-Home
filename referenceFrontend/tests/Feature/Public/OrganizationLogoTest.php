@@ -15,11 +15,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * The public address of the organization's logo (OPS-9) serves nobody in particular: a
- * member signed in through the browser is answered exactly as a visitor, with the logo kept for a year,
- * no cookie and no session, and the API is called with no token. An earlier logo, which the API no longer
- * gives, is not found for both. The frontend's own transport is used whole, over a faked HTTP client, so
- * the test reads the Authorization header each call really sent.
+ * The public address of the organization's logo serves nobody in particular: a member signed in through the browser is
+ * answered exactly as a visitor, with the logo kept for a year, no cookie and no session, the API called with no token,
+ * and an earlier logo the API does not give now not found for both, through the frontend's own transport whole over a
+ * faked HTTP client (OPS-9).
  */
 final class OrganizationLogoTest extends TestCase
 {

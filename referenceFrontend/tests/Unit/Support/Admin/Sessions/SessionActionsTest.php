@@ -9,6 +9,10 @@ use App\Support\Admin\Sessions\SessionActions;
 use PHPUnit\Framework\TestCase;
 use Tests\Feature\Admin\Sessions\SessionsScreenTestCase as Answers;
 
+/**
+ * Which acts a session offers by its state: a draft published, a published event given its times and never published
+ * again, a private one never published, and an ended, canceled or unknown one offering nothing.
+ */
 final class SessionActionsTest extends TestCase
 {
     public function test_a_draft_is_published_given_its_times_canceled_changed_and_started_from(): void

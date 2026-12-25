@@ -14,20 +14,13 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
- * The screens of a certification that carries permissions (PRM-3, PRM-5, PRM-7, PRM-8,
- * CERT-2, CERT-4), with the client faked: the section App permissions granted on its page, with what it opens and
- * what it carries, or that it carries nothing, open to a system admin alone and drawn disabled for anyone
- * else, and within an area what can't be limited to one drawn disabled (its save through the review is
- * CertificationPageTest's); the
- * guard's refusal of a grant by hand; a person's permissions page and a permission's holders page naming a
- * certification beside the roles; and the report's card of the holdings of certifications that carry
- * permissions, a page at a time.
+ * The screens of a certification that carries permissions, with the client faked: the section App permissions granted
+ * open to a system admin alone and drawn disabled for anyone else, the guard's refusal of a grant by hand, a
+ * certification named beside the roles on a person's permissions page and a permission's holders page, and the report's
+ * card of such holdings (PRM-3, PRM-5, PRM-7, PRM-8, CERT-2, CERT-4).
  */
 final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 {
-    /**
-     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
-     */
     #[\Override]
     protected function setUp(): void
     {

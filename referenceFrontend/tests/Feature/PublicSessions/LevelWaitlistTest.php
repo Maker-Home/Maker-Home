@@ -15,12 +15,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers as Levels;
 
 /**
- * Waiting for a pricing level on a session's panel (EVT-31, EVT-43): at a session that limits
- * its seats by numbers on its levels, a sold-out level with a number has its own "Join the waiting list for"
- * beside the form that registers at the levels with seats, and the press sends the level's id; a place in a
- * level's list is said with its level and position; a seat offered from it is taken at that level, with no
- * choice drawn; a visitor at a full session chooses the level whose list they join, and a visitor at a session
- * with seats left at another level joins a sold-out level's list from under the form that registers.
+ * Waiting for a pricing level on a session's panel: at a session that limits its seats by numbers on its levels, a
+ * sold-out level with a number has its own "Join the waiting list for" and the press sends the level's id, a place in a
+ * level's list is said with its level and position, a seat offered from it is taken at that level with no choice drawn,
+ * and a visitor chooses the level whose list they join (EVT-31, EVT-43).
  */
 final class LevelWaitlistTest extends PortalTestCase
 {

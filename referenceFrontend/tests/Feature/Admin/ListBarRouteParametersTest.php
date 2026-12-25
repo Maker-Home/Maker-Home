@@ -17,12 +17,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * A list on a record's page, whose route takes the record's id (ADM-1, REP-3, REP-7): the
- * registered lists find it by the route's own pattern, its parameter held to the route's `where`; the
- * record's filter is taken from the path alone, and a value of it in the query is mended away; every
- * address the bar builds carries it; Views lists only the views saved on that record's page; and Export
- * exports that record's rows alone. A route parameter that names no filter set elsewhere is a fault of
- * the code. The Store item's recurring items stand for every such list.
+ * A list on a record's page, whose route takes the record's id: the record's filter is taken from the path alone and
+ * mended away from the query, every address the bar builds carries it, Views lists only the views saved on that
+ * record's page, and Export exports that record's rows alone, the Store item's recurring items standing for every such
+ * list (ADM-1, REP-3, REP-7).
  */
 final class ListBarRouteParametersTest extends AdminScreenTestCase
 {

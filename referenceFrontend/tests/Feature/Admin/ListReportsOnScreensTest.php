@@ -18,13 +18,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Views on the lists whose report the server has (REP-3, ADM-1): the admin's sessions, the
- * access record, the tools, the integration keys, the storage billed at the store, the certifications and
- * the programs, each through the whole frontend with the API faked. Each registers its declaration with
- * its report, and the bar's Views holds the saved views of that report with Save as new view. No list is
- * exported from its page, so none draws Export and none reads the catalogue of reports. A view saved on
- * the list of people keeps its program, whether it was completed and a coming registration. The storage
- * the page fixes to the store keeps who bills it in a view saved there.
+ * Views on the lists whose report the server has, each through the whole frontend with the API faked: each registers
+ * its declaration with its report, the bar's Views holds the saved views of that report with Save as new view, and no
+ * list is exported from its page (REP-3, ADM-1).
  */
 final class ListReportsOnScreensTest extends AdminScreenTestCase
 {
@@ -51,11 +47,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * @param  ListDeclaration  $declaration  The list's declaration.
-     * @param  string  $page  Its page, with a filter set.
      * @param  list<string>  $opens  The permissions that open it.
-     * @param  string  $listPath  The API's list it reads.
-     * @param  string  $report  Its report's key.
      */
     #[DataProvider('lists')]
     public function test_each_list_registers_its_report_and_draws_views_and_no_export(ListDeclaration $declaration, string $page, array $opens, string $listPath, string $report): void

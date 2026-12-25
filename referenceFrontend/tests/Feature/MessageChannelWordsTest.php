@@ -9,22 +9,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * A message that goes by the person's own choice of channels is said to go on the channels they chose,
- * never to be emailed (`docs/reference/glossary.md`, channel; NTF-3). Every template is compiled as Blade
- * compiles it, so its comments fall away, and every class of the frontend but the generated client is read
- * as PHP reads it, so its comments fall away. What is left is the text of the pages and every string a
- * page can show, and none of it says that a message is emailed, mailed, sent by email or in an email,
- * except where the message is email alone, which this test names by file and by the words drawn there: a
- * sign-in, reset or set-up link sent to an address, the confirmation of an address, a mailing list, which
- * is email by definition (MSG-3), the notices that go by email to both of a person's addresses (NTF-9),
- * what a visitor with no account is sent at the address they typed (EVT-4), a signature request's email way
- * (AGR-6), an announcement or a broadcast whose author ticked email, a chat account found by its email
- * address (SLK-2), and the kit's samples. A word
- * that names the address itself, as "Email" or "Sign-in email", is not a message said to be emailed, and
- * is not read.
+ * A message that goes by the person's own choice of channels is said to go on the channels they chose, never to be
+ * emailed, in the text of every page and every string a page can show, except where the message is email alone, which
+ * this test names by file and by the words drawn there (`reference/glossary.md`, channel; NTF-3).
  *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class MessageChannelWordsTest extends TestCase

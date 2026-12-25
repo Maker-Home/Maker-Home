@@ -7,10 +7,10 @@ namespace Tests\Feature\Portal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The portal's form that asks to change the person's own sign-in address (App\Http\Controllers\Portal\SignInSecurity\ShowSignInAddressForm
- * and ChangeSignInAddress; POR-16, SEC-59, SEC-20, D200): the page begins the reauthentication,
- * one post gives it and asks the change, only the address is ever put back, and while the undo of the last
- * change can still be pressed the page says until when and offers no form.
+ * The portal's form that asks to change the person's own sign-in address
+ * (App\Http\Controllers\Portal\SignInSecurity\ShowSignInAddressForm and ChangeSignInAddress): the page begins the
+ * reauthentication, one post gives it and asks the change, only the address is ever put back, and while the undo of the
+ * last change can still be pressed the page says until when and offers no form (POR-16, SEC-59, SEC-20).
  */
 final class SignInAddressFormTest extends SignInSecurityTestCase
 {

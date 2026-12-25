@@ -10,17 +10,15 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The admin's Store where units of an item are included with a plan, a role or a certification
- * (SVC-11), with the client faked: the item form's fieldset of what includes its units, with
- * its rows sent whole, each in its own type's field, a type the person may not list drawn disabled with its
- * rows kept, and a plan the list lacks kept, hidden for an item with no numbered units; the
- * item's page that says what includes its units; a recurring item, on its page and on a person's, that
- * says what it is included with or that it is no longer; and the rows' refusals in the server's words.
+ * The admin's Store where units of an item are included with a plan, a role or a certification, with the client faked:
+ * the item form's fieldset of what includes its units with its rows sent whole, a type the person may not list drawn
+ * disabled with its rows kept, the item's page that says what includes its units, a recurring item that says what it is
+ * included with or that the plan stopped including it, and the rows' refusals in the server's words (SVC-11).
  */
 final class StoreIncludedScreensTest extends AdminScreenTestCase
 {
     /**
-     * The tote, whose units the Supporting plan, a plan the list no longer gives and a role include.
+     * The tote, whose units the Supporting plan, a plan the list does not give now and a role include.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>

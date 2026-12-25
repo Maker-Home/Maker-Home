@@ -17,14 +17,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * The imports screens, on an import source's own page and under it (MIG-3, MIG-6, R575):
- * runs listed on the source's page with their filter, pages and what each did, for each of three people:
- * one who may see the settings and the runs, one who may see only the runs, and one who may see
- * neither; the plain form starting only a dry run, and the real run started from a finished dry run's
- * page behind its confirm; a run read with its counts, why it failed, its comparison and the records it
- * could not place; each refusal in the API's words; the old addresses gone; and nothing offered to a
- * person without the permission. Each form that starts a run carries the idempotency key its page drew, kept
- * after an unsure refusal and after the dialog that confirms it is the person was cancelled.
+ * The imports screens on an import source's own page and under it: runs listed with their filter and what each did for
+ * each of three people by what they may see, the plain form starting only a dry run and the real run started from a
+ * finished dry run's page behind its confirm, a run read with its counts and comparison, and each form that starts a
+ * run carrying the idempotency key its page drew (MIG-3, MIG-6, INT-6).
  */
 final class ImportsScreenTest extends IntegrationScreenTestCase
 {

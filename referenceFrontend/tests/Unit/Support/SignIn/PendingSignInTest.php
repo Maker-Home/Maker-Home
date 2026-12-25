@@ -8,6 +8,10 @@ use App\Support\SignIn\PendingSignIn;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
+/**
+ * A pending sign-in's challenge is the base64url of its secret's SHA-256 as RFC 7636 gives it, and a new one has a
+ * secret of 43 characters, never the same twice (API-13).
+ */
 final class PendingSignInTest extends TestCase
 {
     public function test_the_challenge_is_the_base64url_of_the_secrets_sha_256_as_rfc_7636_gives_it(): void

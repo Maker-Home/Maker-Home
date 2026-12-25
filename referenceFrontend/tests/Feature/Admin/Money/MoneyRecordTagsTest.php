@@ -12,12 +12,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The forms of billing, the ledger, payments, payment reports, pricing and public checkout send back the
- * version tag of the record they were drawn from in If-Match (API-26,
- * App\Support\Admin\RecordTags): the membership's on a payer's billing page, as its read gave it; the
- * invoice's, the payment's and the refund's, each beside its idempotency key; the tax table's for a type
- * of line, and none for a class not yet made; how checkout stands for a pause. A save over a version
- * changed since is drawn in place in the server's words, with the form drawn from the record as it stands.
+ * The forms of billing, the ledger, payments, payment reports, pricing and public checkout send back the version tag of
+ * the record they were drawn from in If-Match, each beside its idempotency key where it has one, and a save over a
+ * version changed since is drawn in place in the server's words with the form drawn from the record as it stands
+ * (API-26).
  */
 final class MoneyRecordTagsTest extends AdminScreenTestCase
 {

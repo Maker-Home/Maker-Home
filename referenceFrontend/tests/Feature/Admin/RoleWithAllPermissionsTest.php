@@ -8,10 +8,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\PermissionsFormAssertions;
 
 /**
- * A role with All permissions, the global admin permission, has every permission (D295):
- * its page, which is its form, draws All permissions ticked and every card's cells and ticks ticked and disabled, and sends
- * All permissions as it is; the list of roles shows it with the badge All. A change the server refuses
- * is shown in the server's words.
+ * A role with All permissions, the global admin permission, has every permission: its page draws All permissions ticked
+ * and every card's cells ticked and disabled and sends All permissions as it is, the list of roles shows it with the
+ * badge All, and a change the server refuses is shown in the server's words (PRM-3).
  */
 final class RoleWithAllPermissionsTest extends AdminScreenTestCase
 {

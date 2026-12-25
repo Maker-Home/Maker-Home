@@ -11,10 +11,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The kit's dropdown button (resources/views/components/dropdown.blade.php and its parts item, divider and
- * header): a <details> element whose summary is the kit's button and whose list is the kit's
- * dropdown-menu, so it opens with script off; its lines a link, a button that sends its form, a line the
- * person may not use with the kit's sentence under its words, a line that asks first, a rule and a heading.
+ * The kit's dropdown button (resources/views/components/dropdown.blade.php and its parts): a <details> element whose
+ * summary is the kit's button and whose list is the kit's dropdown-menu, so it opens with script off, its lines a link,
+ * a button that sends its form, a line the person may not use with the kit's sentence, a line that asks first, a rule
+ * and a heading.
  */
 final class KitDropdownTest extends TestCase
 {

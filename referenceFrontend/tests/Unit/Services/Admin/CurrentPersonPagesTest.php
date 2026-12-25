@@ -16,6 +16,10 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\MemorySignInStore;
 use Tests\Support\ScriptedApiTransport;
 
+/**
+ * The current person's pages hold what the read of who is calling answers and ask nothing else, and nobody signed in or
+ * a refused token holds nothing.
+ */
 final class CurrentPersonPagesTest extends TestCase
 {
     private const string PERSON_ID = 'PersonId';

@@ -9,12 +9,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * The home covers classes and events: `/sessions`, the old address of the calendar's own page, leads a
- * visitor to the visitor's home and a person signed in to the member's home, keeping what the address
- * asked of the calendar and nothing else of it; neither menu offers a page of classes and events. Each
- * view of the home's calendar asks the server for its own span of days, and a line of it opens the session's
- * own page, naming the calendar's list and month, the parts the panel redraws when it closes after a
- * press in it. What the calendar draws of each session is held by CalendarPagesTest.
+ * The home covers classes and events: `/sessions` leads a visitor to the visitor's home and a person signed in to the
+ * member's home, keeping what the address asked of the calendar, neither menu offers a page of classes and events, each
+ * view of the home's calendar asks the server for its own span of days, and a line of it opens the session's own page
+ * naming the parts the panel redraws when it closes (EVT-2, POR-8).
  */
 final class SessionsTest extends PortalTestCase
 {

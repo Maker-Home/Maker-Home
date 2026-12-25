@@ -10,9 +10,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\ViolationAnswers as V;
 
 /**
- * The Violations list in the menu's group Reports (VIO-10, ADM-1), with the client faked: the menu's entry, the
- * list's bar with its built-in views, a row's link to the violation's page carrying the list's address so the page
- * steps, the person by name, and a filter of the address sent to the API.
+ * The Violations list in the menu's group Reports, with the client faked: the menu's entry, the list's bar with its
+ * built-in views, a row's link carrying the list's address so the violation's page steps, the person by name, and a
+ * filter of the address sent to the API (VIO-10, ADM-1).
  */
 final class ViolationsListTest extends AdminTestCase
 {

@@ -18,15 +18,10 @@ use Tests\Support\ItemAnswers;
 use Tests\Support\ProgramAnswers;
 
 /**
- * The documents a program and a certification carry, on the admin's screens (CNT-7, CNT-1,
- * PRM-5), with the client faked: the card Documents of a program's and of a certification's page, in their
- * order with "Must be signed", and with none, with no press of its own; the group Documents of each one's
- * Edit, a program's leaving out what is required for anything unless it carries it, its ticks in order, sent in the one change only where they changed, ordered by the positions sent,
- * and a refusal drawn on the form again with the ticks and positions put back; a
- * certification's New document, starting at its holders, sent with its key; a steward's document page,
- * opened where the document says they may change it and refused where it does not, its Edit sending the
- * tag, its Delete and its Edit's menu tick disabled; "Carried by" on Where it is shown; and the audience of the
- * people registered for a class of its program.
+ * The documents a program and a certification carry, on the admin's screens, with the client faked: the card Documents
+ * of each one's page, the group Documents of each one's Edit sending its ticks in the one change only where they
+ * changed, a steward's document page opened only where the document says they may change it, and the audience of the
+ * people registered for a class of its program (CNT-7, CNT-1, PRM-5).
  */
 final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 {

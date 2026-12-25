@@ -18,14 +18,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * What a registration lets its holder into, on a session's admin page (EVT-34, EVT-37, EVT-39):
- * the Access card drawn from the server's answer with no press of its own; the Access group of the session's
- * Edit, drawn from the session while people register here, sent whole only where it changed, inside the facts'
- * call, the first of the save, with the tag the form carries; the access refused with what was typed kept at
- * its door; the group disabled without the session's permission, a list the
- * person may not see carried unchanged, and the group following the range chosen for a session of a run; and
- * the Access log of who came in on the class's passes and each unlock. The behaviour of each field of the group is the shared
- * partial's, held by the program form's tests.
+ * What a registration lets its holder into, on a session's admin page: the Access card drawn from the server's answer,
+ * the Access group of the session's Edit sent whole only where it changed inside the facts' call with the tag the form
+ * carries, the group disabled without the session's permission, a list the person may not see carried unchanged, and
+ * the Access log of who came in on the class's passes (EVT-34, EVT-37, EVT-39).
  */
 final class SessionAccessScreensTest extends SessionsScreenTestCase
 {

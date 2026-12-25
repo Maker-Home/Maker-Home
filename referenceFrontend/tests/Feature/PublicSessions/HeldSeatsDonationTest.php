@@ -17,10 +17,9 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * A donation on a session's held seats (PAY-18), for a visitor, with the client faked: a
- * choice under the discount code sends the donation with the secret this browser keeps, and the side
- * draws the donation's line and the total as the server answered them, its Pay button's amount with them;
- * "No donation" takes it off. Each press acts in place.
+ * A donation on a session's held seats, for a visitor, with the client faked: a choice under the discount code sends
+ * the donation with the secret this browser keeps and the side draws the donation's line and the total as the server
+ * answered them, "No donation" takes it off, and each press acts in place (PAY-18).
  */
 final class HeldSeatsDonationTest extends PortalTestCase
 {

@@ -12,9 +12,8 @@ use Tests\Support\PricingLevelAnswers as Levels;
 use Tests\TestCase;
 
 /**
- * The parts of the pages that draw a session's pricing levels (EVT-43): the choice of a level
- * for each person registered, with a level sold out drawn disabled and never left out, and the count of
- * each level above a roster.
+ * The parts of the pages that draw a session's pricing levels: the choice of a level for each person registered, with a
+ * level sold out drawn disabled and never left out, and the count of each level above a roster (EVT-43).
  */
 final class PricingLevelViewsTest extends TestCase
 {

@@ -26,17 +26,16 @@ use Tests\Support\RoutedApiTransport;
 use Tests\Support\ScriptedApi;
 
 /**
- * The base of every test that boots the frontend's application. Each test gets a freshly booted
- * application, in the run's own world (Tests\TestRun). There is no database and no cleanup between
- * tests. Time comes from `ClockInterface`, bound to Carbon, so `travelTo()` moves it. A test of one
- * class with its collaborators faked extends PHPUnit's own TestCase instead.
+ * The base of every test that boots the frontend's application: each test gets a freshly booted application in the
+ * run's own world (Tests\TestRun), with no database and no cleanup between tests, and time from `ClockInterface` bound
+ * to Carbon, so `travelTo()` moves it, while a test of one class with its collaborators faked extends PHPUnit's own
+ * TestCase instead.
  *
- * Every page with a guided tour reads the tours the person has taken, and the first page after a sign-in
- * reads the theme they chose, each from the frontend's app data for them ({@see FrontendAppData}). A test
- * reads it, and who is calling for it, from a member system that is away, through a transport of their
- * own, so neither read is among the calls the test scripts, every tour is drawn as unknown and the theme
- * is the cookie's; a test of the tours or the theme themselves reads it through the test's own transport
- * ({@see self::readAppData()}).
+ * Every page with a guided tour reads the tours the person has taken, and the first page after a sign-in reads the
+ * theme they chose, each from the frontend's app data for them ({@see FrontendAppData}); a test reads it, and who is
+ * calling for it, from a member system that is away, through a transport of their own, so neither read is among the
+ * calls the test scripts, every tour is drawn as unknown and the theme is the cookie's, and a test of the tours or the
+ * theme themselves reads it through the test's own transport.
  */
 abstract class TestCase extends LaravelTestCase
 {

@@ -11,6 +11,10 @@ use App\Support\Admin\TaskListWords;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers;
 
+/**
+ * A task list's words for one item and for several, its key in words where it has none here, and the plan, day and
+ * program a member without access yet is named with (QUE-3).
+ */
 final class TaskListWordsTest extends TestCase
 {
     public function test_a_task_list_reads_its_words_for_one_item_and_for_several(): void

@@ -9,17 +9,12 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * The kit and the features' parts are two folders (docs/codingStandards.md, Pages). Every view is walked,
- * its comments removed, and each component it writes or includes by name is read: `<x-button>` is the
- * kit's components/button.blade.php, and `<x-feature::billing.pay-with>` is features/billing/pay-with.blade.php.
- * No component of the kit, its layouts and its own reference parts aside, draws a feature's part; the
- * layouts are left out because they are what draws the shell's parts. And no component of the kit, its
- * layouts and its own reference parts aside, is drawn from one feature's folder alone, which is what a
- * feature's own part looks like: the layouts and the pages count as the kit's own users. The kit's own
- * reference pages, which draw every component as a sample, are not counted as a use.
+ * The kit and the features' parts are two folders, on every view walked: no component of the kit, its layouts and its
+ * own reference parts aside, draws a feature's part or is drawn from one feature's folder alone (`codingStandards.md`,
+ * Pages).
  *
- * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before every
- * change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class KitFoldersTest extends TestCase

@@ -12,10 +12,9 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * A donation on the join page (PAY-18), with the client faked: under the discount code, a
- * choice sends the donation with the session's secret, an amount of the giver's choosing with it in minor
- * units, and the page draws the donation's line and the total as the server answered them, the Pay
- * button's amount with them; "No donation" takes it off. Each press acts in place.
+ * A donation on the join page, with the client faked: a choice sends the donation with the session's secret, an amount
+ * of the giver's choosing in minor units, the page draws the donation's line and the total as the server answered them,
+ * "No donation" takes it off, and each press acts in place (PAY-18).
  */
 final class JoinDonationTest extends JoinTestCase
 {

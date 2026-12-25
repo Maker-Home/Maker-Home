@@ -15,13 +15,11 @@ use Tests\Support\ItemAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Changing the option of a registration, its pricing level (EVT-44, W-134): Registrations
- * offers Change option where the session has several options, drawn disabled with why where the server says
- * it may not be changed now; the form lists each other option with what it costs or gives back, a sold-out one
- * disabled; a change that costs the same or less goes back to the page saying what goes back; a dearer one
- * made by an admin or an instructor goes on to the code the person scans, and that code's page pays it, with
- * no sign-in; a person may pay a dearer one with their saved card, sent the amount the page drew; an admin
- * who may not charge sees that choice disabled; and the cancel box says from when the materials fee is kept.
+ * Changing the option of a registration, its pricing level: Registrations offers Change option where the session has
+ * several options, drawn disabled with why where the server says it may not be changed now, the form lists each other
+ * option with what it costs or gives back, a dearer one made by an admin or an instructor goes on to the code the
+ * person scans, a person may pay a dearer one with their saved card, and an admin who may not charge sees that choice
+ * disabled (EVT-44, W-134).
  */
 final class OptionChangeTest extends PortalTestCase
 {

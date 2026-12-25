@@ -14,16 +14,13 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Appeal in the portal (EVT-22), with the client faked: offered beside the home's warning
- * for a missed class and under a past no-show in the person's registrations while its last day has not
- * passed and no appeal of it is on file, and the appeal's status in its place once one is; its modal,
- * which says the class and its day and sends the reason with its own key, then closes into the parts that
- * show the no-show, redrawn, with the notice; a refusal drawn in the modal in the server's words, the key
- * given back after an answer whose outcome is not known; and a guardian's appeal of their child's no-show.
+ * Appeal in the portal, with the client faked: offered beside the home's warning for a missed class and under a past
+ * no-show while its last day has not passed and no appeal is on file, its modal sending the reason with its own key and
+ * closing into the parts redrawn, a refusal drawn in the modal with the key given back after an unsure answer, and a
+ * guardian's appeal of their child's no-show (EVT-22).
  */
 final class NoShowAppealTest extends PortalTestCase
 {
-    /** The person stands on no waiting list, and has nothing coming up, unless a test says otherwise. */
     #[\Override]
     protected function setUp(): void
     {

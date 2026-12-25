@@ -16,8 +16,7 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Each moment is counted from the clock. Every fact of a line is the server's; these hold the words a
- * line puts on them, and that nothing is worked out.
+ * The words a calendar line puts on the server's facts, nothing worked out, with each moment counted from the clock.
  */
 final class CalendarLinesTest extends TestCase
 {

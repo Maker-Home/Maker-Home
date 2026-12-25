@@ -9,6 +9,10 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The steps of the text consent form, read from what the session keeps: the first step with nothing kept, a code sent,
+ * a number confirmed, a number changed on the record since, and a step kept in a shape it does not know.
+ */
 final class TextConsentStepsTest extends TestCase
 {
     /** The number on the record. */

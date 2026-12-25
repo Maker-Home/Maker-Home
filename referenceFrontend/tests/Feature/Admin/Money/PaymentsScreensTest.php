@@ -19,13 +19,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
- * The admin's payments (PAY-5, PAY-10, PAY-11, PAY-16, PAY-24, W-15, W-123), with the
- * client faked: the list under the list's bar, kept to a payer another page sets, and one payment, every
- * amount drawn as money; a refund in its two steps, the
- * order moving nothing and the confirmation asking a reauthentication, with the question of the
- * paid-through day for dues; a disputed payment offering no refund; a payment awaiting a decision with
- * its two ways out; money given back outside; a refund and a charge settled by hand; the payment's
- * charge, dispute and refunds waiting; the stuck charges and refunds; and the calls each page makes.
+ * The admin's payments, with the client faked: the list under the list's bar, one payment with every amount drawn as
+ * money, a refund in its two steps with the confirmation asking a reauthentication, a disputed payment offering no
+ * refund, a payment awaiting a decision with its two ways out, money given back outside, and the stuck charges and
+ * refunds (PAY-5, PAY-10, PAY-11, PAY-16, PAY-24, W-15, W-123).
  */
 final class PaymentsScreensTest extends AdminScreenTestCase
 {

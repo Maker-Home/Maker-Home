@@ -15,11 +15,10 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The permissions component (<x-feature::permissions.permissions>) and the grid it draws (PermissionGrid), from a catalogue in
- * the contract's shape made here: cells ticked, half-ticked and clear, the grey dash, the extra ticks after
- * the four, the row tick, each disabled state with its words, All permissions, the counts, an opened row,
- * the built-in blocks, "Also", the card's band and its heading levels, the inputs' values and words, and
- * the page without script.
+ * The permissions component (<x-feature::permissions.permissions>) and the grid it draws (PermissionGrid), from a
+ * catalogue in the contract's shape made here: cells ticked, half-ticked and clear, each disabled state with its words,
+ * All permissions, the counts, an opened row, the built-in blocks, the inputs' values and words, and the page without
+ * script (PRM-3).
  */
 final class PermissionsComponentTest extends TestCase
 {

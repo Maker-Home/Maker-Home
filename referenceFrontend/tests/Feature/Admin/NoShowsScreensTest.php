@@ -21,15 +21,11 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The admin's pages of no-shows (EVT-21, QUE-3), with the client faked: the list of blocks
- * with rows and empty, its Status filter and its built-in views; a block's page in each status, with
- * Approve, Decline and End block as the calls they send and a refusal kept on the page; the person's
- * history of no-shows on a block's page, each row's count and what became of it, the block's own row
- * marked, its pager and a refusal of it; Excuse and Clear excuse offered by a row's own state, from a
- * block's page and a person's, each coming back where it was sent from; the No-shows card of a person's
- * page with and without the permission to read blocks, and with a warning alone; the task and where it leads;
- * an admin's registering of a blocked person refused in the server's words; and each control drawn
- * disabled for a person without its permission, the menu's entry among them.
+ * The admin's pages of no-shows, with the client faked: the list of blocks with its Status filter and views, a block's
+ * page in each status with Approve, Decline and End block, the person's history of no-shows, Excuse and Clear excuse
+ * each coming back where sent from, the No-shows card of a person's page, the task, an admin's registering of a blocked
+ * person refused in the server's words, and each control drawn disabled for a person without its permission (EVT-21,
+ * QUE-3).
  */
 final class NoShowsScreensTest extends SessionsScreenTestCase
 {

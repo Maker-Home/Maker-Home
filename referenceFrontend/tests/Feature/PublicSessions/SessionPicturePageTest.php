@@ -9,13 +9,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * A session's picture on the pages people see (EVT-1, EVT-38), drawn from the URL the API
- * gives (<x-picture>): under the title on the session's own page, with the Open Graph tags that let a place
- * that shows a link draw it, and small beside each line of the calendar's list. A visitor's pages and the
- * tags draw from the public address, the one the server hands to each place, and the tags are written for
- * a session open to everyone alone. A signed-in person's pages draw through the pictures' one address, by
- * their own credentials. A session for members draws its picture to everyone and has no og:image, and the
- * month and the week draw none.
+ * A session's picture on the pages people see, drawn from the URL the API gives (<x-picture>): under the title on the
+ * session's own page with the Open Graph tags, and small beside each line of the calendar's list, a visitor's pages
+ * drawing from the public address and a signed-in person's through the pictures' one address, a session for members
+ * drawing its picture to everyone with no og:image, and the month and the week drawing none (EVT-1, EVT-38).
  */
 final class SessionPicturePageTest extends PortalTestCase
 {

@@ -12,9 +12,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * Onboarding's list of steps in the kit (resources/views/features/onboarding/onboarding.blade.php and
- * onboarding/step.blade.php): the count, each mark with its word, the one button in each of its states, a
- * row with no button and a refusal; and its page in the kit (/components/onboarding).
+ * Onboarding's list of steps in the kit (resources/views/features/onboarding): the count, each mark with its word, the
+ * one button in each of its states, a row with no button and a refusal, and its page in the kit
+ * (/components/onboarding).
  */
 final class KitOnboardingTest extends TestCase
 {

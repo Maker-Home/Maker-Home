@@ -10,6 +10,10 @@ use App\Http\Controllers\Admin\Store\ItemInput;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * What an item's form sends: each price in minor units of the organization's currency, the grace in seconds, a donation
+ * of any amount with no amount, and a malformed field answered on its field.
+ */
 final class ItemInputTest extends TestCase
 {
     /**

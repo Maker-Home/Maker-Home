@@ -9,9 +9,8 @@ use App\Support\Admin\ActivityWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A type of activity a newer server gives, which the contract this frontend was made from does not hold,
- * so no scripted answer can carry it: it is named "Other", in its link and in its line. A scan whose line
- * names no tool and no area says "a reader", and never the area's id the line carries as its place.
+ * The words of a person's activity line: a type of activity a newer server gives is named "Other", and a scan whose
+ * line names no tool and no area says "a reader", never the area's id.
  */
 final class ActivityWordsTest extends TestCase
 {

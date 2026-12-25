@@ -7,10 +7,9 @@ namespace Tests\Feature\Admin;
 use Tests\TestCase;
 
 /**
- * The permissions component's script runs wherever the component is drawn: each page that draws it, and
- * each page that opens in a modal a form that draws it, names public/assets/permissions.js in its scripts,
- * since a page drawn in a modal or a part redrawn in place brings no script of its own and the script
- * starts every component the modal or the part brings.
+ * The permissions component's script runs wherever the component is drawn: each page that draws it, and each page that
+ * opens in a modal a form that draws it, names public/assets/permissions.js in its scripts, since a page drawn in a
+ * modal or a part redrawn in place brings no script of its own.
  */
 final class PermissionsScriptLoadedTest extends TestCase
 {

@@ -16,13 +16,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * Frontend components as a reference (ADM-20): the overview and every group's page are drawn
- * in the reference's own layout, with the menu's four sections and the page shown marked; the overview's
- * two indexes link to every group of the kit (App\Enums\KitGroup) and of the theme (App\Enums\ThemeGroup)
- * and to each entry there; each group's page holds an entry for each of its components with its heading,
- * its line and its usage; every component under resources/views/components is named by exactly one entry;
- * each theme page holds its elements; and a group that does not exist, or a page in a face's layout, is not
- * found.
+ * Frontend components as a reference: the overview and every group's page drawn in the reference's own layout, the
+ * overview's two indexes linking to every group of the kit and of the theme, each group's page holding an entry for
+ * each of its components, every component under resources/views/components named by exactly one entry, and a group that
+ * does not exist not found (ADM-20).
  */
 final class KitGroupsTest extends TestCase
 {

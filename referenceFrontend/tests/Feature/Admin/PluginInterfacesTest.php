@@ -7,11 +7,9 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin's Plugin interfaces pages (INT-19, ADM-20), drawn from listPluginInterfaces alone:
- * the index shows how a plugin is written and lists every interface by its group, each leading to its own
- * page; the page of an interface draws it alone, with a card each of the objects its methods name and those
- * they hold, which a signature's typed object leads to, and an id the server does not have is not found;
- * neither names an installed plugin; and a refused read is drawn in the page's place.
+ * The admin's Plugin interfaces pages, drawn from listPluginInterfaces alone: the index lists every interface by its
+ * group, the page of an interface draws it with a card each of the objects its methods name, neither names an installed
+ * plugin, and a refused read is drawn in the page's place (INT-19, ADM-20).
  */
 final class PluginInterfacesTest extends AdminScreenTestCase
 {

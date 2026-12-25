@@ -18,15 +18,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The two pages a registration's confirmation leads to (EVT-4, EVT-7, SEC-32), with the
- * client faked: each landing exchanges the secret and goes on to an address with none, keeping the token;
- * a link of the other type, or one that does not work, leads to the page that says so; the
- * registration's page shows that one registration, with when and where, and cancels it behind a box that
- * says first what is given back, or says it is too late, and afterwards says what is refunded and what
- * was added to the person's credit, as the server answered; where later registrations rest on it, it warns
- * and cancels them too; the address's page names nobody, says what the
- * press does, and once pressed says what it gave; and with no token either page says to open the link
- * again and calls nothing.
+ * The two pages a registration's confirmation leads to, with the client faked: each landing exchanges the secret and
+ * goes on to an address with none, the registration's page shows that one registration and cancels it behind a box that
+ * says first what is given back, warning where later registrations rest on it, the address's page names nobody and says
+ * what the press does, and with no token either page says to open the link again (EVT-4, EVT-7, SEC-32).
  */
 final class RegistrationLinksTest extends PortalTestCase
 {
@@ -359,7 +354,6 @@ final class RegistrationLinksTest extends PortalTestCase
     /**
      * @param  array<string, mixed>  $answer  What the press answers.
      * @param  list<string>  $seen  What the page says, in order.
-     * @param  string  $unseen  What it does not say.
      */
     #[DataProvider('outcomes')]
     public function test_once_pressed_the_page_says_what_the_server_answered_it_gave(array $answer, array $seen, string $unseen): void

@@ -14,12 +14,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's Who's here page (HW-10, SEC-67), with the client faked: the entry of the
- * Access group, offered to a person who may read who is in the building and drawn disabled for anyone
- * else; each row's name, a link to the person's page only where the answer gives their id and the caller
- * may read people, plain text otherwise, its area and its last scan; the list drawn with no part that
- * reads itself again; the links that filter by an area at the top, each redrawing the list in place and as
- * a page; the empty list; and a refused list drawn in the list's place.
+ * The admin's Who's here page, with the client faked: the entry of the Access group drawn disabled for a person who may
+ * not read who is in the building, each row's name a link only where the caller may read people, its area and last
+ * scan, the links that filter by an area redrawing the list in place, the empty list, and a refused list drawn in the
+ * list's place (HW-10, SEC-67).
  */
 final class PresencesScreenTest extends AdminScreenTestCase
 {

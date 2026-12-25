@@ -9,6 +9,10 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The reader of a form's input: fields read as sent, a field of another shape as empty, a whole number told from an
+ * empty field and from text, a query field read from the query alone, and groups keeping their texts by key.
+ */
 final class FormInputTest extends TestCase
 {
     public function test_fields_are_read_as_sent_and_a_field_of_another_shape_reads_as_empty(): void

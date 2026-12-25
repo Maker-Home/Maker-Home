@@ -9,8 +9,8 @@ use Tests\Support\ContractAnswers;
 use Tests\Support\ScriptedApiTransport;
 
 /**
- * The check the scripted transports make of every answer a test scripts (API-1): what the
- * contract gives passes, and a status, a refusal code or a body it does not give is named.
+ * The check the scripted transports make of every answer a test scripts: what the contract gives passes, and a status,
+ * a refusal code or a body it does not give is named (API-1).
  */
 final class ContractAnswersTest extends TestCase
 {

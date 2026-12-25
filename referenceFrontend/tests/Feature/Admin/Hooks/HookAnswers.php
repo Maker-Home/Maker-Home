@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Hooks;
 
 /**
- * The webhooks' records as the API answers them, for the tests of their screens: an outgoing webhook
- * subscription, a delivery and a stored incoming webhook, each built from the moment the test runs at.
+ * The webhooks' records as the API answers them, for the tests of their screens: an outgoing webhook subscription, a
+ * delivery and a stored incoming webhook, each built from the moment the test runs at.
  */
 trait HookAnswers
 {

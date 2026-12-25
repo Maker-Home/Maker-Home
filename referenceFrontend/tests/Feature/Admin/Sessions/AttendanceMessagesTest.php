@@ -9,10 +9,9 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * The messages about a registration on the admin's side (EVT-46), with the client faked: the
- * thread, with whom each message went to, on which channel and where it stands, as the server gives it to an
- * admin who reads every registration, and Send, drawn disabled with the kit's sentence for an admin who may
- * not write about registrations.
+ * The messages about a registration on the admin's side, with the client faked: the thread with whom each message went
+ * to, on which channel and where it stands, and Send drawn disabled with the kit's sentence for an admin who may not
+ * write about registrations (EVT-46).
  */
 final class AttendanceMessagesTest extends SessionsScreenTestCase
 {

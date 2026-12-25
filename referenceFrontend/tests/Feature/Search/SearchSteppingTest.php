@@ -10,14 +10,10 @@ use Tests\Feature\Admin\AdminTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Stepping through a search's results from a record's page (ADM-1, D212, readSearchNeighbors),
- * with the client faked: a line of the people and of the sessions carries the address of its group's page
- * of lines and its place among them, on the page of every group's first lines and on a group's page, where
- * the place counts the pages before; a line of another group carries neither. A person's page opened from
- * a search draws Back to the search's page and Previous and Next to the neighbors the server answers, with
- * no place, and draws Back alone, calling nothing, for an address or a place it cannot check, and where
- * the read fails: to the page the address names where it is a page of the admin screens, and to the list
- * of people otherwise.
+ * Stepping through a search's results from a record's page (readSearchNeighbors), with the client faked: a line of the
+ * people and of the sessions carries the address of its group's page of lines and its place among them, a person's page
+ * opened from a search draws Back to the search's page and Previous and Next to the neighbors the server answers, and
+ * draws Back alone for an address or a place it cannot check (ADM-1, ADM-13).
  */
 final class SearchSteppingTest extends AdminTestCase
 {

@@ -15,13 +15,9 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * Assigning a card to a person and replacing one of theirs, from the Access cards card of the Access section of their page
- * (ACC-6, ACC-18), with the client faked. Assign card in the card's header and Replace on
- * each current card's row open the one form in a modal, and each is drawn disabled, with words that say
- * why, for an admin who may not assign cards. The form sends the number exactly as it was typed, the name
- * where one was typed, and the card it replaces; its save redraws the card in place. Each refusal is drawn
- * in the form in the server's words, beside the field it names. The number is never drawn again, and is
- * in no session, no log and no flashed field, after a refusal and after a success.
+ * Assigning a card to a person and replacing one of theirs from the Access cards card of their page, with the client
+ * faked: the form sends the number exactly as typed, each refusal is drawn in the server's words beside its field, and
+ * the number is never drawn again and is in no session, log or flashed field (ACC-6, ACC-18).
  */
 final class AccessCardAssigningTest extends AdminTestCase
 {

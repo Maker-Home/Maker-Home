@@ -10,12 +10,10 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 
 /**
- * A form sent in place (public/assets/parts.js), with the header that names the parts its answer
- * redraws, is answered as a form sent from a modal is (App\Http\Middleware\RespondToModal), on a real form,
- * assigning a membership: saved, it is `204` with the page to read in `MH-Go`; refused, the redirect
- * stands, so the script reads the page with the refusal beside its form; a reauthentication asked is a
- * `204` to the page under it, which draws the one dialog that confirms it is you, so the script goes
- * there; and without the header the form is answered as it always was.
+ * A form sent in place (public/assets/parts.js), with the header that names the parts its answer redraws, is answered
+ * as a form sent from a modal is (App\Http\Middleware\RespondToModal): saved, `204` with the page to read in `MH-Go`;
+ * refused, the redirect stands; a reauthentication asked, a `204` to the page under it; and without the header as it
+ * always was.
  */
 final class InPlaceAnswerTest extends AdminTestCase
 {

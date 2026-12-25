@@ -21,10 +21,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): no membership card, and a warning of
- * the standing only where it asks something of the person or stops the membership counting, a block from registering for missed classes with the day it ends, the warning for a missed
- * class with Acknowledge, and the cards and banners later packages add; and the member's shell every portal page is drawn in: the bar and its groups,
- * the account menu under the person's name, and the switch to the admin pages for a person with a role.
+ * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): no membership card, a warning of the standing only
+ * where it asks something of the person or stops the membership counting, a block from registering for missed classes,
+ * the warning for a missed class with Acknowledge, and the member's shell every portal page is drawn in with the bar,
+ * the account menu and the switch to the admin pages for a person with a role.
  */
 final class HomeTest extends PortalTestCase
 {
@@ -79,10 +79,6 @@ final class HomeTest extends PortalTestCase
         ];
     }
 
-    /**
-     * @param  string  $standing  The standing the API answers.
-     * @param  ?string  $warning  What the home warns of; null where it draws no warning.
-     */
     #[DataProvider('standings')]
     public function test_a_standing_is_warned_of_only_where_it_asks_something_or_stops_the_membership_counting(string $standing, ?string $warning): void
     {

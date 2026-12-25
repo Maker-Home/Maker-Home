@@ -11,10 +11,10 @@ use Dom\HTMLDocument;
 use Tests\Support\InPlace;
 
 /**
- * A session's page is its form (D317): the head names the form and takes the session's new
- * tag after a press on an attached record, the form holds what is no field before its first section, a
- * group is open only to who may change it and is not read where it is posted anyway, and a double
- * booking is drawn at the place with Book anyway beside its words.
+ * A session's page is its form: the head names the form and takes the session's new tag after a press on an attached
+ * record, the form holds what is no field before its first section, a group is open only to who may change it and is
+ * not read where it is posted anyway, and a double booking is drawn at the place with Book anyway beside its words
+ * (EVT-1, EVT-25).
  */
 final class SessionPageFormTest extends SessionsScreenTestCase
 {

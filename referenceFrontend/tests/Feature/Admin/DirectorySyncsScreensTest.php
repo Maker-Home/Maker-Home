@@ -15,15 +15,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Directory sync page (SLK-4), with the client faked: each directory sync with the part
- * of the directory it follows, its channel named with its chat service, whether it removes people, when it
- * last synced and its status; the empty list and a refused one; Add drawn disabled where no chat plugin
- * syncs channels; Add a directory sync, a page that is its form under the record head, with one chat service
- * and with two, saying how many channels it shows where the chat services hold more, that adds an existing
- * channel or a new one, with the key it sends, again after the reauthentication the API asks, drawn over the
- * page, and kept when that dialog is cancelled; each refusal drawn on the page, one naming the channel's name
- * under Name; Stop syncing confirmed and the list redrawn in place; and Add, Sync and Stop syncing drawn
- * disabled for a person who may view and not manage directory syncs.
+ * The Directory sync page, with the client faked: each directory sync with its channel and status, Add a directory sync
+ * as a page that is its form sending its key again after the reauthentication, Stop syncing confirmed and the list
+ * redrawn in place, and Add, Sync and Stop syncing drawn disabled for a person who may view and not manage directory
+ * syncs (SLK-4).
  */
 final class DirectorySyncsScreensTest extends AdminScreenTestCase
 {

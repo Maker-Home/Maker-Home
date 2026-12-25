@@ -11,9 +11,8 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * An import run's page (ADM-1, MIG-3): under the record head with no Save, stepping through its
- * plugin's runs as the plugin's page filtered them, Back to that page as it was opened, and the real run as
- * the head's one act.
+ * An import run's page: under the record head with no Save, stepping through its plugin's runs as the plugin's page
+ * filtered them, Back to that page as it was opened, and the real run as the head's one act (ADM-1, MIG-3).
  */
 final class ImportRunPageTest extends IntegrationScreenTestCase
 {

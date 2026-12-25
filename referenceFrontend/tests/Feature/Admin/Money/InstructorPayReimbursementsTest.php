@@ -9,13 +9,10 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The treasurer's answers to reimbursement requests that name a class, on the page of instructor pay
- * (PAY-76 to PAY-78), with the client faked: the Waiting tab's card Reimbursements waiting lists
- * each request on a class with its receipt and its way, and its Approve and Decline open the one form of that
- * answer, marked as opened from here; Approve sends no amount where it is the one asked and the amount with the
- * reason where less, and comes back here; Decline sends the reason; both are drawn disabled without the
- * permission; and the Approved tab offers Void on a reimbursement line, whose form sends the reason and comes back
- * to it.
+ * The treasurer's answers to reimbursement requests that name a class, on the page of instructor pay, with the client
+ * faked: the Waiting tab's card lists each request with its receipt and way, Approve sends the amount and reason only
+ * where less than asked, Decline sends the reason, both drawn disabled without the permission, and the Approved tab
+ * offers Void on a reimbursement line (PAY-76 to PAY-78).
  */
 final class InstructorPayReimbursementsTest extends AdminScreenTestCase
 {

@@ -22,6 +22,10 @@ use Tests\Support\Admin\ReauthenticationsHarness;
 use Tests\Support\FakeApiTransport;
 use Tests\Support\MemoryLogger;
 
+/**
+ * An opened link is kept, read back and forgotten, a step that signs in forgets it, and a link that does not work or a
+ * landing refused goes back to the page that says so with nothing kept.
+ */
 final class LinkPagesTest extends TestCase
 {
     private const string OPENING = '0Sa09f55';

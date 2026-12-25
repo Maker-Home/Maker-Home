@@ -24,11 +24,11 @@ use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
 /**
- * The base of the admin screens' tests: the frontend whole, through its kernel, with the API transport
- * faked by the answers the contract describes ({@see A}), and a person signed in who holds the
- * permissions a test names. The menu asks the API what the person may do on every page, and the clock of
- * the pages is the organization's, so both are scripted here; the calendar the member's pages draw has
- * nothing on it unless a test scripts its own.
+ * The base of the admin screens' tests: the frontend whole, through its kernel, with the API transport faked by the
+ * answers the contract describes ({@see A}), and a person signed in who holds the permissions a test names.
+ *
+ * The menu asks the API what the person may do on every page, and the clock of the pages is the organization's, so both
+ * are scripted here; the calendar the member's pages draw has nothing on it unless a test scripts its own.
  */
 abstract class AdminScreenTestCase extends TestCase
 {
@@ -161,7 +161,7 @@ abstract class AdminScreenTestCase extends TestCase
 
     /**
      * Assert that a page draws every control a person lacks the permission for, disabled, in place of
-     * leaving it out (docs/codingStandards.md, Pages). The page is drawn twice, from answers the test
+     * leaving it out (`codingStandards.md`, Pages). The page is drawn twice, from answers the test
      * scripts afresh before each: for a person who holds every permission there is, then for one who
      * holds the page's view permissions alone. Each drawing makes its controllers afresh, since a route
      * keeps the controller it made, and with it what the first drawing's person may do. Each control the
@@ -229,7 +229,7 @@ abstract class AdminScreenTestCase extends TestCase
 
     /**
      * Assert that the menu draws an entry disabled, for a person who lacks the permission for its page
-     * (docs/codingStandards.md, Pages): its words in a `span` marked `aria-disabled`, with the kit's
+     * (`codingStandards.md`, Pages): its words in a `span` marked `aria-disabled`, with the kit's
      * sentence as its title, and no link of it.
      *
      * @param  TestResponse<Response>  $response  The page.
@@ -252,7 +252,7 @@ abstract class AdminScreenTestCase extends TestCase
 
     /**
      * Assert that a page draws a control disabled for want of a permission, as `<x-permitted-action>`
-     * draws it (docs/codingStandards.md, Pages): every element of its `data-testid` is a button that
+     * draws it (`codingStandards.md`, Pages): every element of its `data-testid` is a button that
      * cannot be pressed, with the kit's sentence as its title, so no working control of it is drawn.
      *
      * @param  TestResponse<Response>  $response  The page.

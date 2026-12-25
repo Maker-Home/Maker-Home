@@ -8,9 +8,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
 /**
- * The frontend's log goes where the server's goes (LOG-7, R209): with the log set to the
- * container's output it is the process's standard error, and what a command prints on standard output
- * is its own answer and nothing else.
+ * The frontend's log goes where the server's goes, the process's standard error, and standard output is a command's own
+ * answer and nothing else (LOG-7).
  */
 final class StandardErrorLogTest extends TestCase
 {

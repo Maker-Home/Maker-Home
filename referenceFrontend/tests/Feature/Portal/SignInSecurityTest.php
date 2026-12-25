@@ -14,12 +14,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The portal's one page of how a person signs in (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
- * POR-16, SEC-2, D199): the address and whether they have a password, as the server answers
- * them, with the ways to the pages that change each; every second factor in one list, apps first, each
- * with Remove, and the buttons that add each type; the recovery codes left; the warning that a set-up is
- * due; Continue while a sign-in waits; and a refusal of an add or a remove drawn in the card of second
- * factors. The two pages that held the second factors and the passkeys are gone.
+ * The portal's one page of how a person signs in (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity): the
+ * address and whether they have a password as the server answers them with the ways to the pages that change each,
+ * every second factor in one list with Remove and the buttons that add each type, the recovery codes left, the warning
+ * that a set-up is due, Continue while a sign-in waits, and a refusal of an add or a remove drawn in the card of second
+ * factors (POR-16, SEC-2).
  */
 final class SignInSecurityTest extends SignInSecurityTestCase
 {

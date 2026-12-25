@@ -16,17 +16,11 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * A plan's page as its form, and its areas and hours (MEM-3, ACC-16, D317), with the client
- * faked: the page under the record head in three sections, Details, Areas and Hours, saved by the head's
- * Save in place, and the new plan's page with Create; every field and Save drawn disabled for a person who
- * may not change a plan, whose save posted anyway sends nothing. Areas is a tick for each area as their tree, a retired one the plan
- * grants ticked and marked; Hours a row for each period and one to add. Save sends the plan's fields, its
- * areas and its hours in one changePlan call, and New plan in one createPlan call, each group only where it
- * changed, with the tag the form was drawn with; a group the person may not change is drawn disabled with the
- * kit's sentence and never sent, and a group that did not arrive is not sent as cleared; a refusal changes
- * nothing and draws the form with what was typed and the refusal at its field; a refusal, the frontend's own
- * included, draws the form with the tag and the groups as they were sent, so a press again over a change made
- * meanwhile is refused. The old forms of their own are gone.
+ * A plan's page as its form, and its areas and hours, with the client faked: the page in three sections saved by the
+ * head's Save in place, Save sending the plan's fields, its areas and its hours in one call each group only where it
+ * changed with the tag the form was drawn with, a group the person may not change drawn disabled and never sent, a
+ * group that did not arrive not sent as cleared, and a refusal drawing the form with what was typed and the groups as
+ * they were sent (MEM-3, ACC-16).
  */
 final class PlanAccessLimitsScreensTest extends AdminTestCase
 {

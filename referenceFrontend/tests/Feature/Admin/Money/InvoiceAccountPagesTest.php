@@ -21,12 +21,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * An invoice's and an order to pay credit out's pages under the record head (ADM-1, PAY-5,
- * PAY-16, PAY-19, PAY-41): neither draws Save; an invoice's one main act stands where Save would and More
- * holds the rest, each with the key, the tag and the parts it sent before; an order steps through the
- * person's orders, opened from the Billing tab of their page, its neighbors read with the person's id and
- * the order's, Back by the person's name leading to that tab, and Back alone leads to that tab otherwise. Each press comes back to the page as it was opened, a press that leads to one of
- * these pages names its way back, and a press the person may not make is refused before anything is sent.
+ * An invoice's and an order to pay credit out's pages under the record head: neither draws Save, the main act stands
+ * where Save would and More holds the rest, each with the key, the tag and the parts it sent before, an order steps
+ * through the person's orders, and a press the person may not make is refused before anything is sent (ADM-1, PAY-5,
+ * PAY-16, PAY-19, PAY-41).
  */
 final class InvoiceAccountPagesTest extends AdminScreenTestCase
 {

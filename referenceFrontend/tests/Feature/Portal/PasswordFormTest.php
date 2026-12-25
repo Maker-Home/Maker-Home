@@ -10,8 +10,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The portal's form that changes the person's own password (App\Http\Controllers\Portal\SignInSecurity\ShowPasswordForm
- * and ChangePassword; POR-16, SEC-59, D200): the page begins the reauthentication and draws its
- * ways, and one post gives the reauthentication and then changes the password, with nothing typed kept anywhere.
+ * and ChangePassword): the page begins the reauthentication and draws its ways, and one post gives the reauthentication
+ * and then changes the password, with nothing typed kept anywhere (POR-16, SEC-59).
  */
 final class PasswordFormTest extends SignInSecurityTestCase
 {

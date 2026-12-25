@@ -21,14 +21,11 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The key of the hardware that a browser is (HW-13, SEC-18, SEC-19, LOG-3), through the
- * frontend's own transport whole, over a faked HTTP client, so each test reads the headers every call
- * really sent. A key pasted on the set-up page is checked with the key's own read, carried in
- * `MH-Caller-Key`, and kept in the session, encrypted, under a new session id, and the browser holds only
- * the cookie that names the session. Every call for the hardware carries the key in `MH-Caller-Key`
- * beside the frontend's own key, with the browser's address and the request's id, and never a person's
- * token, also where a person is signed in on the browser. The key is in no page, no cookie, no log line,
- * no error and nothing the development bar keeps. An answer of `noCredential` forgets it.
+ * The key of the hardware that a browser is, through the frontend's own transport whole over a faked HTTP client: a key
+ * pasted on the set-up page is checked with the key's own read and kept in the session encrypted under a new session
+ * id, every call for the hardware carries the key in `MH-Caller-Key` beside the frontend's own key and never a person's
+ * token, the key is in no page, cookie, log line, error or anything the development bar keeps, and an answer of
+ * `noCredential` forgets it (HW-13, SEC-18, SEC-19, LOG-3).
  */
 final class HardwareKeyTest extends TestCase
 {

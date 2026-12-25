@@ -24,12 +24,11 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A code scanned on the teaching card (POR-12, EVT-9, SEC-19), with the client faked: Scan on
- * the card opening the scan page in the modal, which draws the panel hidden where the person may take
- * attendance, and says so where they may not; the page with script off, which takes a code typed; the scan's
- * call with the code and a key made for it, coming back to the scan page; each answer's tone and words in
- * the panel; the second factor's lead; the script on the card and on no other page; the decoder's folder;
- * and the code kept in no page, header, log line, session or old input after a scan of each outcome.
+ * A code scanned on the teaching card, with the client faked: Scan opening the scan page in the modal, which draws the
+ * panel hidden where the person may take attendance and says so where they may not, the page with script off taking a
+ * code typed, the scan's call with the code and a key made for it, each answer's tone and words in the panel, the
+ * second factor's lead, the script on the card and on no other page, and the code kept in no page, header, log line,
+ * session or old input after a scan of each outcome (POR-12, EVT-9, SEC-19).
  */
 final class TeachingScanTest extends PortalTestCase
 {

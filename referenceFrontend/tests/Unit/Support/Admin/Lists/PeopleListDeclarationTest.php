@@ -15,10 +15,8 @@ use App\Support\Api\OperationPermission;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The list of people's declaration agrees with the contract (ADM-1, API-5): each filter is
- * a query field of listPeople and of readPersonNeighbors, a choice offers the values its enum holds, each
- * order is a value of `sort`, and each names the permissions the contract says show its field
- * (`x-shownWith`), so the bar leaves out exactly what the API would refuse.
+ * The list of people's declaration agrees with the contract, so the bar leaves out exactly what the API would refuse
+ * (ADM-1, API-5).
  */
 final class PeopleListDeclarationTest extends TestCase
 {

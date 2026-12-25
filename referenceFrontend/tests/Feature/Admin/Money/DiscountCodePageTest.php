@@ -18,14 +18,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A discount code's page as its form (PAY-17, ADM-1, D317), with the client faked: opened
- * from the list it steps through it, its neighbors read in the round after the code; its own fields stand
- * open under the head, and Save sends only what was typed otherwise than the code stands, in one call with
- * the tag the form was drawn with; a refusal stands at its field with what was typed and that tag kept; a
- * save over a code changed since is refused; a person who may not change codes is drawn every field, Save
- * and End now disabled, and a form posted anyway reads and sends nothing; End now is an act in More; opened
- * from another page of the admin screens, Back alone leads there and a release keeps it; and a new code is
- * made on a page of its own.
+ * A discount code's page as its form, with the client faked: it steps through the list, Save sends only what was typed
+ * otherwise than the code stands in one call with the tag the form was drawn with, a save over a code changed since is
+ * refused, a person who may not change codes is drawn every field disabled and a form posted anyway sends nothing, and
+ * End now is an act in More (PAY-17, ADM-1).
  */
 final class DiscountCodePageTest extends AdminScreenTestCase
 {

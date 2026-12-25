@@ -23,7 +23,7 @@ final class ContractAnswers
     /**
      * An id of the contract's shape, made from a word so a test can read it.
      *
-     * A word no longer than an id is padded to its length; a longer one keeps its first three letters and is
+     * A word not longer than an id is padded to its length; a longer one keeps its first three letters and is
      * made up with a hash of it, so two words give two ids.
      *
      * @param  string  $word  Letters and digits.

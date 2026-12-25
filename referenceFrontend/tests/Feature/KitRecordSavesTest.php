@@ -11,11 +11,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A record's page whose form is saved in several ways (resources/views/components/record-head.blade.php,
- * `saves`): each Save of the head marked as Save is and sending the form by its form attribute with its
- * pair, shown for its choice, held back and let go together by the head's script, each drawn disabled with
- * the head's words where the person may change nothing; formFits.js reading a button's form by its form
- * attribute; the narrow screen's row of their own; and the kit's sample (/components/record/saves).
+ * A record's page whose form is saved in several ways (resources/views/components/record-head.blade.php, `saves`): each
+ * Save of the head sending the form by its form attribute with its pair, held back and let go together by the head's
+ * script, each drawn disabled where the person may change nothing, and the kit's sample (/components/record/saves).
  */
 final class KitRecordSavesTest extends TestCase
 {

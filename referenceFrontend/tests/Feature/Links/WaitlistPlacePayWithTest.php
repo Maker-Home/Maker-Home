@@ -16,11 +16,10 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The ways to pay of "Take the seat" on the page a waiting list's link opens (PAY-4,
- * EVT-31), with the client faked: drawn from the use the session names for its seats' checkout, both
- * plugins in order with the first chosen; the press sends the one chosen to the checkout of the seat; a
- * choice no longer offered takes nothing, and the place's page says so in the server's words; one
- * plugin, a seat free to the visitor, or a session that names no use, draws nothing.
+ * The ways to pay of "Take the seat" on the page a waiting list's link opens, with the client faked: drawn from the use
+ * the session names for its seats' checkout with the first chosen, the press sends the one chosen to the checkout of
+ * the seat, a choice the server stopped offering takes nothing and the page says so in the server's words, and one plugin, a
+ * free seat or a session that names no use draws nothing (PAY-4, EVT-31).
  */
 final class WaitlistPlacePayWithTest extends CheckoutTestCase
 {

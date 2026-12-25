@@ -7,9 +7,9 @@ namespace Tests\Support;
 use PHPUnit\Framework\Assert;
 
 /**
- * The way back every start of a checkout carries (decision 23 of the phase 2 plan): the two fixed
- * addresses a payer sent away comes back to and the value that names the checkout, which the frontend
- * gives every plugin, whatever way it presents. For the tests of the pages that start a checkout.
+ * The way back every start of a checkout carries, the two fixed addresses a payer sent away comes back to and the value
+ * that names the checkout, which the frontend gives every plugin whatever way it presents, for the tests of the pages
+ * that start a checkout.
  */
 final class CheckoutWayBack
 {

@@ -10,18 +10,13 @@ use Tests\Support\RecordTagWalk;
 use Tests\TestCase;
 
 /**
- * A save is made from the version it was drawn from, and the check of it runs again on every change
- * (API-26, App\Support\Admin\RecordTags; {@see RecordTagWalk}): every call of a client method
- * that takes `$ifMatch` gives it `RecordTags::sent()` of the request, and every form, form's own page and
- * box that asks first, sent to a route whose controller makes such a call, carries the tag by the kit.
+ * A save is made from the version it was drawn from ({@see RecordTagWalk}): every call of a client method that takes
+ * `$ifMatch` gives it `RecordTags::sent()` of the request, every form, form's own page and box that asks first sent to
+ * a route whose controller makes such a call carries the tag by the kit, and the forms still to be moved onto the tag
+ * wait in a table under tests/Support/NotYetTagged, one file an area, which only shrinks (API-26).
  *
- * The forms not yet moved onto the tag wait in a table, one file per area of the server's sweeps
- * (tests/Support/NotYetTagged/<Area>.php, each a class whose `FORMS` lists each form as its template's path
- * and the route it is sent to). The table only shrinks: a row whose form now carries the tag, or that names
- * no such form, fails, so it is taken out in the change that moves the form.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class RecordTagsDeclaredTest extends TestCase
@@ -336,7 +331,7 @@ final class RecordTagsDeclaredTest extends TestCase
     }
 
     /**
-     * The forms not yet moved onto the tag, from every area's file of the table.
+     * The forms still to be moved onto the tag, from every area's file of the table.
      *
      * @return list<string>
      */

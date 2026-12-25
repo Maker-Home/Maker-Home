@@ -9,6 +9,9 @@ use App\Services\Api\RefusalsForPeople;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\MemoryLogger;
 
+/**
+ * The developer's message of a refusal goes to the log and the page gets the rest.
+ */
 final class RefusalsForPeopleTest extends TestCase
 {
     public function test_the_developers_message_goes_to_the_log_and_the_page_gets_the_rest(): void

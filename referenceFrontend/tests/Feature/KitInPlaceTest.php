@@ -23,12 +23,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A press acts in place (public/assets/parts.js): the kit's parts draw what a view declares, a part, a
- * target, a page, the place for notices and the sentences marked as notices, and draw none of it where
- * none is asked; and the kit's page of parts that act in place (/components/in-place) answers each press
- * as a screen does. Each press is sent as the script sends it, with the header that names its parts,
- * then the page is read again, as the script reads it, and holds each named part with the new state,
- * the sentence marked as a notice, or the refusal inside its part, beside its press.
+ * A press acts in place (public/assets/parts.js): the kit's parts draw what a view declares, a part, a target, a page,
+ * the place for notices and the sentences marked as notices, and the kit's page of parts that act in place answers each
+ * press as a screen does, the page read again holding each named part with the new state, the notice or the refusal
+ * beside its press.
  */
 final class KitInPlaceTest extends TestCase
 {

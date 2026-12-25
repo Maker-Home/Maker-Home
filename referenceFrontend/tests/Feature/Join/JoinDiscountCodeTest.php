@@ -14,12 +14,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A discount code on the join page (PAY-17, R622), with the client faked: Apply sends the
- * code typed with the session's secret, and the page draws the lines, their discounts and the total as
- * the server answered them, the Pay button's amount with them; Remove takes it off; each refusal is drawn
- * beside the press in the server's words, the code typed kept in the field; the part is drawn only while
- * the purchase is open and no payment is under way; and a joining this browser did not start sends
- * nothing. Each press is sent with MH-Target, as the script sends it, and without.
+ * A discount code on the join page, with the client faked: Apply sends the code typed with the session's secret and the
+ * page draws the lines, their discounts and the total as the server answered them, Remove takes it off, each refusal is
+ * drawn beside the press with the code kept, the part is drawn only while the purchase is open, and a joining this
+ * browser did not start sends nothing (PAY-17).
  */
 final class JoinDiscountCodeTest extends JoinTestCase
 {

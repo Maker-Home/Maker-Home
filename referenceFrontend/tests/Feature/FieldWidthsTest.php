@@ -10,16 +10,11 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * A field is as wide as what goes in it (docs/codingStandards.md, Pages). Every view is walked, its
- * comments removed, and each `<x-field>` is read. One that holds a thing of a known length names its
- * `width`, written or bound: a field of the type date, time, number, tel, email or url, given as written
- * words or as a case of `FieldType`, and a field whose `field` or `name`, as written, ends in postalCode,
- * region, city, phone or email. A type or a name worked out when the page is drawn is not read.
+ * A field is as wide as what goes in it, on every view walked: an `<x-field>` that holds a thing of a known length, by
+ * its type or by its name as written, names its `width`, with no list of views left out (`codingStandards.md`, Pages).
  *
- * It keeps no list of views left out: when it passes, every view follows the rule.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class FieldWidthsTest extends TestCase

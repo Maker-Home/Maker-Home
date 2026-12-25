@@ -16,17 +16,11 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The guided tour of the instructor's card (POR-21, POR-12, EVT-48), with the client faked: its
- * fourteen steps in the card's order; Take the tour, which asks the server to set the practice class for the
- * tour, scans once so the card shows the answer with Add a walk-in, and starts the tour on the card it comes back
- * to; Start over; the practice class's card, which the server answers as any class, with its banner and the "?"
- * button that starts the tour, the tour drawn to start by itself, and the mark that keeps it done once its
- * attendance is submitted; a real class's card, which draws the notice that offers the tour on the practice
- * class the server lists and the small link kept after it, and nothing else of the tour; and every part of it
- * drawn hidden, so with script off nothing of it shows. Each part carries the version the person took, from one
- * read of the frontend's app data for them a page, or unknown where the read is refused, the member system is
- * away or its answer cannot be read; a page with no tour, after the first page of a sign-in, which reads the
- * person's theme (App\Services\Theme\ThemeChoice), reads none.
+ * The guided tour of the instructor's card, with the client faked: its fourteen steps in the card's order, Take the
+ * tour asking the server to set the practice class and starting the tour on the card it comes back to, the practice
+ * class's card with its banner and the "?" button, a real class's card drawing the notice that offers the tour on the
+ * practice class, every part drawn hidden, and each part carrying the version the person took from one read of the
+ * frontend's app data a page (POR-21, POR-12, EVT-48).
  */
 final class TeachingCardTourTest extends PortalTestCase
 {

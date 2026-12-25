@@ -14,20 +14,16 @@ use Illuminate\Routing\Router;
 use Psr\Clock\ClockInterface;
 
 /**
- * The walk of every page the frontend declares, each read by a person signed in who holds every
- * permission, against an API that answers every call with a sample success ({@see SampleResponsesTransport}),
- * to see how each page sends its reads (docs/codingStandards.md, Pages: a page that needs several answers
- * asks for them at once). A page is every route of the web group that answers a GET, each id of its path
- * filled with a sample id; what it answers does not matter, only the calls it made, read from the
- * frontend's own record of them ({@see ApiCallRecord}), with the answer each was given beside it.
+ * The walk of every page the frontend declares, each read by a person signed in who holds every permission, against an
+ * API that answers every call with a sample success ({@see SampleResponsesTransport}), to see how each page sends its
+ * reads (`codingStandards.md`, Pages).
  *
- * A read sent alone is one sent through the client (`roundSize` 0) or a round of one. Two reads sent
- * alone one after the other are a fault where the second carries nothing the first answered: no sample id
- * of the first's answer stands in the second's path or query, so the two could have been sent together.
- * The read of who is calling goes alone, so a read sent alone after it is not counted: it is the first
- * round, of one read where the page and its shell have one. A read sent alone before it is.
- *
- * Used by a test of the frontend's Feature suite (it needs the application and its kernel).
+ * A page is every route of the web group that answers a GET, each id of its path filled with a sample id, and only the
+ * calls it made count, read from the frontend's own record of them ({@see ApiCallRecord}) with the answer each was
+ * given; a read sent alone is one sent through the client or a round of one, and two reads sent alone one after the
+ * other are a fault where no sample id of the first's answer stands in the second's path or query, except that the read
+ * of who is calling goes alone and the read after it is the first round. It needs the application and its kernel, so
+ * the frontend's Feature suite uses it.
  */
 trait PageReadWalk
 {

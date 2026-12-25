@@ -8,15 +8,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * A range of days with presets on the list's bar (ADM-1), with the client faked: its panel
- * of modes, Today, Yesterday, Last with a number and a unit, the three groups of periods, Quarter and
- * Custom range, each read back from the address with the days a mode covers today beside it; a count's
- * pill and days; the reader making the one preset, or a quarter's days, from what a form with script off
- * sends; a preset sent alone and a custom range sent as its days alone, with script off too; the pill's
- * words, a quarter's by its name; Apply and Clear all; the invoices, the access record and the audit trail calling
- * the server with their preset; a saved view, Export and stepping from an invoice keeping the preset; and
- * the server's refusal drawn under the bar. Today is a fixed day, so a day of this year is written
- * without its year.
+ * A range of days with presets on the list's bar, with the client faked: each mode read back from the address with the
+ * days it covers today, a preset and a custom range sent with script off, the lists calling the server with their
+ * preset, and a saved view, Export and stepping keeping it (ADM-1).
+ *
+ * Today is a fixed day, so a day of this year is written without its year.
  */
 final class ListBarPresetsTest extends AdminScreenTestCase
 {

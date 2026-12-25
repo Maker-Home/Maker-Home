@@ -16,12 +16,10 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The member's Store where a unit is included with their plan, role or certification (SVC-8, SVC-11), with the client
- * faked: the page that buys says it is included and charges nothing; the card Recurring says Included, and
- * for a holding no longer included until when it is theirs, with Keep it; and Keep it, a press that charges
- * the amount the server answers or nothing, sent once with its key, the same key again after an answer whose
- * outcome is not known, followed to the charge's page as a purchase is, or back to the card redrawn in place,
- * drawn disabled where the server answers no renewal, and each refusal in the server's words.
+ * The member's Store where a unit is included with their plan, role or certification, with the client faked: the page
+ * that buys says it is included and charges nothing, the card Recurring says Included and for a holding the plan stopped
+ * including until when it is theirs with Keep it, and Keep it charges the amount the server answers, sent once with its
+ * key, the same key again after an unsure answer, drawn disabled where the server answers no renewal (SVC-8, SVC-11).
  */
 final class StoreIncludedTest extends CheckoutTestCase
 {

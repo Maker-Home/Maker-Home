@@ -12,6 +12,11 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The sign-in store in the browser's session: signing in keeps the token under a new session id and a new forgery
+ * secret and forgets what was typed before, a renewal replaces the token in place and is in the store before the
+ * request ends, and signing out forgets everything under a new id (SEC-21).
+ */
 final class SessionSignInStoreTest extends TestCase
 {
     private Store $session;

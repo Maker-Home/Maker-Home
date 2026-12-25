@@ -12,11 +12,9 @@ use App\Support\Admin\Lists\ListUrl;
 use Illuminate\Routing\Router;
 
 /**
- * The registered lists keep a route's lists by their operation (ADM-1): one page may hold more
- * than one list, as an item's page holds its units and the people who hold it. Each is named by its route and
- * its operation; an address of the page is read as either list, each by its own reader, and a record's page
- * that names its list by both steps through that list alone. A route never holds two lists of one operation,
- * nor two with a report.
+ * The registered lists keep a route's lists by their operation: one page may hold more than one list, each named by its
+ * route and its operation and read by its own reader, and a route never holds two lists of one operation nor two with a
+ * report (ADM-1).
  */
 final class ListRegistryTest extends AdminScreenTestCase
 {

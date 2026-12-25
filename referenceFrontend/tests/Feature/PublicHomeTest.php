@@ -16,11 +16,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The visitor's home: the organization's name as the API answers it, the headline block, the
- * announcements, the calendar at its centre as the server lists it, the card that leads members in, and
- * the way in, which lands on the member's home; the page may be kept for a minute at most. A person
- * signed in who opens it is sent on to the member's home, and nothing is asked of the API to do so. What
- * the calendar draws of each session is held by CalendarPagesTest.
+ * The visitor's home: the organization's name as the API answers it, the headline block, the announcements, the
+ * calendar at its centre as the server lists it, the card that leads members in and the way in, which lands on the
+ * member's home, the page kept for a minute at most, and a person signed in who opens it sent on to the member's home
+ * with nothing asked of the API (POR-8, OPS-9).
  */
 final class PublicHomeTest extends TestCase
 {

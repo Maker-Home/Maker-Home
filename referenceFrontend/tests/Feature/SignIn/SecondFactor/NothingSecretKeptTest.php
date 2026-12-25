@@ -17,11 +17,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A second factor typed on the step's page, or given by the browser's passkey call, passes through the
- * frontend and is kept nowhere (LOG-3, SEC-19, D199): not in the log, not in the
- * browser's session's entry, not on the page that answers, whether the server takes it, refuses it, or
- * answers outside its contract, debug on, with arguments kept in the failure's trace
- * ({@see ReportedFailures}).
+ * A second factor typed on the step's page, or given by the browser's passkey call, passes through the frontend and is
+ * kept nowhere: not in the log, not in the browser's session's entry, not on the page that answers, whether the server
+ * takes it, refuses it or answers outside its contract, with debug on and arguments kept in the failure's trace ({@see
+ * ReportedFailures}) (LOG-3, SEC-19).
  */
 final class NothingSecretKeptTest extends TestCase
 {

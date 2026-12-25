@@ -27,15 +27,13 @@ use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
 /**
- * A check-in tablet's screen at the door (HW-11, EVT-9, AGR-6, HW-7), with the client
- * faked and the clock stopped. It is access, on a device left unattended, so what it may show and send
- * is tested in full: pointed, with nothing a touch could follow but the way to sign an agreement and
- * nothing of a person; the read again that leaves the class, and the one that leads it to its class; the search from the third
- * letter, none under it, the line for no match, each match a button with the name alone; a check-in by
- * scan and by name, never with allowEarly, and its answer for its seconds; too
- * early; refusals in the server's words; Sign {title}, which makes a code request and opens the
- * tablet's signing page with the secret kept for it alone; and the code and the name typed kept in no
- * page, session, log line or address.
+ * A check-in tablet's screen at the door, with the client faked and the clock stopped: pointed, with nothing a touch
+ * could follow but the way to sign an agreement and nothing of a person, the search from the third letter, a check-in
+ * by scan and by name never with allowEarly, too early, refusals in the server's words, Sign {title} making a code
+ * request and opening the tablet's signing page with the secret kept for it alone, and the code and the name typed kept
+ * in no page, session, log line or address (HW-11, EVT-9, AGR-6, HW-7).
+ *
+ * It is access, on a device left unattended, so what it may show and send is tested in full.
  */
 final class CheckInTabletTest extends TestCase
 {

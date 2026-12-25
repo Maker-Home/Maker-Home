@@ -22,6 +22,11 @@ use Tests\Support\FixedRandomSource;
 use Tests\Support\MemoryLogger;
 use Tests\Support\MemorySignInStore;
 
+/**
+ * The sign-in flow from the form: a password signed in is finished with a code exchanged with its challenge's secret, a
+ * second factor goes to the step, a refusal is the server's own words, the return address is the listed one the browser
+ * used, and nothing typed reaches the log (API-13, SEC-19).
+ */
 final class SignInFlowTest extends TestCase
 {
     /** The return address built from the first of the frontend's listed addresses. */

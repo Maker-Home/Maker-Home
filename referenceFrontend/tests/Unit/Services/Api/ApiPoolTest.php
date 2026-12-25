@@ -16,10 +16,8 @@ use Tests\Support\RespondsTogetherInTurn;
 use Tests\Support\ScriptedApi;
 
 /**
- * The generated pool against the generated client: its methods are exactly the client's reads that are
- * not first-party, each taking the same parameters, building the same path, query and headers and
- * reading an answer and a refusal to the same values; and the pool sends what waits once, takes its
- * list off before it sends, and sends what waits when an answer is asked of a call not yet sent.
+ * The generated pool against the generated client: its methods are exactly the client's reads that are not first-party,
+ * built the same, and it sends what waits once, taking its list off before it sends.
  */
 final class ApiPoolTest extends TestCase
 {
@@ -191,7 +189,7 @@ final class ApiPoolTest extends TestCase
 
     /**
      * A value made up for a parameter, of its type, given even where it may be left out so that every
-     * line of the query is built.
+     * line of the query is written.
      *
      * @param  \ReflectionParameter  $parameter  The parameter.
      *

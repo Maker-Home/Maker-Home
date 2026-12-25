@@ -15,10 +15,8 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The words of a session's page, from readSession's answer (App\Http\Controllers\Public\Sessions\SessionPanel):
- * the first mark and the categories after it, the facts, the line of its areas, what it asks, a
- * move, a canceling and the end, which of the sides or the one line is drawn, and each price in words,
- * the one the caller pays being the one the server names.
+ * The words of a session's page from readSession's answer, which side or line is drawn, and each price in words with
+ * the one the caller pays as the server names it.
  */
 final class SessionPanelTest extends TestCase
 {

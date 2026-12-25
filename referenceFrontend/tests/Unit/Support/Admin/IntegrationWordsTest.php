@@ -12,8 +12,8 @@ use App\Support\Admin\IntegrationWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The plugins' words: every value the API sends is read in plain words, a value this client does not
- * know included, and no code value reaches a page.
+ * The plugins' words read every value the API sends in plain words, a value this client does not know included, and no
+ * code value reaches a page.
  */
 final class IntegrationWordsTest extends TestCase
 {

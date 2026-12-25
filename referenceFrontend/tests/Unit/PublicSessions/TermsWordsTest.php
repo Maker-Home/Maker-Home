@@ -9,9 +9,8 @@ use App\Http\Controllers\Public\Sessions\TermsWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A session's terms in a person's words (EVT-7): the closing line, from the hours before
- * the start and the cancellation fee after them, and what canceling now gives back, from the moment the full refund
- * ends, which the server states.
+ * A session's terms in a person's words, the closing line and what canceling now gives back, from the moment the full
+ * refund ends as the server states it (EVT-7).
  */
 final class TermsWordsTest extends TestCase
 {

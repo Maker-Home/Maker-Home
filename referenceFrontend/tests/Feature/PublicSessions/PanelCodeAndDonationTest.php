@@ -26,15 +26,11 @@ use Tests\Support\ItemAnswers as S;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A discount code and a donation on the member's side of a session's panel (PAY-17,
- * PAY-18), with the client faked and failing on any call it did not expect: Apply quotes the side's lines
- * with the code and draws the quote's lines, the discount and the new total; a refused code is drawn in
- * the server's words with the old total; Remove; a donation's set amount and "Other amount" are quoted as a
- * donation item, and "No donation" takes it off; Register sends the code, the donation and the amount
- * drawn, for the person alone and for a guardian with a child; a price changed redraws with both choices
- * kept; a code refused at the press is forgotten; and another card sets both on the purchase before its
- * checkout and pays what it then charges. Presses are sent in place, as the script sends them, and as a
- * plain form.
+ * A discount code and a donation on the member's side of a session's panel, with the client faked and failing on any
+ * call it did not expect: Apply quotes the side's lines with the code, a refused code is drawn with the old total, a
+ * donation's set amount and "Other amount" are quoted as a donation item, Register sends the code, the donation and the
+ * amount drawn, a price changed redraws with both choices kept, and another card sets both on the purchase before its
+ * checkout (PAY-17, PAY-18).
  */
 final class PanelCodeAndDonationTest extends PortalTestCase
 {

@@ -10,6 +10,10 @@ use App\Support\Api\ShownRefusal;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeApiTransport;
 
+/**
+ * Moments are read and shown in the organization's time zone, read once, with UTC and a word of it where the zone is
+ * not answered, a typed time in the skipped hour refused, and an end in the repeated hour kept as sent.
+ */
 final class OrganizationTimeTest extends TestCase
 {
     /** Half an hour after New York's clocks went back an hour, at 02:00 there, which is 06:00Z. */

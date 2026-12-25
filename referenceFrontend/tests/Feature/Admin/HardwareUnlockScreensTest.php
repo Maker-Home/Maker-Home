@@ -14,14 +14,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Unlocking hardware by hand on the screens (HW-16, ADM-16, QUE-1): the admin home's
- * shortcut Unlock opens the form, which offers each piece by the name of the door or tool it is at, the
- * piece's name beside it where a place has more than one, and one that cannot be unlocked drawn disabled
- * with the server's few words; the form sends the hours and minutes as seconds with the piece's tag, through
- * the confirm-it-is-you dialog; a piece's page offers Unlock in More and Lock while an admin's unlock holds,
- * and says until when and by whom or for which session, and its hooks; both keep where the piece's page was
- * opened from; each control is drawn disabled for a person without the permission, and Unlock where there
- * is no door or tool to unlock.
+ * Unlocking hardware by hand on the screens: the admin home's shortcut Unlock opens the form, which sends the hours and
+ * minutes as seconds with the piece's tag through the confirm-it-is-you dialog, a piece's page offers Unlock in More
+ * and Lock while an admin's unlock holds, and each control is drawn disabled for a person without the permission
+ * (HW-16, ADM-16, QUE-1).
  */
 final class HardwareUnlockScreensTest extends AdminScreenTestCase
 {

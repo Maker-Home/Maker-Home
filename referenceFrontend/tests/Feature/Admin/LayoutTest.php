@@ -13,10 +13,9 @@ use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * What every signed-in layout shares: the organization's name, read from the API once a page and never
- * written into a view (OPS-9), and the way to the portal's own sign-in security pages
- * (SEC-2, POR-16), where the server's security page is no longer reached from. And the admin layout's own
- * shell: the menu in its groups, the switch to the member's pages, the account menu, and the width word.
+ * What every signed-in layout shares, the organization's name read from the API once a page and the way to the portal's
+ * own sign-in security pages, and the admin layout's own shell with the menu in its groups, the switch to the member's
+ * pages, the account menu and the width word (OPS-9, SEC-2, POR-16).
  */
 final class LayoutTest extends AdminScreenTestCase
 {

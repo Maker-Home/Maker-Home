@@ -7,10 +7,9 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 
 /**
- * The tasks of the list Out of step with the source (MIG-42), with the client faked:
- * each says what the source should show of its person, with the two days paid through where both are
- * given, whose record at the source judges its person and what the hourly write of the roll last did,
- * and leads to its person's page and, for a person who may open memberships, to the membership's.
+ * The tasks of the list Out of step with the source, with the client faked: each says what the source should show of
+ * its person, whose record at the source judges its person and what the hourly write of the roll last did, and leads to
+ * its person's page and to the membership's for a person who may open memberships (MIG-42).
  */
 final class SourceOutOfStepTaskListTest extends AdminTestCase
 {

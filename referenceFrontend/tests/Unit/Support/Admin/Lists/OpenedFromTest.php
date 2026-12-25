@@ -11,10 +11,8 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where a press goes once its record is gone (ADM-1): the place the record's page was opened
- * from where it is a page of the admin screens of this site, and the fallback given for anything else, so no
- * address a query carries can send the browser to another site or out of the admin screens; and the place,
- * with a search's place beside it, kept from the query or from a form sent again after the dialog.
+ * Where a press goes once its record is gone: the place the record's page was opened from where it is a page of this
+ * site's admin screens, else the fallback, so no address a query carries sends the browser elsewhere (ADM-1).
  */
 final class OpenedFromTest extends TestCase
 {

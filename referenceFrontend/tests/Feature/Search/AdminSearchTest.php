@@ -14,10 +14,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Search in the admin's area (D212), with the client faked: the box in the header of
- * every admin page, the results page in each of its states, each line a link to its record's page where
- * the frontend has one, "Go to" from the admin menu as the person is offered it, and "See all", one
- * group a page at a time with its total.
+ * Search in the admin's area, with the client faked: the box in the header of every admin page, the results page in
+ * each of its states with each line a link to its record's page where the frontend has one, "Go to" from the admin menu
+ * as the person is offered it, and "See all", one group a page at a time with its total (ADM-13).
  */
 final class AdminSearchTest extends AdminScreenTestCase
 {

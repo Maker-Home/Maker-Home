@@ -11,10 +11,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\ViolationAnswers as V;
 
 /**
- * Record violation (VIO-2, D317), a page that is its form, with the client faked: the types not
- * retired offered, What follows starting as the type's usual consequence where the address names the type,
- * Record drawn disabled for an admin who may not record violations, and Record, which sends the violation, then
- * its file, and leads to the person's Violations tab.
+ * Record violation, a page that is its form, with the client faked: the types not retired offered, What follows
+ * starting as the type's usual consequence, Record drawn disabled for an admin who may not record violations, and
+ * Record sending the violation then its file and leading to the person's Violations tab (VIO-2).
  */
 final class RecordViolationScreenTest extends AdminTestCase
 {

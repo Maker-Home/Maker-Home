@@ -29,18 +29,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The development bar (D236, R571, `docs/reference/architecture.md`): every page of a signed-in person who has
- * it on ends with a table of the calls it made to the API, from the one recorder, with the operation, the
- * request, the status and a refusal's code, the time, the call's bar on one timeline and the server's id
- * for the call; a form's post that redirects shows its calls on the next page, under a group of their own
- * on their request's own timeline, and on no page after. It shows no secret, no body, no header's value
- * and no query value. The strip gives the page's time and the time the page waited for its calls, a
- * round once; each bar's hover gives the server's account of its time, the Page row adds them up, and a
- * legend names the colours. It is on from the start on a development
- * site and off on a production one, off on a development one whose environment turns it off from the
- * start, and drawn on any for a person who turned it on, and on none for one who turned it off; on either, each line opens its call, by its operation or its request. A renewal
- * of the person's token is a line of its own, before the call that waited on it. A page for nobody signed in draws
- * none, and keeps nothing for the next page.
+ * The development bar: every page of a signed-in person who has it on ends with a table of the calls it made to the API
+ * from the one recorder, a form's post that redirects shows its calls on the next page and on no page after, it shows
+ * no secret, no body, no header's value and no query value, it is on from the start on a development site and off on a
+ * production one, and a page for nobody signed in draws none (`reference/architecture.md`).
  */
 final class DevBarTest extends TestCase
 {

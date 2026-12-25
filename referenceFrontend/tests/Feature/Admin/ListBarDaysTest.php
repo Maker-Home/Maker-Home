@@ -12,9 +12,9 @@ use App\Support\Admin\Lists\ListReader;
 use Illuminate\Support\Facades\Blade;
 
 /**
- * A range of days on the list's bar (ADM-1), for any list: one that ends before its
- * second day reads "Before" in its field, and one through its last day reads "To"; the pill says the days
- * included either way, each without its year where it is this year's.
+ * A range of days on the list's bar, for any list: one that ends before its second day reads "Before" and one through
+ * its last day reads "To", and the pill says the days included either way, without the year where it is this year's
+ * (ADM-1).
  */
 final class ListBarDaysTest extends AdminTestCase
 {

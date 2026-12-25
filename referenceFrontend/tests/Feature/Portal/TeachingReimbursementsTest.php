@@ -16,11 +16,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * An instructor's reimbursement requests on the class's card, on the member's side (PAY-74,
- * PAY-78, POR-12), with the client faked: the card lists the person's own requests on the class with where each
- * stands and offers Ask for a reimbursement, drawn disabled for a person the class does not name; the form sends
- * the amount, what it was for and the receipt's pictures in base64 with its key, and a refusal comes back with what
- * was typed kept; Withdraw redraws the requests in place.
+ * An instructor's reimbursement requests on the class's card, on the member's side, with the client faked: the card
+ * lists the person's own requests on the class and offers Ask for a reimbursement, drawn disabled for a person the
+ * class does not name, the form sends the amount, what it was for and the receipt's pictures in base64 with its key, a
+ * refusal comes back with what was typed kept, and Withdraw redraws the requests in place (PAY-74, PAY-78, POR-12).
  */
 final class TeachingReimbursementsTest extends PortalTestCase
 {

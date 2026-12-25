@@ -15,9 +15,8 @@ use Tests\Feature\Admin\PlaceScreensTest;
 use Tests\Support\ScriptedApi;
 
 /**
- * What a place requires, as its Requires card sets it: its own requirements are told apart from those an
- * area above marks as required, and setting the list sends the place's own whole, a tool's as ids and an
- * area's each with whether it is required, never one from above.
+ * What a place requires, as its Requires card sets it: its own requirements told apart from those an area above marks
+ * as required, and the list sent whole, never one from above.
  */
 final class PlaceRequirementsTest extends TestCase
 {

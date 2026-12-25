@@ -14,13 +14,10 @@ use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\PersonPageAnswers;
 
 /**
- * The Activity section of a person's page as an admin reads it (ADM-2, SEC-8, AUD-7): one
- * list in time order of what the person did and what happened to them, fifty lines at a time, each line
- * its moment, its sentence and, where the admin may open it, a link to its record; the types the server
- * offered as links that narrow the list, keeping the page's other lists; the scans' wait for the caller
- * to confirm it is them, with Confirm it's you, which asks the one dialog only when pressed; and under it
- * the History card. The section says the caller may not open it where they may read neither the activity
- * nor the trail.
+ * The Activity section of a person's page as an admin reads it: one list in time order of what the person did and what
+ * happened to them, fifty lines at a time with a link to each record the admin may open, the types as links that narrow
+ * the list, the scans' wait for the caller to confirm it is them, the History card under it, and the section saying the
+ * caller may not open it where they may read neither the activity nor the trail (ADM-2, SEC-8, AUD-7).
  */
 final class PersonActivitySectionTest extends AdminTestCase
 {

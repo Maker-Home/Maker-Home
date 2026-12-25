@@ -7,6 +7,11 @@ namespace Tests\Unit\Support\SignIn;
 use App\Support\SignIn\TokenGrant;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A token grant is read from the token address's answer with its end from the moment it came, goes into the session
+ * store and comes back the same, and is due for renewal from half its life, or a little before it ends where its life
+ * was not known (API-13).
+ */
 final class TokenGrantTest extends TestCase
 {
     public function test_the_token_addresss_answer_is_read_with_its_end_from_the_moment_it_came(): void

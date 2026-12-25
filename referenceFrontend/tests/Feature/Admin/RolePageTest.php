@@ -14,18 +14,11 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
- * A role's page, which is its form (PRM-3, PRM-7, PRM-8, ADM-1, D317), with the client faked: the
- * page under the record head, stepping through the list of roles it was opened from, its name, its permissions
- * tick for tick and what it needs open, Delete in More and no Edit, and who holds it after the form; Save
- * leading to the review, which lists exactly what is added and taken away, carries the whole form and saves
- * nothing, says who it reaches, nobody or more than listed, and whose own form, posted as drawn, sends the role as
- * it stood with what the review listed applied, with the tag the page was drawn with, once; its Go back without
- * saving draws the page with what was typed; every permission unticked sent as none and coming back unticked;
- * the page posted back as drawn calling nothing; the dialog that
- * confirms it is you, canceled and answered; a stale tag and the server's refusals of what a role may hold
- * coming back with what was typed; a press of a person known not to be allowed refused before the review is
- * drawn; and Delete keeping, and after the role is gone following, only a way back that is a page of the admin
- * screens.
+ * A role's page, which is its form, with the client faked: the page under the record head stepping through the list of
+ * roles, Save leading to the review which lists exactly what is added and taken away and whose own form sends the role
+ * as it stood with the review applied and the tag the page was drawn with, once, the dialog that confirms it is you, a
+ * stale tag and the server's refusals coming back with what was typed, and Delete following only a way back that is a
+ * page of the admin screens (PRM-3, PRM-7, PRM-8, ADM-1).
  */
 final class RolePageTest extends AdminScreenTestCase
 {
@@ -351,7 +344,7 @@ final class RolePageTest extends AdminScreenTestCase
 
         // The review's list is what the person reads, and its Save sends the fields it carries: a person who
         // confirms approves the change of their own form as the review listed it. A carried field changed by
-        // hand is sent as changed, and the list no longer matches; only the signed-in person can do that, as
+        // hand is sent as changed, and the list does not match; only the signed-in person can do that, as
         // they could send the same body to the server by hand, and the server decides what a role may hold.
         $tampered = $carried;
         $this->assertIsArray($tampered['permissions'] ?? null);

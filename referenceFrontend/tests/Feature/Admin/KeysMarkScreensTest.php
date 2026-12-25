@@ -13,11 +13,9 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\MemoryLogger;
 
 /**
- * The mark of a first-party frontend on the admin screens for integration keys (API-13,
- * API-17, API-22): a key that signs people in says so, with the client it serves, on the list and on its
- * page; the form that makes a key says what the mark lets a key do before it offers it, offers it only
- * beside a registered client, and sends the client chosen; the API's refusal of a mark and a client that
- * do not go together comes back to the client's field.
+ * The mark of a first-party frontend on the admin screens for integration keys: a key that signs people in says so with
+ * the client it serves, the form that makes a key offers the mark only beside a registered client, and the API's
+ * refusal of a mark and a client that do not go together comes back to the client's field (API-13, API-17, API-22).
  */
 final class KeysMarkScreensTest extends AdminScreenTestCase
 {

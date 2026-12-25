@@ -12,10 +12,9 @@ use Illuminate\Session\Store;
 use Tests\TestCase;
 
 /**
- * The kit's one picture field (<x-field type="file" :picture=...>, MEM-13): the file field a
- * form sends, and under it Take a picture, drawn hidden for public/assets/camera.js to show where the browser
- * has a camera, which names the field it fills, opens the camera the field names and sends nothing itself;
- * and, with `most`, the same field taking several pictures in the kit's list of rows.
+ * The kit's one picture field (<x-field type="file" :picture=...>): the file field a form sends, under it Take a
+ * picture drawn hidden for public/assets/camera.js to show where the browser has a camera, and with `most` the same
+ * field taking several pictures in the kit's list of rows (MEM-13).
  */
 final class KitPictureFieldTest extends TestCase
 {

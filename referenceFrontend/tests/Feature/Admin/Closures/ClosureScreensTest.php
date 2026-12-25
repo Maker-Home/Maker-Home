@@ -20,13 +20,12 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's pages of closures (EVT-27): the menu's entry, the list, the three pages that
- * declare a closure, each carrying what the one before took as hidden fields, the announcement's card
- * filled from the period and the reason, the call as sent, the reauthentication it leads to, each refusal
- * on the page whose field it names, Declare and Lift for a person with both permissions, the closure's
- * alone or neither, a closure's page in each state with its announcements under the record head, stepping
- * through the list, and lifting through the act's page and its review. Every answer is scripted, from the test's clock, in a zone that is not UTC, so nothing is
- * declared, posted or sent anywhere.
+ * The admin's pages of closures: the list, the three pages that declare a closure each carrying what the one before
+ * took, the reauthentication it leads to, Declare and Lift enabled only with both permissions, and a closure's page in
+ * each state (EVT-27).
+ *
+ * Every answer is scripted from the test's clock in a zone that is not UTC, so nothing is declared, posted or sent
+ * anywhere.
  */
 final class ClosureScreensTest extends SessionsScreenTestCase
 {
@@ -558,7 +557,6 @@ final class ClosureScreensTest extends SessionsScreenTestCase
 
     /**
      * @param  list<PermissionKey>  $held  The permissions held beside reading closures and sessions.
-     * @param  ?string  $words  What each control says where it is drawn disabled; null where it is enabled.
      */
     #[DataProvider('declarers')]
     public function test_declare_and_lift_are_enabled_with_both_permissions_and_drawn_disabled_with_the_closures_alone_or_neither(array $held, ?string $words): void

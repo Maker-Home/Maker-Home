@@ -14,63 +14,15 @@ use Tests\Support\ViewParts;
 use Tests\TestCase;
 
 /**
- * A press acts in place, and the check of it can be run again on every change (docs/codingStandards.md,
- * Pages; public/assets/parts.js). Every template is read as Blade reads it, its comments removed, and
- * each tag as it is written, so a kit part's properties are read where the view gives them:
+ * A press acts in place, on every template and script read as Blade reads it: every POST form and confirm box names the
+ * parts of its page its answer redraws or is marked a page of its own, every link that opens a modal names the parts of
+ * the page under it, a form sent when idle may only cancel, remove or go back, every part a target names is drawn as a
+ * part in some view, no form that is a page by its secret names a target, every combobox names its source as a route of
+ * the frontend, no script but parts.js and modal.js writes markup as text, and a tab switches in place
+ * (`codingStandards.md`, Pages).
  *
- * - Every POST form, and every confirm box (<x-confirm-action>), names the parts of its page its answer
- *   redraws (data-mh-target, a box's `target`) or is marked a page of its own (data-mh-page, a box's
- *   `page`). A form that holds a password, or that is marked data-mh-sign-out, data-mh-shown-once or
- *   data-mh-passkey, is a page by that mark. A form inside a modal's body (<x-modal-page>, or an element
- *   marked data-mh-modal-body, where a step marked data-mh-step stands) is the modal's, since the link
- *   that opens the modal names its parts; a form outside it is not, whatever the view draws besides.
- * - Every link marked data-mh-modal names the parts of the page under the modal, or is marked a page, and
- *   so does every `<x-button>` given `modal`, by its `target`. A
- *   kit part that draws such a link where it is given a target (MODAL_LINK_PARTS) is read where it is
- *   drawn, and a target it is given must be one the check can read. A part of PRESS_PARTS may name the
- *   target the page gives it on such a link too, as many as MODAL_LINKS_BY_PROPERTY says.
- * - A target is read as written, or as a constant of a class of the frontend written whole in the view
- *   (`{{ \App\…::NAME }}`, or `:target="\App\…::NAME"` on a kit part), whose value the check reads. Any
- *   other expression names no part the check can see, and is refused as no target.
- * - A form the page sends by itself when it has been idle (data-mh-idle-send) is sent as DELETE
- *   (`@method('DELETE')`), or is a GET written `method="get"` with no field at all and nothing written
- *   into its tag but its address and its seconds, which only goes to a page: nobody pressed it, so it may cancel, remove
- *   or go back, and never save, charge, sign or send anything of a person. The view alone cannot say
- *   what a route's action does, so the method is what the check reads.
- * - No form is itself a part: the script leaves a sent form that its answer did not replace switched
- *   off where it carries a key, and a form that is a part keeps its own element when it is redrawn.
- * - Every part a target names by its literal id, or by a constant of a class of the frontend, is drawn
- *   as a part in some view: an element with that id and data-mh-part, a card or a side of the
- *   registration panel given it as `part`, the list's bar, which is the part `listBar`, or the list's
- *   results (<x-list-bar.results>), the part `listResults`.
- * - No form that is a page by its secret names a target, so the script never sends it. A password field is a
- *   sign-in secret unless it is marked data-mh-device-secret: a secret a piece of hardware holds, such as a
- *   camera's password, which its own form sends in place as any field is.
- * - Every combobox (<x-combobox>) names its source as a route of the frontend, `:source="route('…')"`,
- *   whose address a POST reaches in the same controller, which its script sends as a person types
- *   (public/assets/combobox.js), so a write at the same address never takes its typing.
- *   A kit part that draws one from its property (SOURCE_BY_PROPERTY: a line of pills, the header's box and its bar)
- *   is read where it is drawn, by `:search` or `:action`; a view several routes draw names route() of
- *   the route that drew it, and every one of them (SOURCES_BY_NAME) is held so.
- * - No script but parts.js and modal.js reads an answer as a document or writes markup as text
- *   (DOMParser, innerHTML, outerHTML, insertAdjacentHTML, createContextualFragment).
- * - A tab switches in place: every tab link <x-tabs> draws names the parts its page redraws (the strip
- *   and the region its tabs switch) or is a page of its own, and every page that draws a strip of tabs,
- *   in its own view or in a view it includes, marks the region its tabs switch (<x-tab-panel>). A second
- *   strip marked `nested` stands inside that region in its own view.
- *
- * The box's own view draws the one form every box sends, declared by the box's properties where it is
- * drawn, so it is read there and not in its own file. A kit part whose presses take the target the page
- * gives the part (PRESS_PARTS: a box, or the forms of a discount code or of a donation line) is read in its own file like any
- * view, where those presses, as many as it names and nothing else, may name their target by the property
- * (TARGET_BY_PROPERTY), and where each place that draws it must give one the check can read.
- *
- * Every view and every script is held to each check, with no exemption. SECRET_SAMPLES names the kit's
- * samples of a form that is a page by its secret and still names a target, which the kit's page draws so
- * a walk in a browser can see the script leave it to the browser, with how many it draws.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class InPlaceDeclaredTest extends TestCase
@@ -371,14 +323,6 @@ final class InPlaceDeclaredTest extends TestCase
         $this->assertSame([], self::tabsWithoutPanel($views), 'Each of these draws a strip of tabs without the region its tabs switch: mark it with <x-tab-panel>, from under the strip to the end of the page, and draw a second strip inside it as `nested`.');
     }
 
-    /**
-     * A link a view draws to a page of the frontend that is a modal's form opens it as a modal. A page is
-     * a modal's form where a view its route's controller draws, or one that view includes, holds the body
-     * the modal takes (<x-modal-page>, or an element marked data-mh-modal-body). A link names its page by
-     * `route('…')` in its address; one whose address is a value made elsewhere names no page the check can
-     * read. The layouts and the kit's parts are left out, since they draw no link inside a page's main part.
-     * A shortcut of the admin's home to such a page opens it in a modal too.
-     */
     public function test_every_link_to_a_modal_form_opens_it_as_a_modal(): void
     {
         $views = $this->views();
@@ -453,17 +397,6 @@ final class InPlaceDeclaredTest extends TestCase
         $this->assertSame(['resources/views/a/page.blade.php', 'resources/views/c/page.blade.php: <x-tabs label="Inner" nested :tabs="$tabs" />'], self::tabsWithoutPanel($views));
     }
 
-    /**
-     * A link back to its own page redraws in place. Each page is the view its route's controller makes,
-     * with each view it includes. A link in it leads back to that page where its address is the page's
-     * own route with no parameter of the path, or with a field of the query besides them (a filter, a
-     * cursor, the fields it spreads), or is the address of the request itself. Such a link names the
-     * parts it redraws (data-mh-target), or closes a modal or a box (data-mh-modal-close), or is a tab
-     * (data-mh-tab). The kit's filters that are links (<x-chips>) and its pager (<x-pager>) always
-     * lead back to their page, so every use of either is given the parts it redraws, wherever it is
-     * drawn. A link to another record of the same route, by the parameters of its path alone, leads to
-     * another page, and so does a route given by an expression the check cannot read.
-     */
     public function test_every_link_back_to_its_own_page_names_its_parts_or_closes_a_box_or_is_a_tab(): void
     {
         $views = $this->views();

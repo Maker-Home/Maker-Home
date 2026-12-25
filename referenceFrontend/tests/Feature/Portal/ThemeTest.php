@@ -12,14 +12,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The site's theme a person chooses, Light, Dark or Auto (`docs/reference/architecture.md`, API-27), with the
- * client faked: the control is drawn in Preferences with the present choice pressed, the account menu
- * holds none and offers Preferences, and a page for nobody signed in is light with no control, whatever the cookie says;
- * Frontend components shows a signed-in person's theme and account menu; each
- * choice sets the page's theme and the cookie and sends one merge of the frontend's app data naming the
- * theme alone; the first page after a sign-in takes the person's kept choice over the cookie, and no page
- * after it reads the app data again; nobody's choice is
- * dark; and a value that is not one of the three, in the cookie or the app data, is no choice.
+ * The site's theme a person chooses, Light, Dark or Auto, with the client faked: the control drawn in Preferences with
+ * the present choice pressed, a page for nobody signed in light with no control whatever the cookie says, each choice
+ * setting the page's theme and the cookie and sending one merge of the frontend's app data naming the theme alone, the
+ * first page after a sign-in taking the person's kept choice over the cookie and no page after it reading the app data
+ * again, and a value that is not one of the three no choice (API-27; `reference/architecture.md`).
  */
 final class ThemeTest extends PortalTestCase
 {

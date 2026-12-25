@@ -13,17 +13,13 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * A holding of a role limited to one area, one program or one mailing list, and for a time
- * (PRM-5, PRM-6, PRM-7): what Give a role and a holding's Change offer as Limited to, each
- * from the API's answers, what each sends, the faults found before the API is asked and the API's refusals
- * drawn beside the field, and the line under each holding that says what it is limited to, on the person's
- * roles and on the report of who has which role.
+ * A holding of a role limited to one area, one program or one mailing list, and for a time: what Give a role and a
+ * holding's Change offer as Limited to, what each sends, the faults found before the API is asked and the API's
+ * refusals drawn beside the field, and the line under each holding that says what it is limited to (PRM-5, PRM-6,
+ * PRM-7).
  */
 final class RoleLimitsScreensTest extends AdminScreenTestCase
 {
-    /**
-     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
-     */
     #[\Override]
     protected function setUp(): void
     {

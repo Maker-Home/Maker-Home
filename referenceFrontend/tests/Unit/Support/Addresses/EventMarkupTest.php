@@ -12,9 +12,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * A session's Event markup (POR-24), as Google's guidance for events lists its properties: a
- * session open to everyone is scheduled, a canceled one keeps its start and says so, a full one is sold out,
- * a session elsewhere with words alone is placed by them, and a session for members has none.
+ * A session's Event markup as Google's guidance for events lists its properties, by the session's state and place, and
+ * none for a session for members (POR-24).
  */
 final class EventMarkupTest extends TestCase
 {

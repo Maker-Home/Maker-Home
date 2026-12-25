@@ -9,12 +9,9 @@ use App\Support\Kit\Repeater;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A certification's Requirements on the admin's screens (CERT-15), with the client faked: the
- * form's rows drawn from the certification, with the agreements that may be chosen; what the form sends for
- * each type; "+ Add requirement" and Remove with script off; the server's refusal of a row drawn on that
- * row, and of the whole list above the rows; the Requirements card on the certification's page, which an
- * edit redraws in place; the page drawn for a person who may not manage certifications; and an agreement an
- * area requires, which is the area's, offered neither as a requirement nor as a document it carries.
+ * A certification's Requirements on the admin's screens, with the client faked: the form's rows and what it sends for
+ * each type, Add requirement and Remove with script off, the server's refusal of a row drawn on that row, and an
+ * agreement an area requires offered neither as a requirement nor as a carried document (CERT-15).
  */
 final class CertificationRequirementsScreensTest extends AdminScreenTestCase
 {

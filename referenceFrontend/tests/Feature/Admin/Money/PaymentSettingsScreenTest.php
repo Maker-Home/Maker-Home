@@ -14,16 +14,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Payment settings page (ADM-18, PAY-4, PAY-10), with the client faked: the matrix
- * with a row for each payment plugin that is on and its three columns, each press of a switch sending the
- * matrix whole with its one change under the tag it was drawn with, in place; the Priority of each Yes in
- * a customer column of more than one, whose change sends that column in its new order, and the one Save
- * drawn for a browser without script, which refuses a column whose numbers give no one order; a yes the
- * server says cannot be given drawn disabled with its reason; the lines for a column with no yes and for
- * no plugin on; the link to the People list's filter; the refunds of imported payments, each source's
- * Save sending its own entry; every control drawn disabled without the permission to change settings;
- * and each refusal the server can give for the settings drawn in place in its words, a tag that no
- * longer matches with the card drawn from a fresh read.
+ * The Payment settings page, with the client faked: the matrix with a row for each payment plugin that is on, each
+ * switch sending the matrix whole with its one change under the tag it was drawn with in place, the Priority of a
+ * customer column of more than one, a yes the server says cannot be given drawn disabled, every control drawn disabled
+ * without the permission, and each refusal drawn in place (ADM-18, PAY-4, PAY-10).
  */
 final class PaymentSettingsScreenTest extends AdminScreenTestCase
 {

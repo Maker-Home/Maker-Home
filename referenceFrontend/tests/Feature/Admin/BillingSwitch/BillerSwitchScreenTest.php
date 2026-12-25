@@ -21,18 +21,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The Billing switch page, its Memberships tab (MIG-14, MIG-16, MIG-17), with the client
- * faked: the menu's entry before Shadow billing, each column of a row, each filter and the order sent as
- * the operation takes them, a row's status in the server's own words, the warning where the source
- * charged after the switch, the empty list; Refresh and Reload; Switch, offered on a row the source
- * bills, and Hand back, on a row billed here, each sent as typed with its own idempotency key, each
- * refusal drawn in its box in the server's words with the reason kept, the dialog that confirms it is
- * you, and each control drawn disabled with its words for a person who may not use it. The Switch box
- * says only what the row answers (a day to come, a day passed, and to stop renewal invoices for a row
- * renewed by hand), each way has its own form and key, and the sentence after a press follows the answer.
- * The list asks fifty a page and its pager leads on and back keeping the filters.
- * The line under the head says whether the automatic switch is on, with a link to its setting drawn disabled
- * for a person who may not change settings, and a switched row gives the reason it was switched.
+ * The Billing switch page's Memberships tab, with the client faked: each row's columns, filters and order as the
+ * operation takes them, Switch and Hand back each sent as typed with its own idempotency key through the dialog that
+ * confirms it is you, each refusal drawn in its box in the server's words, and each control drawn disabled for a person
+ * who may not use it (MIG-14, MIG-16, MIG-17).
  */
 final class BillerSwitchScreenTest extends AdminScreenTestCase
 {
@@ -153,7 +145,6 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
 
     /**
      * @param  list<string>  $settings  The settings permissions the person holds.
-     * @param  ?bool  $on  What the setting answers; null where it is not asked.
      */
     #[DataProvider('automaticSwitchLines')]
     public function test_the_line_under_the_head_says_whether_the_automatic_switch_is_on_with_a_link_to_its_setting(array $settings, ?bool $on, string $line, bool $linked): void

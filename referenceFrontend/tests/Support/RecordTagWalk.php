@@ -28,31 +28,17 @@ use PhpParser\ParserFactory;
 use PhpParser\PrettyPrinter\Standard;
 
 /**
- * The walk that holds every form to the version it was drawn from (API-26,
- * App\Support\Admin\RecordTags), read from the code as written, so that the check runs again on every
- * change and on samples of a fault alike:
+ * The walk that holds every form to the version it was drawn from, read from the code as written, so that the check
+ * runs again on every change and on samples of a fault alike (API-26).
  *
- * - {@see guarded()} reads the generated client for the methods that take `$ifMatch`, each with the place
- *   of that argument.
- * - {@see calls()} reads the frontend's classes for every call of such a method. The tag it is given is
- *   `RecordTags::sent()` of a request, written in the call or kept in a variable of the same method from
- *   that call alone; or the `etag` of what an earlier call of the same method answered, a record it
- *   answered or one of the `items` it answered, so a form that saves twice in a row sends the second save
- *   the tag the first one answered; or the tag a save of several calls carries
- *   (App\Support\Admin\SeveralCallSave, made in the same method from the form's tag alone): the parameter
- *   of the closure given to its `call()`, or its `etag()`; or a parameter of the method that makes the call, which makes that
- *   method one that takes the tag too, so every call of it is held to the same rule. An answered tag is
- *   taken only from a call that takes the tag itself, or from one the contract declares as making a record
- *   ({@see makesRecord()}), and only for the same record ({@see isSameRecord()}). Anything else (a tag made
- *   up, read from the form by hand, or taken from a read, a preview or any other call's answer) is a
- *   fault. A class that makes such a call is a caller, but where the call's tag is one an answer gave
- *   alone: the first call of a chain on a record shown is itself a call that takes the tag, so it makes
- *   its class a caller and is held to the form's tag, and a chain that starts from a record just made
- *   has no form that could carry one.
- * - {@see untaggedForms()} reads the templates for each form, form's own page (<x-modal-page>) and box
- *   that asks first (<x-confirm-action>) whose address is a route whose controller is a caller, and finds
- *   those that carry no tag by the kit: `etag` on the kit part, or <x-record-tag> inside the form or the
- *   kit part, as a form that saves several records draws one for each.
+ * The generated client's methods that take `$ifMatch` are read with the place of that argument; every call of such a
+ * method in the frontend's classes is held to give the tag as `RecordTags::sent()` of a request, the `etag` an earlier
+ * call of a method that takes the tag or that the contract declares as making a record answered for the same record,
+ * the tag a save of several calls carries (App\Support\Admin\SeveralCallSave), or a parameter of the calling method,
+ * which then takes the tag too, anything else being a fault; a class that makes such a call is a caller, except where
+ * the call's tag is one an answer gave alone; and every form, form's own page (<x-modal-page>) and box that asks first
+ * (<x-confirm-action>) whose address is a route of a caller must carry the tag by the kit, `etag` on the kit part or
+ * <x-record-tag> inside it.
  */
 final class RecordTagWalk
 {

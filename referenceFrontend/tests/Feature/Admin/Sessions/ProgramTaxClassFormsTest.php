@@ -12,12 +12,10 @@ use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\PricingLevelAnswers as Levels;
 
 /**
- * The tax class of the seat and of the materials fee of every class of a program, on the form that changes
- * the program (PAY-67, setProgramTaxClass), as a session's form asks its own: drawn only
- * while a class of the tax table is taxed, disabled for a person who may not set it, chosen as the program
- * has it, set before the other changes only where the class chosen is not the one drawn, with the tag the
- * form was drawn with and the advice, and refused beside its field in the server's words. A class's form
- * draws its program's classes read only.
+ * The tax class of the seat and of the materials fee of every class of a program, on the form that changes the program
+ * (setProgramTaxClass): drawn only while a class of the tax table is taxed, disabled for a person who may not set it,
+ * set before the other changes only where the class chosen is not the one drawn with the tag the form was drawn with,
+ * and refused beside its field, while a class's form draws its program's classes read only (PAY-67).
  */
 final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
 {

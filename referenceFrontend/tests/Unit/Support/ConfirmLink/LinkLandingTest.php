@@ -11,8 +11,8 @@ use App\Support\ConfirmLink\LinkLanding;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A link's landing as the session keeps it (App\Support\ConfirmLink\LinkLanding): read back as it was
- * kept, and none for an opened link with no reauthentication or no person, or a refusal with no words.
+ * A link's landing as the session keeps it: read back as kept, and none for an opened link with no reauthentication or
+ * no person, or a refusal with no words.
  */
 final class LinkLandingTest extends TestCase
 {

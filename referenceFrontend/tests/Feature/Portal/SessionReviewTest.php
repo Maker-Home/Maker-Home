@@ -16,11 +16,10 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * A session review in the portal (EVT-47), with the client faked: Registrations offers
- * "Write a review" with the day it closes while the review is open, "Your review" once it is sent, and
- * nothing once it closed; the review's page sends the questions answered in place, the card then drawn
- * with the answers read back; Withdraw permission to quote sends `quotable` false with the review's tag
- * and redraws the card; and the card Pictures from the class adds a picture once and removes one, each in place.
+ * A session review in the portal, with the client faked: Registrations offers "Write a review" with the day it closes
+ * while the review is open, "Your review" once it is sent and nothing once it closed, the review's page sends the
+ * questions answered in place, Withdraw permission to quote sends `quotable` false with the review's tag, and the card
+ * Pictures from the class adds and removes a picture in place (EVT-47).
  */
 final class SessionReviewTest extends PortalTestCase
 {
@@ -30,7 +29,6 @@ final class SessionReviewTest extends PortalTestCase
     /** The review's page. */
     private const string PAGE = '/portal/registrations/'.self::REGISTRATION.'/review';
 
-    /** The person stands on no waiting list, and has nothing coming up. */
     #[\Override]
     protected function setUp(): void
     {

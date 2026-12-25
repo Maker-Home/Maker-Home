@@ -14,10 +14,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ProgramAnswers as C;
 
 /**
- * A program's picture on the admin's screens, which every class of it shows as its own: the field on the
- * new program's form and on Edit, the picture it has drawn small with Remove the picture, the order a save
- * sends things in, a refusal of the picture beside its field, and the picture on the program's page, drawn
- * through the pictures' one address from the URL the API gives.
+ * A program's picture on the admin's screens, which every class of it shows as its own: the field on the new program's
+ * form and on Edit, the picture drawn small with Remove the picture, the order a save sends things in, a refusal of the
+ * picture beside its field, and the picture on the program's page drawn through the pictures' one address (EVT-1).
  */
 final class ProgramPictureScreensTest extends AdminScreenTestCase
 {

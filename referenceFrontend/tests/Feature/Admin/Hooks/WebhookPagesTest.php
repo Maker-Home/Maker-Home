@@ -20,16 +20,12 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The webhooks' pages (INT-8, INT-9, OPS-13, ADM-1, D317): a subscription's page is its form,
- * stepping through the list of outgoing webhooks (readWebhookSubscriptionNeighbors), whose Save sends what the
- * old form sent, with the page's tag, only what changed and nothing for a form sent as drawn; a new URL answers
- * with its signing secret, shown once on a whole page kept nowhere, also after the dialog that confirms it is
- * you, which stands over the page; a refusal comes back to the page with what was typed; Delete
- * leads back to where the page was opened from; without a permission each control is disabled with the kit's
- * words. New webhook
- * opens in a modal that posts to its own address and shows the secret once. A delivery's page and an incoming
- * webhook's page step through their logs as filtered, a delivery's within its subscription, their acts keeping
- * where the page was opened from. No test prints a secret: each is a constant, compared by value.
+ * The webhooks' pages: a subscription's page is its form, stepping through the list, whose Save sends only what changed
+ * with the page's tag, a new URL answering with its signing secret shown once on a whole page kept nowhere, New webhook
+ * in a modal, and a delivery's and an incoming webhook's page stepping through their logs as filtered (INT-8, INT-9,
+ * OPS-13, ADM-1).
+ *
+ * No test prints a secret: each is a constant, compared by value.
  */
 final class WebhookPagesTest extends IntegrationScreenTestCase
 {

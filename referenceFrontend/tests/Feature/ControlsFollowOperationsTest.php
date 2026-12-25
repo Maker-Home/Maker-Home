@@ -31,25 +31,14 @@ use ReflectionNamedType;
 use Tests\TestCase;
 
 /**
- * A control is enabled exactly where its call of the API is allowed: it names the operation it calls,
- * and the generated client says which permission that operation asks ({@see OperationPermission}). The
- * check walks every template and every class of the frontend.
+ * A control is enabled exactly where its call of the API is allowed, on every template and every class of the frontend
+ * walked: no class or template asks whether a permission key is held but asks `mayCall()` of an operation the client
+ * has, every `<x-permitted-action>` of an admin screen names an operation its control calls or is enabled by the
+ * server's own answer of what the person may do with the record, and every entry of the admin menu names a read its
+ * page makes ({@see OperationPermission}).
  *
- * - No class or template asks whether a permission key is held: it asks `mayCall()` of an operation.
- *   A permission key is named only by the screens that show and set permissions, as data.
- * - Every `mayCall()` names an operation the client has.
- * - Every `<x-permitted-action>` of an admin screen names its `operation`, or is enabled by the server's
- *   own answer of what the person may do with the record (`yours`), and its `when` holds no permission of
- *   its own. A portal page asks nothing of keys and draws what the server answers, and a kit part is given
- *   its `when` by the page that draws it.
- * - The operation a `<x-permitted-action>` names is one its control calls: the controller of a route its
- *   slot names, or of the form it stands in, calls it, itself or through a class it is given, or, where
- *   the route is a page, a form of that page sends to a route whose controller does. Its `also` names
- *   only calls the control makes too. A link is not followed a page further.
- * - Every entry of the admin menu names a read its page makes.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class ControlsFollowOperationsTest extends TestCase
@@ -211,7 +200,7 @@ final class ControlsFollowOperationsTest extends TestCase
                 }
                 $place = substr($path, strlen('resources/views/')).'#'.(preg_match('/testid="([^"]+)"/', $attributes, $id) === 1 ? $id[1] : '?');
                 // The control works where any one of its operations may be called, so what it names is
-                // checked against what any of them is built in for.
+                // checked against what any of them has built in.
                 $operations = array_values(array_filter(explode('|', $listed[1]), OperationPermission::exists(...)));
                 $builtIn = [];
                 foreach ($operations as $operation) {
@@ -450,7 +439,7 @@ final class ControlsFollowOperationsTest extends TestCase
 
     /**
      * Whether only a relationship to one record may make a call: it asks no key a role is given, is not
-     * public, and is built in for nobody the person's own read answers (anyone signed in, a member in good
+     * public, and built in for nobody the person's own read answers (anyone signed in, a member in good
      * standing), so a question that names no relationship always answers no.
      *
      * @param  string  $operation  The operation's id.

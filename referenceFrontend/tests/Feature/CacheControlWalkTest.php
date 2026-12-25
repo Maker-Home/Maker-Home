@@ -17,14 +17,12 @@ use Tests\Support\MemorySignInStore;
 use Tests\TestCase;
 
 /**
- * Every route of the web group, walked (SEC-62): whatever its controller says of how its
- * answer may be kept, an answer of the admin area is never stored, and an answer to a signed-in person or
- * to a session that holds what a person typed is never without `private` or `no-store` and never public.
- * The admin area is told by the route's name, so a route under /admin that is not named `admin.*` fails
- * here.
+ * Every route of the web group, walked: an answer of the admin area is never stored, an answer to a signed-in person or
+ * to a session that holds what a person typed is never without `private` or `no-store` and never public, and a route
+ * under /admin not named `admin.*` fails here (SEC-62).
  *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class CacheControlWalkTest extends TestCase

@@ -15,10 +15,9 @@ use Tests\Support\ScriptedApi;
 use Tests\Support\ScriptedApiTransport;
 
 /**
- * The four test transports answer a scripted header as the server's answer carries it
- * (API-16, D199): on a call marked first-party the browser's handle is recorded as sent and the one the
- * answer gives replaces it in the holder, refusal or not; a call not so marked sends none and keeps
- * none; a handle not of the server's shape is not kept; an answer scripted the old way carries no header.
+ * The four test transports answer a scripted header as the server's answer carries it: on a first-party call the
+ * browser's handle is sent and the one the answer gives replaces it, a call not so marked sends none, and a handle not
+ * of the server's shape is not kept (API-16, API-13).
  */
 final class ScriptedTransportsTest extends TestCase
 {

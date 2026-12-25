@@ -9,16 +9,13 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * A part shown or enabled only while a choice of its form fits it is drawn by the server as it stands
- * (docs/codingStandards.md, Pages): through `<x-fits>`, or a kit component that takes the rule and the
- * current value, which writes the mark public/assets/formFits.js reads with `hidden` or `disabled` decided.
- * Every view is walked, its comments removed, and one that writes a mark of public/assets/formFits.js's
- * three, or the words of a disabled part, itself fails: the first state would then be the script's.
+ * A part shown or enabled only while a choice of its form fits it is drawn by the server as it stands, through
+ * `<x-fits>` or a kit component that takes the rule and the current value, on every view walked: a view that writes a
+ * mark of public/assets/formFits.js's three, or the words of a disabled part, itself fails, with no list of views left
+ * out (`codingStandards.md`, Pages).
  *
- * It keeps no list of views left out: when it passes, every view follows the rule.
- *
- * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before every
- * change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class FitsDrawnTest extends TestCase

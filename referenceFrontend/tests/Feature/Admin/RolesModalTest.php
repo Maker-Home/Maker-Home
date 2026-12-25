@@ -16,11 +16,10 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
- * The roles' screens in round two of the frontend's rework (PRM-3, PRM-4, PRM-7): New role
- * and Give a role are each a form's own page that the page they are opened from shows in a modal
- * (public/assets/modal.js), with the three answers the script tells apart by their status, refused,
- * saved and a reauthentication asked; the roles' table scrolls in its own box; the four pages about roles
- * share a strip of tabs; and every change is offered only to a person the API says may make it.
+ * The roles' screens: New role and Give a role are each a form's own page shown in a modal (public/assets/modal.js)
+ * with the three answers the script tells apart by their status, the roles' table scrolls in its own box, the four
+ * pages about roles share a strip of tabs, and every change is offered only to a person the API says may make it
+ * (PRM-3, PRM-4, PRM-7).
  */
 final class RolesModalTest extends AdminScreenTestCase
 {

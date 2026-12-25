@@ -11,17 +11,13 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The people on a plan on the member's Billing page (MEM-2, D271, D273), with the client
- * faked: the payer is shown each person and each invitation with an age group and a status, the count of places
- * taken of what the plan covers, and Add a person with the organization's age groups; a member the API gives no
- * people is shown none of it; each press sends its operation once and says what was done, or shows the API's
- * refusal above the form, and acts in place, redrawing the card.
+ * The people on a plan on the member's Billing page, with the client faked: the payer is shown each person and each
+ * invitation with an age group and a status, the count of places taken, and Add a person with the organization's age
+ * groups, a member the API gives no people is shown none of it, and each press sends its operation once and acts in
+ * place, redrawing the card (MEM-2).
  */
 final class PlanPeopleTest extends PortalTestCase
 {
-    /**
-     * Give what the Billing page reads beside the record.
-     */
     #[\Override]
     protected function setUp(): void
     {

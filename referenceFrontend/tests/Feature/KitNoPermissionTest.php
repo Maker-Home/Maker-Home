@@ -16,9 +16,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The kit's parts for a control a person lacks the permission for (docs/codingStandards.md, Pages): the
- * one sentence, the tabs it disables, `<x-permitted-action>`, the menu's entry, the admin form's field,
- * and the component page's section that shows each.
+ * The kit's parts for a control a person lacks the permission for: the one sentence, the tabs it disables,
+ * `<x-permitted-action>`, the menu's entry, the admin form's field, and the component page's section that shows each
+ * (`codingStandards.md`, Pages).
  */
 final class KitNoPermissionTest extends TestCase
 {

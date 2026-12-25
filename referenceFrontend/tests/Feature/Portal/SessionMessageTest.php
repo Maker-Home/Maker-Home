@@ -16,12 +16,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * Message the class, on an instructor's card of a class (EVT-11, POR-12), with the client
- * faked: the button in the card's foot, drawn disabled where the class answers that the person may not
- * message its people, and absent on a canceled class; the form's line and
- * fields; Send, which sends the subject, the message and the form's key once and redraws the foot
- * with the notice; the same key after an unknown outcome; each refusal in the server's words with what
- * was typed kept; and no other press that sends anything.
+ * Message the class, on an instructor's card of a class, with the client faked: the button in the card's foot drawn
+ * disabled where the person may not message its people and absent on a canceled class, Send sending the subject, the
+ * message and the form's key once and redrawing the foot with the notice, the same key after an unknown outcome, and
+ * each refusal in the server's words with what was typed kept (EVT-11, POR-12).
  */
 final class SessionMessageTest extends PortalTestCase
 {
@@ -204,10 +202,7 @@ final class SessionMessageTest extends PortalTestCase
     }
 
     /**
-     * @param  int  $status  The status the server answers with.
      * @param  array<string, mixed>  $refusal  The server's refusal.
-     * @param  string  $words  Its words for the person.
-     * @param  bool  $atField  Whether it names a field, and is drawn at it too.
      */
     #[DataProvider('refusals')]
     public function test_a_refusal_comes_back_to_the_form_in_the_servers_words_with_what_was_typed(int $status, array $refusal, string $words, bool $atField): void

@@ -27,22 +27,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Hardware page (D38, R586, R519, R576, INT-14, ACC-24, HW-4), with the client faked: each
- * piece with its type, the types of credential it reads, its location, its status in plain words and when it was last seen, its key
- * with the networks it may be used from, its version and its screen; Set up offered
- * only for a piece that holds no working key, sending its type's preset and its id to makeIntegrationKey
- * and showing the key once with its QR code and the server's address, and drawn disabled without the
- * permission to make keys and while the building network is empty; Replace key showing the new key once;
- * Revoke key's box reading the key for its tag; a new piece made on its page, through the dialog that
- * confirms it is you, leading to its page, its Screen and Settings set once it is made, and the types ticked
- * sent only where they were changed; retiring; plain HTTP for legacy hardware, a red banner while
- * it is on for whoever may read settings and a red status on each legacy piece for everyone, a legacy piece's
- * page with no Screen and the ticks of access cards alone, and a new piece's page fitting the legacy reader; the page drawn with no part that reads itself again; the entry of the Access group; and the
- * Readers page gone. A system admin and an area's steward each see what the server answers them. A
- * viewer is drawn every change disabled, and the page drawn with its view permission alone leaves out no
- * control. Each press but Set up and Replace key, and each modal of the page, acts in place: its answer
- * redraws the list, with its sentence as the notice, and a refused press on a row is said as the notice,
- * with the piece's name.
+ * The Hardware page, with the client faked: each piece with its type, location, status, key and screen, Set up offered
+ * only for a piece with no working key and showing the key once with its QR code, Replace key and Revoke key, a new
+ * piece made through the dialog that confirms it is you, retiring, plain HTTP for legacy hardware with its red banner
+ * and status, each press acting in place, and a viewer drawn every change disabled (HW-3, HW-4, HW-9, INT-14, ACC-24).
  */
 final class HardwareScreensTest extends AdminScreenTestCase
 {
@@ -58,7 +46,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     /** The server's address as the API answers it beside a key. */
     private const string SERVER = 'https://server.example.org';
 
-    /** The moment the test runs at, which every moment of its answers is built from. */
+    /** The moment the test runs at, which every moment of its answers is counted from. */
     private CarbonImmutable $now;
 
     #[\Override]
@@ -1029,7 +1017,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         $this->api->respond('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
 
-        // Read as from the page itself, so a page opened earlier in the test is not taken for where it was opened from.
+        // Read as from the page itself, so a page opened earlier in the test is not taken for the opener.
         return $this->from('http://localhost/admin/hardware/'.$piece['id'])->get('/admin/hardware/'.$piece['id'])->assertOk();
     }
 

@@ -10,9 +10,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The forms that make a session, change it, publish it and cancel it
- * (W-39, W-54, EVT-8, EVT-15): what each draws, what it sends the API, what it
- * leaves for the server to fill, and how a refusal comes back in the server's words on the form.
+ * The forms that make a session, change it, publish it and cancel it: what each draws, what it sends the API, what it
+ * leaves for the server to fill, and how a refusal comes back in the server's words on the form (W-39, W-54, EVT-8,
+ * EVT-15).
  */
 final class SessionFormsTest extends SessionsScreenTestCase
 {

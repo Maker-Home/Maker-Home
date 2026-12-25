@@ -16,12 +16,10 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * A person's onboarding opened from a program (MEM-22, MEM-13, EVT-1): the person read with
- * the program, and one step for each field the program lists, in its order, each with Confirm and Edit that
- * set it through the program where the read names it among the fields the caller may set, and Use this
- * photo; a field the read gives and the caller may not set drawn with its buttons disabled; one it
- * neither gives nor names left out, never drawn as not on record; and Grant, which grants what the program
- * grants and goes back to where the page was opened from with its line.
+ * A person's onboarding opened from a program: the person read with the program, one step for each field the program
+ * lists with Confirm and Edit that set it through the program where the caller may, a field the caller may not set
+ * drawn with its buttons disabled, one the read neither gives nor names left out, and Grant granting what the program
+ * grants and going back to where the page was opened from (MEM-22, MEM-13, EVT-1).
  */
 final class OnboardingProgramStepsTest extends PortalTestCase
 {

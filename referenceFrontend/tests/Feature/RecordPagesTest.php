@@ -13,71 +13,15 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * A form opens in a modal only where it has five fields or fewer, and every record that has a page of
- * its own is edited on that page, under the record head, stepping through its list (docs/codingStandards.md,
- * Pages). Every view and every route is walked, comments removed, and seven rules are held:
- * - A. A modal holds five fields or fewer. Every view, not a component's nor the kit's, that writes
- *   `<x-modal-page>` or marks an element `data-mh-modal-body` by hand is counted, and one of more than
- *   five fields fails. The failure prints every form's count.
- * - B. A record's page stands under the record head. A record's page is a `GET` route under `admin/` whose
- *   path ends in a parameter, with each view its controller's source passes to `view()` or `make()` that
- *   opens `<x-layouts.admin>` and writes neither `<x-modal-page>` nor `data-mh-modal-body`. A route that is no record's page is left out by its
- *   path, with its reason (NOT_RECORD_PAGES). A route whose controller names no view that is found fails,
- *   and never passes unread. The page fails where it writes `<x-page-header>` and no `<x-record-head>`, or
- *   no `<x-record-section>`, includes followed.
- * - C. A record's fields are open on its page. It fails where a `GET` route at or under the page's path
- *   ends in `/edit`; where an `<x-modal-page>` whose `save` says Save, may say Save or cannot be read is
- *   sent, by any method, to a route at the page's own path or one word under it; where the page writes a
- *   control whose first word is Edit, a `<summary>` among them, outside a row of a table; where a `PATCH`
- *   route stands at the page's path and the page's head is given no `form`; and where a `<form>`, or a
- *   component of the kit whose view writes one (`<x-confirm-action>` among them), stands inside the form the
- *   page's head names, includes followed.
- * - D. A record's page steps through its list. The controller asks `Stepping` for the steps of a list,
- *   named by its route, and the list is registered with a read of its `neighbors`. A page that no list
- *   holds is held to `Steps::backAlone()`, or `OpenedFrom::backAlone()`, which gives it, instead (BACK_ALONE), and a page whose list is its record's
- *   own, as a document's versions, to a `new Steps()` its controller builds itself, naming its previous
- *   and its next (STEPS_BUILT_BY_ITSELF).
- * - E. A record's page has its tabs in its head alone. The head's own row is its tabs (`<x-record-head>`),
- *   and no other tab control stands on the page: it fails a view that writes `<x-record-head>` or
- *   `<x-record-section>` and a tab control, `<x-tabs>` or an element of the class mh-tabs, includes
- *   followed. It has no list of what is not moved.
- * - F. Enter in a field of a record's form presses Save's twin. The head draws the twin before More
- *   (<x-record-head>), so no button that sends the form may stand before it: in every view that writes
- *   `<x-record-head>` naming a form, not a component's, it fails where what stands before the head, or in
- *   its `line`, includes followed, writes that form or a button that sends it by its form attribute
- *   (`<button>`, `<x-button>` or `<x-dropdown.item>` not of the type button or reset, an `<input>` of the
- *   type submit or image, or an `<x-confirm-action>` given that form). It has no list of what is not moved.
- * - G. No card holds an open form. On a record's page, includes followed, a card (`<x-card>`) that stands
- *   outside the form its head names is a card of attached records, and it fails where it holds a
- *   `<form>` sent by any method but GET that holds a field: an `<input>` that is not hidden or a button,
- *   a `<select>`, a `<textarea>`, or a field of the kit (FIELD_COMPONENTS). `<x-confirm-action>` writes its
- *   own form and is not read. It fails too where its Add, a link or `<x-button>` whose words begin with
- *   Add, leads to a page without opening it in the modal (`modal`, `data-mh-modal`): Add opens its form in
- *   the modal or posts with no fields. It has no list of what is not moved.
+ * A form opens in a modal only where it has five fields or fewer, and every record that has a page of its own is edited
+ * on that page, under the record head, stepping through its list, on every view and route walked: a modal holds five
+ * fields or fewer as Tests\Support\FormFieldCount counts them, a record's page stands under the record head with its
+ * fields open on it, steps through its list, has its tabs in its head alone, has Save's twin before any other button
+ * that sends its form, and holds no open form in a card, with what breaks a rule named in its list of what is not
+ * moved, each list only shrinking (`codingStandards.md`, Pages).
  *
- * How a form's fields are counted (Tests\Support\FormFieldCount):
- * 1. The views read are the form's view and every view it includes, each read once, at its first place,
- *    with comments and `@php` blocks removed. An include is followed where it is written `@include`,
- *    `@includeWhen` or `@includeIf`, by the first quoted name after it, and by no other way. No
- *    component's view is read.
- * 2. A field component counts one wherever it stands, whatever it draws, a loop included: `<x-field>`,
- *    `<x-choices>`, `<x-repeater>`, `<x-feature::sessions.who-can-come>`, `<x-feature::permissions.permissions>`, `<x-time-before>`. A component
- *    that draws fields is added to the list when it is written.
- * 3. An input, a select or a text area written by hand counts toward the innermost `<fieldset>` that
- *    encloses it, across views, and that fieldset counts one however many it holds. Outside every
- *    fieldset each counts one.
- * 4. A hidden input is not counted, nor an input that is a button.
- * 5. Of the branches of one condition only the largest counts, since a person is shown one of them: `@if`
- *    with its `@elseif` and `@else`, `@unless`, `@isset`, `@switch` with its cases, and `@forelse` with its
- *    `@empty`. A condition with one branch counts that branch. `@can`, `@auth` and `@empty(` are not read:
- *    a form whose views write one fails, until the count is taught it.
- * Groups are the `<legend>`, `<h2>` to `<h4>`, `<x-card>` and `<x-record-section>` tags those views write.
- * A form whose fields the data makes counts what its view writes.
- *
- * What breaks a rule today is named in its list of what is not moved, in order. A name there that now
- * keeps the rule fails the test, so each list only shrinks: a page's package takes its own page out. It
- * holds a rule over every view and route, so it is in the group rules, which `mh test rules` runs before
- * every change is landed.
+ * It holds a rule over every view and route, so it is in the group rules, which `mh test rules` runs for a change that
+ * adds an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class RecordPagesTest extends TestCase

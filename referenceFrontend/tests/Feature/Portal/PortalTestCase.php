@@ -14,24 +14,19 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The base of the portal's tests: the frontend whole, through its kernel, with the API faked by answers
- * shaped as the contract describes them, and a member signed in whose own record, with their memberships
- * and their balance, the API answers as a test scripts it. It stands on the admin screens' base for the fake transport and the
- * dialog that confirms it is you, which the portal shares.
+ * The base of the portal's tests: the frontend whole, through its kernel, with the API faked by answers shaped as the
+ * contract describes them, and a member signed in whose own record, with their memberships and their balance, the API
+ * answers as a test scripts it, standing on the admin screens' base for the fake transport and the dialog that confirms
+ * it is you.
+ *
+ * Unless a test scripts otherwise, the member has no agreement, neither photo, no certification, nothing recurring, no
+ * phone and every choice of what a personal token may be limited to, so a page that reads these draws its empty state.
  */
 abstract class PortalTestCase extends AdminScreenTestCase
 {
     /** The version tag of a person as {@see personResponse()} gives them, which a form drawn from that record sends back. */
     protected const string MEMBER_TAG = '"r477a2f1ff840283b724a591f1c027bd8"';
 
-    /**
-     * Give what a page that lists a person's agreements reads of every member, which a test scripts
-     * itself only to say something else: no agreement. The home and the profile read them with the
-     * record ({@see self::agreementsIncluded()}). The person's record says by default that they have neither
-     * photo, so the profile reads none; it reads their certifications, which by default they hold none of. The
-     * Billing page draws the card Recurring, which by default holds nothing. The security page reads
-     * what a personal token may be limited to, which by default is every choice, each usable.
-     */
     #[\Override]
     protected function setUp(): void
     {
@@ -89,7 +84,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     }
 
     /**
-     * Forget what this test's application kept of the requests before (the answers not yet given, the
+     * Forget what this test's application kept of the requests before (the answers still waiting, the
      * person read, the controllers made), so the next page is drawn afresh from the answers scripted
      * next, as a browser's next request is: for a test of a press that reads its page again after it.
      */
@@ -269,7 +264,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
 
     /**
      * A page as drawn, less the account menu's Developer group, whose API documentation is the one admin
-     * page offered to everyone signed in (`docs/reference/architecture.md`, API-9).
+     * page offered to everyone signed in (API-9; `reference/architecture.md`).
      *
      * @param  TestResponse<Response>  $response  The page.
      */

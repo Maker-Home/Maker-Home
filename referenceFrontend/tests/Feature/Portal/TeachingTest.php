@@ -24,12 +24,11 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\RosterAnswers;
 
 /**
- * Teaching on the member's side (POR-12, EVT-9, EVT-10, EVT-11, AGR-6), with the client
- * faked: the menu's entry for everyone signed in; the list of classes, today's
- * first, and with none; the card in the order an instructor works: its top, its groups and each row's one
- * button, the person's sheet that More opens, the waiting row, Mark completed once the class has
- * started, and the card once submitted; each mark's call and where it comes back to; a refusal shown; the lead to the second factor; the photo's address; the card on the home;
- * Roster in the home's Utilities card (POR-22), with the classes it asks among; the three words of Registrations; and that the card shows nothing of an ID check.
+ * Teaching on the member's side, with the client faked: the menu's entry for everyone signed in, the list of classes
+ * today's first, the card in the order an instructor works with its groups and each row's one button, the person's
+ * sheet that More opens, Mark completed once the class has started, the card once submitted, each mark's call and where
+ * it comes back to, the lead to the second factor, the card on the home, Roster in the home's Utilities card, and the
+ * card showing nothing of an ID check (POR-12, POR-22, EVT-9, EVT-10, EVT-11, AGR-6).
  */
 final class TeachingTest extends PortalTestCase
 {

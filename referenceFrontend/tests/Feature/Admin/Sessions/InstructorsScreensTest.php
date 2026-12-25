@@ -12,12 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Who teaches a session, on the admins' page of it (EVT-11, CERT-11): each instructor by name,
- * a link where the admin may see people, with Remove; for a class, Add from its program's instructors not
- * named yet, or a link to the program's page where none is left; for a session with no program, the page that
- * finds a person; no Add with eight named; the controls only for an admin who may manage the session, and
- * never on a canceled one; an instructor no longer certified to teach the program said so; and a refusal
- * shown at the card in the server's words.
+ * Who teaches a session, on the admins' page of it: each instructor by name with Remove, Add from its program's
+ * instructors or the page that finds a person, no Add with eight named, the controls only for an admin who may manage
+ * the session and never on a canceled one, an instructor whose certification to teach the program ended said so, and a
+ * refusal shown at the card in the server's words (EVT-11, CERT-11).
  */
 final class InstructorsScreensTest extends SessionsScreenTestCase
 {

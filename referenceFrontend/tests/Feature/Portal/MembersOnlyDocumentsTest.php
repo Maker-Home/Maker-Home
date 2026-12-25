@@ -14,11 +14,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * A document for members opened by a visitor (POR-18, CNT-2), with the client faked: the
- * page that offers joining and the sign-in that comes back to the address opened, with nothing of the
- * document read, for a document that exists and an id that names nothing alike; a browser the silent
- * finish signs in, and a person signed in, go on to the document as before; a form sent while signed out
- * is sent to sign in as before. A read of the document nobody scripted fails the test.
+ * A document for members opened by a visitor, with the client faked: the page that offers joining and the sign-in that
+ * comes back to the address opened, with nothing of the document read, alike for a document that exists and an id that
+ * names nothing, while a person signed in goes on to the document (POR-18, CNT-2).
  */
 final class MembersOnlyDocumentsTest extends PortalTestCase
 {

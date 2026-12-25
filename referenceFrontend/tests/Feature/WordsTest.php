@@ -9,15 +9,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The words a person reads on the frontend's pages say the usual word: "type", never "kind". Every
- * template is compiled as Blade compiles it, so a template's comments fall away, and every class of the
- * frontend but the generated client is read as PHP reads it, so its comments fall away. What is left to
- * read is the text of the pages and every string a page can show. A string that is a name of code (a
- * field, a key, a route's part, such as `kind` or `place.kind`) is not a word a person reads, and nor is
- * a name read after `$`, `->`, `::`, `.` or `[`, or a query's name before `=`.
+ * The words a person reads on the frontend's pages say the usual word, "type", never "kind", in the text of every
+ * template compiled and every string of every class of the frontend but the generated client, a name of code not being
+ * a word a person reads.
  *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class WordsTest extends TestCase

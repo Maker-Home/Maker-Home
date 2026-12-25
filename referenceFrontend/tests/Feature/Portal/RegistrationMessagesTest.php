@@ -9,13 +9,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * Messaging the instructor (EVT-46, W-136), with the client faked: Message the instructor on a
- * registration where the server says its person may write, and "Messages closed {day}." once the class's time
- * for messages has passed; the thread, newest first, with "You" for the person's own and "Instructor" for an
- * instructor the server names to nobody; Send, which sends the words once with the form's key; the thread under
- * Teaching with whom it is and Reply, or Message where nobody has written yet; the admin's thread with whom each message went to, Send drawn
- * disabled for an admin without the permission to write; and the roster's count and Messages on a person's
- * sheet.
+ * Messaging the instructor, with the client faked: Message the instructor on a registration where the server says its
+ * person may write and "Messages closed {day}." once the class's time for messages has passed, the thread newest first,
+ * Send sending the words once with the form's key, the thread under Teaching with Reply, the admin's thread with Send
+ * drawn disabled without the permission to write, and the roster's count and Messages on a person's sheet (EVT-46,
+ * W-136).
  */
 final class RegistrationMessagesTest extends PortalTestCase
 {

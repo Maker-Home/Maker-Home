@@ -29,7 +29,7 @@ final class SampleResponsesTransport implements ApiTransport
     /** The one currency every amount is given in. */
     private const string CURRENCY = 'USD';
 
-    /** How deep a record is built; a record nested deeper is given as null where it may be, and empty where not. */
+    /** How deep a record goes; a record nested deeper is given as null where it may be, and empty where not. */
     private const int DEEPEST = 9;
 
     /** The texts tried, in order, for a text whose pattern a sample id does not meet. */

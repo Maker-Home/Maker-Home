@@ -16,43 +16,15 @@ use Tests\Support\ViewParts;
 use Tests\TestCase;
 
 /**
- * A write is answered through FormOutcome, once, where the person is looking (docs/codingStandards.md,
- * Pages: every write that succeeds is answered the same way). Every route that is not a read is walked,
- * and its controller is read, comments removed, for each rule:
- * - `answer`: it, or a service its constructor takes, names FormOutcome, or it carries `#[RespondsWith]`;
- * - `redirect`: it builds no redirect of its own (a RedirectResponse, the helpers redirect(), back() and
- *   to_route(), the facade Redirect or the Redirector), unless it carries `#[RespondsWith]`, whose page
- *   may be reached by one;
- * - `abort`: it calls no abort(), abort_if() or abort_unless(), and throws no error of HTTP;
- * - `flash`: it flashes nothing to the session.
- * And every class of the frontend is read for the rule `feedback`: no class but FormOutcome writes
- * AdminFeedback (its done(), refused(), sentBack() or keep()), and the dialog that confirms it is the
- * person (Reauthentications), which FormOutcome hands a refusal that asks for it, and whose own answers
- * are that dialog's (PageReason::ConfirmItIsYou). A route Laravel registers for every method
- * only to send the browser to another address writes nothing, and is not walked.
+ * A write is answered through FormOutcome, once, where the person is looking, on every route that is not a read walked:
+ * its controller names FormOutcome or carries `#[RespondsWith]`, builds no redirect of its own, calls no abort and
+ * flashes nothing, no class but FormOutcome and the dialog that confirms it is you writes AdminFeedback, and each
+ * outcome is held to its shape where it is written, a done line of two to four words ending in a past participle of
+ * {@see LAST_WORDS}, a shown outcome naming parts some view draws and some press names, and a refusal `role="alert"`
+ * beside its field (`codingStandards.md`, Pages).
  *
- * Each outcome is held to its shape where it is written, in every class of the frontend:
- * - `done()`: its words are one short line, the thing then what happened, two to four words, the first
- *   capitalised, no full stop, and the last a past participle of {@see LAST_WORDS} ("Item saved"). The
- *   words are read where they are written: a string, a constant, either side of a condition (`?:`, `??`,
- *   `match`), a variable given one of these in the same method, or a method that returns one of these,
- *   on an interface each class that implements it. A method that hands one of its own parameters to
- *   `done()` as the words passes them on, and the words are read where that method is called. Where a
- *   parameter takes either the words or a refusal, a refusal made there (`new`, or by RefusalsForPeople)
- *   is no words. Words built from a record's name, or any other way the check cannot read, fail.
- * - `shown()`: it carries no notice (FormOutcome::shown() writes no AdminFeedback, which the rule
- *   `feedback` and the unit test of FormOutcome hold), and each part it names, read as the words are, is
- *   an id some view draws as a part and some press names in its target, so the parts drawn again are
- *   those of a press, one of them holding the control pressed and showing the result.
- * - A refusal is `role="alert"`, beside its field or inside its part, and stays: the kit's refusal draws
- *   it, which ShellNoticesTest holds.
- * Which outcome a write gives follows rule 1, and the review reads it: a switch, a mark, an Add or a
- * Remove on a card are `shown()`; a Save, a send, a refund and a run started are `done()`; a Create
- * that leads to the new record's page and a Delete that leads to the list are a page under
- * `#[RespondsWith]`, with nothing said.
- *
- * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before
- * every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class WriteAnswersTest extends TestCase

@@ -9,11 +9,9 @@ use App\Support\Admin\ApiDocumentationPage;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin's API documentation page (API-9, SEC-18, SEC-19): the committed viewer, its
- * reporting turned off, drawing the contract it reads from the frontend's own address, under a policy
- * that differs from every other page's by the inline styles alone; the contract passed on as the
- * server answers it; the entry offered to everyone signed in (its place is DeveloperMenuTest's); and both addresses closed to a browser
- * nobody is signed in through.
+ * The admin's API documentation page: the committed viewer with its reporting off drawing the contract from the
+ * frontend's own address, under a policy that differs from every other page's by the inline styles alone, and both
+ * addresses closed to a browser nobody is signed in through (API-9, SEC-18, SEC-19).
  */
 final class ApiDocumentationScreenTest extends AdminScreenTestCase
 {

@@ -12,11 +12,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Sign-ins and tokens card of a person's page (SEC-21, API-18): where the person is
- * signed in and their personal tokens, each a page at a time, End, Revoke and Sign out everywhere each
- * behind its box and acting in place, the card drawn disabled for a caller who may not end a person's
- * sign-ins or is not shown them, and the admin's own record leading to their own sign-ins. The two
- * recovery confirms point to it, and redraw it.
+ * The Sign-ins and tokens card of a person's page: where the person is signed in and their personal tokens each a page
+ * at a time, End, Revoke and Sign out everywhere each behind its box and acting in place, the card drawn disabled for a
+ * caller who may not end a person's sign-ins, and the two recovery confirms pointing to it (SEC-21, API-18).
  */
 final class PersonSignInsCardTest extends AdminTestCase
 {

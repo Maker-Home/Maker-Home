@@ -9,6 +9,11 @@ use App\Enums\EnvironmentName;
 use App\Enums\SignInRefusal;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The frontend's enums: an environment read by Laravel's names with an unset or unknown one production, only production
+ * starting without the development bar, a sentence for every sign-in refusal, and the voucher values the cases file
+ * names.
+ */
 final class EnumsTest extends TestCase
 {
     public function test_an_environment_is_read_by_laravels_names(): void

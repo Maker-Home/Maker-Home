@@ -8,6 +8,9 @@ use App\ApiClient\RefusalCode;
 use App\Support\Portal\ChoicesRefusals;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A notice not held is not found, and a form with no picture is malformed.
+ */
 final class ChoicesRefusalsTest extends TestCase
 {
     public function test_a_notice_not_held_is_not_found_and_a_form_with_no_picture_is_malformed(): void

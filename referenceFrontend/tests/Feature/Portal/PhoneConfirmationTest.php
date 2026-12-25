@@ -10,12 +10,11 @@ use Illuminate\Session\Store;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Confirming the phone number by a code texted to it before agreeing to texts (MSG-9,
- * D230), with the client faked: the first step with the number and Continue, which asks for a code with
- * the key its page drew; a number confirmed already going straight to the wording; the code's step, its
- * right and wrong answers in the server's words, and "Send a new code"; the code kept nowhere; each step
- * drawn at the form's one address, so a modal opened there draws the next step in itself; and the steps
- * forgotten once the person agrees, or when the API no longer holds the number as confirmed.
+ * Confirming the phone number by a code texted to it before agreeing to texts, with the client faked: the first step
+ * with the number and Continue, which asks for a code with the key its page drew, a number confirmed already going
+ * straight to the wording, the code's step with its answers in the server's words and "Send a new code", the code kept
+ * nowhere, each step drawn at the form's one address, and the steps forgotten once the person agrees or when the API
+ * does not hold the number as confirmed (MSG-9, NTF-7).
  */
 final class PhoneConfirmationTest extends PortalTestCase
 {

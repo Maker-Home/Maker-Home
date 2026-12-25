@@ -22,10 +22,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The frontend's own kit (resources/views/components): the page shell and its width rule, the menus,
- * the switch, the account menu, cards, tiles, tables, filters and the calendar, each drawn as a layout or
- * a page draws it; and the component page that shows them, in the reference's own layout and in the kit's
- * own shell in each area.
+ * The frontend's own kit (resources/views/components): the page shell and its width rule, the menus, the switch, the
+ * account menu, cards, tiles, tables, filters and the calendar, each drawn as a layout or a page draws it, and the
+ * component page that shows them in each area.
  */
 final class KitTest extends TestCase
 {

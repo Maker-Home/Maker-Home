@@ -11,9 +11,9 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The reauthentication a portal security form answers (App\Support\Portal\ReauthenticationAnswer): the way pressed or the
- * first offered that was typed, the password in use beside any way but the password, nothing for a form
- * that answered no way, and the server's refusal named by the page's fields.
+ * The reauthentication a portal security form answers: the way pressed or the first offered that was typed, the
+ * password in use beside any other way, nothing for a form that answered no way, and the server's refusal named by the
+ * page's fields.
  */
 final class ReauthenticationAnswerTest extends TestCase
 {

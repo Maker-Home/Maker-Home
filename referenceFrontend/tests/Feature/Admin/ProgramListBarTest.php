@@ -9,11 +9,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Programs page's list bar (ADM-1, EVT-1), with the client faked: the search, Scheduled
- * and Needs a teacher from the start and Unmet demand and Needs more instructors under Add filter,
- * and Sort with its four orders after Apply (its Views and Export are ListReportsOnScreensTest's); the
- * search, each filter and the order sent to listPrograms by its name from the address; the two of demand kept only for a person shown them; and Apply
- * redrawing the bar and the results in place.
+ * The Programs page's list bar, with the client faked: the search, each filter and the order sent to listPrograms by
+ * its name from the address, the two filters of demand kept only for a person shown them, and Apply redrawing the bar
+ * and the results in place (ADM-1, EVT-1).
  */
 final class ProgramListBarTest extends AdminScreenTestCase
 {

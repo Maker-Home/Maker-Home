@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 /**
- * The comparison under {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}: a control the page
- * drawn for a person who holds every permission names by its `data-testid` is found in the page drawn for
- * a person who holds fewer, disabled or not, but where it goes with a record the person is not shown.
+ * The comparison under {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}: a control the page drawn for a
+ * person who holds every permission names by its `data-testid` is found in the page drawn for a person who holds fewer,
+ * disabled or not, but where it goes with a record the person is not shown.
  */
 final class ControlsLeftOutTest extends AdminScreenTestCase
 {

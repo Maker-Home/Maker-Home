@@ -11,8 +11,8 @@ use App\Support\Search\TextPiece;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The places to mark in a search line's text, cut into pieces that put back together are the text
- * exactly, whatever marks the server sent, and drawn as markup with each piece escaped.
+ * The places to mark in a search line's text, cut into pieces that put back together are the text exactly, and drawn as
+ * markup with each piece escaped.
  */
 final class MarkedPiecesTest extends TestCase
 {

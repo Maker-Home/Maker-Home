@@ -127,7 +127,7 @@ final class ReauthenticationsHarness
      * The API's answer to a reauthentication begun.
      *
      * @param  string  $id  The reauthentication's id.
-     * @param  ?int  $expiresAt  When it can no longer be given, as a Unix time; five minutes from now when null.
+     * @param  ?int  $expiresAt  When it stops being given, as a Unix time; five minutes from now when null.
      * @param  list<string>  $ways  The ways it offers.
      */
     public static function begun(string $id = self::REAUTHENTICATION_ID, ?int $expiresAt = null, array $ways = ['authenticatorCode', 'recoveryCode']): string

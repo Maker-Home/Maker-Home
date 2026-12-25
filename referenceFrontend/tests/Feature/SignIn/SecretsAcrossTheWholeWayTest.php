@@ -14,11 +14,10 @@ use Tests\Feature\Admin\AdminTestCase;
 use Tests\Support\MemoryLogger;
 
 /**
- * One browser goes the whole way through the frontend's own pages (LOG-3, SEC-19, D199,
- * D200): an admin signs in on the form, gives a second factor on the step page, confirms an action in
- * the dialog, and changes their password on the security page. Every value they typed, and the one-time
- * code the server gave, is then looked for in the session's entry as stored and in the log, and is in
- * neither. Debug is on, as on a development machine.
+ * One browser goes the whole way through the frontend's own pages, signing in on the form, giving a second factor on
+ * the step page, confirming an action in the dialog and changing the password on the security page, and every value
+ * typed and the one-time code the server gave is then looked for in the session's entry as stored and in the log, with
+ * debug on, and is in neither (LOG-3, SEC-19, SEC-59).
  */
 final class SecretsAcrossTheWholeWayTest extends AdminTestCase
 {

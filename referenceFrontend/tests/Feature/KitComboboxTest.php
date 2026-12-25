@@ -14,10 +14,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The kit's combobox (resources/views/components/combobox.blade.php, its rows and its row;
- * docs/codingStandards.md, Pages): a plain search form that public/assets/combobox.js makes a combobox
- * of the WAI-ARIA pattern, a value of a form where it is given one, the rows its source draws, and the
- * box drawn disabled with the kit's sentence.
+ * The kit's combobox (resources/views/components/combobox.blade.php, its rows and its row): a plain search form that
+ * public/assets/combobox.js makes a combobox of the WAI-ARIA pattern, a value of a form where it is given one, the rows
+ * its source draws, and the box drawn disabled with the kit's sentence (`codingStandards.md`, Pages).
  */
 final class KitComboboxTest extends TestCase
 {

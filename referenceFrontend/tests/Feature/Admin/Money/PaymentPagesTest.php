@@ -16,12 +16,9 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * A payment's, a refund order's and a charge's pages under the record head (ADM-1, PAY-5,
- * PAY-10, PAY-16): each opened from its list steps through it, its neighbors read with the list's own
- * filters; opened from another page of the site it is answered with its own address carrying that page's,
- * and Back alone leads there; opened directly Back alone leads where it always led. None draws Save, and
- * each holds its acts in More, with the key and the tag it sent before. Each press comes back to the page as
- * it was opened, so its way back and its stepping stand.
+ * A payment's, a refund order's and a charge's pages under the record head: each steps through the list it was opened
+ * from, Back alone leads to the page it was opened from, none draws Save and each holds its acts in More with the key
+ * and the tag it sent before, and each press comes back to the page as it was opened (ADM-1, PAY-5, PAY-10, PAY-16).
  */
 final class PaymentPagesTest extends AdminScreenTestCase
 {

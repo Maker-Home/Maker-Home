@@ -13,10 +13,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A page that the script which redraws parts reads for itself (a GET with MH-Target): where it draws
- * the dialog that confirms it is you, the script goes to it, so what this read found flashed (the
- * dialog that leads to setting up a second factor, the sentence that something was done) is kept for
- * that load; where it draws no such dialog, the read uses the flash as any page does.
+ * A page the redrawing script reads for itself keeps what the read found flashed for the load where it draws the dialog
+ * that confirms it is you, and uses the flash as any page does where it draws none.
  */
 final class RespondToModalTargetTest extends TestCase
 {

@@ -10,9 +10,7 @@ use App\Support\Api\ShownRefusal;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Where the step's page sends a browser on, and what it answers with, from what the API answered alone
- * (App\Services\SignIn\SecondFactorStepPage); the page itself is drawn in
- * Tests\Feature\SignIn\SecondFactor\SecondFactorStepTest.
+ * Where the step's page sends a browser on, and what it answers with, from what the API answered alone.
  */
 final class SecondFactorStepPageTest extends TestCase
 {

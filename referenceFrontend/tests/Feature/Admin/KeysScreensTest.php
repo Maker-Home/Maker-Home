@@ -16,11 +16,9 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The admin screens for integration keys (API-22, PRM-12, INT-14, SEC-60): the list and its
- * filters, making a key on its page with its value shown once and kept nowhere, a key's page that is its
- * form, revoking and replacing a key, the networks a key may be used from on both pages, a key tied to a piece of hardware
- * changed as any key, the API's refusals in its words, and the screens not offered to a person who may not
- * view keys.
+ * The admin screens for integration keys: the list and its filters, making a key with its value shown once and kept
+ * nowhere, a key's page that is its form, revoking and replacing a key, the networks a key may be used from, and the
+ * screens not offered to a person who may not view keys (API-22, PRM-12, INT-14, SEC-60).
  */
 final class KeysScreensTest extends AdminScreenTestCase
 {

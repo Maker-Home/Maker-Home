@@ -15,10 +15,9 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The admin's home in four bands (QUE-1, D262, R582): the shortcuts, each working
- * with its permission and disabled without it; under Needs Attention a card for each thing that waits and nothing for what does not; the
- * numbers to watch; What's new, read from its one file; the four calls it makes at most; and the menu, which offers
- * what the API says the person may do and draws the rest disabled.
+ * The admin's home in four bands: the shortcuts, each working with its permission and disabled without it, a card under
+ * Needs Attention for each thing that waits, the numbers to watch, What's new read from its one file, the four calls it
+ * makes at most, and the menu drawing what the person may not do disabled (QUE-1, API-25).
  */
 final class HomeTest extends AdminTestCase
 {

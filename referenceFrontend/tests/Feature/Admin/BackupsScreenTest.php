@@ -9,8 +9,8 @@ use App\Services\Admin\AdminFeedback;
 use App\Support\Kit\NoPermission;
 
 /**
- * The status and backups screen (OPS-4, OPS-36) through the whole frontend, the API
- * answering as the contract describes readHealth and readBackupStatus.
+ * The status and backups screen through the whole frontend, the API answering as the contract describes readHealth and
+ * readBackupStatus (OPS-4, OPS-36).
  */
 final class BackupsScreenTest extends SystemScreenTestCase
 {

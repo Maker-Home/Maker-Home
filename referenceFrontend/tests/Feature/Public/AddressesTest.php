@@ -14,12 +14,11 @@ use Tests\Support\InPlace;
 use Tests\Support\ProgramAnswers;
 
 /**
- * Addresses with words (POR-24), with the client faked: a program's address is its id and the
- * words of its name, a session's its id and the words of its program's name and its day; an address with
- * words that differ, or none, is answered with a permanent redirect to the right one, the query kept; a
- * program's one address draws the visitor's page and the member's; a press made on the page comes back to
- * it; a public page carries its canonical address and a sentence, any other page `noindex`; and a session
- * anyone may come to carries its Event markup.
+ * Addresses with words, with the client faked: a program's address is its id and the words of its name and a session's
+ * its id and the words of its program's name and its day, an address with words that differ or none is answered with a
+ * permanent redirect to the right one with the query kept, a press made on the page comes back to it, a public page
+ * carries its canonical address and a sentence and any other page `noindex`, and a session anyone may come to carries
+ * its Event markup (POR-24).
  */
 final class AddressesTest extends PortalTestCase
 {

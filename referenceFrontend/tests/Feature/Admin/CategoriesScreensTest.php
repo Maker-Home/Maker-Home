@@ -13,11 +13,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin screens for the categories of session (EVT-29): the list, a table that
- * stacks on a phone, with an empty state that says what to do; New and Rename, each a form's own page
- * that the list opens in a modal; Retire behind the "are you sure" box; the API's refusals in its words;
- * and what changes a category drawn disabled for a person who does not manage them, though the list is
- * public and anyone signed in reads it.
+ * The admin screens for the categories of session: the list, New and Rename as a form's own page opened in a modal,
+ * Retire behind the "are you sure" box, and what changes a category drawn disabled for a person who does not manage
+ * them (EVT-29).
  */
 final class CategoriesScreensTest extends AdminScreenTestCase
 {

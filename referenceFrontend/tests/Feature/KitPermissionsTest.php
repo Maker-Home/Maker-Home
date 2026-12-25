@@ -13,9 +13,8 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The kit's page of the permissions (/components/permissions): the component in each mode, drawn from the
- * kit's sample catalogues (resources/kit/permissionsSample.json), and the address its sample form sends to,
- * which answers the list it was sent.
+ * The kit's page of the permissions (/components/permissions): the component in each mode, drawn from the kit's sample
+ * catalogues, and the address its sample form sends to, which answers the list it was sent.
  */
 final class KitPermissionsTest extends TestCase
 {

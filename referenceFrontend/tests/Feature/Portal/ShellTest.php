@@ -11,9 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The portal's installable, offline shell (App\Http\Controllers\Portal\Shell; POR-2,
- * POR-3): the manifest and the service worker are answered under /portal, to anyone, with the policy
- * headers, and the worker keeps the badge page alone and answers a page opened with no network from it.
+ * The portal's installable, offline shell (App\Http\Controllers\Portal\Shell): the manifest and the service worker are
+ * answered under /portal, to anyone, with the policy headers, and the worker keeps the badge page alone and answers a
+ * page opened with no network from it (POR-2, POR-3).
  */
 final class ShellTest extends PortalTestCase
 {

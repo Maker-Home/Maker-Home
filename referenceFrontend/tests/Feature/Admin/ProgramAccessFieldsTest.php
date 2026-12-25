@@ -13,11 +13,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * What a class's registrations open, on the program form (EVT-34, R392): the fieldset Access
- * after the prices, on create and on edit, sent whole as `access`. A new program left as it starts sends no
- * door, no tool, 15 minutes either side and outside doors waiting; a change sends it only where it differs
- * from what the page drew; a list the admin may not see is drawn disabled and its places are kept; a door
- * not kept unlocked yet starts at the window around the program's length, or at the limit.
+ * What a class's registrations open, on the program form: the fieldset Access after the prices, sent whole as `access`,
+ * a new program left as it starts sending no door, no tool, 15 minutes either side and outside doors waiting, a change
+ * sending it only where it differs from what the page drew, and a list the admin may not see drawn disabled with its
+ * places kept (EVT-34, EVT-1).
  */
 final class ProgramAccessFieldsTest extends AdminScreenTestCase
 {

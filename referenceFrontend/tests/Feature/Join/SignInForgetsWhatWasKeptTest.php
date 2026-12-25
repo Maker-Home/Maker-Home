@@ -14,9 +14,9 @@ use Illuminate\Contracts\Session\Session;
 use Tests\TestCase;
 
 /**
- * A sign-in keeps none of what this browser kept for whoever started it (SEC-19): a seat a
- * visitor held, a joining, or a checkout, so the member who signs in after them never pays it; nor the
- * discount code and donation another person chose on a session's panel.
+ * A sign-in keeps none of what this browser kept for whoever started it, a seat a visitor held, a joining or a
+ * checkout, so the member who signs in after them never pays it, nor the discount code and donation another person
+ * chose on a session's panel (SEC-19).
  */
 final class SignInForgetsWhatWasKeptTest extends TestCase
 {

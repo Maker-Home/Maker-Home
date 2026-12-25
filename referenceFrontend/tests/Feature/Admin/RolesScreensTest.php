@@ -15,15 +15,11 @@ use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
- * The admin screens for roles (PRM-3, PRM-7, PRM-8): what each page shows of what the API
- * answers, what each form sends, each refusal in the API's words, and the pages not offered to a person
- * the API says may not view the roles.
+ * The admin screens for roles: what each page shows of what the API answers, what each form sends, each refusal in the
+ * API's words, and the pages not offered to a person the API says may not view the roles (PRM-3, PRM-7, PRM-8).
  */
 final class RolesScreensTest extends AdminScreenTestCase
 {
-    /**
-     * The roles the bar of Who has which role offers as its Role filter, none unless a test answers them.
-     */
     #[\Override]
     protected function setUp(): void
     {

@@ -23,19 +23,14 @@ use Tests\Support\PageReadWalk;
 use Tests\TestCase;
 
 /**
- * Every page sends the reads that do not depend on each other together (docs/codingStandards.md, Pages: a
- * page that needs several answers asks for them at once), and the check of it runs again on every change.
- * Every page the frontend declares is read by a person signed in who holds every permission, against an
- * API that answers each call with a sample success ({@see PageReadWalk}), and no page may send two reads
- * alone, one after the other, where the second carries nothing the first answered. The read of who is
- * calling goes first, alone, on every page of the admin screens and the portal, whose frames draw it, and a
- * read after it is the page's first round.
+ * Every page sends the reads that do not depend on each other together: every page the frontend declares is read by a
+ * person who holds every permission against an API that answers each call with a sample success ({@see PageReadWalk}),
+ * no page may send two reads alone one after the other where the second carries nothing the first answered, and the
+ * pages whose reads must wait in turn for a reason the sample answers cannot show are listed in {@see WAIT_IN_TURN}, a
+ * list that only shrinks (`codingStandards.md`, Pages).
  *
- * The pages whose reads must wait in turn for a reason the sample answers cannot show are listed in
- * {@see WAIT_IN_TURN}, each with its reason. Every entry must still be reached, so the list only shrinks.
- *
- * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before
- * every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class ReadsSentTogetherWalkTest extends TestCase

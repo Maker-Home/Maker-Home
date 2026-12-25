@@ -15,6 +15,10 @@ use App\Support\Admin\MembershipWords;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers;
 
+/**
+ * A membership's words for its price, days, renewal, cover, grace period, who can join and its standing, and a first
+ * term that waits for a program said where a plan is chosen (MEM-3, MEM-24).
+ */
 final class MembershipWordsTest extends TestCase
 {
     public function test_a_price_says_what_it_costs_and_how_often_in_whole_units(): void

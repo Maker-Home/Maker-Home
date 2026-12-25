@@ -16,15 +16,10 @@ use Tests\Support\InPlace;
 use Tests\Support\RequirementAnswers as R;
 
 /**
- * The last step of a person's onboarding, Grant (MEM-22, CERT-15, ACC-30, SEC-59), with the client
- * faked: Grant drawn disabled, naming what is still needed, for a person who meets none of what is required and for
- * one who meets some, and opening the confirm once every requirement is met, whatever the caller may read of the
- * records behind them; a requirement two certifications share drawn and named once; Grant drawn disabled without
- * the permission to grant, the steps still drawn;
- * the confirm naming only what entering requires and the person does not hold, with Note filled in; the
- * grants, one call for each with a key of its own, from the modal; a refusal after one went through; a
- * refusal for requirements not met, in the server's words; and a reauthentication asked before anything is
- * granted.
+ * The last step of a person's onboarding, Grant, with the client faked: Grant drawn disabled naming what is still
+ * needed until every requirement is met, drawn disabled without the permission to grant, the confirm naming only what
+ * entering requires and the person does not hold, the grants one call each with a key of its own, a refusal in the
+ * server's words, and a reauthentication asked before anything is granted (MEM-22, CERT-15, ACC-30, SEC-59).
  */
 final class OnboardingGrantTest extends PortalTestCase
 {

@@ -13,8 +13,8 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words of search: what was typed and whether it is enough to ask about, which menu entries words
- * match for "Go to", each group's heading and the word of a past line, and what each area asks for.
+ * The words of search: what was typed and whether it is enough to ask about, which menu entries match for "Go to", each
+ * group's heading and the word of a past line, and what each area asks for.
  */
 final class SearchWordsTest extends TestCase
 {

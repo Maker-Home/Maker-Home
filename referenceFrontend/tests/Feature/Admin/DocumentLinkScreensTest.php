@@ -10,12 +10,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A document that is a link on the admin's document screens (CNT-7), with the client faked:
- * the new document's Type, Text, PDF drawn disabled and Link, which asks a web address in place of the
- * text and sends it alone; the server's refusal of the address drawn at its field; the link's page, its
- * whole address and Open link, with no files, no signing and no Add file; its Edit, a title and a web
- * address that publish its next version; a text document's Edit, which offers no Link; the badge Link on
- * the list; and a version of a link.
+ * A document that is a link on the admin's document screens, with the client faked: the new document's Type with Link
+ * asking a web address in place of the text, the server's refusal of the address drawn at its field, the link's page
+ * with Open link and no files or signing, and its Edit publishing its next version (CNT-7).
  */
 final class DocumentLinkScreensTest extends AdminScreenTestCase
 {

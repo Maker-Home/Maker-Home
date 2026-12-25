@@ -20,6 +20,10 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\MemorySignInStore;
 use Tests\Support\ScriptedApiTransport;
 
+/**
+ * The portal's person is read once for the token's person with the memberships and the balance, and nobody signed in, a
+ * refused token or a record the client cannot read asks nothing more.
+ */
 final class PortalPersonTest extends TestCase
 {
     private const string PERSON_ID = 'PersonId';

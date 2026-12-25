@@ -14,14 +14,11 @@ use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
 /**
- * The pages of a browser that is hardware (HW-4, HW-10, HW-13, HW-7), with the client
- * faked: the set-up page checks a pasted key with the key's own read and keeps it where the read names a
- * piece of hardware, keeps the key part of a key sent with the server's address, refuses a key that names
- * no hardware, draws a refusal beside the field with the field empty, and says which hardware an already
- * set-up browser is; the
- * hardware's page goes to the set-up page with no key, and draws a line for a type with no screen here,
- * a reader and a wall display alike, whose program draws its own screen; a wall display whose screen is
- * Sign an agreement is drawn the station's page, and one showing a web page is told there is nothing to show.
+ * The pages of a browser that is hardware, with the client faked: the set-up page checks a pasted key with the key's
+ * own read and keeps it where the read names a piece of hardware, refuses a key that names no hardware with the field
+ * empty, and says which hardware an already set-up browser is, and the hardware's page draws a line for a type with no
+ * screen here, the station's page for a wall display whose screen is Sign an agreement, and nothing to show for one
+ * showing a web page (HW-4, HW-10, HW-13, HW-7).
  */
 final class HardwarePagesTest extends TestCase
 {

@@ -14,12 +14,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The parts of the kit the approved sketches need (resources/views/components): the shell's `lead` and
- * the headline block, the plain card, the soft button, the facts, the choices as rows, the session's panel
- * and the registration panel rebuilt on the kit's own classes; the badge's parts, the QR icon, the badge
- * button, the badge tile and the badge page's layout; and the five pages that draw the sketches whole
- * (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), with the component
- * page's part that shows each new part in each state.
+ * The parts of the kit the approved sketches need (resources/views/components): the shell's `lead` and the headline
+ * block, the plain card, the soft button, the facts, the choices as rows, the session's panel and the registration
+ * panel, the badge's parts and the badge page's layout, and the five pages that draw the sketches whole.
  */
 final class KitSketchTest extends TestCase
 {

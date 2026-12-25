@@ -19,12 +19,10 @@ use Tests\Support\PluginAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A task list's tasks (QUE-2) as one table: what each is about and where it leads, its
- * details, since when or its count, first seen and last seen, its assignee and its notes, assigning,
- * unassigning, resolving and adding a note, with every refusal in the API's words in the item's row, or above
- * the list when the item has left the page; an item of certifications not earned with its class, first day
- * and what is not held, leading to the registration (CERT-5); and the task lists' settings (QUE-3, QUE-4). Each
- * item's form acts in place and redraws the items.
+ * A task list's tasks as one table: what each is about and where it leads, its details, its assignee and its notes,
+ * assigning, unassigning, resolving and adding a note with every refusal in the item's row, an item of certifications
+ * not earned leading to the registration, and the task lists' settings, each item's form acting in place (QUE-2, QUE-3,
+ * QUE-4, CERT-5).
  */
 final class TaskListsTest extends AdminTestCase
 {

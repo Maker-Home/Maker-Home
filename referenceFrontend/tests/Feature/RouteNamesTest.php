@@ -9,18 +9,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * A path is lowercase words with hyphens (POR-24; docs/codingStandards.md, Pages): every
- * segment of every route of the frontend is lowercase letters and digits with hyphens between the words,
- * `sign-in`; a file's name, the same with its extension, `service-worker.js`; or a parameter, `{sessionId}`
- * or `{slug?}`, which may carry an extension, `{size}.png`. The one segment that is none of these is
- * `.well-known`, which the standard for a site's well-known files names. A link to a program's page or a
- * session's page is made by App\Support\Addresses\Addresses alone, which writes the words of the title after
- * the id: no other file under app/ or resources/ calls `route()` with the name of either page. A result
- * has no address (docs/codingStandards.md, Pages): no path ends in a word that names one, since a press
- * draws what it did on its form's own page and a link that does not work says so at its own address.
+ * A path is lowercase words with hyphens: every segment of every route of the frontend is lowercase letters and digits
+ * with hyphens, a file's name or a parameter, `.well-known` the one exception, a link to a program's or a session's
+ * page is made by App\Support\Addresses\Addresses alone, and no path ends in a word that names a result (POR-24;
+ * `codingStandards.md`, Pages).
  *
- * It holds a rule over every route, so it is in the group rules, which `mh test rules` runs before every
- * change is landed.
+ * It holds a rule over every route, so it is in the group rules, which `mh test rules` runs for a change that adds an
+ * operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class RouteNamesTest extends TestCase

@@ -27,13 +27,11 @@ use Tests\Support\RoutedApiTransport;
 use Tests\TestCase;
 
 /**
- * "Sign an agreement" at a check-in tablet (HW-11, HW-12, AGR-5), with the client faked
- * and the clock stopped: the screen of a tablet not pointed at a class, with nothing a touch could follow
- * and nothing of anyone, never stored; its field drawn disabled where the tablet's key may not make a
- * request to sign; a scan that makes the request and opens the signing page with the code kept for it
- * alone; nothing left said as good news and an unknown code refused, with the code in no page or session;
- * the class's way to it, its screen for a pointed tablet with "Back to {class}" sent by itself when idle,
- * and its answer of the tablet's own page once the tablet leaves the class.
+ * "Sign an agreement" at a check-in tablet, with the client faked and the clock stopped: the screen of a tablet not
+ * pointed at a class with nothing a touch could follow and nothing of anyone, its field drawn disabled where the
+ * tablet's key may not make a request to sign, a scan that makes the request and opens the signing page with the code
+ * kept for it alone, an unknown code refused with the code in no page or session, and the class's way to it for a
+ * pointed tablet (HW-11, HW-12, AGR-5).
  */
 final class TabletSignScreenTest extends TestCase
 {

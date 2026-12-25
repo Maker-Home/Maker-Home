@@ -17,14 +17,11 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * The instructor's own time on a class's card (POR-12, INS-2), with the client faked: the
- * line in each of its states once the class has started, with Start class until it is pressed and no End
- * class beside the combined submit; nothing drawn where the list gives no entry for the person; Submit
- * attendance reading Submit attendance and end class where the list gives entries, as it does only for a
- * timed class, and Submit attendance where it gives none; before the class starts no submit, and End
- * class once started early for a timed class, neither for one that is not; Start class and End class
- * calling its one operation for this person and this class and coming back to the card; a refusal shown
- * at the top; and the lead to the second factor.
+ * The instructor's own time on a class's card, with the client faked: the line in each of its states once the class has
+ * started with Start class until it is pressed, nothing drawn where the list gives no entry for the person, Submit
+ * attendance reading Submit attendance and end class only for a timed class, End class once started early for a timed
+ * class alone, Start class and End class calling its one operation for this person and this class, a refusal shown at
+ * the top, and the lead to the second factor (POR-12, INS-2).
  */
 final class TeachingTimeTest extends PortalTestCase
 {

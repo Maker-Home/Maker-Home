@@ -10,8 +10,8 @@ use App\Support\Admin\LimitWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The rate limits' words: every type of limit and what it counts by in plain words, a value this client
- * does not know included, and a wait said in units a person reads.
+ * The rate limits' words for every type of limit and what it counts by, a value this client does not know included, and
+ * a wait in units a person reads.
  */
 final class LimitWordsTest extends TestCase
 {

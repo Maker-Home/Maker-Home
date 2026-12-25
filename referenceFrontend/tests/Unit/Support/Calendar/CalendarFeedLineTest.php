@@ -8,6 +8,10 @@ use App\Support\Calendar\CalendarFeedLine;
 use App\Support\Calendar\CalendarQuery;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The calendar feed's line is the public feed alone with no category chosen, and passes on the category chosen and
+ * nothing else of its address (EVT-14).
+ */
 final class CalendarFeedLineTest extends TestCase
 {
     /** The public feed's address, as the organization's read gives it. */

@@ -11,9 +11,9 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedClock;
 
 /**
- * The fields of a kept form, apart from the session entry (App\Services\Admin\KeptFields): kept under a
- * key until the form's end, encrypted, named on disk by the end and a digest and never by the key, read
- * only before the end, replaced and forgotten by key, and every run-out one removed by any sweep.
+ * The fields of a kept form, apart from the session entry: kept under a key until the form's end, encrypted, named on
+ * disk by the end and a digest and never by the key, read only before the end, and every run-out one removed by any
+ * sweep.
  */
 final class KeptFieldsTest extends TestCase
 {

@@ -7,15 +7,13 @@ namespace Tests\Support;
 /**
  * What a report of a failure would show, for a test that looks in it for a secret (LOG-3).
  *
- * The frontend runs with arguments left out of traces (`zend.exception_ignore_args`, dev/phpIni.ini),
- * which is the first guard: a test that searched a trace made so would find nothing whatever was marked.
- * So a test runs the failing request with arguments kept ({@see keepingArguments()}) and searches what a
- * report that keeps them would show: each failure's message and trace as text, and every argument
- * that is text of every call in it, of the frontend's code, the framework's and the libraries', whole,
- * since the trace as text cuts each one short. An argument marked `#[\SensitiveParameter]` shows as its
- * marker, which a test can find to know that arguments were kept. The calls of the test that sent the
- * request, which hold its body, of Laravel's testing tools that it sends through, and of the test runner
- * are not the application's, and are left out.
+ * The frontend runs with arguments left out of traces (`zend.exception_ignore_args`, dev/phpIni.ini), which is the
+ * first guard, and a test that searched a trace made so would find nothing whatever was marked, so a test runs the
+ * failing request with arguments kept and searches what a report that keeps them would show: each failure's message and
+ * trace as text, and every argument that is text of every call in it, of the frontend's code, the framework's and the
+ * libraries', whole, since the trace as text cuts each one short; an argument marked `#[\SensitiveParameter]` shows as
+ * its marker, which a test can find to know that arguments were kept, and the calls of the test that sent the request,
+ * of Laravel's testing tools and of the test runner are left out as not the application's.
  */
 final class ReportedFailures
 {

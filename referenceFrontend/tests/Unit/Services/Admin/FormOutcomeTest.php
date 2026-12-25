@@ -21,6 +21,10 @@ use Tests\Support\Admin\ReauthenticationsHarness;
 use Tests\Support\FakeApiTransport;
 use Tests\Support\MemoryLogger;
 
+/**
+ * How a form's outcome goes back to its page: with the dialog where a reauthentication is needed, with the refusal and
+ * what was typed where the frontend refuses, and with what was saved where a later call refused.
+ */
 final class FormOutcomeTest extends TestCase
 {
     private Store $session;
@@ -55,7 +59,7 @@ final class FormOutcomeTest extends TestCase
 
         $this->assertSame('/form', $response->getTargetUrl());
         $shown = $this->session->get(AdminFeedback::REFUSAL);
-        // A flash is read by the next request; this one reads it where it was put.
+        // A flash is read by the next request; this one reads it in the request that put it.
         $this->assertIsArray($shown);
         $this->assertSame(['sampleForm', 'reauthenticationNeeded'], [$shown['form'] ?? null, $shown['code'] ?? null]);
         $this->assertSame([], $transport->calls, 'No other reauthentication is begun.');
@@ -113,7 +117,6 @@ final class FormOutcomeTest extends TestCase
     }
 
     /**
-     * @param  bool  $keepTyped  Whether what was typed is kept.
      * @param  ?array<string, string>  $kept  What goes back as typed.
      */
     #[DataProvider('partlyDoneTyped')]

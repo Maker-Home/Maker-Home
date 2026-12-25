@@ -14,14 +14,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * Agreements on the documents' screens (CNT-7, AGR-1, AGR-3, MEM-4), with the client faked:
- * the one menu entry, Documents, and no Agreements; each old agreements' address a permanent redirect to
- * the documents that must be signed; the list's column and filter Signing; a document's Signing card in its
- * three states, its form for each term, its refusals, and Stop requiring signing with its refusal; an
- * agreement's Text card, which publishes its next version with and without asking everyone to sign again;
- * its Change and Add file drawn disabled with their reason; the Versions tab's column and a version's line
- * and text, each drawn as that version is drawn; and the press an admin who manages agreements and not
- * documents cannot use, drawn disabled with its reason.
+ * Agreements on the documents' screens, with the client faked: the one menu entry Documents with each old agreements'
+ * address a permanent redirect, the Signing card in its three states with its forms and refusals, an agreement's Text
+ * card publishing its next version with and without asking everyone to sign again, and the press an admin who manages
+ * agreements and not documents cannot use drawn disabled (CNT-7, AGR-1, AGR-3, MEM-4).
  */
 final class DocumentSigningScreensTest extends AdminScreenTestCase
 {

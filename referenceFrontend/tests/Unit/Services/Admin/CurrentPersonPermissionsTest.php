@@ -16,6 +16,10 @@ use Tests\Support\FixedClock;
 use Tests\Support\MemoryLogger;
 use Tests\Support\MemorySignInStore;
 
+/**
+ * The current person's permissions come from the one read of who is calling once a request, and a refusal or an answer
+ * the client cannot read leaves the person holding nothing, said in the log.
+ */
 final class CurrentPersonPermissionsTest extends TestCase
 {
     private const string PERSON_ID = 'Person00';

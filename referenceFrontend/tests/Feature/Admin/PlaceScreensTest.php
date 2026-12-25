@@ -15,14 +15,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The pages of tools and areas, and giving a role limited to an area
- * (ACC-29, ACC-12, HW-5, D126, D284, D285), with the client faked: the Tools page with each tool's area and
- * status in plain words; a tool's page with its Hardware card and New hardware here; the Areas page drawn
- * as the tree, with each area's address, stewards and status and the lines for what is taken from above;
- * an area's page with what is inside it; the forms that add, edit and take out of service, each sending
- * what the operation takes; Return to service for a mark of the place's own alone, and Retire; the Shops
- * page gone; and Reaches on giving a role. A viewer is
- * drawn every change disabled, and each page drawn with its view permission alone leaves out no control.
+ * The pages of tools and areas, and giving a role limited to an area, with the client faked: the Tools page, a tool's
+ * page with its Hardware card, the Areas page drawn as the tree with what is taken from above, an area's page with what
+ * is inside it, the forms that add, edit and take out of service each sending what the operation takes, Return to
+ * service and Retire, Reaches on giving a role, and a viewer drawn every change disabled (ACC-29, ACC-12, ACC-7, HW-5).
  */
 final class PlaceScreensTest extends AdminScreenTestCase
 {

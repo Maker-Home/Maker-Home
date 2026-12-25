@@ -8,8 +8,7 @@ use App\Support\Admin\MoneyAmount;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Money shown in the one form every page uses, typed in whole units of its currency and sent in minor
- * units (MEM-3).
+ * Money shown in the one form every page uses, typed in whole units of its currency and sent in minor units (MEM-3).
  */
 final class MoneyAmountTest extends TestCase
 {

@@ -18,17 +18,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The broadcast screens (MSG-4, MSG-5, MSG-7, MSG-8, ADM-1), with the client faked, so nothing is
- * sent anywhere: the list with each status and its sums, filtered by status on the list's bar, its rows leading
- * to the pages with the list's address; a broadcast's page, which is its form while it is a draft, under the
- * record head, stepping through the list, with the acts of each status in More or where Save would stand, each
- * drawn disabled without its permission, and its fields drawn disabled where its status or an announcement rules
- * them out; New broadcast, a page with its key; Save, which writes the draft whole with its tag and nothing else,
- * a form sent unchanged, the lists' field where they cannot be read, and the chat rows with script off; Preview
- * and each test of the saved text, each with its key; the window that sends, which says how many each channel
- * reaches from the server's counts and asks when, sends now or at a set time, is sent again after the dialog
- * that confirms it is you, keeping where the page was opened from, and draws each refusal; Cancel send before and
- * after the start; the results while sending, as read; and Delete back to the list, with its refusal.
+ * The broadcast screens with the client faked, so nothing is sent anywhere: the list by status, a broadcast's page
+ * which is its form while a draft, Save writing the draft whole with its tag, Preview and each test with its key, the
+ * window that sends now or at a set time through the dialog that confirms it is you, Cancel send, and each act drawn
+ * disabled without its permission (MSG-4, MSG-5, MSG-7, MSG-8, ADM-1).
  */
 final class BroadcastsScreensTest extends AdminScreenTestCase
 {

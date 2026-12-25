@@ -12,10 +12,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * Tabs that switch in place (<x-tabs>, <x-tab-panel>, public/assets/parts.js): the kit's page of tabs
- * (/components/tabs and /components/tabs/reading), each tab a page of its own whose strip and region a
- * tab redraws; a tab that leads out of the strip, which is a page; a second strip drawn inside the
- * region, which is no part; and the component page's samples, whose tabs all lead out.
+ * Tabs that switch in place (<x-tabs>, <x-tab-panel>, public/assets/parts.js): the kit's page of tabs, each tab a page
+ * of its own whose strip and region a tab redraws, a tab that leads out of the strip, a second strip drawn inside the
+ * region, and the component page's samples.
  */
 final class KitTabsTest extends TestCase
 {

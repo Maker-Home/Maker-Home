@@ -12,16 +12,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\VersionPdfs;
 
 /**
- * The page a code or a link to sign opens, and its press (AGR-2, AGR-6, AGR-8),
- * with the client's answers scripted and script off throughout: the agreement's title, whom it is for with
- * the class and its day, the whole text of the version the request asks, drawn as that version is drawn,
- * as typed or with the marks, and the form, in an adult's words (a minor's two parts are
- * MinorSigningPageTest's); a request
- * signed already or ended says so with no form; nothing kept for the request leads to the page that says
- * it no longer works. The press sends the version drawn, the name and the form's key, with the code's
- * secret or with nothing more for a link; without the box or the name it sends nothing and says so at that
- * field; signed, it says so and forgets what was kept; refused, it says the server's words and forgets
- * what was kept where the request no longer works for this browser, and keeps it after a new version.
+ * The page a code or a link to sign opens, and its press, with the client's answers scripted and script off: the
+ * agreement's title, whom it is for and the whole text of the version the request asks with the form in an adult's
+ * words, a request signed already or ended saying so with no form, the press sending the version drawn, the name and
+ * the form's key with the code's secret or nothing more for a link, and what was kept forgotten once signed or where
+ * the request stops working for this browser (AGR-2, AGR-6, AGR-8).
  */
 final class SignatureRequestPageTest extends SigningTestCase
 {

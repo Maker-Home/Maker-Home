@@ -18,12 +18,13 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * The installed portal's icon made from the organization's logo (POR-2), at its address
- * beside the logo's: a square PNG of the size asked, answered to anyone with no session and kept for a
- * year, made once and then read from the frontend's storage with no second call to the API; an unknown
- * logo and a size not made are not found. The frontend's own transport is used whole, over a faked HTTP
- * client, which counts the calls. The two tests that draw an icon need GD, which the PHP image has, so on a
- * machine whose PHP lacks it they are skipped, not failed.
+ * The installed portal's icon made from the organization's logo, at its address beside the logo's: a square PNG of the
+ * size asked, answered to anyone with no session and kept for a year, made once and then read from the frontend's
+ * storage with no second call to the API, and an unknown logo and a size not made not found, through the frontend's own
+ * transport whole over a faked HTTP client (POR-2).
+ *
+ * The two tests that draw an icon need GD, which the PHP image has, so on a machine whose PHP lacks it they are
+ * skipped, not failed.
  */
 final class OrganizationLogoIconTest extends TestCase
 {

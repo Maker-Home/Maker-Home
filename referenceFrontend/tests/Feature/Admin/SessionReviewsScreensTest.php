@@ -11,12 +11,10 @@ use Tests\Support\InPlace;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * The admin's Reviews (EVT-47, ADM-1), with the client faked: the list draws each
- * review with when it was answered, its class, its program, who wrote it, its status and whether it may be
- * quoted, the menu offering it in Events and drawing it disabled without the permission; its filters are
- * asked of the API, Pictures to approve among them; a row opens the review to read, every answer with it; and
- * the review's pictures are approved from the picture's tag and deleted in place, each drawn disabled without its
- * permission.
+ * The admin's Reviews, with the client faked: the list of reviews with their filters asked of the API, the menu
+ * offering it in Events and drawing it disabled without the permission, a row opening the review to read, and the
+ * review's pictures approved from the picture's tag and deleted in place, each drawn disabled without its permission
+ * (EVT-47, ADM-1).
  */
 final class SessionReviewsScreensTest extends SessionsScreenTestCase
 {

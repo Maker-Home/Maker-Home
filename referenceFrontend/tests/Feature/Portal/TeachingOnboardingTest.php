@@ -17,11 +17,11 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RosterAnswers;
 
 /**
- * A class's page for its instructor, by its roster type (EVT-1, POR-12, MEM-22, EVT-9), with
- * the client faked: the screen chosen by the session's `rosterType`, and the standard roster for a key with no
- * screen and for none; on an Onboarding class the three groups, each row's line, button and More; Check in
- * in place, after which the row stands under Here with Onboard; Onboard disabled for a person who holds none
- * of the permissions the steps act with, and open to one who holds any; no Mark completed; no "Onboarded" anywhere where the server does not show it; and Submit's box.
+ * A class's page for its instructor, by its roster type, with the client faked: the screen chosen by the session's
+ * `rosterType` with the standard roster for a key with no screen, on an Onboarding class the three groups and each
+ * row's button and More, Check in in place after which the row stands under Here with Onboard, Onboard disabled for a
+ * person who holds none of the permissions the steps act with, no Mark completed, and Submit's box (EVT-1, POR-12,
+ * MEM-22, EVT-9).
  */
 final class TeachingOnboardingTest extends PortalTestCase
 {

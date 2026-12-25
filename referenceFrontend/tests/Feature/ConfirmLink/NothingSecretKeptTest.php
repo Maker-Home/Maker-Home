@@ -17,10 +17,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * A reauthentication's emailed link passes through the frontend and leaves its secret nowhere
- * (LOG-3, SEC-59, the plan's list of what is never kept): opened right, refused, and with an answer the
- * client cannot read, which throws, the secret is in no log line, no exception as it is reported with its
- * trace, no session entry, no drawn page and no address the browser is sent to. One case runs with debug on.
+ * A reauthentication's emailed link passes through the frontend and leaves its secret nowhere: opened right, refused,
+ * and with an answer the client cannot read, the secret is in no log line, no exception as reported with its trace, no
+ * session entry, no drawn page and no address the browser is sent to, one case with debug on (LOG-3, SEC-19, SEC-59).
  */
 final class NothingSecretKeptTest extends PortalTestCase
 {

@@ -22,12 +22,11 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A password typed on the sign-in form, the one-time code the server gives and the browser's handle pass
- * through the frontend and are kept nowhere (LOG-3, SEC-19, D199): not in the session's
- * stored entry, not in the log, not in an exception as it is reported or its trace, and not on the page
- * drawn, for a sign-in that works, one that is refused, one whose call throws and one whose exchange at
- * the token address throws, each with debug on. A failure is searched as a report that keeps arguments
- * would show it ({@see ReportedFailures}), so a mark taken off would be seen.
+ * A password typed on the sign-in form, the one-time code the server gives and the browser's handle pass through the
+ * frontend and are kept nowhere: not in the session's stored entry, not in the log, not in an exception as reported or
+ * its trace and not on the page drawn, for a sign-in that works, one refused, one whose call throws and one whose
+ * exchange at the token address throws, each with debug on and searched as a report that keeps arguments would show it
+ * ({@see ReportedFailures}) (LOG-3, SEC-19).
  */
 final class SignInFormKeepsNoSecretTest extends TestCase
 {

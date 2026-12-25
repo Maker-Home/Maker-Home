@@ -11,10 +11,9 @@ use App\Support\Portal\PlanPeoplePages;
 use Tests\Support\InPlace;
 
 /**
- * The people on a plan on the admin's membership page (MEM-2, D271), with the client faked: drawn
- * where the API gives the membership's people, with the payer's own presses, whose words speak of the person who
- * pays; Add a person asks for a recent reauthentication, then sends what was entered under its one key, and comes
- * back to the membership's page; a press of the card acts in place there, redrawing the card on the admin's page.
+ * The people on a plan on the admin's membership page, with the client faked: drawn where the API gives the
+ * membership's people, Add a person asking a recent reauthentication and sending what was entered under its one key,
+ * and a press of the card acting in place (MEM-2).
  */
 final class MembershipPeopleTest extends AdminTestCase
 {

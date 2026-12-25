@@ -9,13 +9,10 @@ use Tests\Support\ProgramAnswers;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * The card Reviews on a program's page in the portal (EVT-47), with the client faked: an
- * instructor of the program reads its figures, each scale question's mean out of 5 and each Yes or No
- * question's share of Yes with how many answered, then each class newest first with how many were asked
- * and answered, a class under the minimum saying so without its answers and one at it listing its figures
- * and its words, with no names, and each class's pictures marked waiting for approval or on the website, apart
- * from the words, whatever its count of answers; a person who does not teach the program is not given the summary and asks
- * for none.
+ * The card Reviews on a program's page in the portal, with the client faked: an instructor of the program reads its
+ * figures and each class newest first, a class under the minimum saying so without its answers, each class's pictures
+ * marked waiting for approval or on the website, and a person who does not teach the program not given the summary
+ * (EVT-47).
  */
 final class ProgramReviewsTest extends PortalTestCase
 {

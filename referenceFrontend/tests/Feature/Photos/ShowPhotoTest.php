@@ -11,11 +11,10 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The frontend's one address of the pictures the API gives as the URL of their read, `/photos/{path}`
- * (MEM-13, EVT-1, SVC-1, SEC-62, `photoUrl` and `picture`): one call of the read the path names, as the caller, its bytes
- * passed on inline with the type the server read from them, kept by the person's own browser for a year; not
- * found, with nothing in the answer and nothing kept, where the server says so and for a file that is no
- * picture a page draws. A path that is no picture read is never passed on.
+ * The frontend's one address of the pictures the API gives as the URL of their read, `/photos/{path}`: one call of the
+ * read the path names, as the caller, its bytes passed on inline with the type the server read from them, kept by the
+ * person's own browser for a year, not found with nothing kept where the server says so, and a path that is no picture
+ * read never passed on (MEM-13, EVT-1, SVC-1, SEC-62).
  */
 final class ShowPhotoTest extends PortalTestCase
 {

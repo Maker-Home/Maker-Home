@@ -18,12 +18,10 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The ways to pay of the forms that open a purchase of seats and start its checkout in one press
- * (PAY-4, EVT-4, EVT-31, R524), with the client faked: the member's "Another card", shown
- * while it is chosen; the visitor's first step; "Take the seat" on the session's panel and on the page of
- * registrations. Each draws the plugins offered for the use the session names, both in order with the
- * first chosen, sends the one chosen to the checkout, sends nothing for a choice no longer offered and
- * says so in the server's words, and draws nothing for one plugin or a session that names no use.
+ * The ways to pay of the forms that open a purchase of seats and start its checkout in one press, with the client
+ * faked: each draws the plugins offered for the use the session names with the first chosen, sends the one chosen to
+ * the checkout, sends nothing for a choice the server stopped offering and says so in the server's words, and draws nothing
+ * for one plugin or a session that names no use (PAY-4, EVT-3, EVT-4, EVT-31).
  */
 final class SessionPayWithTest extends CheckoutTestCase
 {

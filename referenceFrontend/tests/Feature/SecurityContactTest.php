@@ -11,9 +11,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The frontend's own `/.well-known/security.txt`: the organization's security contact as the API
- * answers it, with an expiry a fixed time ahead of the moment it is read and a copy a visitor may keep;
- * not found while no contact is set; unavailable and kept by nobody while the API cannot say.
+ * The frontend's own `/.well-known/security.txt`: the organization's security contact as the API answers it, with an
+ * expiry a fixed time ahead of the moment it is read and a copy a visitor may keep, not found while no contact is set,
+ * and unavailable and kept by nobody while the API cannot say.
  */
 final class SecurityContactTest extends TestCase
 {

@@ -14,11 +14,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The head of a record's page in sections (resources/views/components/record-head.blade.php) where the
- * page is no form: marked for its script with no form named, its one main act in Save's place, a word
- * beside a section's link, and the mark of its status in the status's colour; a picture, facts and buttons; the card's line under its
- * title; the head's row as a tab list and the record's aside in its two groups; and the kit's sample of
- * such a page (/components/record).
+ * The head of a record's page in sections (resources/views/components/record-head.blade.php) where the page is no form:
+ * marked for its script with no form named, its one main act in Save's place, the mark of its status in the status's
+ * colour, the head's row as a tab list and the record's aside in its two groups, and the kit's sample of such a page
+ * (/components/record).
  */
 final class KitRecordHeadTest extends TestCase
 {

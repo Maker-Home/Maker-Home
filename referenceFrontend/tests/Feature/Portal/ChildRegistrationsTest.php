@@ -16,22 +16,16 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A guardian's page of their child's registrations (POR-8, EVT-22), with the client faked:
- * drawn from the list the server answers for the child's id, what is coming up and the past and canceled
- * ones, with no cancel and no new pass; Appeal under the child's no-show, whose modal comes back to the
- * page and redraws its registrations; Acknowledge on the warning of a missed class, in place; a person who
- * is not the caller's child (a guardian of another child, the child themselves) answered as not found with
- * the list not asked, and one the server no longer lets the guardian read answered the same way; what is
- * still to sign for the child, as each registration's `toSign` names it, with Sign for {child}, whose
- * page comes back to the child's registrations, and nothing where the server names nothing or tells nothing; and the ways to the page, from the child's
- * page and from Registrations, drawn only for a guardian.
+ * A guardian's page of their child's registrations, with the client faked: drawn from the list the server answers for
+ * the child's id with no cancel and no new pass, Appeal under the child's no-show, Acknowledge on the warning of a
+ * missed class, a person who is not the caller's child answered as not found with the list not asked, what is still to
+ * sign for the child with Sign for {child}, and the ways to the page drawn only for a guardian (POR-8, EVT-22).
  */
 final class ChildRegistrationsTest extends PortalTestCase
 {
     /** The child's name, as the guardian's record names them. */
     private const string CHILD = 'Sample Child';
 
-    /** The person stands on no waiting list and has nothing coming up of their own. */
     #[\Override]
     protected function setUp(): void
     {

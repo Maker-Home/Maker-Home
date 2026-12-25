@@ -18,15 +18,11 @@ use Tests\Support\Admin\ViolationAnswers;
 use Tests\Support\InPlace;
 
 /**
- * The Session settings page (ADM-21, EVT-7, EVT-44, EVT-47), with the client faked: two tabs,
- * Defaults and Every program and session, each a page of its own address whose cards stand under the tab's
- * line in the order declared, with no subject headings, last in the menu's sessions group; each tab one form with one Save at its foot, which
- * sends every setting typed otherwise than drawn, by setSetting with that setting's tag, in place, after a
- * reauthentication where the server asks one, and lands back on its tab; the card Registration and
- * cancellation drawn with the four settings, Switch pricing level empty where none is allowed and saved so
- * where it is emptied; the card Reviews drawn with its switch; every other card each setting by its declared
- * type, a setting kept in seconds as a whole number of minutes, hours or days, sent as seconds; a field left empty refused with nothing sent; a refusal of a value drawn beside its field and a stale
- * tag above the cards; and every control drawn disabled without the permission to change settings.
+ * The Session settings page, with the client faked: two tabs each one form with one Save that sends every setting typed
+ * otherwise than drawn by setSetting with that setting's tag in place after a reauthentication where the server asks
+ * one, each setting drawn by its declared type with a setting kept in seconds drawn in whole minutes, hours or days, a
+ * refusal drawn beside its field, and every control drawn disabled without the permission to change settings (ADM-21,
+ * EVT-7, EVT-44, EVT-47).
  */
 final class SessionSettingsPageTest extends AdminScreenTestCase
 {

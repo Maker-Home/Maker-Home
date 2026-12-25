@@ -9,10 +9,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 
 /**
- * Every press of the money screens that sends one call, posted by a person known not to be allowed it
- * (docs/codingStandards.md, Pages: a press posted without its permission is answered as its disabled control
- * would be): nothing goes to the API, and the press goes back with the kit's words for a disabled control.
- * The server still refuses what the person may not do; this answers the press before any call is made.
+ * Every press of the money screens that sends one call, posted by a person known not to be allowed it, sends nothing to
+ * the API and goes back with the kit's words for a disabled control, before any call is made (`codingStandards.md`,
+ * Pages).
  */
 final class MoneyPressesWithoutPermissionTest extends AdminScreenTestCase
 {
@@ -56,8 +55,6 @@ final class MoneyPressesWithoutPermissionTest extends AdminScreenTestCase
     }
 
     /**
-     * @param  string  $method  The press's method.
-     * @param  string  $url  Where it is posted.
      * @param  array<string, mixed>  $form  What it sends.
      */
     #[DataProvider('presses')]

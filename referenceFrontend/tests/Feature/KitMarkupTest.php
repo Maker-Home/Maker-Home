@@ -11,42 +11,12 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * The kit draws a button, a field, a status, an alert and the notice, and every page has a head
- * (docs/codingStandards.md, Pages). Every view is walked, its comments removed, and each is read for
- * what it writes by hand that a component draws:
- * - `notice`: a done line, or a refusal that names no form, drawn by a view and not by `<x-notices>` in
- *   the shell: the include admin.shared.done, the components that drew one, or an element marked
- *   data-mh-notice that is not `<x-refusal>`;
- * - `button`: a `<button>`, an element of the class btn, or an input that sends a form, not `<x-button>`;
- * - `field`: an input a person fills in, a select or a textarea, not `<x-field>`;
- * - `badge`: an element of the class badge, not `<x-status>`;
- * - `alert`: an element of the class alert, not `<x-alert>` or `<x-refusal>`;
- * - `head`: a page, a view that opens a layout and is not a box of the modal (`<x-modal-page>`, or a box
- *   that stays in the modal and draws its head with `<x-modal-header>`), with no `<x-page-header>` (or
- *   `<x-record-head>`, the head of a record's page that is its form, or `<x-hero>`, the headline block that
- *   leads a public page); or any page that writes an `h1` by
- *   hand, outside those heads;
- * - `buttonPlace`: a button of a page that stands outside the page's head, a card, a row, a tab or a
- *   form, or a sample in a part of the kit's group pages (<x-kit.part>). Only a page is read for this: a
- *   view a page includes stands wherever the page puts it.
- * - `dropdown`: a menu that drops down from a button, drawn by hand and not by `<x-dropdown>`: a
- *   `<summary>` of the class btn or mh-pill, or one that holds the chevron icon, whatever its class but a
- *   card's header that folds its card open in place, and
- *   the kit's class dropdown-menu anywhere but the search box's results. A script under public/assets that
- *   writes a class of the menus once drawn by hand ({@see self::MENU_CLASSES_GONE}) fails it too.
- * - `format`: a moment or a day written in words by hand, a `->format(` of a view outside the kit's
- *   components whose format is not one a machine reads (DATE_ATOM, DateTimeInterface::ATOM, Y-m-d), where
- *   `<x-moment>` or the day's helper (App\Support\Admin\MembershipWords::day()) draws it; or a number by
- *   `number_format`, where App\Support\Admin\SystemWords::number() or count() writes it.
- * A component's own view is not read for the markup it is, and a theme page of the component pages
- * (kit/theme/) not for the theme's own buttons, fields, badges, alerts and menus, which it shows as the
- * theme draws them; its head and its buttons' places are held as any page's.
+ * The kit draws a button, a field, a status, an alert and the notice, and every page has a head, on every view walked
+ * for what it writes by hand that a component draws, with what breaks a rule named in {@see NOT_MOVED}, each list only
+ * shrinking (`codingStandards.md`, Pages).
  *
- * What breaks a rule today is named in {@see NOT_MOVED}, each list in order. A view named there that now
- * keeps the rule fails the test, so each list only shrinks.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class KitMarkupTest extends TestCase

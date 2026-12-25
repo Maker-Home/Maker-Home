@@ -11,9 +11,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The list of sessions and a session's page (ADM-1, W-39, W-54, EVT-8, EVT-15): what each
- * asks the API, what it shows of the answer, and what it offers for each state the server answers; and
- * every admin page of a session asks for the role that reads every session before it reads anything.
+ * The list of sessions and a session's page: what each asks the API, what it shows of the answer, what it offers for
+ * each state the server answers, and every admin page of a session asking for the role that reads every session before
+ * it reads anything (ADM-1, W-39, W-54, EVT-8, EVT-15).
  */
 final class SessionPagesTest extends SessionsScreenTestCase
 {
@@ -297,8 +297,6 @@ final class SessionPagesTest extends SessionsScreenTestCase
     }
 
     /**
-     * @param  string  $method  The page's method.
-     * @param  string  $path  Its address.
      * @param  array<string, mixed>  $body  What it sends.
      */
     #[DataProvider('eventPages')]

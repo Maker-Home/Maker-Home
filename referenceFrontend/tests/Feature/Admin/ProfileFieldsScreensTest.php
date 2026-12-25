@@ -11,12 +11,10 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The list of the organization's own profile fields and New profile field (MEM-13, D317): the
- * list, a table that stacks on a phone, with an empty state that says what to do, each field's name leading to
- * its page; New profile field, a page that is its form under the record head, sent to its own address with its
- * idempotency key and leading to the new field's page; the API's refusals in its words with what was typed; and
- * New drawn disabled for a person who does not make fields, though the list is public. A field's own page is
- * {@see ProfileFieldPageTest}.
+ * The list of the organization's own profile fields and New profile field: the list with an empty state that says what
+ * to do, New profile field as a page that is its form sent with its idempotency key and leading to the new field's
+ * page, the API's refusals in its words with what was typed, and New drawn disabled for a person who does not make
+ * fields (MEM-13).
  */
 final class ProfileFieldsScreensTest extends AdminScreenTestCase
 {

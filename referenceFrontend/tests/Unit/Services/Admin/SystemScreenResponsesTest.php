@@ -20,6 +20,10 @@ use Tests\Support\Admin\ReauthenticationsHarness;
 use Tests\Support\FakeApiTransport;
 use Tests\Support\MemoryLogger;
 
+/**
+ * A system screen's action goes on to its page with the sentence, back to its form with the refusal and what was typed,
+ * or back with the dialog where a reauthentication is needed, and is done when sent after it.
+ */
 final class SystemScreenResponsesTest extends TestCase
 {
     private Store $session;

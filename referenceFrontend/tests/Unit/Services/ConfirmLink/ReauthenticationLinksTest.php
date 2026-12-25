@@ -12,8 +12,8 @@ use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the browser's session keeps between the pages of a reauthentication given by an emailed link
- * (App\Services\ConfirmLink\ReauthenticationLinks): the last landing, which a newer one replaces.
+ * The browser's session keeps the last landing of a reauthentication given by an emailed link, which a newer one
+ * replaces.
  */
 final class ReauthenticationLinksTest extends TestCase
 {

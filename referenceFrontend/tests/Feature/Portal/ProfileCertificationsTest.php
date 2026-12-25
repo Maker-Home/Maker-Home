@@ -11,11 +11,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The card Certifications on the portal's profile and on a guardian's page of their child
- * (POR-9, CERT-7): each certification held that counts now with when it ends, those that have stopped
- * counting below them, muted, the refresher program's page where one may be renewed now, and a sentence with
- * the Classes page where none is held, every state as `listPersonCertificationHoldings` answers it; under
- * one that counts and carries permissions, what else the person loses when it expires (CERT-8).
+ * The card Certifications on the portal's profile and on a guardian's page of their child: each certification held that
+ * counts now with when it ends, those that have stopped counting below them, the refresher program's page where one may
+ * be renewed now, a sentence with the Classes page where none is held, and under one that carries permissions what else
+ * the person loses when it expires (POR-9, CERT-7, CERT-8).
  */
 final class ProfileCertificationsTest extends PortalTestCase
 {

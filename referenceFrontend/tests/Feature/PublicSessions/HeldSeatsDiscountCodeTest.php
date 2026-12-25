@@ -19,13 +19,10 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
 
 /**
- * A discount code on a session's held seats (PAY-17, R622), for a visitor, with the client
- * faked: Apply sends the code typed with the secret this browser keeps, and the side draws the discount
- * and the total as the server answered them, its Pay button's amount with them; Remove takes it off; each
- * refusal is drawn beside the press in the server's words, the code typed kept in the field; an expired
- * purchase draws the form again, the way to start again; the part is drawn only while the seats are held
- * and no payment is under way; and a purchase this browser does not hold sends nothing. Each press is sent
- * with MH-Target, as the script sends it, and without.
+ * A discount code on a session's held seats, for a visitor, with the client faked: Apply sends the code typed with the
+ * secret this browser keeps and the side draws the discount and the total as the server answered them, Remove takes it
+ * off, each refusal is drawn beside the press with the code kept, an expired purchase draws the form again, the part is
+ * drawn only while the seats are held, and a purchase this browser does not hold sends nothing (PAY-17).
  */
 final class HeldSeatsDiscountCodeTest extends PortalTestCase
 {

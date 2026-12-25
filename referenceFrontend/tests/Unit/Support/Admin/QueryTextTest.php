@@ -8,6 +8,10 @@ use App\Support\Admin\QueryText;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A query's text fields: one given as text is read, one blank, missing or sent twice is nothing, and the filters given
+ * are kept by name.
+ */
 final class QueryTextTest extends TestCase
 {
     public function test_a_field_given_as_text_is_read(): void

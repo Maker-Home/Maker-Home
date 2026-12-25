@@ -15,11 +15,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * An instructor's request to move or cancel a class, on the member's side (EVT-11,
- * POR-12), with the client faked: Ask to move and Ask to cancel on the roster's card while no request
- * waits, and the notice with Withdraw while one does; Move and Cancel class where the change would be
- * made at once, even while a request waits; each form and what it sends; a double booking and Move anyway;
- * where each answer lands and what it says once; a refusal at its field; and the mark on Classes you teach.
+ * An instructor's request to move or cancel a class, on the member's side, with the client faked: Ask to move and Ask
+ * to cancel on the roster's card while no request waits and the notice with Withdraw while one does, Move and Cancel
+ * class where the change would be made at once, each form and what it sends, a double booking and Move anyway, a
+ * refusal at its field, and the mark on Classes you teach (EVT-11, POR-12).
  */
 final class ChangeRequestsTest extends PortalTestCase
 {

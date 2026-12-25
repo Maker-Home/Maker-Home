@@ -9,13 +9,10 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The treasurer's page Reimbursements (PAY-75 to PAY-78), with the client faked: Waiting lists each
- * request that waits, of a class or none, with its way and receipt, and its Approve and Decline open their forms;
- * Approve sends the way where the treasurer changes it and comes back to Waiting; To pay draws a card of each
- * person's reimbursement lines alone, whose Record payment opens instructor pay's payment marked as opened from
- * here and comes back here; All lists every request with Void where the server says it may be voided, whose form
- * says what a void of credit does and comes back to All; and the answers are drawn disabled without the
- * permission.
+ * The treasurer's page Reimbursements, with the client faked: Waiting lists each request with Approve and Decline, To
+ * pay draws a card of each person's reimbursement lines whose Record payment opens instructor pay's payment, All lists
+ * every request with Void where the server allows it, and the answers are drawn disabled without the permission (PAY-75
+ * to PAY-78).
  */
 final class ReimbursementsPageTest extends AdminScreenTestCase
 {

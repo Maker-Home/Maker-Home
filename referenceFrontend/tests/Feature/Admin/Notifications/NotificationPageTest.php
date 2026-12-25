@@ -17,15 +17,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * A notification's page, which is its form (NTF-1, MSG-8, SLK-5, D201, ADM-1, D317): the catalogue
- * leads to each with its address and the page steps through it by key (readNotificationNeighbors); the page draws
- * its long and its short version with the channels that carry each, and its chat channels, open as fields, and
- * what it is as text; the head's Save sends only what changed, with the notification's tag, through the
- * reauthentication it asks, and nothing for a form sent as drawn; a refusal keeps what was typed; Preview in More
- * sends the text in the form and only shows; a test in More sends the saved text with the page's idempotency key,
- * once; the head says whether it is on for the organization, and More holds Enable or Disable, sent in place
- * with the tag, but for one always sent; and without the permissions the fields, Save, each Preview, each test
- * and the switch are disabled with the kit's words. No test here sends anything: the API is scripted.
+ * A notification's page, which is its form: it steps through the catalogue by key, draws its long and its short version
+ * with the channels that carry each, Save sends only what changed with the notification's tag through the
+ * reauthentication it asks, Preview and a test in More, Enable or Disable sent in place with the tag, and without the
+ * permissions every control disabled with the kit's words (NTF-1, MSG-8, SLK-5, ADM-1).
  */
 final class NotificationPageTest extends IntegrationScreenTestCase
 {

@@ -16,13 +16,10 @@ use Tests\Support\InPlace;
 use Tests\Support\VersionPdfs;
 
 /**
- * A person under 18's agreements in the portal (AGR-8, W-87), whose agreement takes their
- * own part and a parent or guardian's: the minor's own page says a parent or guardian signs it too and
- * takes their part, or says theirs is signed and offers nothing; their profile says who has signed; and a
- * guardian's page of their child lists the child's agreements with what is still to sign and Sign for
- * {child}, whose page signs the guardian's part for the child, and offers nothing where it is signed.
- * Opened from the child's registrations (`from=registrations`), that page and its signature come back to
- * them; with no word, or any other value, they come back to the child's page.
+ * A person under 18's agreements in the portal, whose agreement takes their own part and a parent or guardian's: the
+ * minor's own page takes their part and says a guardian signs it too, their profile says who has signed, a guardian's
+ * page of their child lists the child's agreements with Sign for {child}, and that page comes back to the child's
+ * registrations or to the child's page by the page it was opened from (AGR-8, W-87).
  */
 final class MinorAgreementsTest extends PortalTestCase
 {

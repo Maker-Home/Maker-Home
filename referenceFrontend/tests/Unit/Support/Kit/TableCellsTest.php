@@ -7,6 +7,10 @@ namespace Tests\Unit\Support\Kit;
 use App\Support\Kit\TableCells;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A table's cells are each given their column's heading, a cell that says its own keeps it, a wide cell moves the
+ * columns on, the actions column is marked with no heading, and what was escaped stays escaped.
+ */
 final class TableCellsTest extends TestCase
 {
     public function test_each_cell_is_given_its_columns_heading(): void

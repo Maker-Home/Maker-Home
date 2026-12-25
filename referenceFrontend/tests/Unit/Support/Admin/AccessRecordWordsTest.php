@@ -12,8 +12,7 @@ use App\Support\Admin\AccessRecordWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The access record's words: every reason a check refuses for, every type of credential and each action in plain
- * words, the same for the case and the text the API sent, a value this client does not know read as
+ * The access record's words for every reason, type of credential and action, a value this client does not know read as
  * plain words, and nothing where the API gave none.
  */
 final class AccessRecordWordsTest extends TestCase

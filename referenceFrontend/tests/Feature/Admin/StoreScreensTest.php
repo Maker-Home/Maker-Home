@@ -22,12 +22,10 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The admin's Store (SVC-1 to SVC-12, POR-20, PAY-18, W-20 to W-24), with the client faked:
- * the list with each item's type, prices, units and status, the form that adds and edits an item (bought
- * once, recurring with numbered units, a donation of any amount) with its tax class, one item's page with
- * its units, its recurring items and its waitlist, a unit's form and page with retiring it and confirming it
- * was emptied, one recurring item with ending it or stopping a donation, assigning a person an item from
- * their page, each refusal in the API's words, the menu entry, and the words every page keeps.
+ * The admin's Store, with the client faked: the list of items, the form that adds and edits an item of each type with
+ * its tax class, one item's page with its units, recurring items and waitlist, a unit's form and page, one recurring
+ * item with ending it or stopping a donation, assigning a person an item from their page, each refusal in the API's
+ * words, and the menu entry (SVC-1 to SVC-12, POR-20, PAY-18, W-20 to W-24).
  */
 final class StoreScreensTest extends AdminScreenTestCase
 {

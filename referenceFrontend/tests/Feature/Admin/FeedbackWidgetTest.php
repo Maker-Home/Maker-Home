@@ -9,12 +9,10 @@ use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The Feedback button (ADM-19), with the client faked: every page for a signed-in person loads
- * the widget's stub from the frontend's own address with the endpoint, the project, the release and the
- * form's secret, and draws the very small button that opens it; a visitor's page loads neither, and while the
- * organization's setting `feedbackButton` is off no page does. The two script
- * files are served and nothing else of the package. The endpoint passes the widget's request on to the server
- * as the person, the report as it came and each file's bytes, and answers as the widget's protocol says.
+ * The Feedback button, with the client faked: every page for a signed-in person loads the widget's stub from the
+ * frontend's own address, a visitor's page loads neither and no page does while the setting `feedbackButton` is off,
+ * the two script files are served and nothing else of the package, and the endpoint passes the widget's request on to
+ * the server as the person (ADM-19).
  */
 final class FeedbackWidgetTest extends AdminScreenTestCase
 {

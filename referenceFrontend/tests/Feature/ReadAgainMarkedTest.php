@@ -9,22 +9,10 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * A page for a person does not redraw itself while it stands open (docs/codingStandards.md, Pages): a
- * part reads itself again (data-mh-read-again, public/assets/parts.js) only where it waits for one thing
- * to settle, and so names that thing in data-mh-read-again-for beside it, or where it is a screen of a
- * check-in tablet, a device left on, whose views are the folder hardware/tablet.
- *
- * Every other view is walked, comments removed, and the two marks may stand in it only as one pair, the
- * read-again mark followed at once by the wait's, in one of two forms, so that no condition, variable or
- * directive can draw the one without the other:
- *
- * - Written: `data-mh-read-again="…" data-mh-read-again-for="…"`, nothing but space between them, the
- *   two inside one `@if` where the wait is conditional.
- * - Bound on a component: `:data-mh-read-again="C ? … : null" :data-mh-read-again-for="C ? … : null"`,
- *   the same condition C in both, and no null in either value it draws.
- *
- * Any other appearance of "read-again" fails: one mark alone, one under a condition the other is not
- * under, the two under different conditions, or a mark held in a variable and echoed into a tag.
+ * A page for a person does not redraw itself while it stands open: a part reads itself again only where it waits for
+ * one thing to settle and names that thing beside the mark, or where it is a screen of a check-in tablet, and on every
+ * other view walked the two marks stand only as one pair under one condition, written or bound (`codingStandards.md`,
+ * Pages).
  */
 #[Group('rules')]
 final class ReadAgainMarkedTest extends TestCase

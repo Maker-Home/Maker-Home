@@ -15,14 +15,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
- * The pages the link in the notice that asks for a session review opens (EVT-47, SEC-32), with
- * the client faked: the landing exchanges the secret and goes on to an address with none; the page says the
- * review is confidential and asks each question by its type, none chosen, and the fixed question; Send
- * review sends only what was answered with the link's token and the review's tag, and the page then says it
- * was sent; a refusal is drawn beside the question it names with what was typed, and one that says it was
- * answered already is drawn alone; a link that no longer stands leads to the page that says so; and the card
- * Pictures from the class adds and removes with the link's token while the review is unsent, each thumbnail read
- * with that token.
+ * The pages the link in the notice that asks for a session review opens, with the client faked: the landing exchanges
+ * the secret and goes on to an address with none, the page asks each question by its type, Send review sends only what
+ * was answered with the link's token and the review's tag, a refusal is drawn beside the question it names, a link that
+ * has lapsed leads to the page that says so, and the card Pictures from the class adds and removes with
+ * the link's token (EVT-47, SEC-32).
  */
 final class SessionReviewLinkTest extends PortalTestCase
 {

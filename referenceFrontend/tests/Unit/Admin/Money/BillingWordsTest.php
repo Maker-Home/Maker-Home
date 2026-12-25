@@ -16,9 +16,7 @@ use App\Support\Admin\BillingWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words of the billing, recovery, tax and discount code pages: a rate as a percentage and back, where
- * each rate of a class stands on a day, where a code stands, which cases are open, which holds an admin
- * resumes, a day read from a field, and the key a new tax class is given.
+ * The words of the billing, recovery, tax and discount code pages.
  */
 final class BillingWordsTest extends TestCase
 {

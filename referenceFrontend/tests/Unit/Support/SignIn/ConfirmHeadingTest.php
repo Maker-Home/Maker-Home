@@ -8,6 +8,10 @@ use App\ApiClient\AuthenticationWay;
 use App\Support\SignIn\ConfirmHeading;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The confirm dialog's heading names the one main way offered beside the fallbacks, and reads "Confirm it is you" for
+ * more than one or none.
+ */
 final class ConfirmHeadingTest extends TestCase
 {
     public function test_the_heading_names_the_one_main_way_offered_beside_the_fallbacks(): void

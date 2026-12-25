@@ -7,9 +7,9 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin's home draws every control a person lacks the permission for, disabled, and leaves none out
- * (docs/codingStandards.md, Pages): the page drawn for a person who holds every permission and for one who
- * holds none, since the home asks none, names the same controls.
+ * The admin's home draws every control a person lacks the permission for disabled and leaves none out: the page drawn
+ * for a person who holds every permission and for one who holds none names the same controls (`codingStandards.md`,
+ * Pages).
  */
 final class HomeControlsTest extends AdminScreenTestCase
 {

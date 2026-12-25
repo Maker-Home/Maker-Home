@@ -18,18 +18,11 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The saves of a tool's page and an area's, which is its form (ACC-29, ACC-16, AGE-4, PRM-13,
- * D317), with the client faked: the
- * group Age rules, a row for each band with the three settings, and an area's group Hours, its rows, under
- * the place's own fields; each drawn disabled with the kit's sentence and never sent for a person who may
- * not manage the place. Save sends the age rules, then the hours, then the place's own fields, each only
- * where its group changed from what was drawn (rows in another order are no change, a group posted without
- * what it was drawn with is not sent), each with the tag the call before answered; the age rules and the
- * hours each ask the reauthentication, and only where they changed, before anything saves. A later call
- * refused after an earlier one saved draws the form again from the place as it stands, with what was typed
- * in the refused group, the refusal beside its row and the line that the other changes were saved. A
- * refusal with nothing saved keeps the tag that was sent and the values as drawn, so a second press goes
- * with the first tag. The old forms and their routes are gone.
+ * The saves of a tool's page and an area's, which is its form, with the client faked: Save sends the age rules, then
+ * the hours, then the place's own fields, each only where its group changed from what was drawn and each with the tag
+ * the call before answered, the age rules and the hours asking the reauthentication only where they changed, a later
+ * call refused after an earlier one saved drawing the form again from the place as it stands, and each group drawn
+ * disabled and never sent for a person who may not manage the place (ACC-29, ACC-16, AGE-4, PRM-13).
  */
 final class PlaceEditScreensTest extends AdminScreenTestCase
 {

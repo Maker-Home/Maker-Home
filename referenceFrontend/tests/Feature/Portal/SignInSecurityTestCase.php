@@ -11,11 +11,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * The base of the tests of the portal's pages for how a person signs in
- * (App\Http\Controllers\Portal\SignInSecurity): a member signed in, the answers of `readSignInSecurity`,
- * `readSecondFactors` and `beginReauthentication` as the contract gives them, the log kept in memory, and
- * the reads that show a secret sent on was kept nowhere: not in the session's entry as stored, the log or
- * a page.
+ * The base of the tests of the portal's pages for how a person signs in (App\Http\Controllers\Portal\SignInSecurity): a
+ * member signed in, the answers of `readSignInSecurity`, `readSecondFactors` and `beginReauthentication` as the
+ * contract gives them, the log kept in memory, and the reads that show a secret sent on was kept nowhere, not in the
+ * session's entry as stored, the log or a page.
  */
 abstract class SignInSecurityTestCase extends PortalTestCase
 {

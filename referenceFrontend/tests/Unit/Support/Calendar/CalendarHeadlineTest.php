@@ -11,6 +11,10 @@ use App\ApiClient\WaitlistMode;
 use App\Support\Calendar\CalendarHeadline;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The calendar's headline and line are the organization's own words, or its name and the system's own line where
+ * neither is set.
+ */
 final class CalendarHeadlineTest extends TestCase
 {
     /**

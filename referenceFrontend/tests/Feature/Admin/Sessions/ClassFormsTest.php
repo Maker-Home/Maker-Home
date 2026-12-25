@@ -10,11 +10,9 @@ use Tests\Support\Admin\SessionTermsAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The session forms where a session follows its program (EVT-1, EVT-15, EVT-29): a
- * session's page draws its program's prices, materials fee, seats and length read only in the card Set on
- * the program, with a link to the program, and sends none of them; New session for a program known asks
- * none of what is its program's, and the session's own terms start as its program's behind Use the
- * program's terms; and its start and end are asked as "Date and time".
+ * The session forms where a session follows its program: a session's page draws its program's prices, materials fee,
+ * seats and length read only in the card Set on the program and sends none of them, New session for a program known
+ * asks none of what is its program's, and its start and end are asked as "Date and time" (EVT-1, EVT-15, EVT-29).
  */
 final class ClassFormsTest extends SessionsScreenTestCase
 {

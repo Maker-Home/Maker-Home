@@ -11,10 +11,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The referral program on the Referrals page (REF-1, REF-2, OPS-9), with the client faked: the
- * card Referral program with whether referrals are on and the reward, its Edit, drawn disabled for a person who
- * may not set settings; the form with its four fields as the settings stand; and its Save, which sends only the
- * settings changed, each with its tag, and redraws the card.
+ * The referral program on the Referrals page, with the client faked: the card Referral program with whether referrals
+ * are on and the reward, its Edit drawn disabled for a person who may not set settings, the form with its four fields,
+ * and its Save sending only the settings changed, each with its tag, and redrawing the card (REF-1, REF-2, OPS-9).
  */
 final class ReferralProgramScreensTest extends AdminTestCase
 {

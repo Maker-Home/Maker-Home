@@ -17,12 +17,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The payments board and the work on a recovery case (PAY-26, PAY-35, ADM-12, ADM-1), with
- * the client faked: the board's columns and row actions, its list's bar (the declaration, every filter
- * shown from the start, each left out without the permission that shows it, the built-in views, the bare
- * address listing every case, each way in opening the Open view, a mended address and a refusal above the
- * rows), the case's messages and notes, and adding a
- * note, logging a contact, sending a reminder, holding a case and releasing it.
+ * The payments board and the work on a recovery case, with the client faked: the board's columns and row actions, its
+ * list's bar with each filter left out without the permission that shows it, the case's messages and notes, and adding
+ * a note, logging a contact, sending a reminder, holding a case and releasing it (PAY-26, PAY-35, ADM-12, ADM-1).
  */
 final class RecoveryCaseWorkTest extends AdminScreenTestCase
 {

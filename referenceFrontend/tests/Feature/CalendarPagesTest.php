@@ -12,15 +12,10 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The calendar on the three pages that draw it, the visitor's home, the member's home and `/sessions`, fed
- * by listSessions and listCategories as scripted here on a mix shaped like what the organization runs:
- * an open night and a public meetup that a person just comes to, a class with two prices and a materials
- * fee, an online class, a long class, a night that was canceled and a fair at a place
- * elsewhere that a person just comes to; and for a member, the classes for members at the member's price. Every word of a line is
- * from the answer; each chip is passed to the server; nothing is filtered, counted or priced here; and a
- * calendar the server could not give says it cannot be shown, never that nothing is on. The month and
- * the week of a calendar that is not filtered draw each time an area is taken by a private session, as
- * listAreaBusyTimes answers it, as a block that says "Private event" and links to nothing.
+ * The calendar on the three pages that draw it, fed by listSessions and listCategories as scripted here on a mix shaped
+ * like what the organization runs: every word of a line is from the answer, each chip is passed to the server, nothing
+ * is filtered, counted or priced here, a calendar the server could not give says it cannot be shown, and the month and
+ * the week draw each time an area is taken by a private session as a block that says "Private event" (EVT-2, POR-8).
  */
 final class CalendarPagesTest extends PortalTestCase
 {

@@ -13,11 +13,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * The part "Waiting lists" of the person's page of registrations (EVT-31, POR-8): drawn
- * only where they stand on a waiting list, each session with its day, their place or the seat offered and
- * until when, and the buttons the session's panel has. "Take the seat" goes on to the session's page as
- * registering does; "Leave the waiting list" acts in place, redrawing the part, with what it did as the
- * notice and a refusal at the top of the part.
+ * The part "Waiting lists" of the person's page of registrations: drawn only where they stand on a waiting list, each
+ * session with its day, their place or the seat offered and until when, and the buttons the session's panel has, "Take
+ * the seat" going on to the session's page as registering does and "Leave the waiting list" acting in place, redrawing
+ * the part (EVT-31, POR-8).
  */
 final class WaitlistsTest extends PortalTestCase
 {

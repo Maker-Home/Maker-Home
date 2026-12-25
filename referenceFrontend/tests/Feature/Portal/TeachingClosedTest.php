@@ -13,11 +13,11 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The teaching card of a class closed to its instructor (EVT-11, POR-12), with the client
- * faked, for an instructor who holds no role: where the class's read says why (`teachingClosedReason`), the
- * card opens read-only with that sentence at the top and no control drawn disabled, a draft's roster refused
- * by the server drawing nothing in its place, and one past the days after it ended drawing its rows as words.
- * A refusal that names a permission does not name it to a person who holds no role.
+ * The teaching card of a class closed to its instructor, with the client faked, for an instructor who holds no role:
+ * where the class's read says why (`teachingClosedReason`) the card opens read-only with that sentence at the top and
+ * no control drawn disabled, a draft's roster refused by the server draws nothing in its place, one past the days after
+ * it ended draws its rows as words, and a refusal that names a permission does not name it to a person who holds no
+ * role (EVT-11, POR-12).
  */
 final class TeachingClosedTest extends PortalTestCase
 {

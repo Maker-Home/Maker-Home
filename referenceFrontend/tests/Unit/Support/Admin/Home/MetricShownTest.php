@@ -9,6 +9,10 @@ use App\ApiClient\MetricUnit;
 use App\Support\Admin\Home\MetricShown;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A metric reads as a count with a comma between thousands, a whole percent, money with its currency's sign, or "more
+ * than" where a count stopped at its ceiling.
+ */
 final class MetricShownTest extends TestCase
 {
     public function test_a_count_reads_with_a_comma_between_thousands(): void

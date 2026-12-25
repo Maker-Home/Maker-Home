@@ -19,18 +19,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The announcement screens (MSG-12, ADM-1), with the client faked, so nothing is posted or sent
- * anywhere: the menu entry and who is offered it; the list with its columns and its status filter, its rows
- * leading to the pages with the list's address; New announcement, a page under the record head with Back
- * alone and Post, its Starts, Ends and Website, its ticks from the transports, their destinations and their
- * pinned destinations, a transport whose destinations cannot be read, and transports that cannot be read; the review,
- * a page of its own, which says when and names each tick and calls nothing, a fault in Starts or Ends drawn on
- * the New page, and a review posted by a person who may not post; the post, sent with the form's one key, the
- * same on every press, again after the dialog that confirms it is you drawn over the New page, the dialog
- * cancelled, and refused on the New page; the announcement's page, which is its form, with where it went and
- * each pinned destination's state, stepping through the list; its Save with its moments, its version tag, a form
- * sent unchanged, the dialog, an ended one and a stale save; Delete in More; and each control drawn disabled for
- * a person who may not post or change announcements, or left out because it has ended.
+ * The announcement screens with the client faked, so nothing is posted or sent anywhere: the list, New announcement and
+ * its review, the post sent with the form's one key through the dialog that confirms it is you, the announcement's page
+ * which is its form, and each control drawn disabled for a person who may not post or change announcements (MSG-12,
+ * ADM-1).
  */
 final class AnnouncementsScreensTest extends AdminScreenTestCase
 {

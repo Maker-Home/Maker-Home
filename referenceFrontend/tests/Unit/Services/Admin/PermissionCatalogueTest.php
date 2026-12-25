@@ -14,6 +14,10 @@ use Psr\Log\NullLogger;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\FakeApiTransport;
 
+/**
+ * The catalogue of permissions is read whole, page after page, its grid holds every permission a role can be given and
+ * nothing built in, and a refusal of any page is the answer.
+ */
 final class PermissionCatalogueTest extends TestCase
 {
     public function test_the_whole_catalogue_is_read_page_after_page(): void

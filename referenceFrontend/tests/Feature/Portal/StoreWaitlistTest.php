@@ -13,14 +13,10 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * An item's waitlist in the member's Store (SVC-10, POR-20), with the client faked: the page
- * of an item whose every unit is taken, for a person with no entry, one waiting and one offered a unit;
- * Join the waitlist, Leave the waitlist and No thanks, each sent in place and as a plain form, back to the
- * page they were pressed on; the Store's card Offered to you; each refusal drawn beside its press; the
- * presses offered to a member with no role, since the read of who is calling lists no waitlist permission; an item with a unit free drawn as before;
- * the page that buys a unit offered, which Buy it leads to, drawing its press from the server's count for
- * the person, and refusing a member with no offer in the server's words; and the calls each page makes
- * when it opens.
+ * An item's waitlist in the member's Store, with the client faked: the page of an item whose every unit is taken for a
+ * person with no entry, one waiting and one offered a unit, Join the waitlist, Leave the waitlist and No thanks each
+ * sent in place and as a plain form, the Store's card Offered to you, each refusal beside its press, the page that buys
+ * a unit offered, and the calls each page makes when it opens (SVC-10, POR-20).
  */
 final class StoreWaitlistTest extends CheckoutTestCase
 {

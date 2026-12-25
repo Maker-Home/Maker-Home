@@ -12,13 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The first page of onboarding (MEM-22, POR-12), with the client faked: Orientation in the
- * home's Utilities card (POR-22), working for a person who may record an ID check, with Roster disabled for
- * one who teaches nothing, no entry of the menu, and the page's way back to Home; no card for a person who
- * may use neither; the page for one who may not, which calls nothing; a name's results in the two reads by the
- * filter, and the one read for a caller who may not view holdings; Waiting with More, which adds the next
- * page; and a scan, which goes to the person found or answers the server's words in the panel, keeping no
- * code. Each press is sent in place too, and the page read again holds its part with the new state.
+ * The first page of onboarding, with the client faked: Orientation in the home's Utilities card working for a person
+ * who may record an ID check, no card for a person who may use neither, a name's results in the two reads by the
+ * filter, Waiting with More, and a scan that goes to the person found or answers the server's words in the panel
+ * keeping no code, each press sent in place too (MEM-22, POR-12, POR-22).
  */
 final class OnboardingTest extends PortalTestCase
 {

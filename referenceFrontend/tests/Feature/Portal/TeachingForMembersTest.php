@@ -16,13 +16,11 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The Teaching page for every person signed in (EVT-41, POR-12), with the client faked: the
- * page for a person who teaches nothing, the organization's About teaching drawn as Markdown with the one
- * button under it and their applications beside it, no list of classes that need teachers and nothing of an
- * instructor's; About teaching not drawn while it wrote none; Your applications with Withdraw; Interested in
- * teaching a class with its dropdown in its two groups, none repeated, its call's body and key, an empty
- * field refused with no call, a refusal kept and script off; the instructor's page with no words about
- * teaching; a person who can apply for no class, with the dropdown disabled; and a read refused in its card.
+ * The Teaching page for every person signed in, with the client faked: the page for a person who teaches nothing with
+ * the organization's About teaching drawn as Markdown and their applications beside it, Your applications with
+ * Withdraw, Interested in teaching a class with its dropdown in its two groups and its call's body and key, the
+ * instructor's page with no words about teaching, a person who can apply for no class with the dropdown disabled, and a
+ * read refused in its card (EVT-41, POR-12).
  */
 final class TeachingForMembersTest extends PortalTestCase
 {

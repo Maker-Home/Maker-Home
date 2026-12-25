@@ -15,16 +15,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A certification's page, which is its form, and a new certification's (CERT-1, CERT-2, CERT-6,
- * PRM-3, PRM-7, ADM-1, D317), with the client faked: the page under the record head, its sections, More with
- * Delete and no Edit, stepping through the list it was opened from; the form asking of renewal only while
- * it expires, and of each way of renewal only while it is ticked (formFits.js's marks); who may change which group, a group
- * closed drawn disabled and not read at the save, and a press posted without its permission refused before
- * anything is sent; Save of its own fields in one change with the tag it was drawn with; Save where what it
- * carries changed leading to the review, which carries the whole form and saves nothing, whose Save sends what
- * it carries and then the fields, each with the tag before it, and whose Go back without saving draws the page
- * with what was typed; the dialog that confirms it is you, canceled and answered; a list refused costing its
- * group alone; and a new certification's page with Create.
+ * A certification's page, which is its form, and a new certification's, with the client faked: who may change which
+ * group, a closed group drawn disabled and not read at the save, Save of its own fields in one change with the tag it
+ * was drawn with, a change of what it carries leading to the review whose Save sends what it carries and then the
+ * fields, and the dialog that confirms it is you (CERT-1, CERT-2, CERT-6, PRM-3, PRM-7, ADM-1).
  */
 final class CertificationPageTest extends AdminScreenTestCase
 {

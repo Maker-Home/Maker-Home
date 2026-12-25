@@ -13,14 +13,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's feedback reports (ADM-19, ADM-1), with the client faked: the menu's Feedback in
- * the system group, which opens the list on its view New and is drawn disabled for a person who may not list
- * reports; the list with its bar, each row leading to its report's page with the list's address; a report's
- * page under the record head with no Save, stepping through the list under its filters, every text of it
- * drawn as text and its page a link only where it is a page of this frontend; Declined, Done and Reopen
- * where Save would stand, acting in place, and Delete in More, on to where the page was opened from, each
- * keeping that place and drawn disabled for a person who may not make its call; and the screenshot passed on
- * as inert bytes.
+ * The admin's feedback reports, with the client faked: the menu's Feedback opening the list on its view New, a report's
+ * page under the record head with every text drawn as text, Declined, Done and Reopen acting in place and Delete in
+ * More, each drawn disabled for a person who may not make its call, and the screenshot passed on as inert bytes
+ * (ADM-19, ADM-1).
  */
 final class FeedbackScreensTest extends AdminScreenTestCase
 {
@@ -96,7 +92,6 @@ final class FeedbackScreensTest extends AdminScreenTestCase
 
     /**
      * @param  list<string>  $holding  What the signed-in person holds.
-     * @param  bool  $opens  Whether they may open a person's page.
      */
     #[DataProvider('senderSight')]
     public function test_the_sender_is_named_on_every_row_and_report_and_leads_to_their_page_only_for_a_person_who_may_open_it(array $holding, bool $opens): void

@@ -15,12 +15,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CheckoutWayBack;
 
 /**
- * The pages a pay link opens (PAY-24, SEC-32, D130; decision 57 of the phase 2 plan), with
- * the client faked: the landing exchanges the secret and sends the browser on to an address with none,
- * keeping the token apart from a signed-in person's; the case's page shows what is owed and for what; the
- * press starts the checkout of the case's invoices, saving the card; paused and asking a check, the page
- * draws no button, but where the check can be drawn, which the form draws with Pay disabled until it gives
- * its answer, sent with the start; and once the checkout is paid the link's session is ended.
+ * The pages a pay link opens, with the client faked: the landing exchanges the secret and sends the browser on to an
+ * address with none, keeping the token apart from a signed-in person's, the case's page shows what is owed, the press
+ * starts the checkout of the case's invoices saving the card, a check is drawn where it can be with Pay disabled until
+ * it gives its answer, and once the checkout is paid the link's session is ended (PAY-24, PAY-9, SEC-32).
  */
 final class PayLinkTest extends CheckoutTestCase
 {

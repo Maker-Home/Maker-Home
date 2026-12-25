@@ -11,12 +11,11 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The pages an invitation to take a place on a plan opens (MEM-2, D271, SEC-32), with the client
- * faked: the landing exchanges the secret and goes on to an address with none; the page says who invited the
- * person to which plan, asks a date of birth and offers Accept and Decline; each press answers with the link's
- * token and the page then says what became of it; a refusal is shown in its own words, the date typed kept; and a
- * link that no longer works leads to the page that says so. Where the person pays for a membership of their own,
- * the page says what accepting does to it from the read alone, and Accept sends the refund the page showed.
+ * The pages an invitation to take a place on a plan opens, with the client faked: the landing exchanges the secret and
+ * goes on to an address with none, the page says who invited the person to which plan and offers Accept and Decline,
+ * each press answers with the link's token, a refusal is shown with the date typed kept, a link that does not work any
+ * more leads to the page that says so, and where the person pays for a membership of their own the page says what
+ * accepting does to it (MEM-2, SEC-32).
  */
 final class MembershipInvitationLinkTest extends PortalTestCase
 {

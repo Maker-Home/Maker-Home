@@ -17,13 +17,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 
 /**
- * The jobs screens (OPS-12, `docs/reference/architecture.md`, SEC-59) through the whole frontend, the API
- * answering as the contract describes listScheduledJobs, listSchedulableJobs, scheduleJob,
- * removeScheduledJob, listScheduledJobRuns, listJobQueueItems and retryJobQueueItem. The runs and the
- * background jobs are drawn under the list's bar, from what each list declares: their filters shown
- * from the start, their built-in views, the scheduled job the schedule sets said in a line, a mended
- * address and a refusal above the rows. Try again and Delete are sent in place too, and redraw the list
- * as it was shown, with the notice, or their refusal beside the row.
+ * The jobs screens through the whole frontend, the API answering as the contract describes the jobs' operations: the
+ * runs and the background jobs drawn under the list's bar from what each list declares, and Try again and Delete sent
+ * in place, redrawing the list as shown with the notice or their refusal beside the row (OPS-12, SEC-59;
+ * `reference/architecture.md`).
  */
 final class JobsScreensTest extends SystemScreenTestCase
 {
@@ -591,7 +588,7 @@ final class JobsScreensTest extends SystemScreenTestCase
      * @param  ?string  $id  Its id; null for a built-in job.
      * @param  string  $job  Its key.
      * @param  string  $schedule  Its schedule.
-     * @param  bool  $builtIn  Whether it is built in.
+     * @param  bool  $builtIn  Whether it comes with the system.
      * @param  array<string, string|int|bool>  $parameters  Its parameters.
      * @return array<string, mixed>
      */

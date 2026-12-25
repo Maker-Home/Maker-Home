@@ -14,12 +14,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * Each call of the pages that sign a document carries its own credential alone (AGR-6,
- * SEC-32), with a member signed in through the same browser: a code's read and its press carry the code's
- * secret and no token at all; a link's exchange carries no token, and its read and press carry the link's
- * token and no secret; the agreement's text is read with no token. None carries the member's token. The
- * frontend's own transport is used whole, over a faked HTTP client, so the test reads the Authorization
- * header each call really sent.
+ * Each call of the pages that sign a document carries its own credential alone, with a member signed in through the
+ * same browser: a code's read and press carry the code's secret and no token, a link's exchange carries no token and
+ * its read and press carry the link's token and no secret, the agreement's text is read with no token, and none carries
+ * the member's token, through the frontend's own transport whole over a faked HTTP client (AGR-6, SEC-32).
  */
 final class SigningCredentialTest extends TestCase
 {

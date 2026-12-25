@@ -16,13 +16,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A person's agreements on their page, and an agreement signed on paper recorded there with its scan
- * (AGR-2, AGR-3, AGR-7, AGR-8): the card lists each agreement with its status and each
- * signature with its version, day and place, and a paper one's scan to download; the form records the
- * paper with the idempotency key its page drew and then attaches the scan's bytes; a scan refused after
- * the paper was recorded is said on the person's page, which offers to attach it; nothing changes or
- * removes a signature. Each action is offered only to a person the API says may use it, and each
- * refusal is shown in the API's words.
+ * A person's agreements on their page, and an agreement signed on paper recorded there with its scan: the card lists
+ * each agreement with its signatures, the form records the paper with the idempotency key its page drew and then
+ * attaches the scan's bytes, a scan refused after the paper was recorded is said on the page which offers to attach it,
+ * and each action is offered only to a person the API says may use it (AGR-2, AGR-3, AGR-7, AGR-8).
  */
 final class PersonAgreementsTest extends AdminTestCase
 {
@@ -563,7 +560,7 @@ final class PersonAgreementsTest extends AdminTestCase
      * A signature as the API answers it.
      *
      * @param  string  $id  Its id.
-     * @param  string  $place  Where it was signed.
+     * @param  string  $place  The place it was signed at.
      * @param  int  $version  The version signed.
      * @param  bool  $hasScan  Whether its scan is kept.
      * @param  string  $signedAt  When it was signed.

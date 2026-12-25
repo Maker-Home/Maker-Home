@@ -12,12 +12,11 @@ use Illuminate\Container\Container;
 use Illuminate\Http\Client\Response;
 
 /**
- * What the test transports do with the browser's handle, as the real transport does it
- * ({@see HttpApiTransport}, API-16, D199): a call marked first-party is recorded with the
- * handle it would send, and the handle its answer gives, refusal or not, replaces the browser's in the
- * holder, so the middleware writes it to the browser's cookie. A call that is not marked first-party
- * sends no handle and reads none off its answer. A handle not of the shape the server gives is not kept,
- * as the real transport keeps none.
+ * What the test transports do with the browser's handle, as the real transport does it ({@see HttpApiTransport}): a
+ * call marked first-party is recorded with the handle it would send, and the handle its answer gives, refusal or not,
+ * replaces the browser's in the holder, so the middleware writes it to the browser's cookie, while a call not so marked
+ * sends no handle and reads none off its answer, and a handle not of the shape the server gives is not kept (API-16,
+ * API-13).
  *
  * The holder is the one a test names, or else the application's for the request.
  */

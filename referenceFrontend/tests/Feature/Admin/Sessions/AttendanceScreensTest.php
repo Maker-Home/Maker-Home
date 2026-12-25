@@ -17,13 +17,10 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RosterAnswers;
 
 /**
- * Taking a session's attendance on the admin's side (EVT-9, EVT-10), with the client faked:
- * the roster page for an admin who may take it; each mark's call and where it comes back to; Submit
- * attendance; after submission, with and without the right to manage sessions; a refusal
- * shown; the link and the words on the session's page, and none for an admin who may not take attendance;
- * and the words of attendance in the list of registrations. Then the guests and the ID check step: each
- * state of the row and the counts with the guests apart, the person's sheet that More opens with the
- * guests, Check ID and Photo through this page's routes, and no guest button once attendance is submitted.
+ * Taking a session's attendance on the admin's side, with the client faked: the roster page, each mark's call and where
+ * it comes back to, Submit attendance, the page after submission, the link and words on the session's page and none for
+ * an admin who may not take attendance, and the guests and the ID check step with each state of the row and no guest
+ * button once attendance is submitted (EVT-9, EVT-10).
  */
 final class AttendanceScreensTest extends SessionsScreenTestCase
 {
@@ -31,7 +28,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
      * The session as the admins' read of it answers it to an admin who may read its roster.
      *
      * @param  bool  $mayTake  Whether the server lets the admin take its attendance, and submit it.
-     * @param  ?string  $submittedAt  When its attendance was submitted; null for not yet.
+     * @param  ?string  $submittedAt  When its attendance was submitted; null where it is not submitted.
      * @param  array<string, mixed>  $fields  Fields of its calendar part in place of the defaults.
      * @param  string  $state  The session's state.
      * @return array<string, mixed>
@@ -605,7 +602,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
      * The roster with Amy checked in and one of her two guests here, and Bob not checked in with one guest,
      * at a session whose 3 registered bring 3 guests.
      *
-     * @param  ?string  $submittedAt  When its attendance was submitted; null for not yet.
+     * @param  ?string  $submittedAt  When its attendance was submitted; null where it is not submitted.
      */
     private function scriptGuests(?string $submittedAt = null): void
     {

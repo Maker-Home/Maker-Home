@@ -13,6 +13,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedRandomSource;
 
+/**
+ * A form's idempotency key is kept after an answer whose outcome is not known and after the key was used with other
+ * details, and a new one is drawn after a sure refusal, after another form's unsure answer and on each first view
+ * (API-4).
+ */
 final class IdempotencyKeysTest extends TestCase
 {
     /** The key the last sending carried. */

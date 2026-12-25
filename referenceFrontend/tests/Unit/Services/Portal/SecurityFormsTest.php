@@ -22,10 +22,8 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\ScriptedApiTransport;
 
 /**
- * What the portal's security forms share (App\Services\Portal\SecurityForms): the reauthentication begun for one
- * operation and the person, given only where the form answered it, a reauthentication given replacing the browser's
- * session id as the dialog's does, a refusal of it named by the page's fields, and the way back that puts
- * back only what it is told.
+ * What the portal's security forms share: the reauthentication begun for one operation and the person, given only where
+ * the form answered it, a refusal named by the page's fields, and the way back that puts back only what it is told.
  */
 final class SecurityFormsTest extends TestCase
 {

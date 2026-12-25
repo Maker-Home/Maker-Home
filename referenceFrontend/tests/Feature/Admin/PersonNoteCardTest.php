@@ -9,10 +9,9 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\InPlace;
 
 /**
- * The Notes card of a person's page (ADM-2): the note admins keep on the person, read only for a
- * caller who may read it and drawn in one box of the Details form, disabled with the kit's sentence for a caller
- * who may not set it, and empty for one who may not read it. Save sends it last, with the note's own version
- * tag, only where it was typed otherwise, an emptied one as none.
+ * The Notes card of a person's page: the note admins keep, drawn in one box of the Details form only for a caller who
+ * may read it and disabled for one who may not set it, and sent last by Save with its own version tag only if typed
+ * otherwise, an emptied one as none (ADM-2).
  */
 final class PersonNoteCardTest extends AdminTestCase
 {

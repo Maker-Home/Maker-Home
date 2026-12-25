@@ -19,13 +19,11 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A visitor joins a mailing list from the public pages (MSG-3, SEC-14, SEC-16), with the
- * API scripted and nobody signed in: the card on the visitor's home with one list open to the public,
- * with several and with none, and none where the read is refused; the page of its own, choosing a list
- * by its address and saying so where there is none; Subscribe, which sends the address and the form's
- * key and draws only "Check your email.", in place and with script off; each refusal drawn under the field
- * with what was typed put back in the form alone; the key kept for a press whose outcome is not known;
- * and a person signed in still sent to the member's home.
+ * A visitor joins a mailing list from the public pages, with the API scripted and nobody signed in: the card on the
+ * visitor's home with one list open to the public, with several and with none, the page of its own choosing a list by
+ * its address, Subscribe sending the address and the form's key and drawing only "Check your email." in place and with
+ * script off, each refusal drawn under the field with what was typed put back in the form alone, and the key kept for a
+ * press whose outcome is not known (MSG-3, SEC-14, SEC-16).
  */
 final class ListJoinTest extends TestCase
 {

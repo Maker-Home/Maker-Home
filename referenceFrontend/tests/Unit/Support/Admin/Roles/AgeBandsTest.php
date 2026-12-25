@@ -11,7 +11,7 @@ use App\Support\Admin\Roles\AgeBands;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The age bands in words from the setting's lines, and the permissions a relationship under 18 gives.
+ * The age bands in words from the setting's lines, and the permissions a relationship under 18 gives (PRM-9, PRM-10).
  */
 final class AgeBandsTest extends TestCase
 {

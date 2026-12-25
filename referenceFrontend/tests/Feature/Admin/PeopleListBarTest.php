@@ -18,18 +18,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The bar over the list of people, drawn from what the list declares, and stepping from a person's page
- * through the list it was opened from (ADM-1, API-5, SEC-10, R559): the filters shown from
- * the start and under Add filter, each a part of the bar's one form sent by its one Apply, Remove filter,
- * Clear all, Sort, the built-in views, each control on a field the caller is not shown drawn disabled and
- * sending nothing, an address the reader mends answered with a redirect, a row's link
- * carrying the list's address, the person's page asking the neighbors with the same filters and order and
- * drawing Back first in the group beside Previous and Next, and a page opened another way, or with a
- * carried address that fails a check, drawing Back alone, to the other page of the admin screens the
- * address names where it names one. Registered for program, Completed program, Did not
- * complete program and Registered for a coming class each stand alone and send their field, the programs
- * read once for the three, the server's
- * refusal of a program is drawn in place of the list, and the neighbors are asked with them.
+ * The bar over the list of people, drawn from what the list declares, and stepping from a person's page through the
+ * list it was opened from: each filter a part of the bar's one form sent by its one Apply, each control on a field the
+ * caller is not shown drawn disabled and sending nothing, an address the reader mends answered with a redirect, the
+ * person's page asking the neighbors with the same filters and order, and the program filters standing alone with the
+ * programs read once (ADM-1, API-5, SEC-10, R559).
  */
 final class PeopleListBarTest extends AdminTestCase
 {

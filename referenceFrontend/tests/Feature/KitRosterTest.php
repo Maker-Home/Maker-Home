@@ -14,10 +14,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The roster's parts of the kit (resources/views/components): the roster's row in each state, with its
- * one button and More, a group under its heading, a person's sheet, the scan panel closed, open, and
- * under an answer in each tone, and the code panel in each of its four states; and their page in
- * the kit (/components/roster), with the address its sample forms send to.
+ * The roster's parts of the kit (resources/views/components): the roster's row in each state, a group under its
+ * heading, a person's sheet, the scan panel closed, open and under an answer in each tone, the code panel in each of
+ * its four states, and their page in the kit (/components/roster).
  */
 final class KitRosterTest extends TestCase
 {

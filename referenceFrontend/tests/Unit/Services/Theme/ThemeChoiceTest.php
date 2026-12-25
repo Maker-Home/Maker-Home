@@ -27,9 +27,8 @@ use Tests\Support\MemorySignInStore;
 use Tests\Support\ScriptedApiTransport;
 
 /**
- * The one place the site's theme is read and written, over a scripted API: the cookie's word, the kept
- * word of the app data that wins over it once a sign-in, a word that is not a theme read as no choice, and
- * a choice kept in the cookie and, for a person signed in, by a merge naming the theme alone.
+ * The one place the site's theme is read and written, over a scripted API: the cookie's word, the kept word of the app
+ * data winning over it once signed in, and a choice kept in the cookie and by a merge naming the theme alone (API-27).
  */
 final class ThemeChoiceTest extends TestCase
 {

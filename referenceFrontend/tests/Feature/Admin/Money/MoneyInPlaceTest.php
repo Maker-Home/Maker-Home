@@ -24,16 +24,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The admin's money pages act in place (docs/codingStandards.md, Pages: a press acts in place;
- * public/assets/parts.js), with the client faked. Each press and each modal of the payments, invoices,
- * refunds, payouts, charges, accounts, billing, discount codes, disputes, recovery cases and the tax
- * table is sent as the script sends it, naming its parts: a press that moves money is answered once,
- * with the page it was made on to redraw, or the page it leads on to, and the page read for its parts
- * draws each part with the new state and the sentence as the notice. A press the API asks a
- * reauthentication of is answered with its page, which draws the dialog that confirms it is you, and is
- * sent once. A refusal is drawn inside the part, beside the control pressed, and a control the person
- * lacks the permission for is drawn disabled inside its part. A press made on a list comes back to the
- * list as the person had it, and never to an address of another site.
+ * The admin's money pages act in place, with the client faked: each press and each modal is sent as the script sends it
+ * naming its parts, a press that moves money is answered once with the page to redraw, a reauthentication asked is
+ * answered with its page drawing the dialog, a refusal is drawn inside the part beside the control pressed, and a press
+ * on a list comes back to the list as the person had it (`codingStandards.md`, Pages).
  */
 final class MoneyInPlaceTest extends AdminScreenTestCase
 {

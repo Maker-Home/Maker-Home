@@ -17,6 +17,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Feature\Admin\Sessions\SessionsScreenTestCase as Answers;
 
+/**
+ * A session's words for its program's type, place, seats, recurrence, range, states, age lines and days, as a calendar
+ * names them.
+ */
 final class SessionWordsTest extends TestCase
 {
     public function test_a_session_says_its_programs_type(): void
@@ -72,7 +76,6 @@ final class SessionWordsTest extends TestCase
 
     /**
      * @param  array<string, mixed>  $rule  The recurrence as the API answers it.
-     * @param  string  $words  What it says.
      */
     #[DataProvider('rules')]
     public function test_a_recurrence_reads_as_the_usual_calendars_say_it(array $rule, string $words): void

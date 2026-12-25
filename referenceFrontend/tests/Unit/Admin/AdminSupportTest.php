@@ -31,6 +31,11 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\MemorySignInStore;
 use Tests\Support\ScriptedApi;
 
+/**
+ * The admin screens' shared support: the menu's offers, who is calling read once and held, a form's faults given to the
+ * form alone, one store carrying a refusal and a done sentence to every type of page, and the person and plan forms
+ * sending what was typed.
+ */
 final class AdminSupportTest extends TestCase
 {
     private const string ME = 'MeMeMeMe';

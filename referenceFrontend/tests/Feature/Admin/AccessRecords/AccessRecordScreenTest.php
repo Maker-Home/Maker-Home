@@ -13,15 +13,9 @@ use Carbon\CarbonImmutable;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 
 /**
- * The access record's screen (ACC-13, SEC-8, SEC-59, ADM-1): the checks listed newest first
- * as the API answers them, under the list's bar drawn from what the list declares, with When, Allowed and
- * Reason shown from the start and the person, tool, area and hardware under Add filter, each left out
- * without the permission that shows it; each day sent as the moment it begins, a row's link drawing its
- * pill, a mended address, one page read for each page drawn, the reauthentication the read asks for, a
- * person, tool, area or hardware the API gave as null not shown, a refusal above the checks in the API's
- * words, the menu entry offered only to a person who may read it, and a check that was only asked tagged
- * Ask, listed by the Action filter as the bar's other filters are, and a door kept unlocked for a session
- * tagged Unlocked with its session and until when.
+ * The access record's screen: the checks listed newest first under the list's bar drawn from what the list declares,
+ * each filter left out without the permission that shows it, and a check only asked or a door kept unlocked tagged as
+ * such (ACC-13, SEC-8, SEC-59, ADM-1).
  */
 final class AccessRecordScreenTest extends IntegrationScreenTestCase
 {

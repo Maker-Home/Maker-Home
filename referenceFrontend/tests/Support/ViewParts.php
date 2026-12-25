@@ -7,9 +7,9 @@ namespace Tests\Support;
 use App\Support\Admin\Lists\ListBar;
 
 /**
- * The parts of the frontend's views as the walking tests read them (docs/codingStandards.md, Pages: a press
- * acts in place): a view as markup, the ids its targets name and the ids it draws as parts. A target or a
- * part written as an echo the check cannot read is read as {@see BLANK}, and names nothing.
+ * The parts of the frontend's views as the walking tests read them: a view as markup, the ids its targets name and the
+ * ids it draws as parts, a target or a part written as an echo the check cannot read being read as {@see BLANK}, which
+ * names nothing (`codingStandards.md`, Pages).
  */
 final class ViewParts
 {

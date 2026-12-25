@@ -9,6 +9,10 @@ use App\ApiClient\RefusalCode;
 use App\Support\Api\ShownRefusal;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * A shown refusal keeps the code, the message and the fields and never the developer's message, keeps a code this
+ * client does not know as text, and leaves out only the fields named.
+ */
 final class ShownRefusalTest extends TestCase
 {
     public function test_it_keeps_the_code_the_message_and_the_fields_and_never_the_developers_message(): void

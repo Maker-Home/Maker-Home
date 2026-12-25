@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one rule by which a press goes back to the page it was made on: the Referer is believed only where
- * it is this frontend's own address at exactly a page the caller allows, and only its query is carried.
+ * The one rule by which a press goes back to the page it was made on: the Referer is believed only where it is this
+ * frontend's own address at exactly a page the caller allows, and only its query is carried.
  */
 final class RefererPageTest extends TestCase
 {

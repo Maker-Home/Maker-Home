@@ -13,13 +13,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * The session pass's page (EVT-33, EVT-35), with the client faked: it reads the session the
- * query names, as anyone reads it, and draws its title, its day and time and where it is held, with the
- * holder the pass is drawn in, what to do with it, Print and the line about a newer pass, the same signed
- * in or not; with no session, a malformed one or one refused it draws the pass with no facts; a class
- * canceled or over says the pass opens nothing and draws no code and no Print; a moved class says the
- * pass works at the new times; the page sends no referrer and is not kept as the previous address. And
- * public/assets/pass.js holds no call that sends anything.
+ * The session pass's page, with the client faked: it reads the session the query names as anyone reads it and draws its
+ * title, day, time and place with the holder the pass is drawn in, draws the pass with no facts for no session or one
+ * refused, says the pass opens nothing for a class canceled or over, sends no referrer and is not kept as the previous
+ * address, and public/assets/pass.js holds no call that sends anything (EVT-33, EVT-35).
  */
 final class RegistrationPassTest extends PortalTestCase
 {

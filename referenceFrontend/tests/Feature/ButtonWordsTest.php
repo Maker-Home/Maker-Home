@@ -9,25 +9,12 @@ use Tests\Support\ViewMarkup;
 use Tests\TestCase;
 
 /**
- * A button's word is the table's, or the act's own verb (docs/codingStandards.md, Pages). Every view is
- * walked, its comments removed, and the words of each button are read: the words of a `<button>`, of an
- * element of the class btn and of `<x-button>`, the value of an input that sends a form, the label of
- * `<x-permitted-action>` and of `<x-confirm-action>` with its confirm, and the `save` of `<x-modal-page>`
- * and of `<x-record-head>`, a page's Save, Create on a new record's page.
- * A word given by a quoted string or a class's constant is read; one worked out when the page is drawn
- * is not. The test refuses:
- * - a word the table replaces, standing first: Update, Submit, Change, Retire, and Save followed by more
- *   words;
- * - a reserved word out of its meaning, where the test can tell: Save on a form or a record's head whose
- *   title starts with New, Create on a form whose title starts with Edit, and Cancel alone on a button that sends a form or
- *   opens a confirm, where Cancel alone is only a link out of a form.
+ * A button's word is the table's, or the act's own verb, on every view walked: a word the table replaces standing first
+ * is refused, as is a reserved word out of its meaning where the test can tell, and what breaks the rule is named in
+ * {@see NOT_MOVED}, a list that only shrinks (`codingStandards.md`, Pages).
  *
- * What breaks the rule today is named in {@see NOT_MOVED}, each as its view, its words and the word the
- * table gives in their place, in order. One named there that is gone fails the test, so the list only
- * shrinks.
- *
- * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
- * runs before every change is landed.
+ * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
+ * an operation, a kit component or a permission, and the nightly runs.
  */
 #[Group('rules')]
 final class ButtonWordsTest extends TestCase

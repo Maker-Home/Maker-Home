@@ -13,6 +13,11 @@ use Tests\Support\FakeAuthorizationServer;
 use Tests\Support\FixedClock;
 use Tests\Support\MemorySignInStore;
 
+/**
+ * The signed-in session's token is renewed from half its life and at once when the API did not take it, a refused
+ * renewal ends the sign-in, an unanswered one is not asked again while the token lasts, and a request asks once
+ * (API-13).
+ */
 final class SignedInSessionTest extends TestCase
 {
     private FixedClock $clock;

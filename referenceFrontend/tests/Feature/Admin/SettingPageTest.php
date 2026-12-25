@@ -18,15 +18,11 @@ use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
- * A setting's page, which is its form (OPS-16, SEC-4, SEC-59, ADM-1, D317), through the whole
- * frontend, the API answering as the contract describes readSetting, readSettingNeighbors, setSetting,
- * changeSetting, clearSetting and beginReauthentication, with answerReauthentication: the list leads to each
- * setting with its address and the page steps through it by key; the page draws its fields by the setting's
- * type, its whole value and its entries as two groups of one form; the head's Save sends what the old two forms
- * sent, the whole value first, with the setting's tag, and nothing for a form sent as drawn; a secret's value is
- * never drawn, put back or answered; a refusal of an ordinary setting keeps what was typed; Make secret and
- * Reset to default send what they sent, once; and without the permissions the controls are disabled with the
- * kit's words.
+ * A setting's page, which is its form, through the whole frontend with the API answering as the contract describes the
+ * settings' operations: the page steps through the list by key, draws its whole value and its entries as two groups of
+ * one form, Save sends the whole value first with the setting's tag and nothing for a form sent as drawn, a secret's
+ * value is never drawn, put back or answered, Make secret and Reset to default send once, and without the permissions
+ * the controls are disabled (OPS-16, SEC-4, SEC-59, ADM-1).
  */
 final class SettingPageTest extends SystemScreenTestCase
 {

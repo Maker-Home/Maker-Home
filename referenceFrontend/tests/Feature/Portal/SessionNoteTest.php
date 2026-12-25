@@ -16,11 +16,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * A session's note on an instructor's card of the session (EVT-11; answer 7 of the shape), with
- * the client faked: Note in the card's foot opens the form in the modal, whose Save sends changeSession with
- * the note alone and the session's tag, and lands on the card saying the note was saved; for a person the
- * session's read does not name among its instructors, who may not change every session, Note is drawn
- * disabled with the kit's sentence and the form draws no field.
+ * A session's note on an instructor's card of the session, with the client faked: Note in the card's foot opens the
+ * form in the modal, whose Save sends changeSession with the note alone and the session's tag and lands on the card
+ * saying the note was saved, and for a person the session's read does not name among its instructors Note is drawn
+ * disabled with the kit's sentence (EVT-11).
  */
 final class SessionNoteTest extends PortalTestCase
 {

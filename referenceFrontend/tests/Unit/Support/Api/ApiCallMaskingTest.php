@@ -23,13 +23,9 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\GivenResponses;
 
 /**
- * What the development bar keeps of a call it can open (D275, R665): the fields the
- * contract marks secret are masked, found on the generated client's request, and a part that holds them
- * is walked in place of being masked whole; a field the list names is masked whatever its case, and a
- * form's body field by field; a code or a key is masked only where its schema makes it a one-time code
- * or a credential, each held to the contract, and shows where it is a name; a refusal shows whole; a credential's header keeps only its name, and an Authorization header its
- * scheme; a body that is not text, or not the JSON it says it is, is not kept; a body is cut at the bound
- * on a whole character; and what is kept reads back as it was written.
+ * What the development bar keeps of a call it can open: the fields the contract marks secret masked, a credential's
+ * header keeping only its name, a body that is not the text it says it is not kept, and a body cut at the bound on a
+ * whole character (`reference/architecture.md`).
  */
 final class ApiCallMaskingTest extends TestCase
 {

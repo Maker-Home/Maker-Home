@@ -8,6 +8,9 @@ use App\Support\Admin\Home\HomeShortcut;
 use App\Support\Admin\Home\HomeShortcuts;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The home's shortcuts stand by position then label, and two may not open one route (QUE-1).
+ */
 final class HomeShortcutsTest extends TestCase
 {
     public function test_every_shortcut_is_given_by_position_then_label(): void

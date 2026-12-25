@@ -13,8 +13,8 @@ use App\Support\Search\ResultsGroup;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A group as the results page draws it: past lines last, cut to the group's own limit, and whether it
- * has more than it draws, which "See all" leads to.
+ * A group as the results page draws it: past lines last, cut to the group's own limit, with whether it has more than it
+ * draws.
  */
 final class ResultsGroupTest extends TestCase
 {

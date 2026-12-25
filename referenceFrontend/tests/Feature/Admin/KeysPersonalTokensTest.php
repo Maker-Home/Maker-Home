@@ -11,10 +11,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The Personal tokens section of the page of keys (API-18): every person's personal token
- * the admin is shown, a page at a time by its own cursor, each with whose it is and what it may do, and
- * Revoke behind its box, which sends the token's person and id and draws the section again in place. For
- * an admin who may not revoke sign-ins the section says so and nothing of the tokens is read.
+ * The Personal tokens section of the page of keys: every person's personal token the admin is shown, a page at a time
+ * by its own cursor, Revoke behind its box sending the token's person and id and drawing the section again in place,
+ * and the section saying so with nothing read for an admin who may not revoke sign-ins (API-18).
  */
 final class KeysPersonalTokensTest extends AdminTestCase
 {

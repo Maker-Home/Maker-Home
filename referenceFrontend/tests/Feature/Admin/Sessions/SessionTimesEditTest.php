@@ -9,13 +9,11 @@ use App\Http\Controllers\Admin\Sessions\ChangeSession;
 use App\Support\Kit\NoPermission;
 
 /**
- * A session's times, areas and location in its one Edit (EVT-15, EVT-8, EVT-25), driven through
- * the pages with the API's answers scripted: Date and time and Location drawn after the facts, its start and
- * end in the organization's zone with its areas; what is sent with the facts only where a time, an area or
- * the place changed; the order of the calls, the first with the form's tag; the Reason a published session
- * asks; the range of a session of a run; the group disabled and unsent for a person who may not manage
- * sessions; a later call refused after the times were saved; the place as it was drawn where the form comes
- * back from what was sent; and a second press from each page drawn again.
+ * A session's times, areas and location in its one Edit, driven through the pages with the API's answers scripted: Date
+ * and time and Location drawn after the facts in the organization's zone, sent with the facts only where a time, an
+ * area or the place changed, the Reason a published session asks, the range of a session of a run, the group disabled
+ * and unsent for a person who may not manage sessions, and a later call refused after the times were saved (EVT-15,
+ * EVT-8, EVT-25).
  */
 final class SessionTimesEditTest extends SessionsScreenTestCase
 {

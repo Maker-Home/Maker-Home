@@ -27,15 +27,11 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * A call the development bar lists, opened (D275, R665): its line is a link to a page of
- * the frontend's own that shows its request and its response whole, each with its headers and its body,
- * and the modal shows the same page. What is kept of the call holds no credential: the headers that carry
- * a token, a key or a cookie are kept as "hidden", and the values of the fields that hold a password, a
- * code, a token, a key or a secret are masked, in a body, nested and in a list, and in a query. A body that
- * is not text is not kept, and one over the bound is cut and says so. A call is kept on the frontend's
- * own server, for the session that made it alone, for a short time and up to a number, and signing out
- * drops it. Outside development a call's line is recorded, nothing of it is kept and the page does not
- * exist.
+ * A call the development bar lists, opened: its line is a link to a page of the frontend's own that shows its request
+ * and its response whole, what is kept holds no credential and masks the fields that hold a secret, a body that is not
+ * text is not kept and one over the bound is cut, a call is kept on the frontend's own server for the session that made
+ * it alone for a short time, and outside development nothing of it is kept and the page does not exist
+ * (`reference/architecture.md`).
  */
 final class DevBarCallsTest extends TestCase
 {

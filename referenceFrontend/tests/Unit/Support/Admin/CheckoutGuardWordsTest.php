@@ -15,8 +15,7 @@ use App\Support\Admin\CheckoutGuardWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The public checkout page's words: every state, cause, source and number in plain words, a value this
- * client does not know included, why checkout stands as it does with a pause and without one, and which
+ * The public checkout page's words for every state, cause, source and number, why checkout stands as it does, and which
  * sources are kept only as fingerprints.
  */
 final class CheckoutGuardWordsTest extends TestCase

@@ -11,10 +11,9 @@ use Illuminate\Routing\Router;
 use Tests\TestCase;
 
 /**
- * Where the admin shell, the member shell, the public shell and the two home pages meet, as the
- * application builds them from every part's service provider: each entry of both menus opens a route that
- * exists, a sign-in with no page asked for lands on the member's home, and the switch's two sides are the
- * two homes.
+ * Where the admin shell, the member shell, the public shell and the two home pages meet, as the application builds them
+ * from every part's service provider: each entry of both menus opens a route that exists, a sign-in with no page asked
+ * for lands on the member's home, and the switch's two sides are the two homes.
  */
 final class MenusMeetTest extends TestCase
 {

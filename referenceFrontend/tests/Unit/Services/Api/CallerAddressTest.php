@@ -12,10 +12,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The frontend's caller-address function against `api/callerAddressCases.json`
- * (SEC-54), the cases the server's own function passes. A frontend has no key of its own to judge, so
- * it runs the cases whose caller is nobody: the address it works out is the caller's address the case
- * expects, and a case the server refuses is one the frontend refuses too.
+ * The frontend's caller-address function passes the cases of `api/callerAddressCases.json` whose caller is nobody, as
+ * the server's own function does (SEC-54).
  */
 final class CallerAddressTest extends TestCase
 {

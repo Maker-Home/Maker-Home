@@ -10,18 +10,15 @@ use App\Services\Api\HttpApiTransport;
 use Illuminate\Http\Client\Response;
 
 /**
- * A transport that answers each call by its method and path, as a test scripts it, and records every
- * call whole: its query, its body and its headers. Every answer scripted is one the contract gives
- * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see respond()} is
- * given once, in the order scripted; one scripted with {@see always()} is given to every call that has no
- * answer waiting. A call nothing is scripted for fails the test, naming it. An answer scripted with
- * {@see respondTo()} is given once to a call of that method, path and query, before any answer scripted
- * by method and path: two calls of one route sent together take their answers by what they ask, not by
- * the order they are sent in.
+ * A transport that answers each call by its method and path, as a test scripts it, and records every call whole, its
+ * query, its body and its headers, with a call nothing is scripted for failing the test, naming it.
  *
- * An answer scripted with {@see respondWithHeaders()} carries headers, as the server's does: on a call
- * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
- * would, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
+ * Every answer scripted is one the contract gives ({@see ContractAnswers}), or the test fails as it scripts it; an
+ * answer scripted once is given once in the order scripted, one scripted for every call is given to every call that has
+ * no answer waiting, one scripted for a method, path and query is given once to a call that asks that query before any
+ * scripted by method and path, so two calls of one route sent together take their answers by what they ask; and an
+ * answer scripted with headers carries them as the server's does, the browser's handle it gives on a first-party call
+ * reaching the holder of the handle, and the call recorded with the handle it sent ({@see ScriptedHeaders}).
  */
 final class ScriptedApi implements ApiTransport
 {

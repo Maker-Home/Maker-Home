@@ -14,11 +14,9 @@ use Illuminate\Http\Request;
 
 /**
  * Adding and editing in a modal (public/assets/modal.js, <x-modal-page>, <x-confirm-action>,
- * App\Http\Middleware\RespondToModal), on a real form, assigning a membership, and on the component page's
- * sample: the form's page as the script asks for it, and the three answers the script tells apart by
- * their status alone, refused, saved, and a reauthentication asked, which closes the modal so that the one
- * dialog that confirms it is you is drawn over the page under it. A form that holds a sign-in secret is
- * never a modal's page.
+ * App\Http\Middleware\RespondToModal), on a real form and on the component page's sample: the three answers the script
+ * tells apart by their status alone, refused, saved and a reauthentication asked, and a form that holds a sign-in
+ * secret never a modal's page.
  */
 final class ModalTest extends AdminTestCase
 {

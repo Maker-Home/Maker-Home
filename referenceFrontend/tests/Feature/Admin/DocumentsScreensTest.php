@@ -19,16 +19,10 @@ use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
- * The admin's screens for documents (CNT-1 to CNT-4, CNT-7, SEC-19), with the client faked:
- * the Documents screen with each document's audience, whether it is in the menu, its version and status,
- * and the menu entry; the old addresses under /admin/pages, each a permanent redirect; the page that
- * creates a document, with its idempotency key, its audience, its tick for the menu and Preview; a
- * document's page, its four cards for a document in the menu, one not, and a deleted one, who can read it
- * and the menu with no press of their own; Edit, a page at the full width, which publishes the text as a
- * version, sending the version tag it was drawn with, a save over a change made since drawn on the page
- * with what was typed put back, and a form without its tag sending nothing; Delete; a file added, saved
- * and removed; and its versions, each read only. Who can read it and the menu saved with the text are
- * DocumentEditPageTest's.
+ * The admin's screens for documents, with the client faked: the Documents screen and its menu entry, the old addresses
+ * as permanent redirects, the page that creates a document with its idempotency key, a document's page and its cards,
+ * Edit publishing the text as a version with the tag it was drawn with, Delete, a file added and removed, and its
+ * versions read only (CNT-1 to CNT-4, CNT-7, SEC-19).
  */
 final class DocumentsScreensTest extends AdminScreenTestCase
 {

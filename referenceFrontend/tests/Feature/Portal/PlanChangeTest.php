@@ -11,20 +11,14 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The member's Change plan (MEM-7, PAY-39, PAY-40, D306), with the client faked: the membership's
- * card on Billing offers it for a membership that renews and is paid up; the plans, only the dearer ones and the
- * yearly ones where they pay monthly, each with Upgrade, and the sentence that says how to move to a
- * lower-priced plan; the review, with what is charged today and its two lines, or that nothing is charged for a
- * plan of the same price, and the next renewal, or for a change the API holds for the end of a free term its day
- * and that nothing is due, with no line; Confirm, sent once with its key, leading to the payment's page or
- * back to Billing; the payment's outcome; and a change scheduled, which offers Cancel change to the person the
- * membership is theirs to change, and disabled to anyone else.
+ * The member's Change plan, with the client faked: the membership's card on Billing offers it for a membership that
+ * renews and is paid up, the plans only the dearer ones and the yearly ones where they pay monthly, the review with
+ * what is charged today or that nothing is due for a change held for the end of a free term, Confirm sent once with its
+ * key, the payment's outcome, and a change scheduled offering Cancel change to the person whose membership it is
+ * (MEM-7, PAY-39, PAY-40).
  */
 final class PlanChangeTest extends PortalTestCase
 {
-    /**
-     * Give what the Billing page reads beside the record.
-     */
     #[\Override]
     protected function setUp(): void
     {

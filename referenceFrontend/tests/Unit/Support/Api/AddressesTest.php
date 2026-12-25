@@ -10,6 +10,10 @@ use App\Support\Api\IpAddress;
 use App\Support\Api\MalformedAddress;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Network addresses: written in canonical text, what is not one not read, the caller's address the stated one where
+ * there is one, a Unix socket never stated, and a malformed one naming its header and the API's code (SEC-54).
+ */
 final class AddressesTest extends TestCase
 {
     public function test_an_address_is_written_in_its_canonical_text(): void

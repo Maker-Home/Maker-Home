@@ -8,8 +8,8 @@ use App\Support\Admin\SettingWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A setting's name in words (OPS-16): read from its key, or named here where its key would not
- * say what it does, with the line under it where it has one.
+ * A setting's name in words, read from its key or named here where its key would not say what it does, with the line
+ * under it where it has one (OPS-16).
  */
 final class SettingWordsTest extends TestCase
 {

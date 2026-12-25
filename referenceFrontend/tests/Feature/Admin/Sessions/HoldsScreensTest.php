@@ -10,10 +10,9 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CreditAnswers;
 
 /**
- * The seats being held, on the admins' page of a session (EVT-6, SEC-13): each hold with its
- * seats, since and until when, and whether it is being paid, drawn only for an admin the API says may see
- * every registration; "Let go" offered only to one it says may manage them, which lets the hold go and
- * says so, or draws the server's refusal.
+ * The seats being held, on the admins' page of a session: each hold with its seats, since and until when, and whether
+ * it is being paid, drawn only for an admin the API says may see every registration, and "Let go" offered only to one
+ * it says may manage them (EVT-6, SEC-13).
  */
 final class HoldsScreensTest extends SessionsScreenTestCase
 {

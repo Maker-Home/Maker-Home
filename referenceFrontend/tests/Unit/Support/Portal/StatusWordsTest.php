@@ -12,6 +12,10 @@ use App\Support\Portal\StatusWords;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers;
 
+/**
+ * The newest membership that has not ended is told, or the newest where every one ended, every standing has a sentence
+ * of its own, and a standing a newer server sends is told as it came.
+ */
 final class StatusWordsTest extends TestCase
 {
     public function test_the_newest_membership_that_has_not_ended_is_told(): void

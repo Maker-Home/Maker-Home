@@ -10,13 +10,10 @@ use App\Services\Admin\AdminFeedback;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * The saved views of the list of people and its Export (ADM-1, REP-3, REP-7, SEC-10): the
- * Views menu's built-in views, then every saved view in one list by name, the open one ticked; a view's
- * link carrying its filters, its order and its id, which the bar's form carries on and the list's
- * operation is never sent; Share, Unshare and Delete on a row of the person's own, and "Shared by" on
- * another's; Save view and Save as new view at the foot, each sending what the address holds; Export in
- * the header with the address's filters and order; each control drawn disabled without its permission;
- * and every part working with script off.
+ * The saved views of the list of people and its Export: the Views menu with the built-in views then every saved view, a
+ * view's link carrying its filters, order and id, Share, Unshare and Delete on a row of the person's own, Save view and
+ * Save as new view, Export with the address's filters and order, each control drawn disabled without its permission,
+ * and every part working with script off (ADM-1, REP-3, REP-7, SEC-10).
  */
 final class PeopleListViewsTest extends AdminTestCase
 {

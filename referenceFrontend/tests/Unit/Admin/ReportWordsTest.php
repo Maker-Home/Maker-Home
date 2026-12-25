@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the Reports screens show of a report's cells, totals, areas and schedules, and what the run form
- * and the forms of a saved view send (App\Http\Controllers\Admin\Reports).
+ * What the Reports screens show of a report's cells, totals, areas and schedules, and what the run form and a saved
+ * view's forms send.
  */
 final class ReportWordsTest extends TestCase
 {

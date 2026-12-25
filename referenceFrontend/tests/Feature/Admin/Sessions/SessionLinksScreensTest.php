@@ -12,14 +12,10 @@ use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A session's own links on its admin page (EVT-11): its program's documents and links counted
- * in the card The program and listed on the program's page alone; the group Links of the session's form,
- * in the card What this session says of its own under the note and above Private, drawn with the rows of
- * the instructor's Links, sent whole by its
- * own call only where the list changed, after the facts and before the pay, with the tag the call before
- * answered and the range chosen; a group posted missing never sent; the group disabled and never sent where
- * the session's answer says the person may not set them; each refusal at its place, a later one after an
- * earlier call saved, and a second press after a refusal with nothing saved.
+ * A session's own links on its admin page: its program's documents and links counted in the card The program, the group
+ * Links of the session's form sent whole by its own call only where the list changed, after the facts and before the
+ * pay, with the tag the call before answered, the group disabled and never sent where the person may not set them, and
+ * each refusal at its place (EVT-11).
  */
 final class SessionLinksScreensTest extends SessionsScreenTestCase
 {

@@ -14,8 +14,7 @@ use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the Shadow billing page says of each difference and of a row with none
- * (App\Http\Controllers\Admin\BillingSwitch).
+ * What the Shadow billing page says of each difference and of a row with none.
  */
 final class ShadowChargeWordsTest extends TestCase
 {

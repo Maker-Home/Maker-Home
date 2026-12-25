@@ -13,13 +13,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A profile field's page, which is its form (MEM-13, ADM-1, D317): the list of fields leads to
- * each with its address and the page steps through it, by key (readProfileFieldNeighbors); the page draws the
- * fields the old Edit drew, its key and its type as text, with the words before an answer would be lost; Save
- * sends what the old form sent for the same choices, with the field's tag, and nothing for a form sent as drawn;
- * a refusal keeps what was typed; Delete sends its tag, says how many values went and goes on only to a way back
- * that is a page of the admin screens; and without the permissions the fields, Save and Delete are drawn
- * disabled with the kit's words.
+ * A profile field's page, which is its form: the list of fields leads to each and the page steps through it by key,
+ * Save sends what changed with the field's tag and nothing for a form sent as drawn, a refusal keeps what was typed,
+ * Delete sends its tag and goes on only to a way back that is a page of the admin screens, and without the permissions
+ * the fields, Save and Delete are drawn disabled (MEM-13, ADM-1).
  */
 final class ProfileFieldPageTest extends AdminScreenTestCase
 {

@@ -19,13 +19,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * A dispute's and a case of a failed payment's pages under the record head (ADM-1, PAY-11,
- * PAY-26, PAY-35): each opened from its list steps through it, its neighbors read with the list's own
- * filters; opened from another page of the admin screens it goes back there, and opened directly Back alone
- * leads to the list of disputes or to the Billing tab of the payer's page. Neither draws Save: a dispute's Record a chargeback
- * and a case's Log a contact stand where Save would, a case's other acts in More, each with the key and the
- * tag it sent before, and a note is added from Add note on the Notes card. Each press comes back to the page
- * as it was opened, and a press the person is known not to be allowed sends nothing and is drawn for them.
+ * A dispute's and a case of a failed payment's pages under the record head: each steps through the list it was opened
+ * from, Back leads to the page it was opened from or to its list, Record a chargeback and Log a contact stand where
+ * Save would with the key and tag they sent before, and a press the person is known not to be allowed sends nothing
+ * (ADM-1, PAY-11, PAY-26, PAY-35).
  */
 final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
 {

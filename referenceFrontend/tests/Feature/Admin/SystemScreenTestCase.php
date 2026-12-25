@@ -18,14 +18,14 @@ use Tests\Support\ContractAnswers;
 use Tests\TestCase;
 
 /**
- * The base of the admin screens' tests: a person signed in, and the API answering as the contract
- * describes, each operation by its method and path. The calls go through the whole frontend
- * and its real transport, and only Laravel's HTTP client is faked, so the key, the token and the stated
- * address travel as in production and every call is recorded with its query and body.
+ * The base of the admin screens' tests: a person signed in, and the API answering as the contract describes, each
+ * operation by its method and path, with the calls going through the whole frontend and its real transport and only
+ * Laravel's HTTP client faked, so the key, the token and the stated address travel as in production and every call is
+ * recorded with its query and body.
  *
- * Every answer scripted is one the contract gives ({@see ContractAnswers}), or the test fails as it
- * scripts it. An answer scripted for an operation is given to its calls in order, the last one again to
- * every call after it. A call nothing was scripted for is answered as not found and fails the test.
+ * Every answer scripted is one the contract gives ({@see ContractAnswers}), or the test fails as it scripts it; an
+ * answer scripted for an operation is given to its calls in order, the last one again to every call after it, and a
+ * call nothing was scripted for is answered as not found and fails the test.
  */
 abstract class SystemScreenTestCase extends TestCase
 {
@@ -122,7 +122,7 @@ abstract class SystemScreenTestCase extends TestCase
 
     /**
      * Assert that a page draws every control a person lacks the permission for, disabled, in place of
-     * leaving it out (docs/codingStandards.md, Pages), as {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}
+     * leaving it out (`codingStandards.md`, Pages), as {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}
      * does for the screens scripted that way: the page is drawn twice, from answers scripted afresh
      * before each, for a person who holds every permission there is and then for one who holds the
      * page's view permissions alone, each drawing with its controllers made afresh. Each control the

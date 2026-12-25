@@ -7,16 +7,13 @@ namespace Tests\Feature\Portal;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The documents for members (POR-15, CNT-7, SEC-19), with the client faked: the list of
- * those in the menu that the person is in the audience of, from one call, in the member's menu as Resources; one
- * document with its text drawn from the server's marks, a script typed into it shown as text, and its
- * files; a document for others refused in the server's words; and a file given as an attachment that is
- * never shown as a page; a document that is a link listed as one, opening its address in a new tab, and its
- * own page with the whole address and Open link in place of a text and files.
+ * The documents for members, with the client faked: the list of those in the menu that the person is in the audience
+ * of, one document with its text drawn from the server's marks and a script typed into it shown as text, a document for
+ * others refused in the server's words, a file given as an attachment never shown as a page, and a document that is a
+ * link opening its address in a new tab (POR-15, CNT-7, SEC-19).
  */
 final class MemberDocumentsTest extends PortalTestCase
 {
-    /** The person took no class. */
     #[\Override]
     protected function setUp(): void
     {

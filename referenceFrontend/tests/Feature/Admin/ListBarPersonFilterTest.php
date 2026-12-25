@@ -9,12 +9,9 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A list's filter of a person (ADM-1), on the programs' Instructor, with the API faked: its
- * pill names the person chosen, the signed-in person's own name with no call, another's read once where
- * the person may see people, and "Unknown person" otherwise, with nothing called; an id of another shape
- * is mended out of the address; "Find a person…" opens the kit's search of the roll, drawn disabled for a
- * person who may not list people; and the search lists the people found, each a link that sets the field
- * and keeps the open view, and answers a list not found for an address or a field it cannot use.
+ * A list's filter of a person, on the programs' Instructor, with the API faked: its pill names the person chosen with
+ * another's read once only where the person may see people, an id of another shape is mended out of the address, and
+ * "Find a person…" opens the kit's search of the roll, drawn disabled for a person who may not list people (ADM-1).
  */
 final class ListBarPersonFilterTest extends AdminScreenTestCase
 {

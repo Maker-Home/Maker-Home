@@ -20,14 +20,11 @@ use Tests\Support\CreditAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A session walk-in registering and paying on their own phone (EVT-40), with the client's
- * answers scripted: the landing for each status of the code, and one malformed making no call; the session's
- * page with a code kept, drawn from the code's own read with both sides for a session that is full, closed,
- * started, over or for members, the price of its seat and the refund terms beside each button, under the
- * line that says until when; the saved card charged only from a page that drew the amount; each side's
- * call carrying the code, and a call with no code kept for that session carrying none; what the server says
- * is missing; a refusal of the code forgetting it, drawn on the short page too; a read that fails keeping
- * it; the keeper dropping a code past the moment it runs out; and the line once the person is registered.
+ * A session walk-in registering and paying on their own phone, with the client's answers scripted: the landing for each
+ * status of the code, the session's page with a code kept drawn from the code's own read for each state of the session,
+ * the saved card charged only from a page that drew the amount, each side's call carrying the code, a refusal of the
+ * code forgetting it, the keeper dropping a code past the moment it runs out, and the line once the person is
+ * registered (EVT-40).
  */
 final class WalkInTest extends PortalTestCase
 {

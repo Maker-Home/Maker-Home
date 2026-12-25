@@ -17,11 +17,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the calendar at the centre
- * with its empty state, what is left to finish with the way to send the confirming link again, what the
- * person owes, their children, and for a person with a role what waits for them. On a phone the badge tile
- * leads. Each card shows what one operation answers, says so plainly when it has
- * nothing, or is not drawn, and tells a refusal in the API's own words.
+ * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the calendar at the centre, what is left
+ * to finish, what the person owes, their children, and for a person with a role what waits for them, each showing what
+ * one operation answers, saying so plainly when it has nothing or not drawn, and telling a refusal in the API's own
+ * words.
  */
 final class HomeCardsTest extends PortalTestCase
 {

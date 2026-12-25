@@ -46,8 +46,6 @@ final class CommentHistoryAllowlist
         'server/plugins/Turnstile/Tests/',
         'server/plugins/Twilio/Tests/',
         'server/plugins/WildApricot/Tests/',
-        // The reference frontend's tests.
-        'referenceFrontend/tests/',
         // The plugins' tests, read with the other tests.
     ];
 

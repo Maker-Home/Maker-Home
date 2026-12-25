@@ -15,11 +15,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The panel of a missed class, as its registrant reads it (EVT-21, EVT-22), with the client
- * faked: "No-show", or "Excused", under the registration, Appeal beside it while it may be appealed and no
- * appeal is on file, and the appeal's status in its place once one is; nothing where the server marks no
- * no-show; and Appeal's modal, opened from the panel, which comes back to the session's page and redraws the
- * panel's side with the notice.
+ * The panel of a missed class, as its registrant reads it, with the client faked: "No-show" or "Excused" under the
+ * registration, Appeal beside it while it may be appealed and the appeal's status once one is on file, nothing where
+ * the server marks no no-show, and Appeal's modal coming back to the session's page and redrawing the panel's side
+ * (EVT-21, EVT-22).
  */
 final class NoShowPanelTest extends PortalTestCase
 {
@@ -114,7 +113,7 @@ final class NoShowPanelTest extends PortalTestCase
 
     /**
      * Script readSession's answer: a class that met three days ago, which the member is registered for and
-     * may no longer cancel, with their no-show as the server answers it.
+     * may not cancel now, with their no-show as the server answers it.
      *
      * @param  ?array<string, mixed>  $noShow  `yours.noShow`; null for none.
      */

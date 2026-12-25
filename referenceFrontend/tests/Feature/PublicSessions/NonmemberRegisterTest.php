@@ -25,18 +25,11 @@ use Tests\Support\RefundStates;
 use Tests\Support\VersionPdfs;
 
 /**
- * The nonmember's side of a session's panel (EVT-4, EVT-6, D214, D243, D287), for a visitor,
- * with the client faked: the form for exactly what the session asks, the date of birth only where asked,
- * nothing of children at a session that takes no one under 18 and, where it takes a child, one line until
- * "Add a child" is pressed, and never an emergency contact; the press that holds the seats, sending what
- * was typed and nothing else, for the buyer, the buyer and their children or the children alone, a row
- * added or removed with nothing sent, and going straight to the checkout page, or completing where nothing
- * is owed; each refusal drawn in the server's words with what was typed put back; the held step,
- * with until when, each agreement for whom, offered now on its own page or later and never as a tick,
- * one that must be signed holding the button back, paying at the checkout page, which comes back to the
- * session, with a refusal of the start drawn on the step, finishing where it is free, and letting the seat go;
- * a free session with nothing to sign registered at once; the hold run out, the payment still going
- * through and a payment taken that could not be given; and the purchase's secret never in a page.
+ * The nonmember's side of a session's panel, for a visitor, with the client faked: the form for exactly what the
+ * session asks, the press that holds the seats sending what was typed and nothing else and going straight to the
+ * checkout page or completing where nothing is owed, each refusal drawn with what was typed put back, the held step
+ * with each agreement offered now on its own page or later and never as a tick, a free session with nothing to sign
+ * registered at once, and the purchase's secret never in a page (EVT-4, EVT-6, AGR-5).
  */
 final class NonmemberRegisterTest extends PortalTestCase
 {

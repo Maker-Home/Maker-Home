@@ -17,14 +17,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * What an instructor reads and does on the Teaching page and in Interested in teaching a class
- * (POR-12, EVT-18, CERT-11), with the client faked: the head's link to Your pay, Classes
- * you teach under the practice session and not drawn for a person on no program's list, an open offer under
- * its program with Withdraw, the form's first group with what the person may offer to teach and what they
- * may only apply for, an offer for a program and for a class with each call's body and key, the first date
- * required and a refusal kept on the form, Add date with script off, the page with script off, Pause my
- * teaching and Resume my teaching, a value refused with no call, a press's refusal at the top, and each
- * read refused in its card.
+ * What an instructor reads and does on the Teaching page and in Interested in teaching a class, with the client faked:
+ * the head's link to Your pay, Classes you teach, an open offer under its program with Withdraw, an offer for a program
+ * and for a class with each call's body and key, Add date with script off, Pause my teaching and Resume my teaching, a
+ * value refused with no call, and each read refused in its card (POR-12, EVT-18, CERT-11).
  */
 final class TeachingBoardTest extends PortalTestCase
 {

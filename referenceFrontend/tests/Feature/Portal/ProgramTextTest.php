@@ -11,10 +11,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ProgramAnswers as C;
 
 /**
- * Edit the class, on the member's side: the page where a person on a program's list of instructors
- * changes its description and its picture, which every class of it shows as its own. Its save sends the
- * description first and the picture after, and lands where it was opened from. A person not on the list
- * is told only that its instructors can edit it.
+ * Edit the class, on the member's side: the page where a person on a program's list of instructors changes its
+ * description and its picture, whose save sends the description first and the picture after and lands on the page it
+ * was opened from, and a person not on the list told only that its instructors can edit it (EVT-1, POR-12).
  */
 final class ProgramTextTest extends PortalTestCase
 {

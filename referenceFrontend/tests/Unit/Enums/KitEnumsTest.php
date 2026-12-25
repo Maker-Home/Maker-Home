@@ -17,6 +17,10 @@ use App\Enums\ScanTone;
 use App\Enums\Tone;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The kit's enums each say their own word, class, colour or icon for every value, and only the admin area has its menu
+ * down the side.
+ */
 final class KitEnumsTest extends TestCase
 {
     public function test_a_page_says_its_width_with_one_of_two_words(): void

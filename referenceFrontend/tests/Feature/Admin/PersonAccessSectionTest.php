@@ -15,12 +15,10 @@ use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 
 /**
- * The Access section of a person's page as an admin reads it (ADM-2, ACC-4, ACC-6, ACC-13,
- * ACC-18, CERT-6, CERT-9, R582), and the links of the page's head to its sections: each section drawn for
- * every admin, its heading with the kit's words in place of its cards where the caller may not open it.
- * The section holds the Certifications card, the Access cards card and the Badge card, each read only
- * where the caller may see it, and the way to the person's scans. Unassign and Revoke act in place on
- * their row.
+ * The Access section of a person's page as an admin reads it, and the links of the page's head to its sections: the
+ * Certifications, Access cards and Badge cards each read only where the caller may see it, the heading with the kit's
+ * words in place of its cards where the caller may not open it, and Unassign and Revoke acting in place on their row
+ * (ADM-2, ACC-4, ACC-6, ACC-13, ACC-18, CERT-6, CERT-9, API-25).
  */
 final class PersonAccessSectionTest extends AdminTestCase
 {

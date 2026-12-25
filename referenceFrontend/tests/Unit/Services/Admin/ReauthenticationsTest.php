@@ -23,6 +23,10 @@ use Tests\Support\Admin\ReauthenticationsHarness as Harness;
 use Tests\Support\FakeApiTransport;
 use Tests\Support\FixedClock;
 
+/**
+ * A form refused for the second factor or a reauthentication is kept, encrypted and apart, until it is given, put back
+ * once, and gone at its end, across a new sign-in of the same person (SEC-59).
+ */
 final class ReauthenticationsTest extends TestCase
 {
     private Store $session;

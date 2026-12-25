@@ -26,16 +26,10 @@ use Tests\Support\PricingLevelAnswers;
 use Tests\Support\RefundStates;
 
 /**
- * The member's side of a session's panel (EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
- * the server answers as the third sketch has it: each state for a member signed in (free and priced to
- * register, an agreement still to sign offered then or later and never as a tick, signed or not asked and
- * not mentioned, another card beside the saved one or alone where none is saved, each thing the server says is missing, a block from registering
- * drawn as Register disabled with the server's words under it, registered, the payment going
- * through, the session full, over or canceled, and nothing said); registering, which signs nothing, with
- * children along, the confirmation reminding once of an agreement still to sign, its refusal drawn on the
- * panel in the server's words, and a form sent twice registering once; and canceling, with what is given
- * back said before the press and the amount the server gave back said after; and another card, which
- * holds the seat and goes to the checkout page, whose way back waits for the payment and then says so.
+ * The member's side of a session's panel, drawn from what the server answers as the third sketch has it: each state for
+ * a member signed in, registering, which signs nothing, with children along and a form sent twice registering once,
+ * canceling with what is given back said before the press and the amount the server gave back said after, and another
+ * card, which holds the seat and goes to the checkout page (EVT-3, EVT-7, EVT-12, AGE-6).
  */
 final class MemberRegisterTest extends PortalTestCase
 {

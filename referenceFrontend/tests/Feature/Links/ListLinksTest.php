@@ -14,13 +14,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The pages a mailing list's emails lead to (MSG-5, SEC-32, SEC-14), with the client faked
- * and nobody signed in: each landing exchanges the secret and sends the browser on to an address with
- * none, keeping the token on the frontend's server; a link that does not work, or has run out, says so;
- * the sign-up's page confirms it with one press and the link's token; the address's page shows its lists
- * and saves the boxes ticked, or leaves every list with one press, each redrawing the card in place with
- * what was done as the notice and a refusal inside the card; and a page opened with no token, or one that
- * ran out, says to open the link again.
+ * The pages a mailing list's emails lead to, with the client faked and nobody signed in: each landing exchanges the
+ * secret and sends the browser on to an address with none, a link that does not work or has run out says so, the
+ * sign-up's page confirms it with one press, the address's page shows its lists and saves the boxes ticked or leaves
+ * every list, each redrawing the card in place, and a page opened with no token says to open the link again (MSG-5,
+ * SEC-32, SEC-14).
  */
 final class ListLinksTest extends AdminScreenTestCase
 {

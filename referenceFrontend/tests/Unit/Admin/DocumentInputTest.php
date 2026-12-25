@@ -23,10 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers;
 
 /**
- * What the document forms send (CNT-1, CNT-3, CNT-7): the audience chosen as a set and the
- * record it names, a choice of one plan, role or certification with none named refused here, a new
- * document's tick for the menu, a version and an audience each sent only where it differs from the
- * document as it stands, the name a file is put at, and the words the screens say a document's facts in.
+ * What the document forms send, and the words the screens say a document's facts in (CNT-1, CNT-3, CNT-7).
  */
 final class DocumentInputTest extends TestCase
 {

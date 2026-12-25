@@ -14,13 +14,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * An instructor's request to move or cancel a class, on the admin's side (EVT-11, QUE-3,
- * ADM-1), with the client faked: the request's page under the record head, for a move, side by side, and for
- * a cancel, while it waits and once it is decided; Approve where Save would stand, Approve anyway after a
- * double booking, and Decline in More with its reason; a refusal shown in the server's words; the line on the
- * session's page, which carries the page's address as its list's; and the stepping through the class's
- * requests from there, Back alone to a task list, and Back alone to the class opened any other way, each kept by
- * Approve and Decline.
+ * An instructor's request to move or cancel a class, on the admin's side, with the client faked: the request's page
+ * under the record head while it waits and once decided, Approve where Save would stand, Approve anyway after a double
+ * booking, Decline in More with its reason, the line on the session's page, and the stepping through the class's
+ * requests with Back alone otherwise (EVT-11, QUE-3, ADM-1).
  */
 final class ChangeRequestScreensTest extends SessionsScreenTestCase
 {

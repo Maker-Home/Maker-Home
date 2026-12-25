@@ -13,11 +13,10 @@ use Tests\Support\Admin\ViolationAnswers as V;
 use Tests\Support\InPlace;
 
 /**
- * The Violation types page (VIO-1, VIO-10), with the client faked: the card Thresholds with the
- * two settings and its form, which sends the ending threshold first where the suspension one rises above it;
- * the types by name, a retired one greyed with no Delete; New violation type's page and its Create; a type's
- * page, which is its form, and its Save, which sends only what changed; and each control drawn disabled for a
- * person who may only see the types.
+ * The Violation types page, with the client faked: the card Thresholds with its form sending the ending threshold first
+ * where the suspension one rises above it, the types by name with a retired one greyed, New violation type's page, a
+ * type's page which is its form with Save sending only what changed, and each control drawn disabled for a person who
+ * may only see the types (VIO-1, VIO-10).
  */
 final class ViolationTypesScreensTest extends AdminTestCase
 {

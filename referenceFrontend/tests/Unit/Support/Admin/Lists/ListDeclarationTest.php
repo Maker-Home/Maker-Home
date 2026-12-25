@@ -10,11 +10,9 @@ use App\Support\Admin\Lists\ListReader;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What a list's declaration gives its report and takes back from a saved view (ADM-1,
- * REP-3): a range of days the operation takes as moments goes to the operation and to the report as the
- * moment each day begins in the organization's time zone, and a saved view's moment comes back as the
- * day it falls on there; a range kept as days stays days; and a filter another page sets is given to the
- * report and kept from a view like any other.
+ * What a list's declaration gives its report and takes back from a saved view: a range of days as the moment each day
+ * begins in the organization's time zone and back as the day it falls on there, a range of days kept as days, and a
+ * filter another page sets given and kept like any other (ADM-1, REP-3).
  */
 final class ListDeclarationTest extends TestCase
 {

@@ -15,6 +15,10 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * A form sent from a modal is answered 204 with where to go once saved, keeps a refusal of its own request on the
+ * form's page, and a form not sent from a modal is answered as any form is.
+ */
 final class RespondToModalTest extends TestCase
 {
     /**

@@ -8,6 +8,10 @@ use App\ApiClient\OpenedSignInLink;
 use App\Support\SignIn\OpenedLink;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * An opened link is what the API answered, reads back as it was kept, is none for a kept value of another shape or no
+ * opening id, and a form is of this opening only where it carries its id.
+ */
 final class OpenedLinkTest extends TestCase
 {
     private const string OPENING = '0Sa09f55';

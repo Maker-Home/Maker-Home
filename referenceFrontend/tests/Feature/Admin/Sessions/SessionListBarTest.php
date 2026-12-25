@@ -13,13 +13,10 @@ use Tests\Feature\Admin\PlaceScreensTest;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The list of sessions on the list's bar (ADM-1, R559, W-39, W-54), with the client faked:
- * the list's declaration; Status, Category and Meets on the bar from the start, the rest under Add
- * filter, sent by one Apply; the search first on the bar, sent with the filters and to a session's
- * neighbors; a record's choices, and one refused offering only Any; Meets reading "To"
- * and sent as the operation takes it; the built-in views in Views beside the saved views of the list's
- * report, with Save as new view, and Export in the header; a mended address; the home's shortcut; and a session's page stepping through the list it was
- * opened from, or drawing Back alone.
+ * The list of sessions on the list's bar, with the client faked: the filters from the start and under Add filter sent
+ * by one Apply, the search sent with the filters and to a session's neighbors, Meets sent as the operation takes it,
+ * the built-in views beside the saved views with Save as new view, Export in the header, and a session's page stepping
+ * through the list it was opened from (ADM-1, R559, W-39, W-54).
  */
 final class SessionListBarTest extends SessionsScreenTestCase
 {

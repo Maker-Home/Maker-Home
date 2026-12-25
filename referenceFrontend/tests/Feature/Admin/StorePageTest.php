@@ -24,16 +24,11 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
 /**
- * The Store's record pages (SVC-1, SVC-3, SVC-4, SVC-12, ADM-1, D317), with the client faked:
- * an item's page, which is its form, under the record head, stepping through the Store; its Save, each call
- * sent only where it changed, the tax class first with its dialog, then the item's own fields with the tag
- * the call before answered, the prices whole as the old form sent them, and a later call refused after an
- * earlier one saved; every field disabled and never sent without the permission; a unit's page stepping
- * through its item's units, and a retired one; a recurring item's page stepping through the item's holders
- * under the list's filters, or going back to the page it was opened from, or Back alone where its neighbors
- * are refused; End, Unit is empty and a unit's Save going back to their page as it was opened, and Delete of a
- * unit going to its item's page with the way back the unit's page had, never to the unit; the new item's page
- * and its idempotency key; and where the item's page was opened from, kept by every link and form of it.
+ * The Store's record pages, with the client faked: an item's page, which is its form, stepping through the Store, its
+ * Save sending each call only where it changed, the tax class first with its dialog, then the item's own fields with
+ * the tag the call before answered, every field disabled and never sent without the permission, a unit's and a
+ * recurring item's page stepping through their lists, and the new item's page with its idempotency key (SVC-1, SVC-3,
+ * SVC-4, SVC-12, ADM-1).
  */
 final class StorePageTest extends AdminScreenTestCase
 {

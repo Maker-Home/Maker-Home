@@ -13,11 +13,10 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Send a new pass, on a row of the class's registrations card (EVT-33): offered on each
- * row the server says has a working session pass and is not canceled, and on no other; drawn disabled for
- * an admin who may not send one; the press sends `reissueRegistrationPass` with the row's own idempotency
- * key and redraws the card in place, where the row says the new pass is on its way; a refusal is drawn
- * on its row in the server's words.
+ * Send a new pass, on a row of the class's registrations card: offered on each row the server says has a working
+ * session pass and is not canceled, drawn disabled for an admin who may not send one, the press sending
+ * `reissueRegistrationPass` with the row's own idempotency key and redrawing the card in place, and a refusal drawn on
+ * its row (EVT-33).
  */
 final class RegistrantNewPassTest extends SessionsScreenTestCase
 {

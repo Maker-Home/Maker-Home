@@ -12,12 +12,10 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\InPlace;
 
 /**
- * A person's ID checks on their admin page (MEM-13, MEM-18): the ID check card, read with
- * the person, says whether and how they were checked and whether the check accepted their legal name; Check
- * ID records a check in a modal, with the legal name as the ID shows it where it changed and the document
- * is a government ID; a locked legal name is drawn disabled there and in the Details section of the person's page, which then asks a
- * reason; and the page's head marks a locked legal name. Every control is drawn disabled for a caller who
- * lacks its permission, and on the caller's own record.
+ * A person's ID checks on their admin page: the ID check card says whether and how they were checked, Check ID records
+ * a check in a modal with the legal name as the ID shows it, a locked legal name is drawn disabled and marked in the
+ * head, and every control is drawn disabled for a caller who lacks its permission and on their own record (MEM-13,
+ * MEM-18).
  */
 final class PersonIdentityCheckTest extends AdminTestCase
 {

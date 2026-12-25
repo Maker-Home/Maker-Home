@@ -10,11 +10,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ItemAnswers as I;
 
 /**
- * Free months on the member's Billing page (PAY-73, PAY-32), with the client faked: the
- * membership's card says how many free months are left where there are any, with what they do on the
- * plan's term and the day a yearly plan renews, and the next charge draws the
- * line a free month covers with the change that takes its dues off, as the server answers it, for a plan
- * paid by the month and one paid by the year.
+ * Free months on the member's Billing page, with the client faked: the membership's card says how many free months are
+ * left with what they do on the plan's term, and the next charge draws the line a free month covers with the change
+ * that takes its dues off, as the server answers it, for a plan paid by the month and one paid by the year (PAY-73,
+ * PAY-32).
  */
 final class FreeMonthsBillingTest extends CheckoutTestCase
 {

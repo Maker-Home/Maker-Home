@@ -10,10 +10,10 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The Announcements card above the calendar on the visitor's home (MSG-12): the newest the
- * server gives a visitor, which are those shown on the website, read in one call for the current ones,
- * each with its title, the day it starts and its body drawn with its marks; no card where there is
- * none. A call nothing scripts fails the test, so the home asks nothing else.
+ * The Announcements card above the calendar on the visitor's home: the newest the server gives a visitor, those shown
+ * on the website, read in one call for the current ones, each with its title, the day it starts and its body drawn with
+ * its marks, no card where there is none, and a call nothing scripts failing the test so the home asks nothing else
+ * (MSG-12).
  */
 final class HomeAnnouncementsTest extends TestCase
 {

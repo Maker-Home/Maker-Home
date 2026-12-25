@@ -27,6 +27,10 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedClock;
 use Tests\Support\MemoryLogger;
 
+/**
+ * The exchange of a code and the renewal of a token at the token address, with the client's credentials, and how each
+ * refusal, limit, failure and redirect of the address is answered and logged without any secret (API-13, API-14).
+ */
 final class OAuthAuthorizationServerTest extends TestCase
 {
     private Factory $http;

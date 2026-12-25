@@ -10,9 +10,9 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The Developer group, one definition feeding two menus (ADM-20, `docs/reference/architecture.md`): the admin
- * menu's secondary group at its foot with every entry, those a permission offers drawn disabled without
- * it; the account menu's collapsed disclosure with only the entries that name no operation.
+ * The Developer group, one definition feeding two menus: the admin menu's secondary group at its foot with every entry,
+ * those a permission offers drawn disabled without it, and the account menu's collapsed disclosure with only the
+ * entries that name no operation (ADM-20; `reference/architecture.md`).
  */
 final class DeveloperMenuTest extends AdminScreenTestCase
 {

@@ -11,11 +11,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The admin's list of referrals (REF-1 to REF-4), with the client faked: each row with the
- * member who referred and the person who joined, each leading to their page, the day joined, the status,
- * each detail, the day it qualifies and each reward; the list's bar (ADM-1) with Status, Referrer and
- * Referred person, sent to the API and redrawn in place; the pages; and the menu's entry in the People group, drawn disabled for a
- * person who may not list every membership.
+ * The admin's list of referrals, with the client faked: each row with the member who referred and the person who
+ * joined, the status and each reward, the list's bar with Status, Referrer and Referred person sent to the API and
+ * redrawn in place, and the menu's entry drawn disabled for a person who may not list every membership (REF-1 to REF-4,
+ * ADM-1).
  */
 final class ReferralsScreensTest extends AdminScreenTestCase
 {

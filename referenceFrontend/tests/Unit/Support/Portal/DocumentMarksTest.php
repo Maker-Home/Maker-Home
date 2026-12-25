@@ -11,6 +11,11 @@ use App\Support\Portal\DocumentMarks;
 use App\Support\Portal\DocumentPiece;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The marks of a document's text: headings, lists and paragraphs read by their lines, emphasis and a link of the three
+ * sorts as marks, any other link as text, a file or picture only for an id among the page's files, and typed markup as
+ * text (CNT-7).
+ */
 final class DocumentMarksTest extends TestCase
 {
     /**

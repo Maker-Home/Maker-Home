@@ -8,8 +8,8 @@ use App\ApiClient\HardwareType;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The preset Set up sends is the client's (HW-4): each type of hardware's `preset()` is
- * its row's preset in the contract's catalogue of hardware types, so no call reads the contract.
+ * The preset Set up sends is the client's: each type of hardware's `preset()` is its row's preset in the contract's
+ * catalogue, so no call reads the contract (HW-4).
  */
 final class HardwarePresetsTest extends TestCase
 {

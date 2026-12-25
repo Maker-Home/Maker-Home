@@ -8,13 +8,11 @@ use App\Services\Admin\Reauthentications;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * A person whose only reauthentication is an emailed link changes their own password and their own sign-in address
- * (POR-16, SEC-59, R91, D200), walked through the frontend's whole layer with the API
- * scripted as the contract answers: the form's page offers the link, the press sends it, the link lands
- * on the frontend and its page offers Confirm, the press gives the reauthentication and opens the form's page again,
- * and the change is sent from there with no reauthentication given beside it. Nothing typed is kept: the press of
- * the link carries the reauthentication's id alone, the page waits by its address, and neither the link's secret nor
- * the new password is in the session or the log.
+ * A person whose only reauthentication is an emailed link changes their own password and their own sign-in address,
+ * walked through the frontend's whole layer with the API scripted as the contract answers: the form's page offers the
+ * link, the link lands on the frontend and its page offers Confirm, the press gives the reauthentication and opens the
+ * form's page again, the change is sent from there, and neither the link's secret nor the new password is in the
+ * session or the log (POR-16, SEC-59).
  */
 final class ReauthenticationByLinkTest extends SignInSecurityTestCase
 {
@@ -39,11 +37,6 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
     }
 
     /**
-     * @param  string  $page  The form's page.
-     * @param  string  $linkPress  Where the link is asked from.
-     * @param  string  $method  The change's method.
-     * @param  string  $change  The change's path under the person.
-     * @param  int  $status  The change's status.
      * @param  array<string, string>  $fields  What the form sends beside the reauthentication.
      */
     #[DataProvider('forms')]

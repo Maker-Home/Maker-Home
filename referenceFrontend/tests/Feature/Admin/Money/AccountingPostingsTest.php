@@ -12,12 +12,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The page Accounting postings (PAY-15, QBO-3, QBO-4, QBO-6, W-150), with the client faked: the
- * list under its bar, each posting with the books' words and the customer or vendor it posts to, Open in the
- * books named by the plugin, Retry and Post again in place and disabled without the permission, Set vendor on
- * a posting that waits for a person with none, whose form saves back to the list, and the clearing balances
- * under it. The admin menu does not
- * offer it: a task of the list Accounting postings leads to it, as the accounting plugin's page does.
+ * The page Accounting postings, with the client faked: each posting with the books' words and where it posts to, Open
+ * in the books named by the plugin, Retry and Post again in place and disabled without the permission, Set vendor on a
+ * posting that waits for one, the clearing balances, and the page reached from its task and the accounting plugin's
+ * page and not from the menu (PAY-15, QBO-3, QBO-4, QBO-6, W-150).
  */
 final class AccountingPostingsTest extends AdminScreenTestCase
 {

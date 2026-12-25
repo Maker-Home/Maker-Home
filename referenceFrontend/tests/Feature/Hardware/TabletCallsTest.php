@@ -18,11 +18,9 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\TestCase;
 
 /**
- * Every call a check-in tablet makes is the tablet's (HW-11, HW-13, SEC-18), through the
- * frontend's own transport whole, over a faked HTTP client, with an admin signed in on the same browser:
- * its own read, the name search, a check-in by scan and by name, the request to sign, and the
- * signing page's reads and its Sign each carry the hardware's key and the frontend's key, and none carries
- * a person's token.
+ * Every call a check-in tablet makes is the tablet's, through the frontend's own transport whole over a faked HTTP
+ * client with an admin signed in on the same browser: each carries the hardware's key and the frontend's key, and none
+ * carries a person's token (HW-11, HW-13, SEC-18).
  */
 final class TabletCallsTest extends TestCase
 {

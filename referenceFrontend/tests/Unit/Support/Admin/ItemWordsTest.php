@@ -17,6 +17,10 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ItemAnswers as S;
 
+/**
+ * An item's words for its prices, choices, states and units, with free units counted only for an item with numbered
+ * units and what comes next following where a holding stands.
+ */
 final class ItemWordsTest extends TestCase
 {
     public function test_the_prices_read_as_money_is_written_and_a_term_taken_off_is_left_out(): void

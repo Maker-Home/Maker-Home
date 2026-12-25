@@ -17,14 +17,11 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * A class's own links on an instructor's card of the class (EVT-11, POR-12), with the client
- * faked: the links drawn after the program's documents under the card's head, and nothing of them where the
- * server gives none; Links in the card's foot, drawn disabled where the class answers that the person may
- * not set them, and absent on a canceled class; the form, which shows the program's documents read only and
- * lists the links with Edit, Remove, Add link and their positions, the three choices for a class of a run,
- * and Add link; Save, which sends the whole list in one call with the class's tag, in
- * the order set, and redraws the card's head and foot; each refusal at its place; and no call that reaches
- * a program's documents.
+ * A class's own links on an instructor's card of the class, with the client faked: the links drawn after the program's
+ * documents under the card's head, Links in the card's foot drawn disabled where the person may not set them and absent
+ * on a canceled class, the form listing the links with Edit, Remove and Add link, Save sending the whole list in one
+ * call with the class's tag and redrawing the card, each refusal at its place, and no call that reaches a program's
+ * documents (EVT-11, POR-12).
  */
 final class SessionLinksTest extends PortalTestCase
 {

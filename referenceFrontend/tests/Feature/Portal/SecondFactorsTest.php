@@ -12,12 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * The presses on a person's own authenticator apps and recovery codes
- * (App\Http\Controllers\Portal\SecondFactors, SEC-2, D199), each made from How you sign in
- * and coming back there (its list is SignInSecurityTest's): an app set up through a reauthentication and
- * confirmed with its first code, a refused code, an app removed, new codes made, and Done. A new app's secret and its QR code are on the page that answers the press that
- * begins the set-up and nowhere else; recovery codes on the page that answers the press that makes them;
- * a typed code is never flashed, kept with a form or logged.
+ * The presses on a person's own authenticator apps and recovery codes (App\Http\Controllers\Portal\SecondFactors), each
+ * made from How you sign in and coming back there: an app set up through a reauthentication and confirmed with its
+ * first code, a refused code, an app removed, new codes made, a new app's secret and the recovery codes on the page
+ * that answers the press and nowhere else, and a typed code never flashed, kept with a form or logged (SEC-2, POR-16).
  */
 final class SecondFactorsTest extends PortalTestCase
 {
