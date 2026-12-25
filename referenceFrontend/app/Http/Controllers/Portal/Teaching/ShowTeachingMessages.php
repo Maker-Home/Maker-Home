@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
  * Message where nobody has written yet and Reply otherwise, and Send ({@see SendTeachingMessage}), drawn disabled with the kit's sentence where the person
  * may not write about the class's registrations. Once the instructor's time for messages has passed the server
  * refuses the thread, and the page says so in its words. Each read of the thread, a reply's included, since a
- * reply comes back to it, marks it read to the person (`markRegistrationMessagesRead`), so the card counts none
+ * reply comes back to it, marks it read to the person (`setRegistrationMessagesReadMark`), so the card counts none
  * of what they have seen as unread; a refusal of the mark changes nothing of the page.
  */
 final readonly class ShowTeachingMessages
@@ -91,7 +91,7 @@ final readonly class ShowTeachingMessages
         if ($thread instanceof Refusal) {
             return $this->responses->refusedPage($thread, 'listRegistrationMessages', ShowRegistrationMessages::TITLE.$session->title);
         }
-        $this->api->markRegistrationMessagesRead($registrationId);
+        $this->api->setRegistrationMessagesReadMark($registrationId);
         $zone = $this->organization->zone();
         $token = $this->person->token();
         $with = MessageThread::with($thread->items);

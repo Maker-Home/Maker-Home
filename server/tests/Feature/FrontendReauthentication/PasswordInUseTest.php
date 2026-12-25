@@ -55,8 +55,8 @@ final class PasswordInUseTest extends FrontendReauthenticationTestCase
             }
         }
 
-        $this->assertSame(['changeOwnPassword', 'requestOwnSignInAddressChange'], array_keys(Reauthenticating::PASSWORD_IN_USE), 'The list names both changes.');
+        $this->assertSame(['setOwnPassword', 'requestOwnSignInAddressChange'], array_keys(Reauthenticating::PASSWORD_IN_USE), 'The list names both changes.');
         ksort($asked);
-        $this->assertSame(['changeOwnPassword' => ReauthenticationDeclaration::Each, 'requestOwnSignInAddressChange' => ReauthenticationDeclaration::Each], ApiTestCase::withoutTags($asked));
+        $this->assertSame(['requestOwnSignInAddressChange' => ReauthenticationDeclaration::Each, 'setOwnPassword' => ReauthenticationDeclaration::Each], ApiTestCase::withoutTags($asked));
     }
 }

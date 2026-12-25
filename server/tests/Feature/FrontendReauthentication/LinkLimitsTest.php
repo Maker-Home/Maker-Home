@@ -68,7 +68,7 @@ final class LinkLimitsTest extends FrontendReauthenticationTestCase
 
     public function test_a_change_of_ones_own_password_or_sign_in_address_by_a_person_with_a_password_is_offered_no_link_and_sent_none(): void
     {
-        foreach (['changeOwnPassword', 'requestOwnSignInAddressChange'] as $operation) {
+        foreach (['setOwnPassword', 'requestOwnSignInAddressChange'] as $operation) {
             $browser = $this->browser();
             $begun = $this->begin($browser, $operation, ['personId' => $browser['person']->public_id]);
             $reauthenticationId = (string) $begun->json('id');
@@ -85,7 +85,7 @@ final class LinkLimitsTest extends FrontendReauthenticationTestCase
     {
         $browser = $this->browser();
         $this->app->make(Passwords::class)->forget($browser['person']);
-        $begun = $this->begin($browser, 'changeOwnPassword', ['personId' => $browser['person']->public_id]);
+        $begun = $this->begin($browser, 'setOwnPassword', ['personId' => $browser['person']->public_id]);
         $reauthenticationId = (string) $begun->json('id');
         $this->assertSame(['emailedLink'], $begun->json('ways'), 'A person with no password changes it by a link.');
         $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/links")->assertStatus(202);

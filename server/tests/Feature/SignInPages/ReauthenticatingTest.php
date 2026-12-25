@@ -151,7 +151,7 @@ final class ReauthenticatingTest extends FlowsTestCase
     {
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
-        $reauthentication = $this->askedWithNoUrl($session, 'changeOwnPassword', ['personId' => $made['person']->public_id]);
+        $reauthentication = $this->askedWithNoUrl($session, 'setOwnPassword', ['personId' => $made['person']->public_id]);
         $wrongCode = $this->wrongCode($made['secret']);
 
         $none = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $wrongCode, null));
@@ -173,7 +173,7 @@ final class ReauthenticatingTest extends FlowsTestCase
     {
         $signedIn = $this->browserSignedIn();
         $other = $this->askedWithNoUrl($signedIn['session']);
-        $change = $this->askedWithNoUrl($signedIn['session'], 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]);
+        $change = $this->askedWithNoUrl($signedIn['session'], 'setOwnPassword', ['personId' => $signedIn['person']->public_id]);
         $this->assertFalse($this->reauthenticating()->asksPasswordInUse($other));
         $this->assertTrue($this->reauthenticating()->asksPasswordInUse($change));
 

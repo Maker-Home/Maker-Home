@@ -35,7 +35,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         self::assertPortalPage($page);
         $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
         $this->assertCount(1, $begun);
-        $this->assertSame(['operationId' => 'changeOwnPassword', 'pathParameters' => ['personId' => $this->personId]], $begun[0]['body']);
+        $this->assertSame(['operationId' => 'setOwnPassword', 'pathParameters' => ['personId' => $this->personId]], $begun[0]['body']);
         $page->assertSee('data-testid="passwordForm"', false)->assertSee('<h1 class="page-title">Change your password</h1>', false);
         $page->assertDontSee('data-testid="reauthentication-action"', false)->assertSee('href="http://localhost/portal/security/sign-in"', false);
         $page->assertSee('New password')->assertSee('At least 12 characters. We suggest 16 or more.');

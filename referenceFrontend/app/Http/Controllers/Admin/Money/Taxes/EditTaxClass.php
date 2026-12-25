@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangeTaxClassRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetTaxClassRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/taxes/classes/{taxClassKey}`: edit a tax class (PAY-66, PAY-72,
- * changeTaxClass): its name, whether it is taxed, and on whose advice. A name left empty sends nothing. The
+ * setTaxClass): its name, whether it is taxed, and on whose advice. A name left empty sends nothing. The
  * API refuses a class switched to taxed with no rate, and one taxed with nobody's advice, in its own words.
  * It asks a recent reauthentication, so the first answer may draw the dialog that confirms it is you, and
  * its one answer sends the form again. On to the table; a refusal goes back to the form.
@@ -52,7 +52,7 @@ final readonly class EditTaxClass
     public function __invoke(Request $request, string $taxClassKey): RedirectResponse
     {
         $backTo = $this->urls->route('admin.taxes.classes.edit', ['taxClassKey' => $taxClassKey]);
-        if ($this->access->knownNotPermitted('changeTaxClass')) {
+        if ($this->access->knownNotPermitted('setTaxClass')) {
             return $this->outcome->notPermitted($request, ShowEditTaxClass::FORM, $backTo);
         }
         $name = trim(FormInput::text($request, 'name'));
@@ -61,11 +61,11 @@ final readonly class EditTaxClass
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changeTaxClass', ShowEditTaxClass::FORM, $backTo);
+            return $this->outcome->untagged($request, 'setTaxClass', ShowEditTaxClass::FORM, $backTo);
         }
-        $changed = $this->api->changeTaxClass($taxClassKey, new ChangeTaxClassRequest($name, FormInput::ticked($request, 'taxed'), TaxForms::advice($request) ?? Omitted::Field), $etag);
+        $changed = $this->api->setTaxClass($taxClassKey, new SetTaxClassRequest($name, FormInput::ticked($request, 'taxed'), TaxForms::advice($request) ?? Omitted::Field), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeTaxClass', ShowEditTaxClass::FORM, $backTo, ['taxClassKey' => $taxClassKey]);
+            return $this->outcome->refused($request, $changed, 'setTaxClass', ShowEditTaxClass::FORM, $backTo, ['taxClassKey' => $taxClassKey]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), 'Tax class saved');

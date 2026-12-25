@@ -36,7 +36,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $this->callOperation('PUT', '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME, ['value' => 'Renamed by a script'], $this->withTagOf('/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME, $key))->assertStatus(200)->assertJsonPath('value', 'Renamed by a script');
         $this->callOperation('POST', '/api/v1/clients', ['name' => 'Client '.$this->ids->next()->value, 'redirectUris' => ['https://client.example.org/back']], $key)->assertStatus(201);
 
-        foreach (['changeTaxClass', 'setSetting', 'registerClient'] as $operationId) {
+        foreach (['setTaxClass', 'setSetting', 'registerClient'] as $operationId) {
             $entry = DB::table('audit_entries')->where('operation_id', $operationId)->where('actor_integration_key_id', $made['id'])->first();
             $this->assertNotNull($entry, "{$operationId} is recorded under the key.");
             $this->assertSame('integrationKey', $entry->actor_type);

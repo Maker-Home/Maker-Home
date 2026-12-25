@@ -63,7 +63,7 @@ final class CalendarFeedTest extends PortalTestCase
         $this->signInAsMember();
 
         $made = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetUrl', 201, ['url' => self::URL, 'createdAt' => A::MOMENT],
-            '/portal/registrations', 'POST', '/portal/registrations/calendar-feed-url', [], 'makeCalendarFeedUrl', ['personId' => $this->personId]);
+            '/portal/registrations', 'POST', '/portal/registrations/calendar-feed-url', [], 'resetCalendarFeedUrl', ['personId' => $this->personId]);
 
         self::assertPortalPage($made, 201);
         $made->assertSeeInOrder([

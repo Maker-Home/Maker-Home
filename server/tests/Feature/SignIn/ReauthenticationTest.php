@@ -107,7 +107,7 @@ final class ReauthenticationTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(ReauthenticationVerifier::class);
         $caller = $this->callerOf($signedIn['headers']);
-        $this->grant($this->ask($signedIn, 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]));
+        $this->grant($this->ask($signedIn, 'setOwnPassword', ['personId' => $signedIn['person']->public_id]));
 
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'listIncomingWebhooks', []), 'A reauthentication for one call does not count as a recent reauthentication for any other.');
 
@@ -210,7 +210,7 @@ final class ReauthenticationTest extends SignInTestCase
         $verifier = $this->app->make(ReauthenticationVerifier::class);
         $this->grant($this->ask($signedIn, 'assignMembership', []));
         $own = [$signedIn['person']->public_id];
-        $this->grant($this->ask($signedIn, 'changeOwnPassword', ['personId' => $own[0]]));
+        $this->grant($this->ask($signedIn, 'setOwnPassword', ['personId' => $own[0]]));
 
         $this->travel(50)->minutes();
 
@@ -218,7 +218,7 @@ final class ReauthenticationTest extends SignInTestCase
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'raiseInvoice', []), 'Fifty minutes on, the reauthentication still stands.');
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'changeNotification', ['someNotification']));
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'listLogEntries', []));
-        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeOwnPassword', $own), 'A reauthentication for one call is used within minutes, and a standing reauthentication never covers it.');
+        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'setOwnPassword', $own), 'A reauthentication for one call is used within minutes, and a standing reauthentication never covers it.');
 
         $this->travel(20)->minutes();
 

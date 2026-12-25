@@ -35,7 +35,7 @@ final class NothingSecretKeptTest extends FrontendReauthenticationTestCase
         $this->dialog($plain, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => 'password', 'answer' => self::PASSWORD])->assertStatus(204);
         $factor = $this->browser(secondFactor: true);
         $codes = $this->recoveryCodes($factor['person']);
-        $changeId = (string) $this->begin($factor, 'changeOwnPassword', ['personId' => $factor['person']->public_id])->json('id');
+        $changeId = (string) $this->begin($factor, 'setOwnPassword', ['personId' => $factor['person']->public_id])->json('id');
         $this->dialog($factor, "/frontendReauthentications/{$changeId}/answers", ['way' => 'recoveryCode', 'answer' => 'wrong-recovery-code', 'passwordInUse' => self::PASSWORD])->assertStatus(400);
         $this->dialog($factor, "/frontendReauthentications/{$changeId}/answers", ['way' => 'recoveryCode', 'answer' => $codes[0], 'passwordInUse' => self::PASSWORD])->assertStatus(204);
 

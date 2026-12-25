@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ExtendGraceRequest;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\SetGraceExtensionRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/recovery-cases/{recoveryCaseId}/grace-extension`: extend the grace of the membership a case
- * of a failed payment is for (PAY-26, extendGrace) to a day, with a reason. A day that is
+ * of a failed payment is for (PAY-26, setGraceExtension) to a day, with a reason. A day that is
  * not one, or a reason left empty, sends nothing, and the form says so. The case is read for its
  * membership, so the form never names one. On to the case's page as it was opened; a refusal goes back to
  * the form in the API's words, beside the field it names, with what was typed put back, and a person known
@@ -59,7 +59,7 @@ final readonly class ExtendGrace
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
-        if ($this->access->knownNotPermitted('extendGrace')) {
+        if ($this->access->knownNotPermitted('setGraceExtension')) {
             return $this->outcome->notPermitted($request, ShowExtendGrace::FORM, $backTo);
         }
         $until = MoneyForms::day($request, 'until');
@@ -84,11 +84,11 @@ final readonly class ExtendGrace
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'extendGrace', ShowExtendGrace::FORM, $backTo);
+            return $this->outcome->untagged($request, 'setGraceExtension', ShowExtendGrace::FORM, $backTo);
         }
-        $extended = $this->api->extendGrace($case->forId, new ExtendGraceRequest($until, $reason), $etag);
+        $extended = $this->api->setGraceExtension($case->forId, new SetGraceExtensionRequest($until, $reason), $etag);
         if ($extended instanceof Refusal) {
-            return $this->outcome->refused($request, $extended, 'extendGrace', ShowExtendGrace::FORM, $backTo);
+            return $this->outcome->refused($request, $extended, 'setGraceExtension', ShowExtendGrace::FORM, $backTo);
         }
 
         return $this->outcome->shown($request, $this->cases->casePage($request, $recoveryCaseId), ShowRecoveryCase::HEAD);

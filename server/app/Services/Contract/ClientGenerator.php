@@ -206,8 +206,13 @@ final class ClientGenerator
         }
         $names = array_keys($schemas);
         sort($names, SORT_STRING);
-        foreach ($names as $name) {
-            $this->named($name);
+        // The named enums first, so an inner list of the same values is carried by one of them whatever its name.
+        foreach ([true, false] as $enums) {
+            foreach ($names as $name) {
+                if (isset($schemas[$name]['enum']) === $enums) {
+                    $this->named($name);
+                }
+            }
         }
         $this->files['ApiClient'] = $this->client();
         $this->files['ApiPool'] = $this->pool();

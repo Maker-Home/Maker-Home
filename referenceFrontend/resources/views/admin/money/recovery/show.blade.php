@@ -93,7 +93,7 @@
                     </x-permitted-action>
                 @endif
                 @if ($case->type === InvoiceLineType::MembershipTerm)
-                    <x-permitted-action item operation="extendGrace" :when="$case->graceEndsOn !== null" label="Extend grace" testid="extendGrace" :words="$mayExtendGrace ? RecoveryWords::NOT_IN_GRACE : \App\Support\Kit\NoPermission::WORDS">
+                    <x-permitted-action item operation="setGraceExtension" :when="$case->graceEndsOn !== null" label="Extend grace" testid="extendGrace" :words="$mayExtendGrace ? RecoveryWords::NOT_IN_GRACE : \App\Support\Kit\NoPermission::WORDS">
                         <x-dropdown.item :href="route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $case->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="extendGrace">Extend grace</x-dropdown.item>
                     </x-permitted-action>
                 @endif

@@ -179,7 +179,7 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport;
         $refusal = new ShownRefusal('reauthenticationNeeded', 'Prove it.');
 
-        $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip($refusal, 'changeOwnPassword', ['personId' => 'P'], self::form(['password' => 'aNewOne']));
+        $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip($refusal, 'setOwnPassword', ['personId' => 'P'], self::form(['password' => 'aNewOne']));
 
         $this->assertSame($refusal, $response);
         $this->assertSame([], $transport->calls);
@@ -419,7 +419,7 @@ final class ReauthenticationsTest extends TestCase
         $again = (string) json_encode(['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
         $transport = new FakeApiTransport([[200, Harness::token()], [200, $again]]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true);
-        $linkState = $reauthentications->pageWaitsForLink(new BegunReauthentication('ProofLink000000000000001', '"r95b8cdb0d55ecd62bb93e3761ac8506f"', 'Change one\'s own password.', [], ['emailedLink'], false, null, false, new \DateTimeImmutable('+5 minutes')), 'changeOwnPassword', ['personId' => Harness::PERSON_ID], '/portal/security/password');
+        $linkState = $reauthentications->pageWaitsForLink(new BegunReauthentication('ProofLink000000000000001', '"r95b8cdb0d55ecd62bb93e3761ac8506f"', 'Change one\'s own password.', [], ['emailedLink'], false, null, false, new \DateTimeImmutable('+5 minutes')), 'setOwnPassword', ['personId' => Harness::PERSON_ID], '/portal/security/password');
 
         $reauthentications->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'readPage', [], Request::create('https://frontend.mh.test/admin/roles'));
 

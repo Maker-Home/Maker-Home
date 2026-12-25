@@ -147,7 +147,7 @@ final readonly class ShowRecoveryCase
             'notes' => $notes,
             'cursors' => $cursors,
             'today' => $this->days->today(),
-            'mayExtendGrace' => $this->access->mayCall('extendGrace'),
+            'mayExtendGrace' => $this->access->mayCall('setGraceExtension'),
             'membershipTag' => RecordTags::forForm($request, self::CLEAR_EXTENSION_FORM, $membership === null || $membership instanceof Refusal ? null : $membership->etag),
             'reminderKey' => $reminderKey,
         ])->render());

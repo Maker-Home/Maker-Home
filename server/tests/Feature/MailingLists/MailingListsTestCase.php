@@ -7,11 +7,11 @@ namespace Tests\Feature\MailingLists;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Links\ExchangeSinglePurposeLinkRequest;
-use App\Http\Requests\MailingLists\ChangeAddressSubscriptionsRequest;
 use App\Http\Requests\MailingLists\ChangeMailingListRequest;
-use App\Http\Requests\MailingLists\ChangePersonMailingListSubscriptionRequest;
 use App\Http\Requests\MailingLists\CreateMailingListRequest;
-use App\Http\Requests\MailingLists\RequestListSubscriptionRequest;
+use App\Http\Requests\MailingLists\SetAddressSubscriptionsRequest;
+use App\Http\Requests\MailingLists\SetPersonMailingListSubscriptionRequest;
+use App\Http\Requests\MailingLists\SubscribeToMailingListRequest;
 use App\Http\Requests\MailingLists\UnsubscribeOneClickRequest;
 use App\Jobs\MailingLists\SendSubscriptionConfirmation;
 use App\Models\People\Person;
@@ -51,7 +51,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [
-        RequestListSubscriptionRequest::class, ChangeAddressSubscriptionsRequest::class, ChangePersonMailingListSubscriptionRequest::class,
+        SubscribeToMailingListRequest::class, SetAddressSubscriptionsRequest::class, SetPersonMailingListSubscriptionRequest::class,
         CreateMailingListRequest::class, ChangeMailingListRequest::class, UnsubscribeOneClickRequest::class, ExchangeSinglePurposeLinkRequest::class,
     ];
 

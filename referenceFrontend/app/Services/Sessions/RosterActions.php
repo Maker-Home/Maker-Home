@@ -335,7 +335,7 @@ final readonly class RosterActions
     }
 
     /**
-     * Mark a person a no-show (`markRegistrationNoShow`), with the tag of the row the press was drawn from.
+     * Mark a person a no-show (`setRegistrationNoShow`), with the tag of the row the press was drawn from.
      *
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
@@ -344,10 +344,10 @@ final readonly class RosterActions
     {
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->untagged($request, 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+            return $this->untagged($request, 'setRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
         }
 
-        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $etag), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        return $this->after($request, $this->api->setRegistrationNoShow($registrationId, $etag), 'setRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**

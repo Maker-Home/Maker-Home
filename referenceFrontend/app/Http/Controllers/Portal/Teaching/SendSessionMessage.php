@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\MessageSessionRequest;
 use App\ApiClient\Refusal;
-use App\ApiClient\SendSessionMessageRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/{sessionId}/message`: Send, from Message the class ({@see ShowSessionMessage})
- * (`sendSessionMessage`, EVT-11). It sends the subject and the message as typed, with the key
+ * (`messageSession`, EVT-11). It sends the subject and the message as typed, with the key
  * the form carries, so a second press sends once (API-4); the server tells the people registered on the
  * channels each chose. Sent, it lands on the class's card, which says so once; refused, it goes back to the form in the
  * server's words, at the field it names or above the form, what was typed kept. Nothing else sends it.
@@ -46,13 +46,13 @@ final readonly class SendSessionMessage
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $sent = $this->api->sendSessionMessage(
+        $sent = $this->api->messageSession(
             $sessionId,
-            new SendSessionMessageRequest(FormInput::text($request, 'subject'), FormInput::text($request, 'body')),
+            new MessageSessionRequest(FormInput::text($request, 'subject'), FormInput::text($request, 'body')),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($sent instanceof Refusal) {
-            return $this->outcome->refused($request, $sent, 'sendSessionMessage', self::FORM, $this->urls->route('portal.teaching.message', ['sessionId' => $sessionId]));
+            return $this->outcome->refused($request, $sent, 'messageSession', self::FORM, $this->urls->route('portal.teaching.message', ['sessionId' => $sessionId]));
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]), self::SENT);

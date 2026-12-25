@@ -13,8 +13,8 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
-use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
-use App\Http\Requests\TextConsents\GiveTextConsentRequest;
+use App\Http\Requests\Messages\SetPersonNotificationPreferenceRequest;
+use App\Http\Requests\TextConsents\SetTextConsentRequest;
 use App\Models\Notifications\TextConsent;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -61,7 +61,7 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([ChangePersonNotificationPreferenceRequest::class, GiveTextConsentRequest::class] as $formRequest) {
+        foreach ([SetPersonNotificationPreferenceRequest::class, SetTextConsentRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

@@ -29,9 +29,9 @@ use App\Http\Controllers\Api\Hardware\ReadHardwareNeighbors;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseProgram;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseStatement;
 use App\Http\Controllers\Api\Hardware\RemoveHardwareRelease;
-use App\Http\Controllers\Api\Hardware\ReportHardwareHealth;
 use App\Http\Controllers\Api\Hardware\RetireHardware;
 use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
+use App\Http\Controllers\Api\Hardware\SetHardwareHealth;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
 use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
 use App\Http\Controllers\Api\Hardware\SetHardwareSettings;
@@ -196,7 +196,7 @@ Route::get('/hardware/current/releases/{releaseVersion}/program', [ReadHardwareR
 ]);
 // A piece reports its health with its own key and no permission, gated as its two reads of a release are. A
 // report replaces the last, so a repeat changes nothing.
-Route::put('/hardware/current/health', [ReportHardwareHealth::class, '__invoke'])->middleware([
+Route::put('/hardware/current/health', [SetHardwareHealth::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::Integration),
     CheckReauthentication::using(Reauthentication::None),

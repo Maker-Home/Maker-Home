@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Portal\Notifications;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\GiveTextConsentRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\SetTextConsentRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/notifications/texts`: agree to texts (MSG-9, `giveTextConsent`), at
+ * `PUT /portal/notifications/texts`: agree to texts (MSG-9, `setTextConsent`), at
  * the number and under the version of the words the form showed. A number not confirmed as the person's,
  * or words changed since the form was drawn, are refused by the API; its words go back to the form's own
  * page, which then shows the words as they now stand, or, for a number not confirmed, starts again at
@@ -64,9 +64,9 @@ final readonly class GiveTextConsent
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'giveTextConsent', self::FORM, $backTo);
+            return $this->outcome->untagged($request, 'setTextConsent', self::FORM, $backTo);
         }
-        $given = $this->api->giveTextConsent($token->person->id, new GiveTextConsentRequest(
+        $given = $this->api->setTextConsent($token->person->id, new SetTextConsentRequest(
             FormInput::text($request, self::PHONE_FIELD),
             FormInput::text($request, self::VERSION_FIELD),
         ), $etag);
@@ -75,7 +75,7 @@ final readonly class GiveTextConsent
                 $this->steps->forget();
             }
 
-            return $this->outcome->refused($request, $given, 'giveTextConsent', self::FORM, $backTo);
+            return $this->outcome->refused($request, $given, 'setTextConsent', self::FORM, $backTo);
         }
         $this->steps->forget();
 

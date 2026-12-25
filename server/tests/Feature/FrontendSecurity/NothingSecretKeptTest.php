@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 
-/** The new password sent to changeOwnPassword is kept nowhere but as the password's hash (LOG-3, SEC-62, API-13). */
+/** The new password sent to setOwnPassword is kept nowhere but as the password's hash (LOG-3, SEC-62, API-13). */
 final class NothingSecretKeptTest extends FrontendSecurityTestCase
 {
     /** The tables a value could be kept in. */
@@ -26,7 +26,7 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
         $path = $this->pathOf($browser['person'], 'password');
         $right = 'a right new password '.bin2hex(random_bytes(6));
         $refused = 'Sh'.bin2hex(random_bytes(2));
-        $this->proven($browser['session'], 'changeOwnPassword', $browser['person']);
+        $this->proven($browser['session'], 'setOwnPassword', $browser['person']);
 
         $answers = [
             $this->callOperation('PUT', $path, ['password' => $refused], $browser['headers']),
@@ -46,7 +46,7 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
         $this->swap(LoggerInterface::class, $log);
         $browser = $this->throughFrontend();
         $failing = 'a failing new password '.bin2hex(random_bytes(6));
-        $this->proven($browser['session'], 'changeOwnPassword', $browser['person']);
+        $this->proven($browser['session'], 'setOwnPassword', $browser['person']);
         $this->swap(HookAnnouncer::class, new RefusingHookAnnouncer);
         $this->app->make('config')->set('app.debug', true);
 

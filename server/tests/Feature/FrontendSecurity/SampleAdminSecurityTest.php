@@ -40,7 +40,7 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
         $path = $this->pathOf($admin, 'password');
 
         try {
-            $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $admin);
+            $reauthentication = $this->askReauthentication($browser['session'], 'setOwnPassword', $admin);
             [$given, $handle] = $this->grantByPassword($browser['handle'], $reauthentication, SampleAdmin::PASSWORD);
             $refused = $this->callOperation('PUT', $path, ['password' => SampleAdmin::PASSWORD], $this->underHandle($browser, $handle));
             $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $handle));
@@ -61,7 +61,7 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
         $this->inEnvironment(EnvironmentName::Production);
         $browser = $this->throughFrontend($admin, secondFactor: false);
 
-        $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $admin);
+        $reauthentication = $this->askReauthentication($browser['session'], 'setOwnPassword', $admin);
         [$given, $handle] = $this->grantByPassword($browser['handle'], $reauthentication, $password);
         $refused = $this->callOperation('PUT', $this->pathOf($admin, 'password'), ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $handle));
 

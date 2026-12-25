@@ -13,7 +13,7 @@ use Tests\Support\InPlace;
 
 /**
  * The search screen through the whole frontend, the API answering as the contract describes readSearchState and
- * startSearchRebuild: working, not working or not set up, a row for each type with its records and what the copy holds,
+ * rebuildSearch: working, not working or not set up, a row for each type with its records and what the copy holds,
  * and a rebuild of one type or of all, offered only to a person who may order one, sent in place with its refusal
  * beside the type's Rebuild (ADM-13).
  */

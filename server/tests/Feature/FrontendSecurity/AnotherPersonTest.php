@@ -24,7 +24,7 @@ final class AnotherPersonTest extends FrontendSecurityTestCase
 
         foreach ($cases as $relationship => [$browser, $subject]) {
             $this->givePassword($subject, self::PASSWORD);
-            $this->proven($browser['session'], 'changeOwnPassword', $subject);
+            $this->proven($browser['session'], 'setOwnPassword', $subject);
             $this->proven($browser['session'], 'requestOwnSignInAddressChange', $subject);
 
             $password = $this->callOperation('PUT', $this->pathOf($subject, 'password'), ['password' => 'a password nobody else may set'], $browser['headers']);

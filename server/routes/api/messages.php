@@ -20,7 +20,6 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Messages\AnswerPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\BeginPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\ChangeNotification;
-use App\Http\Controllers\Api\Messages\ChangePersonNotificationPreference;
 use App\Http\Controllers\Api\Messages\DisableNotification;
 use App\Http\Controllers\Api\Messages\DisableNotificationGroup;
 use App\Http\Controllers\Api\Messages\EnableNotification;
@@ -37,6 +36,7 @@ use App\Http\Controllers\Api\Messages\ReadMessage;
 use App\Http\Controllers\Api\Messages\ReadNotification;
 use App\Http\Controllers\Api\Messages\ReadNotificationNeighbors;
 use App\Http\Controllers\Api\Messages\SendNotificationTest;
+use App\Http\Controllers\Api\Messages\SetPersonNotificationPreference;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -170,7 +170,7 @@ Route::get('/people/{personId}/notificationPreferences', [ListPersonNotification
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [ChangePersonNotificationPreference::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [SetPersonNotificationPreference::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

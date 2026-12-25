@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Lists;
 
-use App\ApiClient\ChangeAddressSubscriptionsRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetAddressSubscriptionsRequest;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `PUT /lists/addresses/{addressId}`: the presses on the page a link to manage an address's lists opens, with the
- * link's token and never a signed-in person's (MSG-5, SEC-32, `changeAddressSubscriptions`).
+ * link's token and never a signed-in person's (MSG-5, SEC-32, `setAddressSubscriptions`).
  *
  * Save the choices sends the lists ticked, and every other list shown is left; Leave every list, one press, leaves
  * them all, a list everyone gets included. Back to the page, which says what was done, or shows the API's refusal.
@@ -67,13 +67,13 @@ final readonly class ChangeAddressSubscriptions
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->refusedShown($request, $this->refusals->untagged('changeAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
+            return $this->outcome->refusedShown($request, $this->refusals->untagged('setAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
         }
         $leaveAll = FormInput::ticked($request, self::LEAVE_ALL_FIELD);
         $lists = $leaveAll ? [] : array_values(array_unique(array_filter(FormInput::values($request, self::LISTS_FIELD), static fn (string $id): bool => preg_match(Ids::REGEX, $id) === 1)));
-        $changed = $this->links->client($token)->changeAddressSubscriptions(new ChangeAddressSubscriptionsRequest($lists, $leaveAll ? true : Omitted::Field), $etag);
+        $changed = $this->links->client($token)->setAddressSubscriptions(new SetAddressSubscriptionsRequest($lists, $leaveAll ? true : Omitted::Field), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refusedShown($request, $this->refusals->forPerson($changed, 'changeAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($changed, 'setAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
         }
 
         return $this->outcome->done($request, $page, 'Subscriptions saved');

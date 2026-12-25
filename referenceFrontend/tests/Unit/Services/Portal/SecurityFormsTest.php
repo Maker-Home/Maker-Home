@@ -51,20 +51,20 @@ final class SecurityFormsTest extends TestCase
     {
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => self::REAUTHENTICATION_ID, 'etag' => '"r6c9585590a79e5d96b1b59fed8982388"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['recoveryCode'], 'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
 
-        $reauthentication = $this->forms()->begin('changeOwnPassword', self::PERSON_ID);
+        $reauthentication = $this->forms()->begin('setOwnPassword', self::PERSON_ID);
 
         $this->assertInstanceOf(BegunReauthentication::class, $reauthentication);
-        $this->assertSame(['operationId' => 'changeOwnPassword', 'pathParameters' => ['personId' => self::PERSON_ID]], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
+        $this->assertSame(['operationId' => 'setOwnPassword', 'pathParameters' => ['personId' => self::PERSON_ID]], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
     }
 
     public function test_a_form_that_answered_no_way_gives_nothing(): void
     {
         $before = $this->session->getId();
 
-        $this->assertNull($this->forms()->prove(Request::create('/form', 'POST', ['reauthenticationId' => self::REAUTHENTICATION_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => '']), 'changeOwnPassword'));
+        $this->assertNull($this->forms()->prove(Request::create('/form', 'POST', ['reauthenticationId' => self::REAUTHENTICATION_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => '']), 'setOwnPassword'));
         $this->assertSame([], $this->api->calls);
         $this->assertSame($before, $this->session->getId(), 'Nothing given, nothing replaced.');
-        $this->assertFalse($this->forms()->reauthenticated('changeOwnPassword'));
+        $this->assertFalse($this->forms()->reauthenticated('setOwnPassword'));
     }
 
     public function test_a_reauthentication_given_replaces_the_session_id_destroying_the_entry_under_the_old_one_and_tells_the_next_page(): void
@@ -77,13 +77,13 @@ final class SecurityFormsTest extends TestCase
         $handler = $this->session->getHandler();
         $this->assertNotSame('', $handler->read($before));
 
-        $refused = $this->forms()->prove(Request::create('/form', 'POST', ['reauthenticationId' => self::REAUTHENTICATION_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => 'abcd-efgh']), 'changeOwnPassword');
+        $refused = $this->forms()->prove(Request::create('/form', 'POST', ['reauthenticationId' => self::REAUTHENTICATION_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => 'abcd-efgh']), 'setOwnPassword');
 
         $this->assertNull($refused);
         $this->assertNotSame($before, $this->session->getId(), 'The session id is replaced at the reauthentication.');
         $this->assertSame('', $handler->read($before), 'The entry under the old id is gone from the store.');
         $this->assertStringContainsString('kept', (string) $handler->read($this->session->getId()), 'The new entry is written at once, with what the session held.');
-        $this->assertTrue($this->forms()->reauthenticated('changeOwnPassword'));
+        $this->assertTrue($this->forms()->reauthenticated('setOwnPassword'));
         $this->assertFalse($this->forms()->reauthenticated('requestOwnSignInAddressChange'));
     }
 
@@ -93,7 +93,7 @@ final class SecurityFormsTest extends TestCase
 
         $before = $this->session->getId();
 
-        $refused = $this->forms()->prove(Request::create('/form', 'POST', ['reauthenticationId' => self::REAUTHENTICATION_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => 'abcd-efgh']), 'changeOwnPassword');
+        $refused = $this->forms()->prove(Request::create('/form', 'POST', ['reauthenticationId' => self::REAUTHENTICATION_ID, 'ways' => ['recoveryCode'], 'recoveryCode' => 'abcd-efgh']), 'setOwnPassword');
 
         $this->assertInstanceOf(ShownRefusal::class, $refused);
         $this->assertSame(['recoveryCode' => 'Wrong code.'], $refused->fields);

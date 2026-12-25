@@ -62,7 +62,7 @@ final readonly class HolderMakings
         $people = $this->world->askedAbout();
         $makings = [
             'a store of files' => fn (): mixed => $this->storage($call),
-            'a tax class' => fn (): array => [$call('changeTaxClass', ['taxClassKey' => 'holdersGoods'], ['name' => 'Holders goods', 'taxed' => false]), $call('addTaxRate', ['taxClassKey' => 'holdersGoods'], ['name' => 'Holders tax', 'rateMillionths' => 60000, 'startsOn' => '@date+0'])],
+            'a tax class' => fn (): array => [$call('setTaxClass', ['taxClassKey' => 'holdersGoods'], ['name' => 'Holders goods', 'taxed' => false]), $call('addTaxRate', ['taxClassKey' => 'holdersGoods'], ['name' => 'Holders tax', 'rateMillionths' => 60000, 'startsOn' => '@date+0'])],
             'a profile field' => fn (): array => $call('createProfileField', [], ['key' => 'holdersField', 'name' => 'Holders field', 'type' => 'text', 'visibility' => 'profile']),
             'a client' => fn (): array => $call('registerClient', [], ['name' => 'Holders client', 'redirectUris' => ['https://frontend.example.org/signedIn']]),
             'a closure' => fn (): array => $call('declareClosure', [], ['startsAt' => '@time+60:0', 'endsAt' => '@time+61:0', 'reason' => 'Holders closure', 'announcement' => ['title' => 'Closed for a day', 'body' => 'The space is closed for a day.', 'websiteVisibility' => 'everyone'], 'events' => []]),

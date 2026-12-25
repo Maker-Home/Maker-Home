@@ -6,11 +6,11 @@ namespace App\Http\Controllers\Portal\Notifications;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
-use App\ApiClient\ChangePersonNotificationPreferenceRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\NotificationGroup;
 use App\ApiClient\NotificationTextConsent;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetPersonNotificationPreferenceRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\NotificationChoices;
@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * changes nothing and a box drawn disabled keeps what it held. The person's choices are read again whole
  * (`listPersonNotificationPreferences`, with `readPersonTextConsent` beside it), and {@see NoticeGroups}
  * works out each notification whose choice the press changes. Each is sent as a call of its own, in the list's
- * order, with the version tag the form carries for it (`changePersonNotificationPreference`), one for each
+ * order, with the version tag the form carries for it (`setPersonNotificationPreference`), one for each
  * choice of the group under its key, as the page drew them: saving one choice moves no other's tag. The first
  * refusal stops the rest and is drawn in the group's card; the choices saved before it stay saved, and the
  * group is then drawn from the choices as they stand. The groups are drawn again, in place where script runs.
@@ -103,12 +103,12 @@ final readonly class ChangeNotificationGroup
         foreach ($changes as $at => [$choice, $channels]) {
             $etag = RecordTags::sent($request, $choice->notificationKey);
             if ($etag === null) {
-                return $this->outcome->untagged($request, 'changePersonNotificationPreference', $form, $page);
+                return $this->outcome->untagged($request, 'setPersonNotificationPreference', $form, $page);
             }
-            $sent = $this->api->changePersonNotificationPreference($token->person->id, $choice->notificationKey, new ChangePersonNotificationPreferenceRequest($channels), $etag);
+            $sent = $this->api->setPersonNotificationPreference($token->person->id, $choice->notificationKey, new SetPersonNotificationPreferenceRequest($channels), $etag);
             if ($sent instanceof Refusal) {
-                return $at === 0 ? $this->outcome->refused($request, $sent, 'changePersonNotificationPreference', $form, $page) : $this->outcome->partlyDone(
-                    $request, $this->refusals->forPerson($sent, 'changePersonNotificationPreference'), $form, $page, SeveralCallSave::SOME_SAVED_STALE, false);
+                return $at === 0 ? $this->outcome->refused($request, $sent, 'setPersonNotificationPreference', $form, $page) : $this->outcome->partlyDone(
+                    $request, $this->refusals->forPerson($sent, 'setPersonNotificationPreference'), $form, $page, SeveralCallSave::SOME_SAVED_STALE, false);
             }
         }
 

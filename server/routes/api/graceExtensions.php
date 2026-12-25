@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\GraceExtensions\ClearGraceExtension;
-use App\Http\Controllers\Api\GraceExtensions\ExtendGrace;
+use App\Http\Controllers\Api\GraceExtensions\SetGraceExtension;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 
 // Extending the grace of one membership (PAY-26): an admin working a case of a failed payment moves the day
 // it lapses, with a reason, and names themselves or the key on it; a clearing puts the plan's grace back.
-Route::put('/memberships/{membershipId}/graceExtension', [ExtendGrace::class, '__invoke'])->middleware([
+Route::put('/memberships/{membershipId}/graceExtension', [SetGraceExtension::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

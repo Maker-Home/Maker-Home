@@ -23,7 +23,7 @@ final readonly class JoinCard
     /** The form's name on its page, for a refusal drawn under its field. */
     public const string FORM = 'listJoin';
 
-    /** The field of the email address, as requestListSubscription names it. */
+    /** The field of the email address, as subscribeToMailingList names it. */
     public const string ADDRESS = 'address';
 
     /** The field of the list chosen. */

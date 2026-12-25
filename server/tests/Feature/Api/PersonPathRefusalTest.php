@@ -18,7 +18,7 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
-use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
+use App\Http\Requests\Messages\SetPersonNotificationPreferenceRequest;
 use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
@@ -426,14 +426,14 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         ));
         $path = '/api/v1/people/'.$self->public_id.'/notificationPreferences/'.$notification;
         $this->callOperation('PUT', $path, ['channels' => ['email']], $this->withRowTagOf('/api/v1/people/'.$self->public_id.'/notificationPreferences?limit=200', 'notificationKey', $notification, $as))->assertStatus(200);
-        $this->app->forgetInstance(ChangePersonNotificationPreferenceRequest::class);
+        $this->app->forgetInstance(SetPersonNotificationPreferenceRequest::class);
         $this->hiding()->hide($self->publicId(), VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
             // Switched off with the website directory's routes (routes/api/personProfile.php).
             // 'readWebsiteDirectoryListing' => ['GET', '/websiteDirectoryListing', null],
             // 'changeWebsiteDirectoryListing' => ['PUT', '/websiteDirectoryListing', ['listed' => true, 'showPhoto' => true, 'shownFields' => []]],
-            'changePersonNotificationPreference' => ['PUT', '/notificationPreferences/'.$notification, ['channels' => ['chatDirectMessage']]],
-            'giveTextConsent' => ['PUT', '/textConsent', ['phone' => '+1 555 010 4477', 'wordingVersion' => '3f9a0c1d2b4e5f60']],
+            'setPersonNotificationPreference' => ['PUT', '/notificationPreferences/'.$notification, ['channels' => ['chatDirectMessage']]],
+            'setTextConsent' => ['PUT', '/textConsent', ['phone' => '+1 555 010 4477', 'wordingVersion' => '3f9a0c1d2b4e5f60']],
             'beginPhoneConfirmation' => ['POST', '/phoneConfirmations', null],
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {

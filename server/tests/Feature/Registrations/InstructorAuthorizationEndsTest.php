@@ -188,7 +188,7 @@ final class InstructorAuthorizationEndsTest extends AttendanceTestCase
                 return $response;
             }, 201],
             'changeCheckIn' => [fn (array $as): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/checkIns/'.$checkIn->public_id, ['late' => true], $as), 200],
-            'markRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$second->public_id.'/noShow', headers: $as), 200],
+            'setRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$second->public_id.'/noShow', headers: $as), 200],
         ];
         if ($instructorsOwn) {
             $operations = [...$operations, ...[

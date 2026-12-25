@@ -76,7 +76,7 @@ final readonly class Reauthenticating
      * @var array<string, SecurityChange>
      */
     public const array PASSWORD_IN_USE = [
-        'changeOwnPassword' => SecurityChange::Password,
+        'setOwnPassword' => SecurityChange::Password,
         'requestOwnSignInAddressChange' => SecurityChange::SignInAddress,
     ];
 

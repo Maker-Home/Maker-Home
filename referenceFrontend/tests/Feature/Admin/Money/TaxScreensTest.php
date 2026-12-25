@@ -90,7 +90,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $from = '/admin/taxes/classes/goods/edit';
 
         $again = $this->sendThroughReauthentication('PUT', '/api/v1/taxClasses/goods', 200, B::taxClass(['taxed' => true, 'advisedBy' => 'The accountant']), $from, 'POST', '/admin/taxes/classes/goods',
-            ['etag' => '"rTestTag"', 'name' => 'Goods', 'taxed' => '1', 'advisedBy' => 'The accountant'], 'changeTaxClass', ['taxClassKey' => 'goods']);
+            ['etag' => '"rTestTag"', 'name' => 'Goods', 'taxed' => '1', 'advisedBy' => 'The accountant'], 'setTaxClass', ['taxClassKey' => 'goods']);
 
         $again->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['name' => 'Goods', 'taxed' => true, 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/taxClasses/goods')[1]['body']);

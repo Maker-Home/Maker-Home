@@ -17,9 +17,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\FrontendSecurity\ChangeOwnPassword;
 use App\Http\Controllers\Api\FrontendSecurity\ReadSignInSecurity;
 use App\Http\Controllers\Api\FrontendSecurity\RequestOwnSignInAddressChange;
+use App\Http\Controllers\Api\FrontendSecurity\SetOwnPassword;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
@@ -40,7 +40,7 @@ $own = static fn (Reauthentication $reauthentication): array => [
 ];
 
 Route::get('/people/{personId}/signInSecurity', [ReadSignInSecurity::class, '__invoke'])->middleware([...$own(Reauthentication::None), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state')]);
-Route::put('/people/{personId}/password', [ChangeOwnPassword::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/password', [SetOwnPassword::class, '__invoke'])->middleware([
     ...$own(Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::Password),
     SetResponseStatus::using(204),

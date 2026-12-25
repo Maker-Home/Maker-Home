@@ -7,8 +7,8 @@ namespace Tests\Feature\Search;
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\SearchGroup;
 use App\Http\Requests\Search\ListSearchResultsRequest;
+use App\Http\Requests\Search\RebuildSearchRequest;
 use App\Http\Requests\Search\SearchRecordsRequest;
-use App\Http\Requests\Search\StartSearchRebuildRequest;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Search\NoSearchEngine;
 use App\Support\Audit\ChangedRecordsListeners;
@@ -91,7 +91,7 @@ abstract class SearchTestCase extends MembershipsTestCase
         $response = parent::callOperation($method, $uri, $body, $headers);
         $this->app->forgetInstance(SearchRecordsRequest::class);
         $this->app->forgetInstance(ListSearchResultsRequest::class);
-        $this->app->forgetInstance(StartSearchRebuildRequest::class);
+        $this->app->forgetInstance(RebuildSearchRequest::class);
 
         return $response;
     }

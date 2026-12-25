@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\ApiClient\RequestListSubscriptionRequest;
+use App\ApiClient\SubscribeToMailingListRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /lists/join`: Subscribe on the card a visitor joins a mailing list from, sent once under the form's
- * idempotency key (MSG-3, SEC-14, SEC-16, `requestListSubscription`).
+ * idempotency key (MSG-3, SEC-14, SEC-16, `subscribeToMailingList`).
  *
  * Nothing is added: the server sends the address's owner the email that confirms. The browser goes back to the page
  * the card was pressed on, the visitor's home or the page of its own ({@see JoinCard::FROM}), where the card then
@@ -52,11 +52,11 @@ final readonly class RequestListSubscription
         $backTo = FormInput::text($request, JoinCard::FROM) === JoinCard::FROM_PAGE ? $this->urls->route('lists.join') : $this->urls->route('public.home');
         $listId = FormInput::text($request, JoinCard::LIST);
         if ($listId === '') {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::CHOOSE, 'The form named no mailing list.', [JoinCard::LIST => self::CHOOSE], null, null, null, null, null, null, null, null, null, null, null, null)), 'requestListSubscription', JoinCard::FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::CHOOSE, 'The form named no mailing list.', [JoinCard::LIST => self::CHOOSE], null, null, null, null, null, null, null, null, null, null, null, null)), 'subscribeToMailingList', JoinCard::FORM, $backTo);
         }
-        $asked = $this->api->requestListSubscription($listId, new RequestListSubscriptionRequest(trim(FormInput::text($request, JoinCard::ADDRESS))), FormInput::text($request, IdempotencyKeys::FIELD));
+        $asked = $this->api->subscribeToMailingList($listId, new SubscribeToMailingListRequest(trim(FormInput::text($request, JoinCard::ADDRESS))), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($asked instanceof Refusal) {
-            return $this->outcome->refused($request, $asked, 'requestListSubscription', JoinCard::FORM, $backTo);
+            return $this->outcome->refused($request, $asked, 'subscribeToMailingList', JoinCard::FORM, $backTo);
         }
         $this->outcome->keep(JoinCard::PART, ['mailingListId' => $asked->mailingListId]);
 

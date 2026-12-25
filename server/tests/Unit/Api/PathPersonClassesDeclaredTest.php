@@ -10,11 +10,11 @@ use App\Http\Controllers\Api\BillingSwitch\SwitchMembershipBiller;
 use App\Http\Controllers\Api\Charges\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
+use App\Http\Controllers\Api\People\ChangePersonProgramFields;
 use App\Http\Controllers\Api\People\ReadPersonPhoto;
 use App\Http\Controllers\Api\People\ReadPersonPrivatePhoto;
 use App\Http\Controllers\Api\People\ReadPersonRequirements;
 use App\Http\Controllers\Api\People\SetPersonProfileFields;
-use App\Http\Controllers\Api\People\SetPersonProgramFields;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
 use App\Services\Ledger\PayerVisibility;
 use App\Services\Permissions\PersonReads;
@@ -48,7 +48,7 @@ final class PathPersonClassesDeclaredTest extends TestCase
         ReadPersonRequirements::class => 'refuses an instructor who reached their student naming the key the read asked of them, a permission its route declares, never a class',
         ChangePerson::class => 'refuses a stated age sent by a caller not shown the age as invalidArgument input, past the records',
         ChangePersonDateOfBirth::class => 'refuses a date of birth sent by a caller not shown the age as invalidArgument input, past the records',
-        SetPersonProgramFields::class => 'hands the classes to the setter, which takes only the fields shown; refuses nothing by them',
+        ChangePersonProgramFields::class => 'hands the classes to the setter, which takes only the fields shown; refuses nothing by them',
         SetPersonProfileFields::class => 'hands the classes to the setter, which takes only the fields shown; refuses nothing by them',
         ReadPersonPhoto::class => 'chooses by the profile whether the photo is given the way an instructor is given it; the file is refused by the answer writer',
         ReadPersonPrivatePhoto::class => 'chooses by the private photo whether it is given the way an instructor is given it; the file is refused by the answer writer',

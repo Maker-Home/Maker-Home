@@ -29,6 +29,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\Filter;
 use App\Support\Permissions\GrantedPermissions;
+use App\Support\Permissions\RoutePermission;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -128,7 +129,7 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...$this->idempotencyFindings($operations, $routes), ...$this->noTagFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...$this->idempotencyFindings($operations, $routes), ...$this->noTagFindings($operations, $routes), ...$this->idFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
             ...(new PermissionRuleWalk($operations))->findings($routes, $everyRoute)];
     }
 
@@ -296,8 +297,70 @@ final readonly class RouteWalk
         return $findings;
     }
 
-    /** The PUTs that make the record at the address their name gives, and so take no tag as a record made. */
-    public const array PUTS_THAT_MAKE = ['uploadHardwareRelease'];
+    /** The PUTs that make the record at the address their name gives, and so take no tag as a record made and take the verb of making. */
+    public const array PUTS_THAT_MAKE = ['uploadHardwareRelease', 'addDocumentFile'];
+
+    /** The first word of the id of each method the rule of ids holds by its method alone. */
+    public const array METHOD_WORDS = ['PATCH' => 'change', 'PUT' => 'set'];
+
+    /** The first words no id begins with: the HTTP methods' and the guide's own, and `batch`. */
+    public const array BARRED_WORDS = ['get', 'update', 'delete', 'patch', 'put', 'batch'];
+
+    /** The ids the rule of ids lets through, each with its reason: a census that only shrinks. */
+    public const array IDS_LET_THROUGH = ['changePersonDateOfBirth' => 'The date of birth\'s own PUT waits on whether it stays a part of its own, as setPersonDateOfBirth, or becomes a field of changePerson.'];
+
+    /** The methods whose ids the rule of ids holds. */
+    public const array ID_METHODS = ['POST', 'PUT', 'PATCH'];
+
+    /**
+     * What is wrong with operations' ids (the coding standards, **Names, answers and lists**): a PATCH's begins `change`, and a PUT's `set`, but for a PUT that
+     * makes a record, by name; a custom method's begins with the first word of its path's verb; and none begins with a
+     * barred word.
+     *
+     * @param  OperationDeclarations  $operations  Reads each operation.
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function idFindings(OperationDeclarations $operations, array $routes): array
+    {
+        $findings = [];
+        foreach ($routes as $route) {
+            if (! $operations->isOperation($route)) {
+                continue;
+            }
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            if (! in_array($declared->method, self::ID_METHODS, true) || isset(self::IDS_LET_THROUGH[$declared->operationId])) {
+                continue;
+            }
+            $first = self::firstWord($declared->operationId);
+            $verb = RoutePermission::verbOf($declared->method, $declared->path);
+            $wanted = $verb !== null ? self::firstWord($verb->value) : (in_array($declared->operationId, self::PUTS_THAT_MAKE, true) ? null : (self::METHOD_WORDS[$declared->method] ?? null));
+            if ($wanted !== null && $first !== $wanted) {
+                $findings[] = $verb !== null
+                    ? "{$declared->operationId}: a custom method's id begins with the first word of its path's verb {$verb->value}, {$wanted}"
+                    : "{$declared->operationId}: the id of a {$declared->method} begins {$wanted}";
+            }
+            if (in_array($first, self::BARRED_WORDS, true)) {
+                $findings[] = "{$declared->operationId}: no id begins {$first}";
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The first word of a lowerCamelCase name.
+     *
+     * @param  string  $name  The name.
+     */
+    private static function firstWord(string $name): string
+    {
+        return preg_match('/^[a-z]+/', $name, $match) === 1 ? $match[0] : '';
+    }
 
     /**
      * What is wrong with the reasons writes give for taking no tag (API-26): each stands only where it is true.
@@ -1009,7 +1072,7 @@ final readonly class RouteWalk
             'beginSecondFactorAgain' => $proves,
             'giveSecondFactorAgain' => $proves,
             'registerClient' => 'A client\'s secret lets an outside program ask people to sign in to it, and gives it nothing until a person does; removing the client ends it.',
-            'makeCalendarFeedUrl' => 'A calendar feed\'s secret reads the person\'s own calendar alone and signs nobody in; making a new one ends the old.',
+            'resetCalendarFeedUrl' => 'A calendar feed\'s secret reads the person\'s own calendar alone and signs nobody in; making a new one ends the old.',
             'addWebhookSubscription' => 'A subscription\'s secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
             'changeWebhookSubscription' => 'A subscription\'s new secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
         ];
@@ -1032,7 +1095,7 @@ final readonly class RouteWalk
             'leaveSessionWaitlist' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
             'acceptWaitlistOffer' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
             'readPersonCalendarFeed' => 'A calendar program cannot sign in, so a person\'s private feed is public and its credential is the secret in its address: a person whose secret the call does not hold is answered as an id that names nobody, and the feed gives no field of the person (EVT-14, API-23).',
-            'markRegistrationNoShow' => 'A class\'s roster names each person registered to whoever takes its attendance, an instructor of the class among them, who may see no one\'s name by a role, so the roster itself decides whom it gives; the registration is reached as a record of its class (EVT-9, EVT-11).',
+            'setRegistrationNoShow' => 'A class\'s roster names each person registered to whoever takes its attendance, an instructor of the class among them, who may see no one\'s name by a role, so the roster itself decides whom it gives; the registration is reached as a record of its class (EVT-9, EVT-11).',
             'clearRegistrationNoShow' => 'A class\'s roster names each person registered to whoever takes its attendance, an instructor of the class among them, who may see no one\'s name by a role, so the roster itself decides whom it gives; the registration is reached as a record of its class (EVT-9, EVT-11).',
             'clearRegistrationCompletion' => 'A class\'s roster names each person registered to whoever takes its attendance, an instructor of the class among them, who may see no one\'s name by a role, so the roster itself decides whom it gives; the registration is reached as a record of its class (EVT-9, EVT-11).',
             'removeSavedView' => 'A saved view is reached only by the person who saved it, by the relationship own, so the step for records answers anyone else\'s view as not found and its maker always sees their own name.',

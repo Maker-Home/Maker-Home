@@ -297,7 +297,7 @@ final class ContractGeneratorTest extends TestCase
     {
         $moved = [
             'listClients' => 'clients', 'registerClient' => 'clients', 'readClient' => 'clients', 'changeClient' => 'clients', 'removeClient' => 'clients',
-            'extendGrace' => 'graceExtensions', 'clearGraceExtension' => 'graceExtensions',
+            'setGraceExtension' => 'graceExtensions', 'clearGraceExtension' => 'graceExtensions',
             'refreshPersonFromImport' => 'people', 'readPersonImportRefresh' => 'people',
             'readPaymentSettings' => 'settings',
             'listSessionAccessRecords' => 'registrations',

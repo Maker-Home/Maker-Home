@@ -42,7 +42,7 @@ final class CalendarFeedSecretsTest extends CalendarFeedsTestCase
         $feed = $this->stored(CalendarFeed::class)->where('person_id', $member->id)->sole();
         $this->assertSame(hash('sha256', $secret), $feed->fingerprint, 'The record keeps the fingerprint alone.');
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values', 'jobs'], $feed->fingerprint), 'The trail and the jobs do not hold even the fingerprint.');
-        $entries = DB::table('audit_entries')->where('record_type', 'calendarFeed')->whereIn('operation_id', ['makeCalendarFeedUrl'])->where('actor_person_id', $member->public_id)->orderBy('id')->pluck('action')->all();
+        $entries = DB::table('audit_entries')->where('record_type', 'calendarFeed')->whereIn('operation_id', ['resetCalendarFeedUrl'])->where('actor_person_id', $member->public_id)->orderBy('id')->pluck('action')->all();
         $this->assertSame(['created', 'deleted', 'created'], $entries, 'Made, replaced, made again, each by the person.');
     }
 }

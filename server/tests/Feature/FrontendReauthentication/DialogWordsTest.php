@@ -22,7 +22,7 @@ final class DialogWordsTest extends FrontendReauthenticationTestCase
         $passkeyId = $factors->passkeysOf($person)[0]->public_id;
         $own = ['personId' => $person->public_id];
         $actions = [
-            'changeOwnPassword' => [$own, 'Change your password.'],
+            'setOwnPassword' => [$own, 'Change your password.'],
             'requestOwnSignInAddressChange' => [$own, 'Change your sign-in address.'],
             'beginAuthenticatorSetUp' => [$own, 'Set up an authenticator app.'],
             'removeAuthenticator' => [$own + ['authenticatorId' => $app->public_id], 'Remove an authenticator app.'],

@@ -134,7 +134,7 @@ final class RouteWalkTest extends TestCase
         sort($each);
 
         // Every other action asks a standing reauthentication (SEC-59).
-        $this->assertSame(['beginAuthenticatorSetUp', 'beginPasskeySetUp', 'changeOwnPassword', 'makeRecoveryCodes', 'removeAuthenticator', 'removePasskey', 'requestOwnSignInAddressChange'], $each);
+        $this->assertSame(['beginAuthenticatorSetUp', 'beginPasskeySetUp', 'makeRecoveryCodes', 'removeAuthenticator', 'removePasskey', 'requestOwnSignInAddressChange', 'setOwnPassword'], $each);
     }
 
     public function test_the_walk_fails_include_on_a_list_and_a_list_include_continued_by_what_does_not_continue_it(): void
@@ -254,6 +254,18 @@ final class RouteWalkTest extends TestCase
         $this->assertNotContains('readSampleStatus: takes no tag as namesNoRecord, which is not true of a PUT of api/v1/keptOnPut', $findings, 'A path with no id and no current names no record.');
     }
 
+    public function test_the_walk_fails_an_id_that_does_not_begin_with_its_methods_word_or_its_verbs_first_word_or_begins_with_a_barred_word(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('readSampleStatus: the id of a PUT begins set', $findings);
+        $this->assertContains('readSampleStatus: the id of a PATCH begins change', $findings);
+        $this->assertContains("readSampleStatus: a custom method's id begins with the first word of its path's verb merge, merge", $findings);
+        $this->assertContains('putSketchPicture: no id begins put', $findings);
+    }
+
     public function test_the_walk_fails_an_operation_open_to_a_personal_token_that_answers_a_secret_or_acts_on_the_callers_own_sign_in(): void
     {
         $walk = new RouteWalk($this->app);
@@ -279,11 +291,11 @@ final class RouteWalkTest extends TestCase
         ksort($closed);
 
         $this->assertSame([
-            'beginAuthenticatorSetUp' => 'secondFactor', 'beginPasskeySetUp' => 'secondFactor', 'changeOwnPassword' => 'password',
+            'beginAuthenticatorSetUp' => 'secondFactor', 'beginPasskeySetUp' => 'secondFactor',
             'confirmAuthenticatorSetUp' => 'secondFactor', 'makeIntegrationKey' => 'tokenOrKey', 'makePersonalToken' => 'tokenOrKey',
             'makeRecoveryCodes' => 'secondFactor', 'registerPasskey' => 'secondFactor', 'removeAuthenticator' => 'secondFactor',
             'removePasskey' => 'secondFactor', 'replaceIntegrationKey' => 'tokenOrKey', 'requestOwnSignInAddressChange' => 'signInAddress',
-            'setTemporaryPassword' => 'password',
+            'setOwnPassword' => 'password', 'setTemporaryPassword' => 'password',
         ], $closed);
         foreach (TokenScope::cases() as $scope) {
             $this->assertTrue($scope === TokenScope::Everything || $scope->issuedForOneRecord() || $scope->isChoice(), $scope->value);
@@ -453,7 +465,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither addressesPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
         $letOff = array_keys(RouteWalk::notNamingPerson());
         sort($letOff);
-        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'closeFeedbackReport', 'deleteFeedbackReport', 'leaveSessionWaitlist', 'markRegistrationNoShow', 'readFeedbackReport', 'readFeedbackReportNeighbors', 'readFeedbackReportScreenshot', 'readFeedbackReportVideo', 'readPersonCalendarFeed', 'readRegistrationPhoto', 'readSessionInstructorPhoto', 'readSessionWaitlistEntry', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryPhoto', 'removeSavedView', 'reopenFeedbackReport'], $letOff, 'Only the website directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, three marks of a class\'s roster, and the four reads of a feedback report, each proven by its own test, are let off naming their path\'s person.');
+        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'closeFeedbackReport', 'deleteFeedbackReport', 'leaveSessionWaitlist', 'readFeedbackReport', 'readFeedbackReportNeighbors', 'readFeedbackReportScreenshot', 'readFeedbackReportVideo', 'readPersonCalendarFeed', 'readRegistrationPhoto', 'readSessionInstructorPhoto', 'readSessionWaitlistEntry', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryPhoto', 'removeSavedView', 'reopenFeedbackReport', 'setRegistrationNoShow'], $letOff, 'Only the website directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, three marks of a class\'s roster, and the four reads of a feedback report, each proven by its own test, are let off naming their path\'s person.');
     }
 
     public function test_the_walk_fails_a_filter_of_a_list_that_says_neither_what_it_reads_nor_is_on_the_list_of_those_everyone_sees(): void

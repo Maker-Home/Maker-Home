@@ -19,6 +19,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
+use App\Http\Controllers\Api\People\ChangePersonProgramFields;
 use App\Http\Controllers\Api\People\CreatePerson;
 use App\Http\Controllers\Api\People\IdentifyPerson;
 use App\Http\Controllers\Api\People\ListPeople;
@@ -36,7 +37,6 @@ use App\Http\Controllers\Api\People\SendAdminMessage;
 use App\Http\Controllers\Api\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
 use App\Http\Controllers\Api\People\SetPersonNote;
-use App\Http\Controllers\Api\People\SetPersonProgramFields;
 use App\Http\Controllers\Api\People\SuspendPerson;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
@@ -111,7 +111,7 @@ Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '_
 ]);
 // A student's fields that their program lists, set by an instructor of it: the one decider of a program's fields reaches the
 // person for any field (SEC-10), and the operation asks it again for the program named and each field sent.
-Route::patch('/people/{personId}/programFields', [SetPersonProgramFields::class, '__invoke'])->middleware([
+Route::patch('/people/{personId}/programFields', [ChangePersonProgramFields::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

@@ -238,7 +238,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived]
     public ?LedgerBalance $balance;
 
-    /** @var ?PersonProgramFields Which of the fields the program the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonProgramFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no program. */
+    /** @var ?PersonProgramFields Which of the fields the program the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer changePersonProgramFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no program. */
     #[ReadAlone] #[Derived]
     public ?PersonProgramFields $programFields;
 

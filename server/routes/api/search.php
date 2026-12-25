@@ -16,8 +16,8 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Search\ListSearchResults;
 use App\Http\Controllers\Api\Search\ReadSearchNeighbors;
 use App\Http\Controllers\Api\Search\ReadSearchState;
+use App\Http\Controllers\Api\Search\RebuildSearch;
 use App\Http\Controllers\Api\Search\SearchRecords;
-use App\Http\Controllers\Api\Search\StartSearchRebuild;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -46,7 +46,7 @@ Route::get('/searchState', [ReadSearchState::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/searchState/rebuild', [StartSearchRebuild::class, '__invoke'])->middleware([
+Route::post('/searchState/rebuild', [RebuildSearch::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

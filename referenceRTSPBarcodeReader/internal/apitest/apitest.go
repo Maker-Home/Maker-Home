@@ -233,7 +233,7 @@ func (a *API) unlock(w http.ResponseWriter, id string, body []byte) {
 	answer(w, map[string]any{"id": id, "unlockedUntil": time.Now().Add(time.Duration(*asked.Seconds) * time.Second).UTC().Format(time.RFC3339)})
 }
 
-// health takes reportHardwareHealth: the whole report replaces the last, and a port it names is kept at
+// health takes setHardwareHealth: the whole report replaces the last, and a port it names is kept at
 // the address the call came from, as the server keeps it. A report with no port clears it.
 func (a *API) health(w http.ResponseWriter, r *http.Request, key string, body []byte) {
 	var report struct {

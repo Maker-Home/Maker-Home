@@ -246,7 +246,7 @@ func (a *API) urlOrNull() any {
 	return a.WebPage
 }
 
-// health takes reportHardwareHealth: the whole report replaces the last, and a port it names is kept at
+// health takes setHardwareHealth: the whole report replaces the last, and a port it names is kept at
 // the address the call came from, as the server keeps it. A report with no port clears it. What it says
 // it shows is kept with it, and a report over the server's limits is refused as the server refuses it.
 func (a *API) health(w http.ResponseWriter, r *http.Request, body []byte) {

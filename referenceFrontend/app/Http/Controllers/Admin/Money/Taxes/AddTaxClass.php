@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangeTaxClassRequest;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetTaxClassRequest;
 use App\ApiClient\TaxClass;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/taxes/classes`: add a class to the tax table, not taxed (PAY-66,
- * changeTaxClass). Its key is made from its name ({@see TaxForms::keyFor()}), after the classes there are,
+ * setTaxClass). Its key is made from its name ({@see TaxForms::keyFor()}), after the classes there are,
  * so a class already kept is never renamed. The API asks a recent reauthentication, so the first answer may
  * draw the dialog that confirms it is you, and its one answer sends the form again. On to the table; a
  * refusal goes back to the form in the API's words.
@@ -54,7 +54,7 @@ final readonly class AddTaxClass
     public function __invoke(Request $request): RedirectResponse|Response
     {
         $backTo = $this->urls->route('admin.taxes.classes.create');
-        if ($this->access->knownNotPermitted('changeTaxClass')) {
+        if ($this->access->knownNotPermitted('setTaxClass')) {
             return $this->outcome->notPermitted($request, ShowAddTaxClass::FORM, $backTo);
         }
         $table = $this->forms->table('Add a tax class');
@@ -68,11 +68,11 @@ final readonly class AddTaxClass
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changeTaxClass', ShowAddTaxClass::FORM, $backTo);
+            return $this->outcome->untagged($request, 'setTaxClass', ShowAddTaxClass::FORM, $backTo);
         }
-        $added = $this->api->changeTaxClass($key, new ChangeTaxClassRequest($name, false), $etag);
+        $added = $this->api->setTaxClass($key, new SetTaxClassRequest($name, false), $etag);
         if ($added instanceof Refusal) {
-            return $this->outcome->refused($request, $added, 'changeTaxClass', ShowAddTaxClass::FORM, $backTo, ['taxClassKey' => $key]);
+            return $this->outcome->refused($request, $added, 'setTaxClass', ShowAddTaxClass::FORM, $backTo, ['taxClassKey' => $key]);
         }
 
         return $this->outcome->shown($request, $this->urls->route('admin.taxes.index'), ShowTaxTable::TABLE);

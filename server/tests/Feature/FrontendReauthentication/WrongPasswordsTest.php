@@ -36,7 +36,7 @@ final class WrongPasswordsTest extends FrontendReauthenticationTestCase
         $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
         $browser = $this->browser(secondFactor: true);
         $codes = $this->recoveryCodes($browser['person']);
-        $reauthenticationId = (string) $this->begin($browser, 'changeOwnPassword', ['personId' => $browser['person']->public_id])->json('id');
+        $reauthenticationId = (string) $this->begin($browser, 'setOwnPassword', ['personId' => $browser['person']->public_id])->json('id');
         $path = "/frontendReauthentications/{$reauthenticationId}/answers";
 
         $none = $this->dialog($browser, $path, ['way' => 'recoveryCode', 'answer' => $codes[0]]);

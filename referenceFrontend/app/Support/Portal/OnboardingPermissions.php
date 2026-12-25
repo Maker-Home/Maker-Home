@@ -16,7 +16,7 @@ use App\Services\Admin\CurrentPerson;
 final readonly class OnboardingPermissions
 {
     /** The calls the steps make, by their ids. */
-    public const array STEPS = ['recordIdentityCheck', 'setPersonPrivatePhoto', 'setPersonProgramFields', 'assignAccessCard', self::GRANT];
+    public const array STEPS = ['recordIdentityCheck', 'setPersonPrivatePhoto', 'changePersonProgramFields', 'assignAccessCard', self::GRANT];
 
     /** The call of the step that grants a certification, which acts on what the tool grants, not on the person. */
     private const string GRANT = 'grantCertification';

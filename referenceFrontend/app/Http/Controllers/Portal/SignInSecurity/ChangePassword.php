@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\SignInSecurity;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangeOwnPasswordRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetOwnPasswordRequest;
 use App\Enums\PageReason;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\SecurityForms;
@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/security/password`: change the person's own password (POR-16, SEC-59,
- * `changeOwnPassword`). The one post gives the reauthentication the page began, with the way the person
+ * `setOwnPassword`). The one post gives the reauthentication the page began, with the way the person
  * answered and the password in use where the server asked it, and then sends the new password, so
  * nothing waits on the frontend while the reauthentication does. A form that answered no way, as after the reauthentication was
  * given by an emailed link, sends the change alone, and the server says whether a reauthentication is still owed.
@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
 final readonly class ChangePassword
 {
     /** The operation the change is, and the reauthentication is asked for. */
-    public const string OPERATION = 'changeOwnPassword';
+    public const string OPERATION = 'setOwnPassword';
 
     /** The form's name on its page. */
     public const string FORM = 'password';
@@ -67,7 +67,7 @@ final readonly class ChangePassword
         if ($refused !== null) {
             return $this->forms->back($request, $refused, self::FORM, $backTo);
         }
-        $changed = $this->api->changeOwnPassword($token->person->id, new ChangeOwnPasswordRequest(FormInput::text($request, self::PASSWORD_FIELD)));
+        $changed = $this->api->setOwnPassword($token->person->id, new SetOwnPasswordRequest(FormInput::text($request, self::PASSWORD_FIELD)));
         if ($changed instanceof Refusal) {
             return $this->forms->back($request, $this->forms->shown($changed, self::OPERATION), self::FORM, $backTo);
         }

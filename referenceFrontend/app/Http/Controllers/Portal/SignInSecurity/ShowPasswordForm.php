@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/security/password`: the form that changes the person's own password (POR-16, SEC-59).
  * The page reads how long a new password must be (`readSignInSecurity`) and begins
- * the reauthentication the change asks (`beginReauthentication` for `changeOwnPassword`), so the form carries the
+ * the reauthentication the change asks (`beginReauthentication` for `setOwnPassword`), so the form carries the
  * ways to give it beside the new password, the password in use among them where the server asks it, and
  * one post gives the reauthentication and makes the change ({@see ChangePassword}). Where the post before gave the
  * reauthentication and the change was refused, no reauthentication is begun: the reauthentication given still counts, the page says so,

@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Admin\SearchEngine;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
+use App\ApiClient\RebuildSearchRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SearchGroup;
-use App\ApiClient\StartSearchRebuildRequest;
 use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/search-engine/rebuilds`: rebuild the search copy from the records (startSearchRebuild,
+ * `POST /admin/search-engine/rebuilds`: rebuild the search copy from the records (rebuildSearch,
  * ADM-15), of the type the form names in `group`, or of every type where it names none; a type it does
  * not know is refused here and rebuilds nothing. The API answers at once and the rebuild runs afterwards;
  * a refusal, search not set up or a run already at work, is shown in the API's words.
@@ -47,7 +47,7 @@ final readonly class RebuildSearchCopy implements ProvenAction
 
         $group = is_string($group) ? $group : null;
 
-        return $this->responses->carryOut($this, $request, 'startSearchRebuild', [], ['group' => $group], $group === null ? [] : [ShowSearchEngine::GROUP => $group], $page, $page);
+        return $this->responses->carryOut($this, $request, 'rebuildSearch', [], ['group' => $group], $group === null ? [] : [ShowSearchEngine::GROUP => $group], $page, $page);
     }
 
     /**
@@ -63,9 +63,9 @@ final readonly class RebuildSearchCopy implements ProvenAction
         if ($group === null && is_string($named) && $named !== '') {
             return new ShownRefusal(RefusalCode::InvalidArgument->value, 'There is no such type to rebuild. Choose one from the list.');
         }
-        $started = $this->api->startSearchRebuild(new StartSearchRebuildRequest($group ?? Omitted::Field));
+        $started = $this->api->rebuildSearch(new RebuildSearchRequest($group ?? Omitted::Field));
         if ($started instanceof Refusal) {
-            return $this->refusals->forPerson($started, 'startSearchRebuild');
+            return $this->refusals->forPerson($started, 'rebuildSearch');
         }
 
         return 'Rebuild started';

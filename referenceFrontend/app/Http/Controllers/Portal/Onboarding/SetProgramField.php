@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ChangePersonProgramFieldsRequest;
+use App\ApiClient\ChangePersonProgramFieldsRequestProfileFields;
 use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\InstructorEditableField;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\ApiClient\SetPersonProgramFieldsRequest;
-use App\ApiClient\SetPersonProgramFieldsRequestProfileFields;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\ProfileFieldInput;
@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/onboarding/{personId}/program-fields`: Confirm or Edit's save on the step of a field the
- * program lists (MEM-22, MEM-13, setPersonProgramFields): sets the one field named
+ * program lists (MEM-22, MEM-13, changePersonProgramFields): sets the one field named
  * ({@see FIELD}, its token) through the program the person's page was opened from ({@see OnboardingFrom}),
  * with the value sent: the date of birth, the emergency contact, or the value of one of the
  * organization's fields, in its type's form ({@see ProfileFieldInput::fromForm()}); a value emptied is sent as null, which removes it. Confirm sends the value on
@@ -74,12 +74,12 @@ final readonly class SetProgramField
         $form = $confirmed ? ShowOnboardingPerson::CONFIRM_FORM.$token : self::EDIT_FORM;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'setPersonProgramFields', $form, $backTo);
+            return $this->outcome->untagged($request, 'changePersonProgramFields', $form, $backTo);
         }
         $body = $this->body($request, $from[OnboardingFrom::PROGRAM] ?? null, $token);
-        $set = $body instanceof Refusal ? $body : $this->api->setPersonProgramFields($personId, $body, $etag);
+        $set = $body instanceof Refusal ? $body : $this->api->changePersonProgramFields($personId, $body, $etag);
         if ($set instanceof Refusal) {
-            return $this->outcome->refused($request, $set, 'setPersonProgramFields', $form, $backTo);
+            return $this->outcome->refused($request, $set, 'changePersonProgramFields', $form, $backTo);
         }
 
         return $this->outcome->done($request, $page, $confirmed ? 'Field confirmed' : 'Field saved');
@@ -90,9 +90,9 @@ final readonly class SetProgramField
      *
      * @param  ?string  $programId  The program the page was opened from; null for none.
      * @param  string  $token  The field's token.
-     * @return SetPersonProgramFieldsRequest|Refusal Malformed for a page opened with no program, or a token that names no field the step sets.
+     * @return ChangePersonProgramFieldsRequest|Refusal Malformed for a page opened with no program, or a token that names no field the step sets.
      */
-    private function body(Request $request, ?string $programId, string $token): SetPersonProgramFieldsRequest|Refusal
+    private function body(Request $request, ?string $programId, string $token): ChangePersonProgramFieldsRequest|Refusal
     {
         $field = EditableFieldWords::fromToken($token);
         if ($programId === null || $field === null || $field[0] === InstructorEditableField::PrivatePhoto) {
@@ -100,9 +100,9 @@ final readonly class SetProgramField
         }
 
         return match ($field[0]) {
-            InstructorEditableField::DateOfBirth => new SetPersonProgramFieldsRequest($programId, dateOfBirth: self::orNull(FormInput::text($request, 'dateOfBirth'))),
-            InstructorEditableField::EmergencyContact => new SetPersonProgramFieldsRequest($programId, emergencyContact: self::contact($request)),
-            default => new SetPersonProgramFieldsRequest($programId, profileFields: [new SetPersonProgramFieldsRequestProfileFields((string) $field[1], ProfileFieldInput::fromForm(FormInput::group($request, self::VALUE)))]),
+            InstructorEditableField::DateOfBirth => new ChangePersonProgramFieldsRequest($programId, dateOfBirth: self::orNull(FormInput::text($request, 'dateOfBirth'))),
+            InstructorEditableField::EmergencyContact => new ChangePersonProgramFieldsRequest($programId, emergencyContact: self::contact($request)),
+            default => new ChangePersonProgramFieldsRequest($programId, profileFields: [new ChangePersonProgramFieldsRequestProfileFields((string) $field[1], ProfileFieldInput::fromForm(FormInput::group($request, self::VALUE)))]),
         };
     }
 

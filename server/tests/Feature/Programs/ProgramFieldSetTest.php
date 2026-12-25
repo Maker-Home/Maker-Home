@@ -32,7 +32,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Setting a student's fields that their program lists: a guide who holds members.programField.set within the program
- * sets them through setPersonPrivatePhoto and setPersonProgramFields, each change audited naming the program, and
+ * sets them through setPersonPrivatePhoto and changePersonProgramFields, each change audited naming the program, and
  * nothing outside the list, the program or their students (EVT-1, MEM-13, PRM-5).
  */
 final class ProgramFieldSetTest extends ProgramFieldsTestCase
@@ -56,7 +56,7 @@ final class ProgramFieldSetTest extends ProgramFieldsTestCase
         $photo = $this->stored(PersonPrivatePhoto::class)->where('person_id', $student->id)->sole();
         $this->assertSame($guide->id, $photo->taken_by_person_id);
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $student->id)->where('profile_field_id', $field->id)->sole();
-        foreach ([[$photo->public_id, 'setPersonPrivatePhoto'], [$student->public_id, 'setPersonProgramFields'], [$value->public_id, 'setPersonProgramFields']] as [$record, $operation]) {
+        foreach ([[$photo->public_id, 'setPersonPrivatePhoto'], [$student->public_id, 'changePersonProgramFields'], [$value->public_id, 'changePersonProgramFields']] as [$record, $operation]) {
             $named = $this->throughPrograms($record, $operation);
             $this->assertNotSame([], $named, "{$operation} is audited.");
             $this->assertSame(array_fill(0, count($named), $program->public_id), $named, "Each change of {$operation} names the program.");
@@ -160,11 +160,11 @@ final class ProgramFieldSetTest extends ProgramFieldsTestCase
         $as = $this->live($guide);
         $contact = ['name' => 'Sample Contact', 'phone' => '+15555550111', 'relationship' => 'Sibling'];
         $this->setFields($student, $program, ['dateOfBirth' => '1990-04-05', 'emergencyContact' => $contact], $as)->assertStatus(200);
-        $before = count($this->changesOf($student->public_id, 'setPersonProgramFields'));
+        $before = count($this->changesOf($student->public_id, 'changePersonProgramFields'));
 
         $this->setFields($student, $program, ['dateOfBirth' => '1990-04-05', 'emergencyContact' => $contact], $as)->assertStatus(200);
 
-        $entries = array_slice($this->changesOf($student->public_id, 'setPersonProgramFields'), $before);
+        $entries = array_slice($this->changesOf($student->public_id, 'changePersonProgramFields'), $before);
         $this->assertCount(1, $entries, 'The confirmation is one entry of the person\'s history.');
         foreach (['dateOfBirth', 'emergencyContactName', 'emergencyContactPhone'] as $field) {
             $this->assertArrayHasKey($field, $entries[0], "It names {$field}, set to the value it held.");
@@ -231,11 +231,11 @@ final class ProgramFieldSetTest extends ProgramFieldsTestCase
         $sent = ['profileFields' => [['fieldKey' => $field->key, 'value' => 'Medium']]];
         $this->setFields($student, $program, $sent, $as)->assertStatus(200);
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $student->id)->where('profile_field_id', $field->id)->sole();
-        $before = count($this->changesOf($value->public_id, 'setPersonProgramFields'));
+        $before = count($this->changesOf($value->public_id, 'changePersonProgramFields'));
 
         $this->setFields($student, $program, $sent, $as)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Medium');
 
-        $entries = array_slice($this->changesOf($value->public_id, 'setPersonProgramFields'), $before);
+        $entries = array_slice($this->changesOf($value->public_id, 'changePersonProgramFields'), $before);
         $this->assertCount(1, $entries, 'The confirmation is one entry of the value\'s history.');
         $this->assertSame([null, $program->public_id], $entries[0]['throughPrograms']);
         $this->assertSame(1, $this->stored(ProfileFieldValue::class)->where('person_id', $student->id)->where('profile_field_id', $field->id)->count(), 'The value is kept, not added again.');

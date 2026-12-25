@@ -16,9 +16,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\MailingLists\ChangeAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ChangeMailingList;
-use App\Http\Controllers\Api\MailingLists\ChangePersonMailingListSubscription;
 use App\Http\Controllers\Api\MailingLists\ConfirmListSubscription;
 use App\Http\Controllers\Api\MailingLists\CreateMailingList;
 use App\Http\Controllers\Api\MailingLists\ListMailingListMembers;
@@ -28,7 +26,9 @@ use App\Http\Controllers\Api\MailingLists\ReadAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Controllers\Api\MailingLists\ReadMailingListNeighbors;
 use App\Http\Controllers\Api\MailingLists\ReadPersonMailingListSubscriptions;
-use App\Http\Controllers\Api\MailingLists\RequestListSubscription;
+use App\Http\Controllers\Api\MailingLists\SetAddressSubscriptions;
+use App\Http\Controllers\Api\MailingLists\SetPersonMailingListSubscription;
+use App\Http\Controllers\Api\MailingLists\SubscribeToMailingList;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
@@ -72,7 +72,7 @@ Route::get('/mailingLists', [ListMailingLists::class, '__invoke'])->middleware([
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 // Counted by the address typed too, under the one count every email to a typed address shares (SEC-14).
-Route::post('/mailingLists/{mailingListId}/subscribe', [RequestListSubscription::class, '__invoke'])->middleware([
+Route::post('/mailingLists/{mailingListId}/subscribe', [SubscribeToMailingList::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CountTarget::typedAddress('address'),
@@ -100,7 +100,7 @@ Route::get('/addressSubscriptions', [ReadAddressSubscriptions::class, '__invoke'
     CheckScope::using(TokenScope::SubscriptionsLink),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
-Route::put('/addressSubscriptions', [ChangeAddressSubscriptions::class, '__invoke'])->middleware([
+Route::put('/addressSubscriptions', [SetAddressSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -125,7 +125,7 @@ Route::get('/people/{personId}/mailingListSubscriptions', [ReadPersonMailingList
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
-Route::put('/people/{personId}/mailingListSubscriptions/{mailingListId}', [ChangePersonMailingListSubscription::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/mailingListSubscriptions/{mailingListId}', [SetPersonMailingListSubscription::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

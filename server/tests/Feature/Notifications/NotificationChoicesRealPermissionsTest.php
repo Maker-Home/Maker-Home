@@ -9,7 +9,7 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
-use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
+use App\Http\Requests\Messages\SetPersonNotificationPreferenceRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Notifications\NotificationCatalogue;
@@ -59,7 +59,7 @@ final class NotificationChoicesRealPermissionsTest extends ApiTestCase
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
-        foreach ([PagedListRequest::class, ChangePersonNotificationPreferenceRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, SetPersonNotificationPreferenceRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

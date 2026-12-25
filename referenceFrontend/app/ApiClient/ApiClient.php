@@ -628,17 +628,17 @@ final readonly class ApiClient
     }
 
     /**
-     * Set a student's fields through their program.
+     * Change a student's fields through their program.
      *
      * `PATCH /api/v1/people/{personId}/programFields`, permission members.programField.edit.
      *
      * @param  string  $personId  The person's id.
-     * @param  SetPersonProgramFieldsRequest  $body  What the operation takes.
+     * @param  ChangePersonProgramFieldsRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setPersonProgramFields(string $personId, SetPersonProgramFieldsRequest $body, string $ifMatch): Person|Refusal
+    public function changePersonProgramFields(string $personId, ChangePersonProgramFieldsRequest $body, string $ifMatch): Person|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -4045,11 +4045,11 @@ final readonly class ApiClient
      * `PUT /api/v1/people/{personId}/password`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
-     * @param  ChangeOwnPasswordRequest  $body  What the operation takes.
+     * @param  SetOwnPasswordRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeOwnPassword(string $personId, #[\SensitiveParameter] ChangeOwnPasswordRequest $body): true|Refusal
+    public function setOwnPassword(string $personId, #[\SensitiveParameter] SetOwnPasswordRequest $body): true|Refusal
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
@@ -5306,12 +5306,12 @@ final readonly class ApiClient
      * `PUT /api/v1/taxClasses/{taxClassKey}`, permission money.taxClass.edit.
      *
      * @param  string  $taxClassKey  The tax class's key.
-     * @param  ChangeTaxClassRequest  $body  What the operation takes.
+     * @param  SetTaxClassRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeTaxClass(string $taxClassKey, ChangeTaxClassRequest $body, string $ifMatch): TaxClass|Refusal
+    public function setTaxClass(string $taxClassKey, SetTaxClassRequest $body, string $ifMatch): TaxClass|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -6582,17 +6582,17 @@ final readonly class ApiClient
     }
 
     /**
-     * Extend the grace of one membership to a day, with a reason.
+     * Set the grace extension of one membership to a day, with a reason.
      *
      * `PUT /api/v1/memberships/{membershipId}/graceExtension`, permission money.graceExtension.edit.
      *
      * @param  string  $membershipId  The membership's id.
-     * @param  ExtendGraceRequest  $body  What the operation takes.
+     * @param  SetGraceExtensionRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function extendGrace(string $membershipId, ExtendGraceRequest $body, string $ifMatch): Membership|Refusal
+    public function setGraceExtension(string $membershipId, SetGraceExtensionRequest $body, string $ifMatch): Membership|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -9004,12 +9004,12 @@ final readonly class ApiClient
      * `POST /api/v1/sessions/{sessionId}/message`, permission events.session.message.
      *
      * @param  string  $sessionId  The session's id.
-     * @param  SendSessionMessageRequest  $body  What the operation takes.
+     * @param  MessageSessionRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function sendSessionMessage(string $sessionId, SendSessionMessageRequest $body, string $idempotencyKey): SessionMessageSent|Refusal
+    public function messageSession(string $sessionId, MessageSessionRequest $body, string $idempotencyKey): SessionMessageSent|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -9456,7 +9456,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make the secret address of one's own calendar feed, behind a recent reauthentication.
+     * Reset the secret address of one's own calendar feed, behind a recent reauthentication.
      *
      * `POST /api/v1/people/{personId}/calendarFeed/resetUrl`, built in for own.
      *
@@ -9464,7 +9464,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function makeCalendarFeedUrl(string $personId): CalendarFeedUrl|Refusal
+    public function resetCalendarFeedUrl(string $personId): CalendarFeedUrl|Refusal
     {
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/calendarFeed/resetUrl', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
@@ -9794,7 +9794,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark a person a no-show at a session, there and then.
+     * Set a person's no-show at a session, there and then.
      *
      * `PUT /api/v1/registrations/{registrationId}/noShow`, permission events.attendance.edit.
      *
@@ -9803,7 +9803,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function markRegistrationNoShow(string $registrationId, string $ifMatch): Registrant|Refusal
+    public function setRegistrationNoShow(string $registrationId, string $ifMatch): Registrant|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -10591,7 +10591,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark the messages about a registration read.
+     * Set the read mark of the messages about a registration.
      *
      * `PUT /api/v1/registrations/{registrationId}/messages/readMark`, permission events.registrationMessage.view.
      *
@@ -10599,7 +10599,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function markRegistrationMessagesRead(string $registrationId): true|Refusal
+    public function setRegistrationMessagesReadMark(string $registrationId): true|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/registrations/{registrationId}/messages/readMark', ['{registrationId}' => rawurlencode((string) $registrationId)]), [], null, []);
         if (! $response->successful()) {
@@ -13054,15 +13054,15 @@ final readonly class ApiClient
     }
 
     /**
-     * Report the calling hardware's health.
+     * Set the calling hardware's health.
      *
      * `PUT /api/v1/hardware/current/health`, public.
      *
-     * @param  ReportHardwareHealthRequest  $body  What the operation takes.
+     * @param  SetHardwareHealthRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function reportHardwareHealth(ReportHardwareHealthRequest $body): true|Refusal
+    public function setHardwareHealth(SetHardwareHealthRequest $body): true|Refusal
     {
         $response = $this->transport->send('PUT', '/api/v1/hardware/current/health', [], $body->toArray(), []);
         if (! $response->successful()) {
@@ -14549,18 +14549,18 @@ final readonly class ApiClient
     }
 
     /**
-     * Change what a person chose for one notification.
+     * Set what a person chose for one notification.
      *
      * `PUT /api/v1/people/{personId}/notificationPreferences/{notificationKey}`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
-     * @param  ChangePersonNotificationPreferenceRequest  $body  What the operation takes.
+     * @param  SetPersonNotificationPreferenceRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changePersonNotificationPreference(string $personId, string $notificationKey, ChangePersonNotificationPreferenceRequest $body, string $ifMatch): NotificationPreference|Refusal
+    public function setPersonNotificationPreference(string $personId, string $notificationKey, SetPersonNotificationPreferenceRequest $body, string $ifMatch): NotificationPreference|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -14685,17 +14685,17 @@ final readonly class ApiClient
     }
 
     /**
-     * Record a person's consent to texts.
+     * Set a person's consent to texts.
      *
      * `PUT /api/v1/people/{personId}/textConsent`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
-     * @param  GiveTextConsentRequest  $body  What the operation takes.
+     * @param  SetTextConsentRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function giveTextConsent(string $personId, GiveTextConsentRequest $body, string $ifMatch): NotificationTextConsent|Refusal
+    public function setTextConsent(string $personId, SetTextConsentRequest $body, string $ifMatch): NotificationTextConsent|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -14747,16 +14747,16 @@ final readonly class ApiClient
     }
 
     /**
-     * Choose what an address is sent.
+     * Set what an address is sent.
      *
      * `PUT /api/v1/addressSubscriptions`, built in for own and scopeSubject.
      *
-     * @param  ChangeAddressSubscriptionsRequest  $body  What the operation takes.
+     * @param  SetAddressSubscriptionsRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeAddressSubscriptions(ChangeAddressSubscriptionsRequest $body, string $ifMatch): MailingListAddressSubscriptions|Refusal
+    public function setAddressSubscriptions(SetAddressSubscriptionsRequest $body, string $ifMatch): MailingListAddressSubscriptions|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -14973,17 +14973,17 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask for an address to join a mailing list.
+     * Subscribe an address to a mailing list, once its owner confirms.
      *
      * `POST /api/v1/mailingLists/{mailingListId}/subscribe`, public.
      *
      * @param  string  $mailingListId  The mailing list's id.
-     * @param  RequestListSubscriptionRequest  $body  What the operation takes.
+     * @param  SubscribeToMailingListRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function requestListSubscription(string $mailingListId, RequestListSubscriptionRequest $body, string $idempotencyKey): MailingListSignUpAsked|Refusal
+    public function subscribeToMailingList(string $mailingListId, SubscribeToMailingListRequest $body, string $idempotencyKey): MailingListSignUpAsked|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -15015,17 +15015,17 @@ final readonly class ApiClient
     }
 
     /**
-     * Choose one mailing list for a person, or leave it.
+     * Set whether a person is subscribed to one mailing list.
      *
      * `PUT /api/v1/people/{personId}/mailingListSubscriptions/{mailingListId}`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $mailingListId  The mailing list's id.
-     * @param  ChangePersonMailingListSubscriptionRequest  $body  What the operation takes.
+     * @param  SetPersonMailingListSubscriptionRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changePersonMailingListSubscription(string $personId, string $mailingListId, ChangePersonMailingListSubscriptionRequest $body): MailingListOption|Refusal
+    public function setPersonMailingListSubscription(string $personId, string $mailingListId, SetPersonMailingListSubscriptionRequest $body): MailingListOption|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/mailingListSubscriptions/{mailingListId}', ['{personId}' => rawurlencode((string) $personId), '{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
@@ -19438,15 +19438,15 @@ final readonly class ApiClient
     }
 
     /**
-     * Order the search copy rebuilt from the records, one group or all of them.
+     * Rebuild the search copy from the records, one group or all of them.
      *
      * `POST /api/v1/searchState/rebuild`, permission system.searchState.rebuild.
      *
-     * @param  StartSearchRebuildRequest  $body  What the operation takes.
+     * @param  RebuildSearchRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function startSearchRebuild(StartSearchRebuildRequest $body): SearchRebuild|Refusal
+    public function rebuildSearch(RebuildSearchRequest $body): SearchRebuild|Refusal
     {
         $response = $this->transport->send('POST', '/api/v1/searchState/rebuild', [], $body->toArray(), []);
         if (! $response->successful()) {

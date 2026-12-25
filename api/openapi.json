@@ -15413,9 +15413,9 @@
                 "tags": [
                     "people"
                 ],
-                "summary": "Set a student's fields through their program",
+                "summary": "Change a student's fields through their program",
                 "description": "The date of birth, the emergency contact and values of the organization's fields, each only where the program named lists it and the caller may set it for the person: as their instructor, the person their student through it and the caller holding members.programField.edit within it, or by the field's own set for every person, as the one decider answers, the answer the person's read gives for the program. Each is set through its own set's service and rules, and audited as that field's change, naming the program, whoever sets it. Nobody sets their own: the decider gives nothing for the caller's own record, so it is refused as a field not theirs to set. A set equal to the value stored is taken and kept in the person's history as a set with no difference. A person the caller may not see is refused before this is reached.",
-                "operationId": "setPersonProgramFields",
+                "operationId": "changePersonProgramFields",
                 "x-permission": "members.programField.edit",
                 "x-rateLimitClass": "signedInMember",
                 "x-reauthentication": "none",
@@ -15463,7 +15463,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/setPersonProgramFieldsRequest"
+                                "$ref": "#/components/schemas/changePersonProgramFieldsRequest"
                             }
                         }
                     }
@@ -40067,7 +40067,7 @@
                 ],
                 "summary": "Change your password",
                 "description": "A person changes their own, and the first sentence alone is what a reauthentication shows as what is about to be done. The new password is judged before the reauthentication is looked at, and a password refused is `invalidArgument` naming `password`, with the reauthentication left to be used. The change asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the password in use beside it, so a signed-in browser and a recovery code never stand in for a password.\n\nThe new password ends every other browser's sign-in session of the person and keeps this one, uses up their unused links, and, where they had a password, announces `password.changed`, which tells them. Only the person themselves changes it, from the browser signed in to the session their token names; any other person's id is answered as not found by the layer, before the input or the reauthentication is looked at.",
-                "operationId": "changeOwnPassword",
+                "operationId": "setOwnPassword",
                 "x-builtIn": {
                     "for": [
                         "own"
@@ -40112,7 +40112,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/changeOwnPasswordRequest"
+                                "$ref": "#/components/schemas/setOwnPasswordRequest"
                             }
                         }
                     }
@@ -49103,7 +49103,7 @@
                 ],
                 "summary": "Set a tax class by its key, making it where there is none",
                 "description": "Its name, whether it is taxed, and on whose advice. Switching a class to taxed takes the advice it was switched on and a rate already added to it, which may start on a later day, so a taxed class never charges nothing by mistake; the audit trail records who did it. A new rate is added to a class by itself, and a rate already in force is never changed here.\n\nThe tax table is kept under `money.taxClass.edit`, which the treasurer's role and the system admin hold, and each change asks for a reauthentication.",
-                "operationId": "changeTaxClass",
+                "operationId": "setTaxClass",
                 "x-permission": "money.taxClass.edit",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "recent",
@@ -49150,7 +49150,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/changeTaxClassRequest"
+                                "$ref": "#/components/schemas/setTaxClassRequest"
                             }
                         }
                     }
@@ -57375,9 +57375,9 @@
                 "tags": [
                     "graceExtensions"
                 ],
-                "summary": "Extend the grace of one membership to a day, with a reason",
+                "summary": "Set the grace extension of one membership to a day, with a reason",
                 "description": "It gives the member more time after a failed payment, while the membership stands in grace and for the term then unpaid, to no more than a setting's days from today. The membership stands in grace through the later of the day and its plan's own grace, and lapses the day after, with access and the final notice following its standing. Nothing is charged and nothing is owed by it. Extending it again adds a newer extension, which answers from then on; the same day and reason again is answered as it stands. Nobody extends the grace of a membership that covers them, and a key is refused its maker's.\n\nAn integration key given the permission extends one as an admin does, and the extension names the key.",
-                "operationId": "extendGrace",
+                "operationId": "setGraceExtension",
                 "x-permission": "money.graceExtension.edit",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -57427,7 +57427,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/extendGraceRequest"
+                                "$ref": "#/components/schemas/setGraceExtensionRequest"
                             }
                         }
                     }
@@ -72058,7 +72058,7 @@
                 ],
                 "summary": "Message the class",
                 "description": "A message to the people registered for a session, each told on the channels they chose, a guardian of one under 18 among them, and written into each registration's thread where it has one open, so a reply comes back there. The answer is how many people it told; nobody is named in it. The idempotency key is required, so a message sent twice is sent once.\n\nAn integration key given the permission sends one as a person does, and each thread records the key as who wrote it.",
-                "operationId": "sendSessionMessage",
+                "operationId": "messageSession",
                 "x-permission": "events.session.message",
                 "x-builtIn": {
                     "for": [
@@ -72109,7 +72109,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/sendSessionMessageRequest"
+                                "$ref": "#/components/schemas/messageSessionRequest"
                             }
                         }
                     }
@@ -74266,9 +74266,9 @@
                 "tags": [
                     "calendarFeeds"
                 ],
-                "summary": "Make the secret address of one's own calendar feed, behind a recent reauthentication",
+                "summary": "Reset the secret address of one's own calendar feed, behind a recent reauthentication",
                 "description": "The answer carries the address this once and never again: the server keeps a fingerprint of its secret alone, so a lost address is replaced by a new one. A new address stops the one before at once. No idempotency key is taken, since a kept answer would hold the address, and a second press makes one more address, which stops the first. A person's own alone: nobody makes another's, and no key does.",
-                "operationId": "makeCalendarFeedUrl",
+                "operationId": "resetCalendarFeedUrl",
                 "x-builtIn": {
                     "for": [
                         "own"
@@ -76949,9 +76949,9 @@
                 "tags": [
                     "registrations"
                 ],
-                "summary": "Mark a person a no-show at a session, there and then",
+                "summary": "Set a person's no-show at a session, there and then",
                 "description": "A registration confirmed, at a session whose day has come, where the person is not checked in. The mark changes nothing of whether they attended, and a check-in clears it. A repeat is answered as it stands. Once attendance is submitted only an admin who manages events marks one. The answer is the person's row of the roster.",
-                "operationId": "markRegistrationNoShow",
+                "operationId": "setRegistrationNoShow",
                 "x-permission": "events.attendance.edit",
                 "x-builtIn": {
                     "for": [
@@ -81498,9 +81498,9 @@
                 "tags": [
                     "registrationMessages"
                 ],
-                "summary": "Mark the messages about a registration read",
+                "summary": "Set the read mark of the messages about a registration",
                 "description": "Every message of its thread written up to now is read by the caller's person, so the roster counts none of them as unread to them. Whoever reads the thread marks it. It sets a state, so a repeat changes nothing more; an integration key that calls alone has no person, marks nothing and is answered as one that did.",
-                "operationId": "markRegistrationMessagesRead",
+                "operationId": "setRegistrationMessagesReadMark",
                 "x-permission": "events.registrationMessage.view",
                 "x-builtIn": {
                     "for": [
@@ -95722,9 +95722,9 @@
                 "tags": [
                     "hardware"
                 ],
-                "summary": "Report the calling hardware's health",
+                "summary": "Set the calling hardware's health",
                 "description": "Every fault it has now, each a code, a part and one line of text, which replaces its last report whole; an empty list says it is well. The report may also say what the piece shows and since when, kept with it. A fault of the update while an order to run a release stands is kept with that order, so the answer that says the update was not taken still gives it once the piece has cleared it. It takes no permission, and only a key tied to a piece of hardware reports by it, so it is public and its own code refuses a call that brought no key: a key tied to no piece is answered as not found. The report is kept with no audit entry and moves nothing but the report and the order's fault; a call with the piece's key is stamped as any of its calls is. It is answered with no body. The port it takes hooks on is placed at the address the call came from, as the caller's address is settled, never one it states: a call through the connector, or carried by a frontend, places none.",
-                "operationId": "reportHardwareHealth",
+                "operationId": "setHardwareHealth",
                 "x-permission": "public",
                 "x-rateLimitClass": "integration",
                 "x-reauthentication": "none",
@@ -95751,7 +95751,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/reportHardwareHealthRequest"
+                                "$ref": "#/components/schemas/setHardwareHealthRequest"
                             }
                         }
                     }
@@ -104708,9 +104708,9 @@
                 "tags": [
                     "messages"
                 ],
-                "summary": "Change what a person chose for one notification",
+                "summary": "Set what a person chose for one notification",
                 "description": "The channels they want it on, in the order they want them tried, or none, which switches it off. A notification about the person's own money, registrations, agreements, certifications, security or a closure over a session they teach cannot be switched off, so at least one channel stays on; text is chosen only by a person who consented to texts at their confirmed number. A notice that goes everywhere still does, whatever is chosen.",
-                "operationId": "changePersonNotificationPreference",
+                "operationId": "setPersonNotificationPreference",
                 "x-builtIn": {
                     "for": [
                         "own"
@@ -104764,7 +104764,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/changePersonNotificationPreferenceRequest"
+                                "$ref": "#/components/schemas/setPersonNotificationPreferenceRequest"
                             }
                         }
                     }
@@ -105875,9 +105875,9 @@
                 "tags": [
                     "textConsents"
                 ],
-                "summary": "Record a person's consent to texts",
+                "summary": "Set a person's consent to texts",
                 "description": "At their own number for messages, which was confirmed as theirs, with the version of the wording they were shown, which is kept with the consent. The person gives it themselves: a session an admin hands over to them gives none, since consent to texts is not one of its forms. A consent they held at another number, or for another wording, is withdrawn by it; the same consent given again changes nothing, so the call may be repeated.",
-                "operationId": "giveTextConsent",
+                "operationId": "setTextConsent",
                 "x-builtIn": {
                     "for": [
                         "own",
@@ -105932,7 +105932,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/giveTextConsentRequest"
+                                "$ref": "#/components/schemas/setTextConsentRequest"
                             }
                         }
                     }
@@ -106374,9 +106374,9 @@
                 "tags": [
                     "mailingLists"
                 ],
-                "summary": "Choose what an address is sent",
+                "summary": "Set what an address is sent",
                 "description": "Called with the token a link to manage an address's subscriptions was exchanged for, which may name no person. The lists named are chosen and every other list shown is left, or the address leaves every list, a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would change nothing writes nothing. A list the import source is in charge of is not changed here. Where the link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.",
-                "operationId": "changeAddressSubscriptions",
+                "operationId": "setAddressSubscriptions",
                 "x-builtIn": {
                     "for": [
                         "own",
@@ -106428,7 +106428,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/changeAddressSubscriptionsRequest"
+                                "$ref": "#/components/schemas/setAddressSubscriptionsRequest"
                             }
                         }
                     }
@@ -107671,9 +107671,9 @@
                 "tags": [
                     "mailingLists"
                 ],
-                "summary": "Ask for an address to join a mailing list",
+                "summary": "Subscribe an address to a mailing list, once its owner confirms",
                 "description": "The public's sign-up. Nothing is added: the address's owner is sent an email that asks them to confirm, and the address is on the list only once they press the button its link leads to.\n\nIt answers the same way, and in the same time, whatever is on file: it reads nothing about the address and pushes the work to a job, which sends the email where it can, so nobody learns whose address it is, whether it is on the list, or whether it was sent anything. The first email to an address carries nothing the caller typed, and each address is counted under the one count every email to a typed address shares, so nobody can have the system mail an address over and over. A list that does not take sign-ups from the public is not found. The idempotency key is required, so a sign-up sent twice is asked once.",
-                "operationId": "requestListSubscription",
+                "operationId": "subscribeToMailingList",
                 "x-permission": "public",
                 "x-rateLimitClass": "publicWriting",
                 "x-reauthentication": "none",
@@ -107714,7 +107714,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/requestListSubscriptionRequest"
+                                "$ref": "#/components/schemas/subscribeToMailingListRequest"
                             }
                         }
                     }
@@ -107953,9 +107953,9 @@
                 "tags": [
                     "mailingLists"
                 ],
-                "summary": "Choose one mailing list for a person, or leave it",
+                "summary": "Set whether a person is subscribed to one mailing list",
                 "description": "For the email address known to be theirs, the one lists are sent to, which needs no email to confirm it since it is known to be theirs already. Only the person chooses, signed in or by their personal token. The choice is their own act, kept for ever, and one that would change nothing writes nothing. A list the import source is in charge of is not changed here. A list that does not concern the person is refused exactly as an id that names no list.",
-                "operationId": "changePersonMailingListSubscription",
+                "operationId": "setPersonMailingListSubscription",
                 "x-builtIn": {
                     "for": [
                         "own",
@@ -107997,7 +107997,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/changePersonMailingListSubscriptionRequest"
+                                "$ref": "#/components/schemas/setPersonMailingListSubscriptionRequest"
                             }
                         }
                     }
@@ -132753,9 +132753,9 @@
                 "tags": [
                     "search"
                 ],
-                "summary": "Order the search copy rebuilt from the records, one group or all of them",
+                "summary": "Rebuild the search copy from the records, one group or all of them",
                 "description": "It answers at once with what was ordered, and a worker writes every document of the group again and removes what has no record; readSearchState says while it runs. It writes no record. Where search is not set up it is refused, and so it is while another run brings the copy in step, a rebuild or the hourly catch-up.",
-                "operationId": "startSearchRebuild",
+                "operationId": "rebuildSearch",
                 "x-permission": "system.searchState.rebuild",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
@@ -132791,7 +132791,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/startSearchRebuildRequest"
+                                "$ref": "#/components/schemas/rebuildSearchRequest"
                             }
                         }
                     }
@@ -142432,39 +142432,6 @@
                     }
                 }
             },
-            "changeAddressSubscriptionsRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "subscribed"
-                ],
-                "examples": [
-                    {
-                        "subscribed": [
-                            "Sample0M"
-                        ],
-                        "unsubscribedFromEveryList": false
-                    }
-                ],
-                "properties": {
-                    "subscribed": {
-                        "type": "array",
-                        "uniqueItems": true,
-                        "items": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z0-9]{8}$",
-                            "minLength": 1
-                        },
-                        "maxItems": 200,
-                        "description": "The ids of the lists the address is to be sent, each one of the lists shown to it; each other list shown to it is left. A list not shown to it is refused with unknownReference."
-                    },
-                    "unsubscribedFromEveryList": {
-                        "type": "boolean",
-                        "default": false,
-                        "description": "True to leave every list, a computed list's included, for good until the address's owner chooses one again; then no list is named."
-                    }
-                }
-            },
             "changeAffiliationTypeRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -143298,22 +143265,6 @@
                     }
                 }
             },
-            "changeOwnPasswordRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "password"
-                ],
-                "properties": {
-                    "password": {
-                        "type": "string",
-                        "maxLength": 1000,
-                        "minLength": 1,
-                        "x-secret": true,
-                        "description": "The new password. It has at least the least length the person's sign-in security answers and is not one that has been made public; any characters will do."
-                    }
-                }
-            },
             "changePersonDateOfBirthRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -143332,46 +143283,84 @@
                     }
                 }
             },
-            "changePersonMailingListSubscriptionRequest": {
+            "changePersonProgramFieldsRequest": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                    "subscribed"
+                    "program"
                 ],
-                "examples": [
-                    {
-                        "subscribed": true
-                    }
-                ],
+                "minProperties": 2,
+                "description": "The program, and only the fields it lists are set. The program is sent with at least one field.",
                 "properties": {
-                    "subscribed": {
-                        "type": "boolean",
-                        "description": "True for the person's address to be sent the list, false to leave it."
-                    }
-                }
-            },
-            "changePersonNotificationPreferenceRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "channels"
-                ],
-                "examples": [
-                    {
-                        "channels": [
-                            "chatDirectMessage",
-                            "email"
-                        ]
-                    }
-                ],
-                "properties": {
-                    "channels": {
+                    "program": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{8}$",
+                        "minLength": 1,
+                        "description": "The program whose list of the fields its instructors may set names each field sent: one through which the person is the caller's student, or any the caller may read, for a field they set by its own set for every person. Each field sent is one the person's read with this program answers in programFields.settable; any other, a person who is not the caller's student through it, or a program that is not one they hold members.programField.edit within, is refused with permissionMissing."
+                    },
+                    "dateOfBirth": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date",
+                        "minLength": 1,
+                        "description": "The day the person was born: a day no later than today; null removes it. Refused with inChargeElsewhere while the import source is in charge of the person's details."
+                    },
+                    "emergencyContact": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/emergencyContactInput"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "Who to call in an emergency; null removes it."
+                    },
+                    "profileFields": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/channel"
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "fieldKey",
+                                "value"
+                            ],
+                            "properties": {
+                                "fieldKey": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][A-Za-z0-9]{0,39}$",
+                                    "description": "The key of a field in use."
+                                },
+                                "value": {
+                                    "oneOf": [
+                                        {
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "number"
+                                        },
+                                        {
+                                            "type": "boolean"
+                                        },
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ],
+                                    "description": "The value in its field's type's form, as setPersonProfileFields takes it; null clears it. A value that does not fit the field's type is refused as invalidArgument naming it, and nothing is set."
+                                }
+                            }
                         },
-                        "maxItems": 4,
-                        "description": "The channels the person wants the notification on, in the order they want them tried, each one the notification goes on and each named once; an empty list switches it off, which a notification that cannot be switched off refuses, and text needs the person's consent to texts first."
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "description": "Values of the organization's fields, each field named once and each one the program lists. A field named twice, or one not in use, is refused with invalidArgument naming it, and nothing is set."
                     }
                 }
             },
@@ -144284,38 +144273,6 @@
                     },
                     "posting": {
                         "$ref": "#/components/schemas/taskListPostingInput"
-                    }
-                }
-            },
-            "changeTaxClassRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "name",
-                    "taxed"
-                ],
-                "examples": [
-                    {
-                        "name": "Goods taken home",
-                        "taxed": true,
-                        "advisedBy": "The accountant, by letter."
-                    }
-                ],
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 100
-                    },
-                    "taxed": {
-                        "type": "boolean",
-                        "description": "Whether the lines in the class are taxed, with the taxes the class holds."
-                    },
-                    "advisedBy": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 500,
-                        "description": "On whose advice the class is set, such as the accountant who confirmed it. Required where it is taxed; left out, no advice is recorded."
                     }
                 }
             },
@@ -150811,34 +150768,6 @@
                     }
                 }
             },
-            "extendGraceRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "until",
-                    "reason"
-                ],
-                "examples": [
-                    {
-                        "until": "2030-01-31",
-                        "reason": "The member is between jobs and will pay at the end of the month."
-                    }
-                ],
-                "properties": {
-                    "until": {
-                        "type": "string",
-                        "format": "date",
-                        "minLength": 1,
-                        "description": "The last day of grace, in the organization's time zone, from today to no more than the setting graceExtensionMostDays from today (90 by default). The membership stands in grace through it, or through the plan's own grace where that runs later, and lapses the day after."
-                    },
-                    "reason": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 500,
-                        "description": "Why the grace is extended, as the admin writes it. The member is not shown it."
-                    }
-                }
-            },
             "factorProof": {
                 "type": "object",
                 "additionalProperties": false,
@@ -151699,34 +151628,6 @@
                         "minLength": 1,
                         "x-secret": true,
                         "description": "The code from the authenticator app as typed, a recovery code as typed, the browser's answer to the passkey challenge as JSON, or the person's password on a development machine. A password is at most 1000 characters."
-                    }
-                }
-            },
-            "giveTextConsentRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "phone",
-                    "wordingVersion"
-                ],
-                "examples": [
-                    {
-                        "phone": "+1 555 010 4477",
-                        "wordingVersion": "3f9a0c1d2b4e5f60"
-                    }
-                ],
-                "properties": {
-                    "phone": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 40,
-                        "description": "The number the person agrees to be texted at, as written: it is their own number for messages, confirmed as theirs, and is compared by its digits."
-                    },
-                    "wordingVersion": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{16}$",
-                        "minLength": 1,
-                        "description": "The version of the consent wording the person was shown, as readPersonTextConsent gives it: the current one."
                     }
                 }
             },
@@ -159542,6 +159443,36 @@
                     }
                 }
             },
+            "messageSessionRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "subject",
+                    "body"
+                ],
+                "examples": [
+                    {
+                        "subject": "Bring safety glasses on Saturday",
+                        "body": "We start at ten sharp. Wear closed-toe shoes."
+                    }
+                ],
+                "properties": {
+                    "subject": {
+                        "type": "string",
+                        "pattern": "^(?!.*\\n)[^\\x00-\\x1F\\x7F]*[^\\x00-\\x20\\x7F][^\\x00-\\x1F\\x7F]*$",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The subject line, one line that is not blank."
+                    },
+                    "body": {
+                        "type": "string",
+                        "pattern": "^[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]*$",
+                        "minLength": 1,
+                        "maxLength": 3700,
+                        "description": "The message, plain text, sent as written."
+                    }
+                }
+            },
             "messageSource": {
                 "type": "string",
                 "enum": [
@@ -163660,7 +163591,7 @@
                                 "type": "null"
                             }
                         ],
-                        "description": "Which of the fields the program the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonProgramFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no program.",
+                        "description": "Which of the fields the program the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer changePersonProgramFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no program.",
                         "x-readAlone": true
                     },
                     "included": {
@@ -169371,6 +169302,29 @@
                     }
                 }
             },
+            "rebuildSearchRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "group": {
+                        "type": "string",
+                        "enum": [
+                            "people",
+                            "sessions",
+                            "programs",
+                            "certifications",
+                            "invoices",
+                            "payments",
+                            "documents",
+                            "plans",
+                            "roles",
+                            "clients",
+                            "plugins"
+                        ],
+                        "description": "The group to rebuild, by its key. Left out for every group."
+                    }
+                }
+            },
             "recordAffiliationRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -174387,109 +174341,6 @@
                 ],
                 "description": "What a column of a report holds: how each of its cells is written.\n\n- `text`: Text, as written.\n- `integer`: A whole number, such as a count.\n- `date`: A day, written `Y-m-d` in the organization's time zone.\n- `boolean`: Yes or no.\n- `money`: An amount of money: a cell's value is a whole count of minor units, and its `currency` the ISO 4217 code, each currency being totaled apart, by the report from the ledger's reader, never by adding cells."
             },
-            "reportHardwareHealthRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "version",
-                    "faults"
-                ],
-                "description": "The report, whole: both fields are sent, and it replaces the last report.",
-                "examples": [
-                    {
-                        "version": "0.3.0",
-                        "faults": [
-                            {
-                                "code": "updateFailed",
-                                "part": "update",
-                                "text": "The update to 0.4.0 is refused: its signature does not match"
-                            }
-                        ],
-                        "hookPort": 8437
-                    }
-                ],
-                "properties": {
-                    "version": {
-                        "type": "string",
-                        "maxLength": 32,
-                        "minLength": 1,
-                        "description": "The version the hardware runs, as its User-Agent states it. Taken and not kept: the version a piece states is the one its calls' User-Agent gives."
-                    },
-                    "faults": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "additionalProperties": false,
-                            "required": [
-                                "code",
-                                "part",
-                                "text"
-                            ],
-                            "properties": {
-                                "code": {
-                                    "type": "string",
-                                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
-                                    "maxLength": 64,
-                                    "minLength": 1,
-                                    "description": "What is wrong, a short code of the hardware's own: a letter, then letters and digits. The reader's are latchFault, inputDown, outputDown, updateFailed and updateWentBack."
-                                },
-                                "part": {
-                                    "type": "string",
-                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
-                                    "maxLength": 64,
-                                    "minLength": 1,
-                                    "description": "The part it is wrong with: letters, digits, dots, dashes and underscores, beginning with a letter or a digit. A fault of the part update while an order to run a release stands is kept with that order."
-                                },
-                                "text": {
-                                    "type": "string",
-                                    "pattern": "^[^\\x00-\\x1F\\x7F]*$",
-                                    "maxLength": 500,
-                                    "minLength": 1,
-                                    "description": "One line that says what is wrong, for a person, with no line break or control character. Words that hold what could be a card number are not kept."
-                                }
-                            }
-                        },
-                        "maxItems": 16,
-                        "description": "Every fault the hardware has now, at most 16; an empty list says it is well."
-                    },
-                    "hookPort": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "minimum": 1024,
-                        "maximum": 65535,
-                        "description": "The port the hardware takes hooks on, from 1024 to 65535, at the address this call comes from; null, or left out, for none, which clears where its hooks go. Hardware that is a browser sends none."
-                    },
-                    "showing": {
-                        "type": [
-                            "object",
-                            "null"
-                        ],
-                        "additionalProperties": false,
-                        "required": [
-                            "url",
-                            "since"
-                        ],
-                        "properties": {
-                            "url": {
-                                "type": "string",
-                                "pattern": "^https?://[^\\x00-\\x20\\x7F]+$",
-                                "maxLength": 2048,
-                                "minLength": 1,
-                                "description": "The address shown: an absolute http or https address of at most 2,048 characters, with no control character. Words that hold what could be a card number are not kept."
-                            },
-                            "since": {
-                                "type": "string",
-                                "format": "date-time",
-                                "minLength": 1,
-                                "description": "When the hardware began to show it."
-                            }
-                        },
-                        "description": "What the hardware shows now, as a wall display's browser was started on it; null, or left out, where it says nothing. Kept with the report."
-                    }
-                }
-            },
             "reportList": {
                 "type": "object",
                 "additionalProperties": false,
@@ -174994,27 +174845,6 @@
                 "examples": [
                     "Kq7m8sHd"
                 ]
-            },
-            "requestListSubscriptionRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "address"
-                ],
-                "examples": [
-                    {
-                        "address": "someone@example.org"
-                    }
-                ],
-                "properties": {
-                    "address": {
-                        "type": "string",
-                        "format": "email",
-                        "maxLength": 320,
-                        "minLength": 1,
-                        "description": "The email address to send the list to. Its owner is sent an email that asks them to confirm, and it is on the list only once they do. The answer is the same whatever the address, and each address is limited in how often it is asked for."
-                    }
-                }
             },
             "requestOwnSignInAddressChangeRequest": {
                 "type": "object",
@@ -177325,36 +177155,6 @@
                         "minLength": 1,
                         "maxLength": 4000,
                         "description": "What to say, as plain text, from 1 to 4,000 characters. It is sent as written: nothing in it is read as markup."
-                    }
-                }
-            },
-            "sendSessionMessageRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "subject",
-                    "body"
-                ],
-                "examples": [
-                    {
-                        "subject": "Bring safety glasses on Saturday",
-                        "body": "We start at ten sharp. Wear closed-toe shoes."
-                    }
-                ],
-                "properties": {
-                    "subject": {
-                        "type": "string",
-                        "pattern": "^(?!.*\\n)[^\\x00-\\x1F\\x7F]*[^\\x00-\\x20\\x7F][^\\x00-\\x1F\\x7F]*$",
-                        "minLength": 1,
-                        "maxLength": 200,
-                        "description": "The subject line, one line that is not blank."
-                    },
-                    "body": {
-                        "type": "string",
-                        "pattern": "^[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]*$",
-                        "minLength": 1,
-                        "maxLength": 3700,
-                        "description": "The message, plain text, sent as written."
                     }
                 }
             },
@@ -180063,6 +179863,39 @@
                     }
                 }
             },
+            "setAddressSubscriptionsRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "subscribed"
+                ],
+                "examples": [
+                    {
+                        "subscribed": [
+                            "Sample0M"
+                        ],
+                        "unsubscribedFromEveryList": false
+                    }
+                ],
+                "properties": {
+                    "subscribed": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9]{8}$",
+                            "minLength": 1
+                        },
+                        "maxItems": 200,
+                        "description": "The ids of the lists the address is to be sent, each one of the lists shown to it; each other list shown to it is left. A list not shown to it is refused with unknownReference."
+                    },
+                    "unsubscribedFromEveryList": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "True to leave every list, a computed list's included, for good until the address's owner chooses one again; then no list is named."
+                    }
+                }
+            },
             "setAreaAgeLinesRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -180296,6 +180129,34 @@
                     }
                 }
             },
+            "setGraceExtensionRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "until",
+                    "reason"
+                ],
+                "examples": [
+                    {
+                        "until": "2030-01-31",
+                        "reason": "The member is between jobs and will pay at the end of the month."
+                    }
+                ],
+                "properties": {
+                    "until": {
+                        "type": "string",
+                        "format": "date",
+                        "minLength": 1,
+                        "description": "The last day of grace, in the organization's time zone, from today to no more than the setting graceExtensionMostDays from today (90 by default). The membership stands in grace through it, or through the plan's own grace where that runs later, and lapses the day after."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "Why the grace is extended, as the admin writes it. The member is not shown it."
+                    }
+                }
+            },
             "setHardwareCredentialTypesRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -180321,6 +180182,109 @@
                         "minItems": 1,
                         "maxItems": 3,
                         "description": "The types of credential it reads, one or more, each once, sent whole: what its maker says it reads, each one its type may read (x-catalogues.hardwareTypes, credentialTypes). A credential of another type shown to it is answered as one that belongs to nobody, so a reader that has no card reader never reads an access card's number."
+                    }
+                }
+            },
+            "setHardwareHealthRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "version",
+                    "faults"
+                ],
+                "description": "The report, whole: both fields are sent, and it replaces the last report.",
+                "examples": [
+                    {
+                        "version": "0.3.0",
+                        "faults": [
+                            {
+                                "code": "updateFailed",
+                                "part": "update",
+                                "text": "The update to 0.4.0 is refused: its signature does not match"
+                            }
+                        ],
+                        "hookPort": 8437
+                    }
+                ],
+                "properties": {
+                    "version": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "description": "The version the hardware runs, as its User-Agent states it. Taken and not kept: the version a piece states is the one its calls' User-Agent gives."
+                    },
+                    "faults": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "code",
+                                "part",
+                                "text"
+                            ],
+                            "properties": {
+                                "code": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                                    "maxLength": 64,
+                                    "minLength": 1,
+                                    "description": "What is wrong, a short code of the hardware's own: a letter, then letters and digits. The reader's are latchFault, inputDown, outputDown, updateFailed and updateWentBack."
+                                },
+                                "part": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+                                    "maxLength": 64,
+                                    "minLength": 1,
+                                    "description": "The part it is wrong with: letters, digits, dots, dashes and underscores, beginning with a letter or a digit. A fault of the part update while an order to run a release stands is kept with that order."
+                                },
+                                "text": {
+                                    "type": "string",
+                                    "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "description": "One line that says what is wrong, for a person, with no line break or control character. Words that hold what could be a card number are not kept."
+                                }
+                            }
+                        },
+                        "maxItems": 16,
+                        "description": "Every fault the hardware has now, at most 16; an empty list says it is well."
+                    },
+                    "hookPort": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1024,
+                        "maximum": 65535,
+                        "description": "The port the hardware takes hooks on, from 1024 to 65535, at the address this call comes from; null, or left out, for none, which clears where its hooks go. Hardware that is a browser sends none."
+                    },
+                    "showing": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": false,
+                        "required": [
+                            "url",
+                            "since"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": "string",
+                                "pattern": "^https?://[^\\x00-\\x20\\x7F]+$",
+                                "maxLength": 2048,
+                                "minLength": 1,
+                                "description": "The address shown: an absolute http or https address of at most 2,048 characters, with no control character. Words that hold what could be a card number are not kept."
+                            },
+                            "since": {
+                                "type": "string",
+                                "format": "date-time",
+                                "minLength": 1,
+                                "description": "When the hardware began to show it."
+                            }
+                        },
+                        "description": "What the hardware shows now, as a wall display's browser was started on it; null, or left out, where it says nothing. Kept with the report."
                     }
                 }
             },
@@ -180524,6 +180488,22 @@
                     }
                 }
             },
+            "setOwnPasswordRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "password"
+                ],
+                "properties": {
+                    "password": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "minLength": 1,
+                        "x-secret": true,
+                        "description": "The new password. It has at least the least length the person's sign-in security answers and is not one that has been made public; any characters will do."
+                    }
+                }
+            },
             "setPasswordFromLinkRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -180594,6 +180574,24 @@
                     }
                 }
             },
+            "setPersonMailingListSubscriptionRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "subscribed"
+                ],
+                "examples": [
+                    {
+                        "subscribed": true
+                    }
+                ],
+                "properties": {
+                    "subscribed": {
+                        "type": "boolean",
+                        "description": "True for the person's address to be sent the list, false to leave it."
+                    }
+                }
+            },
             "setPersonNoteRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -180615,6 +180613,31 @@
                         "maxLength": 10000,
                         "minLength": 1,
                         "description": "The whole note, as plain text of up to 10,000 characters, in place of the one before. A tab and the end of a line are taken. Null clears it."
+                    }
+                }
+            },
+            "setPersonNotificationPreferenceRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "channels"
+                ],
+                "examples": [
+                    {
+                        "channels": [
+                            "chatDirectMessage",
+                            "email"
+                        ]
+                    }
+                ],
+                "properties": {
+                    "channels": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/channel"
+                        },
+                        "maxItems": 4,
+                        "description": "The channels the person wants the notification on, in the order they want them tried, each one the notification goes on and each named once; an empty list switches it off, which a notification that cannot be switched off refuses, and text needs the person's consent to texts first."
                     }
                 }
             },
@@ -180697,87 +180720,6 @@
                         "minItems": 1,
                         "maxItems": 100,
                         "description": "The values to set, each field named once. A field named twice, a field not in use, and one whose values the caller does not see of the person are each refused as invalidArgument naming it, and nothing is set."
-                    }
-                }
-            },
-            "setPersonProgramFieldsRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "program"
-                ],
-                "minProperties": 2,
-                "description": "The program, and only the fields it lists are set. The program is sent with at least one field.",
-                "properties": {
-                    "program": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9]{8}$",
-                        "minLength": 1,
-                        "description": "The program whose list of the fields its instructors may set names each field sent: one through which the person is the caller's student, or any the caller may read, for a field they set by its own set for every person. Each field sent is one the person's read with this program answers in programFields.settable; any other, a person who is not the caller's student through it, or a program that is not one they hold members.programField.edit within, is refused with permissionMissing."
-                    },
-                    "dateOfBirth": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date",
-                        "minLength": 1,
-                        "description": "The day the person was born: a day no later than today; null removes it. Refused with inChargeElsewhere while the import source is in charge of the person's details."
-                    },
-                    "emergencyContact": {
-                        "oneOf": [
-                            {
-                                "$ref": "#/components/schemas/emergencyContactInput"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "description": "Who to call in an emergency; null removes it."
-                    },
-                    "profileFields": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "additionalProperties": false,
-                            "required": [
-                                "fieldKey",
-                                "value"
-                            ],
-                            "properties": {
-                                "fieldKey": {
-                                    "type": "string",
-                                    "pattern": "^[a-z][A-Za-z0-9]{0,39}$",
-                                    "description": "The key of a field in use."
-                                },
-                                "value": {
-                                    "oneOf": [
-                                        {
-                                            "type": "string"
-                                        },
-                                        {
-                                            "type": "number"
-                                        },
-                                        {
-                                            "type": "boolean"
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        {
-                                            "type": "null"
-                                        }
-                                    ],
-                                    "description": "The value in its field's type's form, as setPersonProfileFields takes it; null clears it. A value that does not fit the field's type is refused as invalidArgument naming it, and nothing is set."
-                                }
-                            }
-                        },
-                        "minItems": 1,
-                        "maxItems": 100,
-                        "description": "Values of the organization's fields, each field named once and each one the program lists. A field named twice, or one not in use, is refused with invalidArgument naming it, and nothing is set."
                     }
                 }
             },
@@ -181291,6 +181233,66 @@
                         "pattern": "^[A-Za-z0-9]{8}$",
                         "minLength": 1,
                         "description": "The person the task is assigned to: the caller, or another person who holds one of the task list's roles."
+                    }
+                }
+            },
+            "setTaxClassRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "taxed"
+                ],
+                "examples": [
+                    {
+                        "name": "Goods taken home",
+                        "taxed": true,
+                        "advisedBy": "The accountant, by letter."
+                    }
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                    },
+                    "taxed": {
+                        "type": "boolean",
+                        "description": "Whether the lines in the class are taxed, with the taxes the class holds."
+                    },
+                    "advisedBy": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "On whose advice the class is set, such as the accountant who confirmed it. Required where it is taxed; left out, no advice is recorded."
+                    }
+                }
+            },
+            "setTextConsentRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "phone",
+                    "wordingVersion"
+                ],
+                "examples": [
+                    {
+                        "phone": "+1 555 010 4477",
+                        "wordingVersion": "3f9a0c1d2b4e5f60"
+                    }
+                ],
+                "properties": {
+                    "phone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "description": "The number the person agrees to be texted at, as written: it is their own number for messages, confirmed as theirs, and is compared by its digits."
+                    },
+                    "wordingVersion": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{16}$",
+                        "minLength": 1,
+                        "description": "The version of the consent wording the person was shown, as readPersonTextConsent gives it: the current one."
                     }
                 }
             },
@@ -182819,29 +182821,6 @@
                     }
                 }
             },
-            "startSearchRebuildRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "properties": {
-                    "group": {
-                        "type": "string",
-                        "enum": [
-                            "people",
-                            "sessions",
-                            "programs",
-                            "certifications",
-                            "invoices",
-                            "payments",
-                            "documents",
-                            "plans",
-                            "roles",
-                            "clients",
-                            "plugins"
-                        ],
-                        "description": "The group to rebuild, by its key. Left out for every group."
-                    }
-                }
-            },
             "startSessionPurchaseRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -183046,6 +183025,27 @@
                             "null"
                         ],
                         "description": "Whether the person lets the organization quote their words on its website and in its publicity. Left out, or null, where they did not say, which is not a permission."
+                    }
+                }
+            },
+            "subscribeToMailingListRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "address"
+                ],
+                "examples": [
+                    {
+                        "address": "someone@example.org"
+                    }
+                ],
+                "properties": {
+                    "address": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 320,
+                        "minLength": 1,
+                        "description": "The email address to send the list to. Its owner is sent an email that asks them to confirm, and it is on the list only once they do. The answer is the same whatever the address, and each address is limited in how often it is asked for."
                     }
                 }
             },

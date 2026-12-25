@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /portal/registrations/calendar-feed-url`: make the secret address of the person's own calendar
- * feed (EVT-14, API-23, `makeCalendarFeedUrl`), which stops the one before. It asks for
+ * feed (EVT-14, API-23, `resetCalendarFeedUrl`), which stops the one before. It asks for
  * a recent reauthentication: the browser is sent back to the registrations page with the dialog, and the
  * form is sent again once it is given (App\Services\Admin\Reauthentications, SEC-59). The address is a
  * credential: it is drawn in the card "Your calendar" on the page that answers this request and on no
@@ -53,9 +53,9 @@ final readonly class MakeCalendarFeedUrl
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $made = $this->api->makeCalendarFeedUrl($token->person->id);
+        $made = $this->api->resetCalendarFeedUrl($token->person->id);
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'makeCalendarFeedUrl', self::FORM, $backTo, ['personId' => $token->person->id]);
+            return $this->outcome->refused($request, $made, 'resetCalendarFeedUrl', self::FORM, $backTo, ['personId' => $token->person->id]);
         }
 
         return $this->page->page($request, $made, 201);

@@ -85,7 +85,7 @@ final class ProgramFieldSettableTest extends ProgramFieldsTestCase
         $this->setFields($student, $program, ['dateOfBirth' => '1990-04-05', 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550111']], $everything)->assertStatus(200);
         $stored = $this->stored(Person::class)->whereKey($student->id)->sole();
         $this->assertSame(['1990-04-05', 'Sample Contact'], [$stored->date_of_birth, $stored->emergency_contact_name]);
-        $named = $this->throughPrograms($student->public_id, 'setPersonProgramFields');
+        $named = $this->throughPrograms($student->public_id, 'changePersonProgramFields');
         $this->assertNotSame([], $named, 'The set is audited.');
         $this->assertSame(array_fill(0, count($named), $program->public_id), $named, 'Each change names the program, though they are not on its list.');
     }

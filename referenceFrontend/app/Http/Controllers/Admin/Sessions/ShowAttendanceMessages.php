@@ -71,7 +71,7 @@ final readonly class ShowAttendanceMessages
         if ($registration instanceof Refusal) {
             return $this->responses->refusedPage($registration, 'readRegistration', 'Messages');
         }
-        $this->api->markRegistrationMessagesRead($registrationId);
+        $this->api->setRegistrationMessagesReadMark($registrationId);
         $at = ['sessionId' => $sessionId, 'registrationId' => $registrationId];
 
         return new Response($this->views->make('portal.registrations.messages', [

@@ -14,7 +14,6 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Pricing\AddTaxRate;
 use App\Http\Controllers\Api\Pricing\ChangeDiscountCode;
-use App\Http\Controllers\Api\Pricing\ChangeTaxClass;
 use App\Http\Controllers\Api\Pricing\CreateDiscountCode;
 use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
 use App\Http\Controllers\Api\Pricing\QuotePrice;
@@ -24,6 +23,7 @@ use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Controllers\Api\Pricing\SetItemTaxClass;
 use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
 use App\Http\Controllers\Api\Pricing\SetProgramTaxClass;
+use App\Http\Controllers\Api\Pricing\SetTaxClass;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -41,7 +41,7 @@ Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->middleware([
+Route::put('/taxClasses/{taxClassKey}', [SetTaxClass::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

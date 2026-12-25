@@ -23,12 +23,12 @@ use App\Http\Controllers\Api\Sessions\ChangeSession;
 use App\Http\Controllers\Api\Sessions\CreateSession;
 use App\Http\Controllers\Api\Sessions\ListProgramSessions;
 use App\Http\Controllers\Api\Sessions\ListSessionAreas;
+use App\Http\Controllers\Api\Sessions\MessageSession;
 use App\Http\Controllers\Api\Sessions\PublishSession;
 use App\Http\Controllers\Api\Sessions\ReadSessionNeighbors;
 use App\Http\Controllers\Api\Sessions\ReadSessionScheduling;
 use App\Http\Controllers\Api\Sessions\RepeatSession;
 use App\Http\Controllers\Api\Sessions\ResetPracticeSession;
-use App\Http\Controllers\Api\Sessions\SendSessionMessage;
 use App\Http\Controllers\Api\Sessions\SetSessionInstructors;
 use App\Http\Controllers\Api\Sessions\SetSessionLinks;
 use App\Http\Middleware\AlsoAsks;
@@ -106,7 +106,7 @@ Route::post('/sessions/{sessionId}/reset', [ResetPracticeSession::class, '__invo
 ]);
 // Message the class: a message to the people registered for an event, each told on the channels they chose and
 // written into each open thread, by whoever manages events and by an instructor of the class (EVT-11, EVT-46).
-Route::post('/sessions/{sessionId}/message', [SendSessionMessage::class, '__invoke'])->middleware([
+Route::post('/sessions/{sessionId}/message', [MessageSession::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

@@ -8,7 +8,7 @@ use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Notifications\LinkedBy;
 use App\Http\Requests\Programs\ChangeProgramTextRequest;
 use App\Http\Requests\Programs\SetProgramPictureRequest;
-use App\Http\Requests\Sessions\SendSessionMessageRequest;
+use App\Http\Requests\Sessions\MessageSessionRequest;
 use App\Http\Requests\Sessions\SetSessionLinksRequest;
 use App\Jobs\Sessions\SendSessionMessageNotices;
 use App\Models\People\Person;
@@ -47,7 +47,7 @@ abstract class InstructorSessionActsTestCase extends AttendanceTestCase
     use LocalStorageInTest;
 
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [SendSessionMessageRequest::class, ChangeProgramTextRequest::class, SetProgramPictureRequest::class, SetSessionLinksRequest::class];
+    private const array FORM_REQUESTS = [MessageSessionRequest::class, ChangeProgramTextRequest::class, SetProgramPictureRequest::class, SetSessionLinksRequest::class];
 
     protected TransportOutbox $outbox;
 

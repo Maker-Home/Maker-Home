@@ -16,11 +16,11 @@ final class ActorsTest extends FrontendSecurityTestCase
     public function test_a_password_changed_through_the_frontend_is_the_persons_doing_vouched_for_by_the_frontends_key(): void
     {
         $browser = $this->throughFrontend();
-        $this->proven($browser['session'], 'changeOwnPassword', $browser['person']);
+        $this->proven($browser['session'], 'setOwnPassword', $browser['person']);
 
         $this->callOperation('PUT', $this->pathOf($browser['person'], 'password'), ['password' => 'a new password of several plain words'], $browser['headers'])->assertStatus(204);
 
-        $entry = DB::table('audit_entries')->where('record_table', 'passwords')->where('operation_id', 'changeOwnPassword')
+        $entry = DB::table('audit_entries')->where('record_table', 'passwords')->where('operation_id', 'setOwnPassword')
             ->where('actor_person_id', $browser['person']->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry, 'The change of the password is on the audit trail.');
         $this->assertSame([

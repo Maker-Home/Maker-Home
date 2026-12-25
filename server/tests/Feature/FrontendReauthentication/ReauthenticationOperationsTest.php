@@ -61,7 +61,7 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
     {
         $browser = $this->browser(secondFactor: true);
 
-        $this->assertTrue($this->begin($browser, 'changeOwnPassword', ['personId' => $browser['person']->public_id])->json('passwordInUse'));
+        $this->assertTrue($this->begin($browser, 'setOwnPassword', ['personId' => $browser['person']->public_id])->json('passwordInUse'));
     }
 
     public function test_begun_again_while_it_waits_a_reauthentication_answers_the_same_id_and_given_it_is_begun_anew(): void

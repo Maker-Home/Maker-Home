@@ -401,7 +401,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         return [
             'listSessionRegistrations' => [fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as), 200],
             'listSessionCheckIns' => [fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/checkIns', headers: $as), 200],
-            'markRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', $noShow, headers: $as), 200],
+            'setRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', $noShow, headers: $as), 200],
             'clearRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('DELETE', $noShow, headers: $as), 200],
             'changeCheckIn' => [fn (array $as): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/checkIns/'.$checkIn->public_id, ['late' => true], $as), 200],
             'setRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$first->public_id.'/completion', ['status' => 'completed'], $as), 200],

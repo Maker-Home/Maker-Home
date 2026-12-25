@@ -12,8 +12,8 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Controllers\Api\TextConsents\GiveTextConsent;
 use App\Http\Controllers\Api\TextConsents\ReadPersonTextConsent;
+use App\Http\Controllers\Api\TextConsents\SetTextConsent;
 use App\Http\Controllers\Api\TextConsents\WithdrawTextConsent;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -36,7 +36,7 @@ Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('textConsent'),
 ]);
-Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/textConsent', [SetTextConsent::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

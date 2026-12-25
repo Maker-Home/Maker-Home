@@ -38,7 +38,6 @@ use App\Http\Controllers\Api\Registrations\ListSessionCheckInTablets;
 use App\Http\Controllers\Api\Registrations\ListSessionRegistrations;
 use App\Http\Controllers\Api\Registrations\ListSessionSignatureRequests;
 use App\Http\Controllers\Api\Registrations\ListWalkInCodes;
-use App\Http\Controllers\Api\Registrations\MarkRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\PointCheckInTablet;
 use App\Http\Controllers\Api\Registrations\ReadRegistration;
 use App\Http\Controllers\Api\Registrations\ReadRegistrationPhoto;
@@ -51,6 +50,7 @@ use App\Http\Controllers\Api\Registrations\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Registrations\RemoveCheckIn;
 use App\Http\Controllers\Api\Registrations\SearchSessionRegistrations;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
+use App\Http\Controllers\Api\Registrations\SetRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Controllers\Api\Registrations\SubmitSessionAttendance;
 use App\Http\Middleware\AlsoAsks;
@@ -226,7 +226,7 @@ Route::delete('/checkIns/{checkInId}', [RemoveCheckIn::class, '__invoke'])->midd
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
     RequireIfMatch::of('checkInId'),
 ]);
-Route::put('/registrations/{registrationId}/noShow', [MarkRegistrationNoShow::class, '__invoke'])->middleware([
+Route::put('/registrations/{registrationId}/noShow', [SetRegistrationNoShow::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'attendance', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

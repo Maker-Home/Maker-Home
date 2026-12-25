@@ -15,7 +15,7 @@
  * list answered by an operation not named for a list, which takes none of the page's fields; and,
  * open to a personal token, an operation whose answer carries a secret and one that acts on the caller's own
  * sign-in; and the record's version tag declared on a GET, twice, outside its forms, and beside keeping its
- * own transactions.
+ * own transactions; and an id that begins with a barred word.
  */
 
 declare(strict_types=1);
@@ -46,6 +46,7 @@ use Tests\Support\Api\People\ListSamples;
 use Tests\Support\Api\People\MakeSampleFeedUrl;
 use Tests\Support\Api\People\ReadSamplePage;
 use Tests\Support\Api\People\ReadSampleStatus;
+use Tests\Unit\Contract\Samples\People\PutSketchPicture;
 use Tests\Unit\Contract\Samples\People\ReadSketchPicture;
 
 Route::get('/health', ReadSampleStatus::class)->middleware([
@@ -163,6 +164,7 @@ Route::patch('/sampleRepeated', ReadSampleStatus::class)->middleware([...$keyAlo
 Route::delete('/sampleNamed/current', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
 Route::delete('/sampleCredential', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::OwnCredential)]);
 Route::post('/sampleLastWrite', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::LastWriteWins)]);
+Route::post('/sampleBarred', PutSketchPicture::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
 Route::post('/sampleSecretsKept', MakeSampleFeedUrl::class)->middleware([
     CheckPermission::byPath(resource: 'person'),
     RateLimit::using(RateLimitClass::Admin),

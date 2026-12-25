@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 
 /**
- * The operations on the tax table: readTaxTable under the permission to view it, and changeTaxClass,
+ * The operations on the tax table: readTaxTable under the permission to view it, and setTaxClass,
  * setLineTypeTaxClass and addTaxRate under the treasurer's permission to manage it, each with a reauthentication
  * (PAY-65 to PAY-67, PAY-72).
  */
@@ -53,7 +53,7 @@ final class TaxTableOperationsTest extends PricingTestCase
         $class = $this->stored(TaxClass::class)->where('key', $key)->sole();
         $entries = DB::table('audit_entries')->where('record_type', 'taxClass')->where('record_public_id', $class->public_id)->orderBy('id')->get()->all();
         $this->assertSame(['created', 'updated'], array_column($entries, 'action'));
-        $this->assertSame([$treasurer->public_id, 'changeTaxClass'], [$entries[1]->actor_person_id ?? null, $entries[1]->operation_id ?? null]);
+        $this->assertSame([$treasurer->public_id, 'setTaxClass'], [$entries[1]->actor_person_id ?? null, $entries[1]->operation_id ?? null]);
     }
 
     public function test_an_undeclared_field_a_bad_key_and_a_number_sent_as_text_are_refused(): void

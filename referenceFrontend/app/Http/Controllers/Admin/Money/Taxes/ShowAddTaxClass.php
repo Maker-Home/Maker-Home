@@ -9,7 +9,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/taxes/classes/new`: the form that adds a class to the tax table (PAY-66,
- * changeTaxClass), a form's own page that opens in a modal. It asks the class's name; a new class is not
+ * setTaxClass), a form's own page that opens in a modal. It asks the class's name; a new class is not
  * taxed, and the page says a rate is added to it first and it is switched to taxed after.
  */
 final readonly class ShowAddTaxClass

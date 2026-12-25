@@ -13,7 +13,7 @@
         How the search engine is doing, and how much of each type of record its index holds.
         <x-slot:actions>
             @if ($state->setUp)
-                <x-permitted-action operation="startSearchRebuild" label="Rebuild all" testid="rebuildAll">
+                <x-permitted-action operation="rebuildSearch" label="Rebuild all" testid="rebuildAll">
                     <x-confirm-action id="rebuildAll" label="Rebuild all" title="Rebuild the whole search index?" confirm="Rebuild all" tone="primary" testid="rebuildAll"
                                       :action="route('admin.searchEngine.rebuild')" :target="\App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine::INDEX">
                         <p class="mb-0">Every type of record is written to the search index again. Search keeps working while it runs, and it may take a few minutes.</p>
@@ -53,7 +53,7 @@
                         <td>{{ $row->documents === null ? 'Not known' : \App\Support\Admin\SystemWords::number($row->documents) }}</td>
                         <td>
                             @if ($state->setUp && $group !== null)
-                                <x-permitted-action operation="startSearchRebuild" label="Rebuild" :testid="'rebuild-'.$group->value" small>
+                                <x-permitted-action operation="rebuildSearch" label="Rebuild" :testid="'rebuild-'.$group->value" small>
                                     <x-confirm-action :testid="'rebuild-'.$group->value" :id="'rebuild-'.$group->value" label="Rebuild" :title="'Rebuild the search index of '.mb_strtolower($name).'?'" confirm="Rebuild" tone="primary" small level="3"
                                                       :action="route('admin.searchEngine.rebuild')" :target="\App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine::INDEX">
                                         <x-slot:fields><input type="hidden" name="{{ ShowSearchEngine::GROUP }}" value="{{ $group->value }}"></x-slot:fields>

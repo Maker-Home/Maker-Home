@@ -14,8 +14,8 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RegistrationMessages\ListRegistrationMessages;
-use App\Http\Controllers\Api\RegistrationMessages\MarkRegistrationMessagesRead;
 use App\Http\Controllers\Api\RegistrationMessages\SendRegistrationMessage;
+use App\Http\Controllers\Api\RegistrationMessages\SetRegistrationMessagesReadMark;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -36,7 +36,7 @@ Route::get('/registrations/{registrationId}/messages', [ListRegistrationMessages
 ]);
 // Whoever reads the thread marks it read to their person, so the roster counts what is unread to them. It sets a
 // state, so a repeat changes nothing; an integration key alone marks nothing and is answered as made.
-Route::put('/registrations/{registrationId}/messages/readMark', [MarkRegistrationMessagesRead::class, '__invoke'])->middleware([
+Route::put('/registrations/{registrationId}/messages/readMark', [SetRegistrationMessagesReadMark::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'registrationMessage', action: 'view', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject, Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
