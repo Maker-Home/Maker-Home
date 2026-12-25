@@ -36,7 +36,8 @@ final readonly class ResetSecondFactor
      *
      * @param  Request  $request  The call, which carries no input.
      * @param  Person  $personId  The person the path named.
-     * @return ?Refusal A refusal with code `ownSecondFactor` when the caller names themselves, or a key its maker, or
+     * @return ?Refusal A refusal with code `noCredential` for a caller who is neither a person nor a key,
+     *                  `ownSecondFactor` when the caller names themselves, or a key its maker, or
      *                  `noSecondFactor` when the person has none to reset.
      */
     public function __invoke(Request $request, Person $personId): ?Refusal

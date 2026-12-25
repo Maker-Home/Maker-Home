@@ -13,7 +13,8 @@
  *
  * Replacing the backup key, beside the master key's replacement (production/replacingTheMasterKey.md):
  * make a new key with mh config generate-key and give it the next version; move the old one into
- * MH_BACKUP_KEY_PREVIOUS and put the new one in MH_BACKUP_KEY; restart every server process; keep a sealed
+ * MH_BACKUP_KEY_PREVIOUS and put the new one in MH_BACKUP_KEY; make every server service again, since a
+ * restart does not reread the environment file; keep a sealed
  * copy of the new key where the old one is kept (OPS-30). New backups are made with the new key from then
  * on, and every kept backup is still read. Once no kept backup was made with the old key (after the
  * setting backupKeepCount's worth of nights, or when the destination lists none), take it out of

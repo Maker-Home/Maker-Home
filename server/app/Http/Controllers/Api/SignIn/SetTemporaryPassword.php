@@ -48,8 +48,8 @@ final readonly class SetTemporaryPassword
      *
      * @param  Request  $request  The call, which carries no input.
      * @param  Person  $personId  The person the path named.
-     * @return TemporaryPassword|Refusal A refusal with code `ownRecord`, `noSignInAddress`, `systemAdminRecord` or
-     *                                   `roleHolder`.
+     * @return TemporaryPassword|Refusal A refusal with code `noCredential` for a caller who is neither a person nor
+     *                                   a key, or `ownRecord`, `noSignInAddress`, `systemAdminRecord` or `roleHolder`.
      */
     public function __invoke(Request $request, Person $personId): TemporaryPassword|Refusal
     {

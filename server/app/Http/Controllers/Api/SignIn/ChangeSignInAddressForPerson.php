@@ -58,7 +58,8 @@ final readonly class ChangeSignInAddressForPerson
      *
      * @param  ChangeSignInAddressForPersonRequest  $request  The new address and the type of ID seen.
      * @param  Person  $personId  The person the path named.
-     * @return ?Refusal A refusal with code `roleHolder` for a person who holds a role and a caller who is
+     * @return ?Refusal A refusal with code `noCredential` for a caller who is neither a person nor a key,
+     *                  `roleHolder` for a person who holds a role and a caller who is
      *                  not a system admin, `ownRecord` for the caller's own record or a key's maker's, or
      *                  `unavailable` when the new address cannot be asked now, or for a key while the update
      *                  that keeps it has not run.

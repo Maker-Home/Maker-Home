@@ -49,5 +49,5 @@ Route::patch('/clients/{clientId}', [ChangeClient::class, '__invoke'])->middlewa
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('clientId'),
 ]);
-// Removing a client asks a reauthentication each time (SEC-59): one call could otherwise lock everyone out.
+// Removing a client asks a recent reauthentication (SEC-59): one call could otherwise lock everyone out.
 Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware([...$clients(CheckPermission::byPath(), Reauthentication::Recent), RequireIfMatch::of('clientId')]);

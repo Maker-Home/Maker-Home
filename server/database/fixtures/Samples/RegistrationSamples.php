@@ -43,7 +43,7 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The last chapter of the sample set: registrations for sessions (EVT-3, EVT-6, EVT-7), made
+ * The chapter of the sample set after the tool sessions: registrations for sessions (EVT-3, EVT-6, EVT-7), made
  * through the registrations part as an admin at the front desk makes them, so that every state the
  * calendar draws has data behind it.
  *

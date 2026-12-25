@@ -51,7 +51,7 @@ use Database\Fixtures\AgreementFixture;
 use Database\Fixtures\RecurringItemFixture;
 
 /**
- * The last chapter of the sample set: the rest of what an admin keeps. Three donations anyone may give to:
+ * The chapter of the sample set after the money: the rest of what an admin keeps. Three donations anyone may give to:
  * one of any amount, once or monthly, snacks at a set amount once, and drinks at a set amount once or
  * monthly. Two storage items, totes by the year and pallets by the month, each with its numbered units. At the real now every pallet is given to a member
  * in good standing, without charge, and the next few members wait for one on the waitlist, so the set has
