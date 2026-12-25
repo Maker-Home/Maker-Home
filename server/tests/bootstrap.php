@@ -7,7 +7,8 @@
  * directory, a log, Laravel's storage, a master key, and later a database), then loads the autoloader.
  * The run starts before the autoloader so that nothing can read the temp directory first. Production is
  * what App\Enums\EnvironmentName says it is, so an unset or unknown MH_ENVIRONMENT refuses too; that one
- * file is loaded on its own, ahead of the autoloader.
+ * file is loaded on its own, ahead of the autoloader. The run's log is a file in its temp directory,
+ * MH_LOG_FILE with MH_LOG_WRITE=file, copied to tests/testLog when the run ends.
  */
 
 declare(strict_types=1);

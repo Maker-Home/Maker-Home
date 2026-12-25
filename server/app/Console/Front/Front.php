@@ -18,7 +18,10 @@ namespace App\Console\Front;
  * as that one, through sudo, and where it cannot tell which account runs it, it does nothing
  * ({@see Workplace}). A command that checks the dependencies is first handed the browser tests' npm
  * audit where artisan runs where npm is not, and `mh lint` the kept reports the front found fresh
- * ({@see BrowserTestsAudit}).
+ * ({@see BrowserTestsAudit}). Three artisan commands are started by the system and never typed:
+ * `mh:scheduling:run-scheduled-job`, by which the scheduler runs a job a person scheduled, `mh:test:stage`,
+ * which `mh test e2e` starts to hold a browser stage, and `mh:update:running`, by which `mh update` asks
+ * the server what runs before it migrates.
  */
 final readonly class Front
 {

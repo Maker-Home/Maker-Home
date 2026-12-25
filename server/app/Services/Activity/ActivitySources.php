@@ -13,7 +13,10 @@ use Illuminate\Container\Attributes\Singleton;
  * records adds its source once, under its type, from its own service provider's `boot()`, as a closure
  * that makes the source, so nothing a source depends on is made at boot in every process: it is made the
  * first time the type is asked, and once. A type has one source, so two parts that would each give one
- * type are refused at boot. One per process, so what the parts added is kept.
+ * type are refused at boot. One per process, so what the parts added is kept. A source gives its type, the
+ * permissions that show it, whether reading it asks a reauthentication, and a person's lines older than a
+ * given point, newest first, read from the records its part already keeps ({@see ActivitySource}), and a
+ * line has one shape for every type (`ActivityLine`).
  */
 #[Singleton]
 final class ActivitySources

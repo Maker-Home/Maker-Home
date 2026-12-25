@@ -1,63 +1,51 @@
 # MakerHome, the Tampa Hackerspace member system: coding standards
 
-The one document for how this project's code is written, for the people who write it and the people who review it. The mechanical rules are enforced by a formatter, a code checker and a standards test (see **Enforcement and review**); everything else is what a standards review checks by reading. These rules govern the code and every code sample in the other documents.
+How this project's code is written. A formatter, a code checker and a standards test enforce the mechanical rules (**Enforcement and review**); a standards review reads for the rest. They govern the code and every code sample in the documents.
 
-The system is MakerHome (`docs/reference/glossary.md`). Its command line tool is `mh`, and every environment variable of its own begins with `MH_`.
+The system is MakerHome (`docs/reference/glossary.md`); its command line tool is `mh`, and its environment variables begin with `MH_`.
 
-MakerHome is built on Laravel, the server and the reference frontend alike. Naming, folder layout and formatting follow Laravel's conventions. Every rule of substance in this document holds on top of them: where Laravel offers a way that a rule here forbids, the rule here stands.
+MakerHome is built on Laravel, server and reference frontend alike. Naming, layout and formatting are Laravel's conventions; every rule of substance here holds on top of them, and where Laravel offers a way a rule forbids, the rule stands.
 
 ## Repository layout
-One repository, with a folder for each part that is deployed, named for its role and not for its technology. Paths in this document are given from the repository root.
+One repository, a folder for each part that is deployed, named for its role and not its technology. Paths in this document are from the repository root.
 
 | Path | What it holds |
 |---|---|
-| `docs/` | The specification |
-| `api/openapi.json` | The API contract. `mh api generate` writes it from the server's code, and it is never edited by hand (**API**) |
-| `server/` | The API server, a Laravel app: `app/`, `bootstrap/`, `config/`, `database/`, `routes/`, `resources/views/`, `plugins/`, `public/` (the one entry point for `/api/v1` and for the sign-in pages, API-13), `storage/`, `artisan` and `tests/` |
-| `referenceFrontend/` | The reference frontend, a second Laravel app: its own `app/`, `bootstrap/`, `config/`, `routes/`, `resources/views/`, `public/`, `artisan` and `tests/` |
-| `referenceReader/` | The reference reader, a Go program (`docs/reference/accessDecision.md`, ACC-23). How its code is written is `referenceReader/standards.md`, and not this document |
-| `referenceWallDisplay/` | The reference wall display, a Go program, with the set-up of the kiosk browser on its device (HW-14). How its code is written is `referenceWallDisplay/standards.md`, which keeps the reader's where they fit, and not this document |
-| `referenceRTSPBarcodeReader/` | The reference camera barcode reader, a Go program that runs on the server host and reads codes shown to cameras at doors (HW-18). How its code is written is `referenceRTSPBarcodeReader/standards.md`, which keeps the reader's where they fit, and not this document |
-| `referenceReaderArduino/` | The reference reader for an Arduino, a C++ sketch for a legacy reader, which cannot speak HTTPS (ACC-21, SEC-68). How its code is written is `referenceReaderArduino/standards.md`, and not this document |
-| `tests/e2e/` | The browser tests, which drive the frontend against a real server |
-| `dev/` | The `Dockerfile`, and the entrypoints and service configuration for the containers |
-| `production/` | How the system runs on a real host: production's compose file, its entrypoint, its site file, the template of the host's one environment file, and the written install, `production/README.md` (**Containers**) |
-| `compose.yml`, `compose.override.yml` | The containers (**Containers**) |
-| `mh` | The command line tool, run from the root |
-| `LICENSE` | The text of the GNU Affero General Public License, which the code is under. It is the license's own text and is never edited: the date and the names in it are the license's |
+| `docs/` | The documents |
+| `api/openapi.json` | The contract, generated and never edited (**API**) |
+| `server/` | The API server, a Laravel app; `public/` is its one entry point (API-13) |
+| `referenceFrontend/` | The reference frontend, a second Laravel app |
+| `referenceReader/`, `referenceWallDisplay/`, `referenceRTSPBarcodeReader/`, `referenceReaderArduino/` | Three Go programs and a C++ sketch (ACC-23, HW-14, HW-18, ACC-21), each written to its folder's `standards.md`, not this document |
+| `tests/e2e/` | The browser tests |
+| `dev/`, `compose.yml`, `compose.override.yml`, `production/` | The containers and the real host (**Containers**) |
+| `mh` | The command line tool |
+| `LICENSE` | The license's own text, never edited |
 
-- **The server and the frontend are separate Laravel apps and share no code** (**API**). Nothing under `referenceFrontend/` includes anything under `server/`, and the standards test fails a file that does. What joins them is the API contract: the frontend's client is generated from `api/openapi.json`, which is generated from the server's code.
-- **Each has its own `composer.json`,** its own `vendor/`, its own configuration, its own tests and its own container. Neither has an environment file: the environment comes from the containers (**Containers**). Neither has a build step for scripts or styles: the built files of the Tabler kit are committed (**Pages**), and a script is a plain file. Laravel's starting skeleton is cut down to what is used: no sample user model, no model factory or seeder, no script build files and no example environment file.
-- **The entry points** are the two Laravel gives each app, and `mh`. `public/index.php` takes every request. `artisan` runs everything else: the worker, the scheduler and every command. The tests have one of their own, `tests/bootstrap.php` in each app. No other file is one (**Files**).
-- **Namespaces follow folders.** In both apps `app/` is the namespace `App\`, as Laravel has it. In the server a plugin is `Plugins\<Name>\`, a fixture is `Database\Fixtures\` and a test is `Tests\`.
-- **Laravel's type folders, each with a sub-folder for each part.** A part is one section of the system, such as memberships, permissions or hooks. A class is found by its type and then by its part:
+- **The server and the frontend share no code** (**API**): nothing under `referenceFrontend/` includes anything under `server/`, which the standards test fails. The contract joins them; the frontend's client is generated from it.
+- **Each has its own `composer.json`, `vendor/`, configuration, tests and container,** no environment file (**Containers**) and no build step: the kit's built files are committed (**Pages**), a script is a plain file, and Laravel's skeleton is cut to what is used (no sample user model, factory, seeder, script build or example environment file).
+- **The entry points** are `public/index.php`, `artisan` and `tests/bootstrap.php` in each app, and `mh`; no other file is one (**Files**).
+- **Namespaces follow folders:** `app/` is `App\`; in the server a plugin is `Plugins\<Name>\`, a fixture `Database\Fixtures\`, a test `Tests\`.
+- **Laravel's type folders, each with a sub-folder for each part,** a part being one section of the system, such as memberships or hooks:
 
   | Folder under `server/` | What it holds |
   |---|---|
-  | `app/Models/<Part>/` | The records, as Eloquent models (**Database and data**) |
-  | `app/Models/Concerns/` | The traits that make a model a record (**Database and data**) |
-  | `app/Services/<Part>/` | The part's logic, and the only place a model is queried (**Dependencies, plugins and hooks**) |
-  | `app/Jobs/<Part>/`, `app/Listeners/<Part>/` | Queued work, and what listens for a hook |
-  | `app/Http/Controllers/Api/<Tag>/` | The operations, with their form requests in `app/Http/Requests/<Tag>/` and their resource classes in `app/Http/Resources/<Tag>/` (**API**) |
-  | `app/Http/Middleware/` | The API layer (**API**) |
-  | `routes/api/` | The API's routes, one file for each part (**API**) |
-  | `app/Console/Commands/<Group>/` | The artisan commands, a folder for each group of `mh` (**The command line tool**) |
-  | `app/Console/Front/` | `mh` itself, which runs without starting Laravel (**The command line tool**) |
-  | `app/Enums/`, `app/Contracts/` | The enums, the catalogues among them. The contracts, with the interfaces that plugins implement in `app/Contracts/Capabilities/` |
-  | `app/Support/Hardware/Types/` | One class for each type of hardware, which states the type's facts and its settings (HW-2). The catalogue's enum, `HardwareType`, names each class in one method, so a type is added by a class here and a case and a line there |
-  | `app/Support/<Part>/`, `app/Support/` | A part's value objects and the helper classes its services lean on, which query no model. What belongs to no one part is in `app/Support/` itself |
-  | `app/Providers/` | One service provider for each part, `<Part>ServiceProvider` |
-  | `database/migrations/`, `database/fixtures/` | The migrations (**Database changes**) and the fixture classes (**Tests**) |
-  | `plugins/<Name>/` | The plugins (**Dependencies, plugins and hooks**) |
-  | `storage/` | Laravel's storage folder, used where no container gives the service another (**Containers**) |
-  | `tests/Unit/`, `tests/Feature/`, `tests/Support/` | The two suites and the fakes (**Tests**) |
+  | `app/Models/<Part>/`, `app/Models/Concerns/` | Records, and the traits that make a model one (**Database and data**) |
+  | `app/Services/<Part>/` | The part's logic, the only place a model is queried |
+  | `app/Jobs/<Part>/`, `app/Listeners/<Part>/` | Queued work, and hook listeners |
+  | `app/Http/Controllers/Api/<Tag>/`, `app/Http/Requests/<Tag>/`, `app/Http/Resources/<Tag>/`, `app/Http/Middleware/`, `routes/api/` | Operations, form requests, resource classes, the API layer, one route file a part (**API**) |
+  | `app/Console/Commands/<Group>/`, `app/Console/Front/` | Artisan commands by `mh` group, and `mh` itself (**The command line tool**) |
+  | `app/Enums/`, `app/Contracts/` | Enums and catalogues; contracts, the plugin interfaces under `Capabilities/` |
+  | `app/Support/<Part>/`, `app/Support/` | Value objects and helpers that query no model; `Hardware/Types/` holds one class a type of hardware, named by `HardwareType` (HW-2) |
+  | `app/Providers/` | One `<Part>ServiceProvider` a part |
+  | `database/migrations/`, `database/fixtures/`, `plugins/<Name>/` | Migrations (**Database changes**), fixtures (**Tests**), plugins (**Dependencies, plugins and hooks**) |
+  | `storage/`, `tests/Unit/`, `tests/Feature/`, `tests/Support/` | Laravel's storage where no container gives another (**Containers**); the two suites and the fakes (**Tests**) |
 
-- **The catalogue of permissions is generated** (API-1). `server/app/Support/Permissions/PermissionDetails.php` holds, by hand, what no endpoint can state: the types of record a holding may be limited to, the words, and the rows, ticks and sentences a screen draws. `server/app/Enums/Catalogue/Verb.php`, the catalogue of verbs a custom method's path may end in, is kept by hand. `server/app/Enums/Catalogue/Permission.php` and `server/app/Enums/Catalogue/PermissionResource.php` are written by `mh api generate` from what the operations declare, and nobody edits them.
-- **"Plugin" is the design's word** for an installable folder that connects an outside system (`docs/reference/glossary.md`). What it connects is an outside system, or for payments a payment company, and is never called a plugin. In a name of code, a thing that belongs to a payment company holds `provider`, and a thing that belongs to any other outside system holds `external`: `providerReference`, `externalId`. A name holds `plugin` only where it names a plugin. Laravel's own class, which registers a part with the application, is always written "service provider", in full. The word "provider" alone names nothing else in this project. The standards test fails any tracked line that holds it, in any case, outside a fixed list: a payment provider's names of code, Laravel's service providers and its user provider, the classes of the framework and of libraries whose names carry the word, the sign-on library's own column, the sign-on standard's "identity provider" in the documents, and the one database migration that must name earlier tables, with its test. It reads no lock file and no database migration already written.
-- **A part registers what it adds in its own service provider,** and nowhere else: its listeners, its scheduled jobs, its setting definitions, its notifications and its rate limiters. Laravel's event discovery is switched off, so a listener is registered once, by its part's service provider, and is never found by its folder. A command registers by being under `app/Console/Commands/`. A part's operations are listed in its route file (**API**). A source of a person's activity is added the same way, to the registry `ActivitySources` (ADM-2). A source gives its type, a value of the catalogue; the part's own permission, which shows the type; whether reading it asks for a reauthentication; and its lines for one person, older than a given point and newest first, read from the records that the part already keeps. A line has one shape for every type, and the activity part names no other part.
-- **An operation's controller is named for the operation.** Its class name is the operation's `operationId` in the contract, in StudlyCase: `makePersonalToken` is `MakePersonalToken`. It is in `server/app/Http/Controllers/Api/<Tag>/`, where `<Tag>` is the operation's tag in the contract (**API**).
-- **The reference frontend's components stand in two folders** (**Pages**): `referenceFrontend/resources/views/components/` is the kit, and `referenceFrontend/resources/views/features/<feature>/` holds each feature's own parts.
-- **Another client is another folder beside these,** added when someone builds it. It uses the published API and nothing else.
+- **The catalogue of permissions is generated** by `mh api generate`, never edited (API-1, `docs/reference/permissions.md`).
+- **"Provider" names only Laravel's service providers,** in full, its user provider, and a payment company's names of code (`providerReference`): the standards test's rule `oldWord`. Another outside system's thing holds `external`; `plugin` names a plugin alone (`docs/reference/glossary.md`).
+- **A part registers what it adds in its own service provider,** and nowhere else: listeners, scheduled jobs, setting definitions, notifications, rate limiters, its source of a person's activity (`ActivitySources`, ADM-2). Event discovery is off. A command registers by being under `app/Console/Commands/`, an operation in its part's route file (**API**).
+- **An operation's controller is named for the operation,** its `operationId` in StudlyCase, under `app/Http/Controllers/Api/<Tag>/` (**API**).
+- **The frontend's kit and its features' parts are two folders** (**Pages**).
+- **Another client is another folder beside these,** using the published API and nothing else.
 
 ## PHP
 
@@ -449,36 +437,23 @@ A coder applies these to every new or changed operation, and a reviewer reads th
 17. A test that proves a pipeline step, an actor's recording, a merge or the migration window on one endpoint is a finding, named with the rule test that already holds it.
 
 ## Logging
-- **One logger, set up in one place.** The application has a single PSR-3 logger, Laravel's, with Monolog underneath. It is set up in `config/logging.php` and handed to whatever needs it through its constructor, never reached through the `Log` facade (**Dependencies, plugins and hooks**). No class builds its own logger or opens a log file, and nothing writes with `echo`, `print`, `error_log()`, `var_dump()`, `dump()` or `dd()`. A command speaks to its terminal through the command's own output methods, and that is not its log.
-- **Where the log goes is one setting, and the environment decides it.** Sending the log somewhere else is changing an environment variable, never changing code. `MH_LOG_WRITE` takes one of three values, and `config/logging.php` maps each to one of Laravel's log channels:
-
-  | Value | The log goes to | Used for |
-  |---|---|---|
-  | `stdout` | The process's standard error, in every type of process. Standard output is a command's answer and nothing else (LOG-7) | Containers, where the container's own log collects it, and development |
-  | `file` | The path in `MH_LOG_FILE` | Test runs, each of which gets a file of its own, and a one-off script that wants its own log |
-  | `syslog` | The host's system log | A process run directly on a host, outside a container. This is the default when nothing is set |
-
-- **Every process honors the same setting,** in both apps, under the web server and under artisan: the API, the sign-in pages, the reference frontend, the worker, the scheduler and every command. A process that should also show its log somewhere else (a worker on its console) adds a second channel. It never replaces the configured one. A job that the scheduler starts in the background sends its output to the container's own standard error, so its log is collected with the rest. A line's level is in the line: the priority that a host's journal gives the stream is not the level.
-- **The level is a setting too** (`MH_LOG_LEVEL`). Detail is turned up or down by level, never by leaving context out of an entry: the detail is there for the day the debug log is needed.
-- **Context is added once, through Laravel's `Context`, not by every caller:** the request id, the person or integration key acting, where the request came from, and the job or hook being worked. `Context` carries it into every queued job the request leads to. Where it came from is three things, as in the audit trail: the address stated, the address of the connection, and what vouched for the first (AUD-1). A log call adds only what is particular to it, as named context fields and never pasted into the message:
-  `$this->log->info('Renewal charged', ['membershipId' => $membershipId, 'invoiceId' => $invoiceId]);`
-- **Every log line carries the request id** it belongs to, and so does every plugin call, job and hook that the request leads to. Log the id of a record, not the person's details, wherever the id is enough.
+- **One logger, handed in by the constructor.** Laravel's, set up in `config/logging.php`; a class takes it through its constructor, never the `Log` facade (**Dependencies, plugins and hooks**). Nothing builds its own logger, opens a log file, or writes with `echo`, `print`, `error_log()`, `var_dump()`, `dump()` or `dd()`. A command's output methods are its terminal, not its log.
+- **Where the log goes, and its level, are two environment settings,** `MH_LOG_WRITE` and `MH_LOG_LEVEL`, never code (LOG-7); their values are the header of `config/logging.php`. Every process honors them, in both apps, under the web server and artisan. A process that also shows its log elsewhere, as a worker on its console, adds a channel, never replacing the configured one. The level is in the line, not a journal's priority.
+- **Detail is turned down by level, never by leaving context out.** The request id, who acts, where the request came from (AUD-1) and the job or hook in hand are added once through Laravel's `Context`, which carries them into every queued job (LOG-2). A call adds only what is its own, as named context fields, never pasted into the message: `$this->log->info('Renewal charged', ['membershipId' => $membershipId]);`. Log a record's id, not the person's details, where the id is enough.
 - **Levels mean the same thing everywhere.**
 
   | Level | Means |
   |---|---|
   | `debug` | What a developer needs to follow one request through |
-  | `info` | Something happened that an admin might look for: a charge, a sign-in, a hook delivered |
+  | `info` | Something an admin might look for: a charge, a sign-in, a hook delivered |
   | `warning` | Something was refused or retried, and the system carried on |
-  | `error` | An operation failed and somebody should look. It raises an alert and reaches the system faults list |
+  | `error` | An operation failed and somebody should look; it alerts and reaches the system faults list (LOG-5) |
 
-  A refusal that is an expected answer (a declined card, a missing certification) is `info` or `warning`, never `error`.
-- **Never log a secret.** The list is LOG-3, and it holds more than passwords, keys and tokens: a link that carries a secret, a pass code, a private feed's address, a second factor's code, a scanned credential and the body of an incoming notification are all on it. A card number never reaches the server (**Database and data**). Log the credential's type and the person it resolved to.
-- **The request log records which operation was called,** never the query string and never a secret that travels in an address (LOG-1). The web server's own log, set in its site file under `dev/`, keeps the same rule.
-- **The log is not the audit trail.** A change is recorded by the audit path. A log line about it is extra, and nothing reads the log to find out what happened to a record.
-- **An alert is one more log channel** at `error`: a push message, a chat channel. It is attached only in web, worker and scheduler processes, and never in a test run. It posts straight to a destination at a message transport, both named by settings, and sends nothing while they are empty (LOG-5). A guard that every process shares, kept in the cache, posts one fault once in a set time, a setting, and no more than ten alerts go out in a minute.
-- **The log an admin searches is one more channel too:** a table, the stored log, added beside the configured one and never in its place (LOG-4).
-- **A test run has its own log.** The test bootstrap sets `MH_LOG_WRITE=file` and points `MH_LOG_FILE` inside that run's temp folder. When the run ends the file is copied to `server/tests/testLog`, so the last run's log is always in one known place. A test that asserts on logging is given a logger that records in memory. It never reads a log file from disk.
+  An expected refusal, a declined card, is `info` or `warning`, never `error`.
+- **Never log a secret** (LOG-3), and the list is longer than passwords, keys and tokens; log the credential's type and the person it resolved to. The request log records the operation, never the query string or a secret in an address (LOG-1), and the web server's log, in its site file under `dev/`, keeps the rule.
+- **The log is not the audit trail** (**Database and data**): a log line about a change is extra, and nothing reads the log to learn what happened to a record.
+- **The alert and the stored log are two more channels,** beside the configured one, never in its place (LOG-4, LOG-5); the alert is attached in web, worker and scheduler processes, never in a test run.
+- **A test run logs to a file of its own,** and a test that asserts on logging is given a logger that records in memory, never reading a log file (**Tests**).
 
 ## Database and data
 - The database is PostgreSQL 17, reached through Eloquent models and, for working tables, Laravel's query builder. The audit trail's own tables are written by the audit path and by nothing else. Values are always bound, never written into SQL text. A raw statement is written only in a migration, a working store, the lock wrapper, the disk probe and the `mh db` commands. A model casts each column to its PHP type, so integers and booleans arrive as PHP ints and bools.
@@ -570,129 +545,54 @@ Until the project is released, the system is installed on one development machin
   - What a change of name costs a site is OPS-11.
 
 ## Scheduled jobs and background work
-Scheduled jobs run on Laravel's scheduler, with two additions of this project's own: a row for every run, and jobs that a person schedules (OPS-12).
+Laravel's scheduler, with a row for every run and jobs a person schedules (OPS-12). The schedules, the runs, the workers and the webhook queue are `docs/reference/architecture.md`, Background work, and `docs/reference/pluginsAndHooks.md`, Incoming webhooks.
 
-- **The scheduler fires what is due once a minute, and each firing is a tick.** In its container it is one long-running command, `artisan schedule:work`, in development and in production alike (**Containers**). No cron fires it.
-- **Built-in jobs are added to Laravel's schedule by the part that owns them,** in that part's service provider and nowhere else (**Repository layout**). A built-in job may use any frequency Laravel offers. The scheduler, the admin page and the command line all read that one schedule.
-- **Jobs a person schedules are rows,** made on the admin page: a job with its parameters, to run once at a given time or on one of the named schedules below. Each tick adds the rows to the schedule. A migration's deferred steps are scheduled this way. The page offers only a class that declares itself a schedulable job, by implementing `SchedulableJob`, and checks the parameters against what that job declares (OPS-12). The row names who scheduled it, so that the run is audited as the system's doing at that person's request (AUD-4).
-
-  | Schedule | Fires |
-  |---|---|
-  | `minutely` | Every minute |
-  | `10minutely` | When the minute divides by ten |
-  | `once` | For a one-off job whose time has passed. It runs in the background and is removed after it runs |
-  | `hourly` | At minute 00 |
-  | `daily` | At midnight in the organization's time zone |
-  | `midnight` | At 00:00 UTC |
-  | `morning` | At 08:00 UTC |
-  | `weekly` | On Sunday at 00:00 UTC |
-
-- **Every run is logged as a row:** which job, its state, the process id, the host, the start and the end. The admin page shows each job's history and its last successful run. Rows older than a week are purged.
-- **The commands.** The first two are Laravel's own behind `mh`, and the third is the project's:
-
-  ```
-  mh cron tick             Run every job that is due now (artisan schedule:run)
-  mh cron list             Show the schedule (artisan schedule:list)
-  mh cron run-job <job>    Run one built-in job now, by its key as mh cron list shows it, with the run row a tick writes (artisan mh:scheduling:run-job)
-  ```
-
-- **A scheduled job announces and collects; it never decides a derived state.** Standing, expiry and age are right whether or not the job has run.
-- **A scheduled run that calls an outside system inside the tick holds a claim.** A second run cannot take the claim while the first is at work, and ends at once. The claim is released when the run ends or dies, so a run that a person started by hand meets it too (QUE-4, SLK-2).
-- **Work that follows a request is not a scheduled job.** Delivering a hook, sending a message and processing an incoming webhook go on the job queue, which worker processes drain.
-- **The job queue is Laravel's, kept in the database the records are in.**
-  - A job pushed inside a transaction is a row written in that transaction, so it commits with the change and is gone when the change is rolled back. No job is held back to be pushed after the commit, and none goes to a queue outside the database.
-  - A worker is `artisan queue:work`. It ends itself after a set number of jobs or a set time, and when new code arrives, and its service brings it straight back. A job that has failed for good is a row in Laravel's table of failed jobs. The watch on stuck jobs only reports (**Answers, failures and guards**).
-  - A job keeps to the worker's time limit. One whose work cannot be split, such as an import run, declares a longer limit of its own, read from a setting, is tried twice so that a second try after its worker was killed finds its run settled and leaves it, and goes on the long connection, which the long worker drains and nothing else does. The time after which a connection hands a claimed job to another worker is above the longest limit any job on it declares, on the default connection and on the long one, and a test holds the configuration of each to that (MIG-3, OPS-20).
-- **An incoming webhook is proven at the door, stored as a row, answered at once, and processed by a queued job** (OPS-13).
-  - Only the sources on a fixed list can be reached at all. The operation asks the plugin to prove the call, stores what the plugin says is kept of the delivery (**Database and data**) and pushes a job that names the record the delivery is about.
-  - The job takes that record's lock and works its waiting deliveries in the order they arrived. It stops at one that fails, which holds the later ones for that record. The order comes from the stored rows, never from the queue. The number of workers is the rate at which deliveries drain.
-  - A log page lists every delivery and can replay one, and a replay pushes the same job.
-  - A source that can only be proven by asking it back is proven by the job as its first step (PAY-54), and an address fetched to prove a message is fixed in the plugin's settings, never read from the message (SEC-26). A call is refused only when its sender answered that it is not genuine, or when an admin gives it up. One whose sender could not be asked stays waiting and is asked about again, and never loses what is kept of it (INT-9).
+- **The scheduler fires what is due once a minute,** a tick, as the one long-running command `artisan schedule:work` (**Containers**). No cron fires it.
+- **A part adds its built-in jobs in its own service provider** (**Repository layout**), at any frequency Laravel offers.
+- **A job a person may schedule implements `SchedulableJob`** and declares its parameters (OPS-12); its row names who scheduled it (AUD-4). A migration's deferred steps are scheduled so.
+- **A scheduled job announces and collects; it never decides a derived state.** Standing, expiry and age are right whether or not it has run.
+- **A run that calls an outside system inside the tick holds a claim,** released when the run ends or dies; a second run cannot take it and ends at once (QUE-4, SLK-2).
+- **Work that follows a request goes on the job queue,** never the schedule: a hook's delivery, a message, an incoming webhook.
+- **A job pushed inside a transaction commits with the change,** a row in the records' database, gone when the change rolls back; none is held back until after the commit, and none goes to a queue outside the database.
+- **A job keeps to the worker's time limit.** One whose work cannot be split declares a longer limit, from a setting, and goes on the long connection; a test holds each connection's hand-over time above the longest limit any job on it declares (MIG-3, OPS-20).
+- **An incoming webhook is proven at the door, stored as a row, answered at once and processed by a queued job that names its record** (OPS-13). Only sources on a fixed list are reachable; what is stored is what the plugin says is kept (**Database and data**); an address a plugin fetches to prove a call is fixed in its settings, never read from the call (SEC-26).
 
 ## One-off scripts
-- A one-off script is an artisan command under `mh:oneoff:` that extends `OneOffCommand`, and is run with `mh oneoff <name>`. They are for manual data fixes, backfills and one-time operations.
-- **Every parameter is declared in the script's signature,** and none is read from the raw command line. `OneOffCommand` asks on a terminal for a parameter that was not given. Where there is no terminal, a parameter with a default takes it silently and one without refuses the run.
-- **Every script has `--dry-run`, which is on by default,** and says what it would change before it changes anything.
-- A script's class opens with a doc comment giving what it does and examples of its use.
-- A script changes records through the same audit path as everything else (**Answers, failures and guards**), and names the person the change is made for with `--for` (**The command line tool**).
-- **The person named with `--for` is found before the run, dry or not.** `OneOffCommand` refuses an id that names nobody on file and a record that was merged into another, and a script that is for one type of person only says whom it refuses. So no entry names a person who is not on file (OPS-15).
-- **A script that runs as a migration's work acts for nobody.** It writes no record through the audit path, so it takes no `--for` (`OneOffCommand::actsForNobody()`).
+- A one-off script is an artisan command under `mh:oneoff:` extending `OneOffCommand`, run as `mh oneoff <name>`: manual data fixes, backfills, one-time operations.
+- **Every parameter is declared in the script's signature,** none read from the raw command line. `OneOffCommand` asks on a terminal for one not given; off a terminal, a default is taken silently and a parameter without one refuses the run.
+- **Every script has `--dry-run`, on by default,** and says what it would change before changing anything.
+- A script's class opens with a doc comment: what it does, and examples of its use.
+- A script changes records through the one audit path (**Answers, failures and guards**), for the person named with `--for` (**The command line tool**), found before the run, dry or not: an id that names nobody on file, a record merged into another, and a person the script itself refuses are refused, so no entry names a person not on file (OPS-15).
+- **A script that runs as a migration's work acts for nobody:** it writes no record through the audit path, so it takes no `--for` (`OneOffCommand::actsForNobody()`).
 
 ## The command line tool
-- **`mh` is the short front, and artisan is underneath** (OPS-14). Every command of MakerHome's own is an artisan command in the server app, named under `mh:`, and `mh a b` runs `artisan mh:a:b`. `mh` runs artisan directly where the host's own PHP can run the server, which takes the PostgreSQL driver, and in the server's container everywhere else. On a production host it names production's compose files itself, so the development file never reaches production (**Containers**). There it runs only as the service account that owns the checkout: run as another account, it runs itself again as that account through `sudo -u <account> -H`, with the same arguments in the same folder, and shows sudo's refusal as sudo gives it. It keeps the menu, the two commands that drive the containers, `mh update` and `mh test`, and `mh changelog`, which reads git on the host and writes into the checkout.
-- So one tool runs everything a developer or a system admin does from a terminal: the database commands, the tests, the lint, the scheduler, one-off scripts, and these:
-
-  ```
-  mh config generate-key                 Generate the master encryption key for the environment
-  mh signIn make-signing-key [--replace] Make the key pair that signs people's tokens. With --replace, replace it: every token and personal token stops at once
-  mh hardware make-release-key --type=<type> [--replace]  Make the key a type of hardware's releases are signed with, and print its public half. Where the type has one, print its public half and change nothing. With --replace, replace it: every piece of that type then refuses every release until the new public half is installed on it by hand (HW-15)
-  mh api generate                        Write api/openapi.json from the code, and then the reference frontend's client from that file. It takes no option. It writes nothing and fails when an operation declares too little
-  mh api release --confirm               Make the committed contract the released one, api/openapi.released.json. Refused unless the committed file is what the code generates. Also refused where it would break a client of the contract already released. Run only when the project lead asks
-  mh update                              Pull the code, install the packages, apply pending migrations and restart the workers. In production it first takes a backup, stops if the backup fails, records the version it leaves, builds again each Go program whose folder changed, builds both apps' routes and views, the server's catalogue and the frontend's changelog, and restarts their PHP (OPS-5)
-  mh changelog                           Write the frontend's changelog, referenceFrontend/storage/app/changelog.json, from git: the commits of the last ninety days that carry a Changelog trailer or note (QUE-1). mh update writes it too
-  mh admin add <email>                   Add a system admin and print their one-time sign-in link (the first one, a new one, or to restore access, which resets a second factor the person has)
-  mh admin sign-everyone-out             Sign everyone out and end every personal token. Run on the server after a breach
-  mh client add [--frontend-key]         Register a client and print its id and its secret once (the first client, and the development client). With --frontend-key, also make that frontend's key and print it once, and register the two addresses its checkout comes back to. With --own-sign-in-pages as well, that key holds the mark, so the frontend signs people in on its own pages (API-17). Where the name is already a client's or a working frontend's key's, it asks on a terminal whether to make another and refuses off one, and where a working frontend's key has the name, it offers to revoke that key in the same step
-  mh client add-key --client=<id>        Make a frontend's key for a client on file, for a named system admin, and offer to revoke that client's other frontend keys in the same step. The key holds the mark unless --no-sign-in is given, and a key that holds the mark is never offered for revoking while one without it is made (API-17, OPS-31)
-  mh dev check-sign-in                   Walk the sign-in round trip on the development site as the sample admin and say which step fails. Refused outside development
-  mh dev lapse-role-powers <address>     Lapse a signed-in person's role powers now, as though the time since their second factor had run out. Refused in production
-  mh dev tag-test-responses [--check]    Give every record the tests of both applications script or read its version tag, `etag`. With --check, write nothing and fail naming each file a run would change. Refused in production
-  mh stubs waiting                       Show each contract of the phase in hand that is still at its stand-in. It changes nothing, and fails while there is one (SEC-12)
-  mh catalogues cache                    Build the compiled catalogue
-  mh catalogues clear                    Remove it
-  mh backup run                          Make a backup now and send it to the destination
-  mh backup restore-test [name]          Restore a backup into a scratch database and check it
-  mh backup status                       Show the last good backup and the last tested restore
-  mh backup restore <name>               Restore a backup into a named empty database, never the live one (R84)
-  mh backup decrypt <name>               Write a backup's decrypted contents to standard output (R84)
-  mh backup restore-files <name>         Put back the stored files made with a backup, once the server runs on the database it was restored into (OPS-3)
-  mh files unrecorded                    Show each object a storage plugin holds that no stored file records. It changes nothing
-  mh plugins waiting                     Show each plugin in use that is handed to nothing, and why. It changes nothing, and fails while there is one (INT-12)
-  mh oneoff reencrypt-secrets <version>  Encrypt every stored secret again under the current keys, after a key was replaced, given the version of the master key the environment now carries (SEC-64). A one-off script, so a dry run unless told otherwise
-  mh oneoff remove-unreadable-value <store> <id>  Remove a stored value that no key decrypts, as the script above names it. It refuses a value under a version of the master key that the process does not hold, unless the operator says that key is lost (SEC-64). A one-off script
-  mh oneoff set-instructor-certification-areas [--source=<plugin id>]  Place each certification of a class's teachers that has no area as the import places one (MIG-2), listing what it would place and what it leaves; one that has an area is never touched. A one-off script, so a dry run unless told otherwise
-  mh oneoff grant-starting-certifications --tour=<id> --orientation=<id>  Grant every member the import brought, in good standing or in grace, the tour and orientation certifications, silently, once (MIG-24)
-  mh oneoff refresh-imported-program-descriptions [--source=<plugin id>]  Give each program an import made the description of its newest event at the source, as Markdown, unless a person changed it since; --source names the source where several are in use (MIG-6). A one-off script
-  mh oneoff ask-reviews-of-imported-classes  Have the sessions of each class an import made ask their attendees for a review, where one does not yet (EVT-47). A one-off script
-  mh oneoff publish-registered-sessions  Publish each class an import brought as a draft that nobody is named to teach and that holds a registration not canceled, as the import now publishes one, once (MIG-2). A one-off script, so a dry run unless told otherwise
-  mh oneoff rewrite-public-ids           Give every public id not of `PublicId::LENGTH` characters a new one, once, in one transaction, and write the new id wherever a record was named by the old one, the audit trail's chain made again. It runs as a migration's work, writes no audit entry and takes no `--for`, and says each registered client's new id for its frontend's `MH_CLIENT_ID`. A one-off script, so a dry run unless told otherwise
-  ```
-
-- **What each maps to.** `mh db`, `mh api`, `mh lint`, `mh config`, `mh signIn`, `mh admin`, `mh client`, `mh dev`, `mh backup`, `mh files`, `mh plugins`, `mh stubs`, `mh catalogues` and `mh oneoff` are artisan commands under `mh:db:`, `mh:api:`, `mh:lint:`, `mh:config:`, `mh:signIn:`, `mh:admin:`, `mh:client:`, `mh:dev:`, `mh:backup:`, `mh:files:`, `mh:plugins:`, `mh:stubs:`, `mh:catalogues:` and `mh:oneoff:`. `mh cron` is Laravel's own scheduler commands for the tick and the list, and the project's `mh:scheduling:run-job` for one job (**Scheduled jobs and background work**). `mh update`, `mh test` and `mh changelog` are `mh`'s own. Three artisan commands are started by the system and never typed: `mh:scheduling:run-scheduled-job`, by which the scheduler runs a job a person scheduled, `mh:test:stage`, which `mh test e2e` starts to hold a browser stage, and `mh:update:running`, by which `mh update` asks the server what runs before it migrates.
-- Run with no arguments on a terminal, it shows a menu, made from artisan's own list of commands.
-- **A write from the command line names the person it is made for** (OPS-31). A command or a one-off script that changes a record takes that person as a parameter, `--for`, and writes nothing without one. The audit path records the entry as the command line's, with the host and the operating-system account, for that person.
-- **A command that acts for nobody takes no `--for`, and the menu never asks for a person for it.** These are `mh update`, `mh backup run`, `mh backup restore-test`, the status commands, and `mh test` with the browser stage it holds. The update's record and the backup commands' log line name the operating-system account at the terminal and the host instead (OPS-31).
-- **The first system admin is made by the tool, on the server, and in no other way** (OPS-31). No page that can be opened without signing in sets the system up or makes an admin (OPS-9). The same tool is the only way to restore access when no system admin can sign in (SEC-61).
-- **Signing everyone out is one command, `mh admin sign-everyone-out`, and nothing else** (SEC-29). No operation, no page and no permission key is written for it, so nothing on the internet can trigger it. It ends every sign-in session and every personal token.
-- Services (the workers, the scheduler, any long-running process) are containers, in production as in development. They are defined in the compose files kept in the repository, so that they update with the code, and no unit file is written for them (**Containers**, OPS-19).
+- **`mh` is the short front, and artisan is underneath** (OPS-14). Every command of MakerHome's own is an artisan command in the server app, under `mh:`, and `mh a b` runs `artisan mh:a:b`. What each word maps to, where artisan runs and how `mh` runs on a production host are the header of `server/app/Console/Front/Front.php`; what `mh update` does is OPS-5 and `production/README.md`.
+- **A command says what it does in its `#[Description]`,** and `mh` with no arguments on a terminal shows a menu made from artisan's own list.
+- **A write from the command line names the person it is made for** (OPS-31). A command or a one-off script that changes a record takes that person as `--for` and writes nothing without one; the audit path records the entry as the command line's, with the host and the operating-system account, for that person.
+- **A command that acts for nobody takes no `--for`, and the menu never asks for a person for it:** `mh update`, `mh backup run`, `mh backup restore-test`, the status commands, and `mh test` with its browser stage. Its record or log line names the operating-system account and the host instead (OPS-31).
+- **The first system admin is made by the tool, on the server, and in no other way** (OPS-31). No page that opens without signing in sets the system up or makes an admin (OPS-9), and the tool is the only way back in when no system admin can sign in (SEC-61).
+- **Signing everyone out is one command, `mh admin sign-everyone-out`, and nothing else** (SEC-29): no operation, page or permission key, so nothing on the internet can trigger it. It ends every sign-in session and personal token.
+- **Services (the workers, the scheduler, any long-running process) are containers,** in production as in development, defined in the compose files so they update with the code; no unit file is written for them (**Containers**, OPS-19).
 
 ## Settings
-- Settings live in the database and are read through one class. A process reads them once and keeps that snapshot. A worker reads them afresh as each job begins, so no job sees a change part way and no worker is restarted for a setting (OPS-16).
-- **Laravel's `config/` is not the settings.** It holds the wiring that comes from the environment and nothing about the organization. `env()` is called there and nowhere else. The only other code that reads the environment runs before the configuration is loaded: the entry points, the tests' own among them (**Repository layout**).
-- **A setting that is a secret is stored encrypted,** by saying so when it is set. Once a setting has been encrypted it stays encrypted on every later update.
-- **A shared structured setting is changed in place,** through the one method that patches it. Never read it, change it and write it back: a process holding an older snapshot would overwrite every edit made since it started.
+- Settings live in the database, read through one class. A process reads them once and keeps that snapshot; a worker reads them afresh as each job begins, so no job sees a change part way and no worker is restarted for a setting (OPS-16).
+- **Laravel's `config/` is not the settings.** It holds the wiring from the environment and nothing about the organization. `env()` is called there and nowhere else; the only other code that reads the environment runs before the configuration loads, the entry points, the tests' own among them (**Repository layout**).
+- **A setting that is a secret is stored encrypted,** by saying so when it is set, and stays encrypted on every update.
+- **A shared structured setting is changed in place,** through the one method that patches it, never read, changed and written back: an older snapshot would overwrite every edit since it was read.
 
 ## Containers
-The arrangement is OPS-19 to OPS-28: which services there are, the two compose files (`compose.yml` and `compose.override.yml`), the shared environment block, the mounts, the restarts and the ports. A fresh checkout becomes a working system with two commands: `docker compose up -d`, then `mh db install --load-samples`. `docker compose logs` shows every service's log in one place.
+The arrangement, the services, the two compose files, the shared environment block, the mounts, the restarts and the ports, is OPS-19 to OPS-28; how a real host is installed, updated and taken back is `production/README.md`. The rules for writing the files:
 
-A live server runs the system in containers too, and that is the one supported way to run it (OPS-19). Production runs the same containers, from the same pinned images, under `production/compose.yml`, which is merged on top of `compose.yml` in place of the development file. The folder `production/` holds that file, the entrypoint of its PHP services, the web server's site file, the template of the host's one environment file with no secret in it, and `production/README.md`. The install on a real host, updating it and going back to the version an update left are written there and nowhere else. The production file opens with what it changes from `compose.yml` and why. It has a project name of its own, so that a command typed without the production file reaches none of production's containers.
-
-The rules for writing the files:
-
-- **A setting every server process needs goes in the shared environment block** and nowhere else. The frontend's service gets none of it. On a real host the blocks are read from the one file `/etc/makerhome/makerhome.env`, and `production/compose.yml` names each service's variables one by one; a new variable is added to the template, `production/environment/makerhome.env.template`, with a line on what it is, and to the services that read it.
-- **The frontend is one service with a short environment block of its own:** the API's address, its own key, its client id and client secret, the key that encrypts its session store and its own log settings, and nothing of the server's (OPS-20, OPS-21). It also holds the list of its own addresses, `MH_FRONTEND_ORIGINS`: it states to the server the one the browser used where that is on the list, and otherwise the first, and never the Host of a request (API-17). One service serves every face on the frontend's domain name, and the server's on the back end's (**Pages**).
-- **The scheduler and the worker run artisan,** in the server's image: `schedule:work` and `queue:work` (**Scheduled jobs and background work**). No cron runs in a container.
-- **Each PHP service keeps Laravel's storage folder on a volume of its own,** and never in the mounted checkout, which the account PHP runs as does not own. `LARAVEL_STORAGE_PATH` names it, and Laravel's own variables put its cache files inside it. Those names are Laravel's, so they do not begin with `MH_`. One block in `compose.yml` holds them, and every PHP service takes it, the frontend included. In production the server's four services share one storage volume: they run as one account, the one that owns the checkout, so the key pair that signs tokens is one copy for all of them.
-- **Production's server compiles Laravel's framework once, when its PHP-FPM starts,** with PHP's preloading: `production/preload.php`, named by `production/opcachePreload.ini`, both in the checkout, compiles every PHP file of the framework, so no request includes it again. The server's own classes are never preloaded, since an update changes them in place and a preloaded file is read again only when PHP-FPM starts. Production's code cache looks for a changed file once a minute (`production/opcache.ini`). The frontend and the command line do not preload. Development runs on the autoloader alone.
-- **The server's number of PHP-FPM workers is the host's,** computed at install from its CPUs, its memory and PostgreSQL's `max_connections` by `production/serverWorkers.sh`, which writes it and the frontend's concurrency that follows from it into the host's environment file. Production's entrypoint writes the number into the server's pool at start. A value of either that is not a whole number above nought, named in the error, stops the server at start and every request of the frontend. Development keeps ten (`dev/phpFpmServer.conf`).
-- **The server compiles one catalogue of its own beside Laravel's route cache**, `catalogues.php` in the same folder: the marks and doc types of every resource class's fields, which the answer writer reads for each record it writes. It is built by `mh catalogues cache` and removed by `mh catalogues clear`, built again by `mh update` and by going back, and holds code metadata only: nothing from the environment, the configuration or the database. It is read only in production. In development and in a test run the catalogue is computed from the code, and a file built there is ignored.
-- **The tunnel's connector reaches the web server on a listener of its own,** which no other service and no published port can reach (OPS-28). That listener is the only place the front's address header is believed (**API**). Development and the tests run with no connector.
-- **The debugger and other development tools live in the Dockerfile's development stage** and never reach a production image. Composer has a stage of its own. In production it is a tool service that is started only to install packages, by the install and by `mh update`, and it is in no service that runs.
-- **Entrypoints and service configuration live under `dev/`:** the web server's site file, and an entrypoint script for any service that needs more than a single command. Production's own are under `production/`.
+- **A setting every server process needs goes in the shared environment block** and nowhere else; the frontend's service gets none of it. A new variable is added to the host's template, `production/environment/makerhome.env.template`, with a line on what it is, and to the services that read it (OPS-21).
+- **The frontend is one service with a short environment block of its own,** nothing of the server's in it (OPS-20, OPS-21, API-17).
+- **The scheduler and the worker run artisan,** `schedule:work` and `queue:work`, in the server's image (**Scheduled jobs and background work**). No cron runs in a container.
+- **Each PHP service keeps Laravel's storage folder on a volume of its own,** never in the mounted checkout. `LARAVEL_STORAGE_PATH` names it and Laravel's own variables put its cache files inside it; those names are Laravel's, so not `MH_`, and one block in `compose.yml` holds them for every PHP service, the frontend included.
+- **The debugger and other development tools live in the Dockerfile's development stage** and never reach a production image. Composer has a stage of its own, which in production runs only to install packages and is in no service that runs.
+- **Entrypoints and service configuration live under `dev/`,** the site file and an entrypoint script for a service that needs more than one command; production's own under `production/`.
 - **Service names are lowercase and begin with the project's short name,** because Docker makes image names from them.
-- **Published ports are written down** in `CLAUDE.md`: the web server (plain HTTP, an HTTPS port for each app, and a fourth port, plain HTTP for legacy hardware's three calls and nothing else), the database and the debugger. In development the web server tells the two apps apart by the port, and each answers whatever name or address the browser used. The web ports are published on loopback unless the Compose variable `MH_DEV_ADDRESS` names an IPv4 address of the machine, and on a second beside it when `MH_DEV_SECOND_ADDRESS` names one, and the database's port is on loopback whatever they say (OPS-24). Production publishes HTTPS, and port 80 for legacy hardware's three calls alone, on every host, until the legacy hardware is gone. Port 80 of the container is not that port: it carries the whole API inside the stack and is never published (OPS-19, SEC-68).
-- **Every service is commented.** Each service in a compose file, each entrypoint and each Dockerfile stage opens with a comment saying why it exists, what it depends on, and what would trip up a newcomer, including what the production equivalent is. The compose file is where a new developer learns how the pieces fit.
-- **Sample data comes from the fixture classes.** `--load-samples` gives a developer people, plans, programs, sessions and tools to click through, built the same way the tests build theirs.
+- **Published ports are written down** in `CLAUDE.md` and `dev/README.md` (OPS-24).
+- **Every service is commented** (OPS-25): each service, entrypoint and Dockerfile stage opens with why it exists, what it depends on, what would trip up a newcomer and what the production equivalent is. The compose file is where a new developer learns how the pieces fit.
+- **Sample data comes from the fixture classes.** `--load-samples` gives a developer people, plans, programs, sessions and tools to click through, built as the tests build theirs.
 
 ## JavaScript
 - Build DOM with DOM APIs (`createElement`, `textContent`, `insertRow`). Static structure may be set once with `innerHTML` carrying `data-field` placeholders that are then filled with `textContent`. Never `innerHTML` with interpolated values.
@@ -886,28 +786,27 @@ The rules for writing the files:
 
 ## Comments, documentation and voice
 - A doc comment is the contract. An inline comment is the reason.
-- A class header says what the class guarantees to its callers: one summary sentence, then at most one paragraph for what a reader cannot see in the code, the invariants, the lock order, who the one writer is, what it announces, with the ids of the requirements it holds. It never names its callers, its methods or what it used to do.
-- A test class's header is one sentence: the rule or scenario the file holds, with its ids. A test is its own documentation, so a header that narrates its steps is deleted, not shortened; a paragraph follows the sentence only for what a reader cannot see in the test, such as a timing it depends on.
+- A class header says what the class guarantees to its callers: one summary sentence, then at most one paragraph for what a reader cannot see in the code, the invariants, the lock order, the one writer, what it announces, with the ids of the requirements it holds. It never names its callers, its methods or what it used to do.
+- A test class's header is one sentence, the rule or scenario the file holds, with its ids. A header that narrates the steps is deleted, not shortened; a paragraph follows only for what a reader cannot see in the test, such as a timing it depends on.
 - A method's doc comment says what the signature cannot: the meaning where a name leaves doubt, units, what null means, what each refusal means, the edges. A method whose name and types say it all gets the summary sentence alone. A test method and PHPUnit's lifecycle methods get none, apart from a type tag the code checker needs.
-- An inline comment says why this code is here or why it is written this way: a rule of the business, a hazard, a workaround for a vendor's behavior with its source linked. It never says what the next lines do.
-- A comment that would restate a requirement cites the id instead, where the id helps. The requirement holds the words once. A citation is the bare id (`ACC-8`), never a path.
+- An inline comment says why this code is here or why it is written this way: a rule of the business, a hazard, a vendor workaround with its source linked. Never what the next lines do.
+- A comment that would restate a requirement cites the id instead, where the id helps; the requirement holds the words once. A citation is the bare id (`ACC-8`), never a path.
 - Code copied or adapted from elsewhere links its source.
-- A comment is changed with the code it describes, in the same commit.
-- Nothing in a comment says what was. No "no longer", "used to", "where it was", "was once", "previously", "formerly", "until now", "not yet", "as built", "is built", "is not built", "proposed", and no `@since`.
+- A comment changes with the code it describes, in the same commit.
+- Nothing in a comment says what was: no "no longer", "used to", "where it was", "was once", "previously", "formerly", "until now", "not yet", "as built", "is built", "is not built", "proposed", and no `@since`.
 - A comment that cannot be made clear is a finding about the code, not a longer comment.
 - No dates and no names of people, in code as in documents (`CLAUDE.md`, Rules a session breaks unless told). No quotations of people, no bold or capitals for emphasis.
 - The project's words are the vocabulary's (**Naming and words**).
 - The standards test holds the history words and the citation form (**Enforcement and review**).
 
 ## Hardware and network
-- The reference reader is written in Go, and the rules for its code are `referenceReader/standards.md`. The reference wall display is too, and its rules are `referenceWallDisplay/standards.md`, and so is the reference camera barcode reader, whose rules are `referenceRTSPBarcodeReader/standards.md`. This section holds for the three, with **Comments, documentation and voice** and **Git**. The reference reader for an Arduino is a C++ sketch, and its rules are `referenceReaderArduino/standards.md`.
-- An off-the-shelf part (a scanner module, a door controller) is understood from its vendor manual first. Keep the manual under the part's docs folder with its source and version, and cite sections.
-- A piece of hardware holds one integration key, a regular key made with its type's preset and tied to it, which holds what it was given only where its hardware reaches (HW-2, HW-3, ACC-24). A type's preset is kept in one place, the catalogue of types. The key is made by the operation that makes any key when the hardware is set up, and is shown once, as text and as a QR code, and no page, log or answer but that one ever holds it (HW-4). No hardware, and no firmware image, ever carries a key that works for another piece of hardware or for the API at large.
-- A type's preset names the building's network as the key's allowed network, so a device's key made with it works only on a connection straight to the server from that network (SEC-60). The check is the API layer's (**API**), the same for every key, and nothing gives hardware a way around it. A test that calls with a key that names the building's network first puts its own address on the building's list, through the one helper, `Tests\Support\Hardware\BuildingNetwork`.
-- Hardware reaches the server by ordinary operations alone, and holds no connection open (HW-7). What the server wants of a piece of hardware is on that hardware's record, and the hardware reads it in the answer to its own call. Nothing is written that depends on how that state reached the hardware, so that a second way can be added later (`docs/futureIdeas.md`).
-- A reader checks the server's certificate on every call. It trusts the authority that issues the certificate, not the one certificate, so that a renewal changes nothing at the reader (SEC-57). Legacy hardware is the one type that does not: it cannot speak HTTPS and calls over plain HTTP, for three calls, as SEC-68 says. Nothing new is written that way.
-- A development or test environment never connects to a production reader, door or relay. The refusal is one guard on the connection path, tested with host-matching logic and never with a live socket.
-- An irreplaceable input (a Wild Apricot export, a capture from a bench reader) is copied to a unique name and made read-only before any work happens near it.
+- The reference reader, wall display and camera barcode reader are Go programs, whose rules are `referenceReader/standards.md`, `referenceWallDisplay/standards.md` and `referenceRTSPBarcodeReader/standards.md`; this section holds for the three, with **Comments, documentation and voice** and **Git**. The reference reader for an Arduino is a C++ sketch, whose rules are `referenceReaderArduino/standards.md`.
+- An off-the-shelf part is understood from its vendor manual first, kept under the part's docs folder with its source and version, and cited by section.
+- A piece of hardware holds one integration key, a regular key made with its type's preset, which names the building's network as its allowed network (HW-2, HW-4, SEC-60; `docs/reference/hardware.md`, Set-up and the key). No hardware or firmware image carries a key that works for another piece or the API at large. A test calling with such a key first puts its own address on the building's list, through the one helper, `Tests\Support\Hardware\BuildingNetwork`.
+- Hardware reaches the server by ordinary operations alone, holds no connection open, and reads what the server wants of it in the answer to its own call (HW-7); nothing depends on how that state reached it, so a second way can be added later (`docs/futureIdeas.md`).
+- A reader checks the server's certificate on every call (SEC-57). Legacy hardware alone calls over plain HTTP, for three calls (SEC-68); nothing new is written that way.
+- A development or test environment never connects to a production reader, door or relay: one guard on the connection path, tested with host matching and never a live socket.
+- An irreplaceable input (a Wild Apricot export, a bench reader's capture) is copied to a unique name and made read-only before any work near it.
 
 ## Tests
 
@@ -1067,7 +966,7 @@ mh lint dependencies           The check of the dependencies alone
 
 ## Git
 - Commit and push only when told, in that moment. Prefixes `New:`, `Update:`, `Fixed:`, `Dev:` (`CLAUDE.md`, Git).
-- **A commit message is a subject and a body.** The subject is the prefix and one line under 72 characters, saying what changed as a person sees it. The body holds the rest.
-- **A commit that is news carries a trailer.** A new feature or a major fix ends its body with `Changelog: ` and one or two plain sentences written for an admin, which the admin home shows (QUE-1). A rename, a wording fix, a test, a refactor and every `Dev:` commit carry none. A commit already pushed is marked with a git note holding the same line, `git notes add -m 'Changelog: …' <commit>`, pushed as `refs/notes/commits` with the code; a note is read as the trailer is.
+- **A commit message is a subject and a body:** the prefix and one line under 72 characters, saying what changed as a person sees it, then the rest.
+- **A commit that is news carries a trailer.** A new feature or a major fix ends its body with `Changelog: ` and one or two plain sentences for an admin, which the admin home shows (QUE-1); a rename, a wording fix, a test, a refactor and a `Dev:` commit carry none. A commit already pushed is marked with a git note holding the same line, `git notes add -m 'Changelog: …' <commit>`, pushed as `refs/notes/commits` and read as the trailer is.
 - Stage explicit file lists. Never `git add -A`, never `git stash` in a tree someone else may be working in.
-- **Every text file is kept at LF.** A `.gitattributes` file at the repository's root says so, so that a checkout on any machine holds the same bytes and a generated file does not depend on the checkout (**API**).
+- **Every text file is kept at LF,** by `.gitattributes` at the root, so every checkout holds the same bytes and a generated file does not depend on it (**API**).
