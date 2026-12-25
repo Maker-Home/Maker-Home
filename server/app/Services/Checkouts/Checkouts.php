@@ -329,8 +329,8 @@ final readonly class Checkouts
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
      * @param  bool  $callerIsSomebody  Whether the caller trying it again is somebody, never asked a challenge.
      * @return CheckoutView|Refusal A refusal with code `notFailed` for a checkout that has not failed;
-     *                              `checkoutExpired` past the time the payment company first gave it,
-     *                              which a retry never moves; `nothingOwed` where what it pays is owed no more,
+     *                              `checkoutExpired` past the time the payment company gave it, which a
+     *                              retry sets anew to the time it gives the new beginning; `nothingOwed` where what it pays is owed no more,
      *                              or, for a purchase, where its discount code's use went to another order
      *                              after the decline; for a purchase,
      *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its
@@ -378,6 +378,7 @@ final readonly class Checkouts
             $fresh->fill([
                 'charge_reference' => $reference,
                 'provider_reference' => $start->providerReference,
+                'expires_at' => $start->expiresAt,
                 'encrypted_entry' => null,
                 'completed_at' => null,
                 'sent_at' => null,

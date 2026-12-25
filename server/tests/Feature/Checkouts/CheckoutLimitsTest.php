@@ -35,7 +35,7 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
     }
 
-    public function test_a_retry_keeps_the_first_time_and_is_refused_past_it(): void
+    public function test_a_retry_takes_the_new_time_and_is_refused_past_it(): void
     {
         $plugin = $this->fakePlugin();
         [$payer, $as] = $this->signedIn();
@@ -51,11 +51,12 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retry', ['secret' => $secret])->assertStatus(200);
         $kept = $this->checkoutOf($id)->expires_at;
         $this->assertNotNull($kept);
-        $this->assertTrue($expiresAt->equalTo($kept), 'A retry does not move the time it runs out.');
+        $this->assertTrue($expiresAt->addHour()->equalTo($kept), 'A retry takes the time the payment company gives the new beginning.');
+        $this->travelTo($expiresAt->addSecond());
         $this->complete($id, $secret, 'payerMustAct')->assertStatus(202);
         $this->work();
 
-        $this->travelTo($expiresAt->addSecond());
+        $this->travelTo($expiresAt->addHour()->addSecond());
         $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retry', ['secret' => $secret])->assertStatus(409)->assertJsonPath('error.code', 'checkoutExpired');
     }
 
