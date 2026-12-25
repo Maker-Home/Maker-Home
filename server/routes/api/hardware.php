@@ -202,6 +202,6 @@ Route::put('/hardware/current/health', [ReportHardwareHealth::class, '__invoke']
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::NotFound, RefusalCode::AddressRefused),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    RequireIfMatch::none(NoIfMatch::LastWriteWins),
     SetResponseStatus::using(204),
 ]);

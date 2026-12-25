@@ -9799,12 +9799,15 @@ final readonly class ApiClient
      * `PUT /api/v1/registrations/{registrationId}/noShow`, permission events.attendance.edit.
      *
      * @param  string  $registrationId  The registration's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function markRegistrationNoShow(string $registrationId): Registrant|Refusal
+    public function markRegistrationNoShow(string $registrationId, string $ifMatch): Registrant|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/registrations/{registrationId}/noShow', ['{registrationId}' => rawurlencode((string) $registrationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/registrations/{registrationId}/noShow', ['{registrationId}' => rawurlencode((string) $registrationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9818,12 +9821,15 @@ final readonly class ApiClient
      * `DELETE /api/v1/registrations/{registrationId}/noShow`, permission events.attendance.edit.
      *
      * @param  string  $registrationId  The registration's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearRegistrationNoShow(string $registrationId): Registrant|Refusal
+    public function clearRegistrationNoShow(string $registrationId, string $ifMatch): Registrant|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/registrations/{registrationId}/noShow', ['{registrationId}' => rawurlencode((string) $registrationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/registrations/{registrationId}/noShow', ['{registrationId}' => rawurlencode((string) $registrationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

@@ -131,8 +131,8 @@ final readonly class RosterSheet
             $acts[] = ['words' => 'Undo arrival', 'action' => $checkIn, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo', 'section' => 'attendance', 'permitted' => $permitted, 'etag' => $line->checkInTag, 'tagForm' => $checkInForm];
         } elseif ($editable && ! $here && ! $waiting) {
             $acts[] = $line->noShow
-                ? ['words' => 'Undo no-show', 'action' => $noShow, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoNoShow', 'section' => 'attendance', 'permitted' => $permitted]
-                : ['words' => 'No-show', 'action' => $noShow, 'method' => 'PUT', 'fields' => [], 'testid' => 'NoShow', 'section' => 'attendance', 'permitted' => $permitted];
+                ? ['words' => 'Undo no-show', 'action' => $noShow, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoNoShow', 'section' => 'attendance', 'permitted' => $permitted, 'etag' => $line->registrationTag, 'tagForm' => RosterActions::form('noShow', $line->registrationId)]
+                : ['words' => 'No-show', 'action' => $noShow, 'method' => 'PUT', 'fields' => [], 'testid' => 'NoShow', 'section' => 'attendance', 'permitted' => $permitted, 'etag' => $line->registrationTag, 'tagForm' => RosterActions::form('noShow', $line->registrationId)];
         }
         // Did not complete (EVT-10): its form for a person here not so marked, its Undo for one who is.
         $marksCompletion = $editable && $here && $completion !== null;

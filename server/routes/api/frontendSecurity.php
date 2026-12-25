@@ -44,7 +44,7 @@ Route::put('/people/{personId}/password', [ChangeOwnPassword::class, '__invoke']
     ...$own(Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::Password),
     SetResponseStatus::using(204),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    RequireIfMatch::none(NoIfMatch::OwnCredential),
 ]);
 Route::post('/people/{personId}/ownSignInAddressChanges', [RequestOwnSignInAddressChange::class, '__invoke'])->middleware([
     ...$own(Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),

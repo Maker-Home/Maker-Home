@@ -70,5 +70,5 @@ Route::post('/importRuns/settleGoneRecord', [SettleGoneImportRecord::class, '__i
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::InChargeElsewhere, RefusalCode::StillDependedOn, RefusalCode::Unavailable),
-    RequireIfMatch::none(NoIfMatch::SetMember),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResource;
 use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Http\Controllers\Api\SessionReviews\ReadSessionReview;
 use App\Http\Controllers\Api\SessionReviews\ReadSessionReviewPicture;
 use App\Http\Resources\SessionReviews\SessionReviewPicture as SessionReviewPictureResource;
 use App\Listeners\SessionReviews\AskForSessionReviews;
@@ -109,6 +110,7 @@ final class SessionReviewsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->registerResource(SessionReviewPicturePathResolver::PARAMETER, fn (): PathRecordResource => new LockedRowResource(
             $this->app->make(ReadPermission::class), SessionReviewPicturePathResolver::PARAMETER, SessionReviewPicture::class, ReadSessionReviewPicture::class,
             fn (SessionReviewPicture $picture): SessionReviewPictureResource => $this->app->make(SessionReviewResources::class)->pictureOf($picture),
+            ReadSessionReview::class,
         ));
         $this->app->make(FilePurposes::class)->declare(SessionReviewPictures::purpose());
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::SessionReview, fn (string $id): ?LinkSubject => $this->app->make(SessionReviewLinks::class)->subject($id));

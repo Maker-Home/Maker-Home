@@ -232,7 +232,7 @@ Route::put('/registrations/{registrationId}/noShow', [MarkRegistrationNoShow::cl
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn),
-    RequireIfMatch::none(NoIfMatch::SetMember),
+    RequireIfMatch::of('registrationId'),
 ]);
 Route::delete('/registrations/{registrationId}/noShow', [ClearRegistrationNoShow::class, '__invoke'])->middleware([
     CheckPermission::partOf('attendance', alsoFor: [Relationship::Instructor]),
@@ -240,9 +240,9 @@ Route::delete('/registrations/{registrationId}/noShow', [ClearRegistrationNoShow
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid),
-    RequireIfMatch::none(NoIfMatch::SetMember),
+    RequireIfMatch::of('registrationId'),
 ]);
-// A mark of completion, and its clearing, take the tag of any shape of the registration the caller is given, the
+// A mark of completion or of a no-show, and its clearing, take the tag of any shape of the registration the caller is given, the
 // person's row of the roster among them, which an instructor of the class is given as an admin is, and answer that row.
 Route::put('/registrations/{registrationId}/completion', [SetRegistrationCompletion::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'attendance', alsoFor: [Relationship::Instructor]),

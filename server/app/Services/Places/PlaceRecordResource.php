@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Places;
 
-use App\Contracts\PathRecordResource;
+use App\Contracts\NamedReadPathRecordResource;
 use App\Http\Controllers\Api\Areas\ChangeArea;
 use App\Http\Controllers\Api\Areas\ReadArea;
 use App\Http\Controllers\Api\Areas\RetireArea;
@@ -29,7 +29,7 @@ use Illuminate\Routing\Route;
  * so for those two the lock of the tree of areas is taken first, as their own code takes it, before the area's
  * row.
  */
-final readonly class PlaceRecordResource implements PathRecordResource
+final readonly class PlaceRecordResource implements NamedReadPathRecordResource
 {
     /** The path parameter that names a tool. */
     public const string TOOL = 'toolId';
@@ -51,6 +51,17 @@ final readonly class PlaceRecordResource implements PathRecordResource
         private Areas $areas,
         private Request $request,
     ) {}
+
+    /**
+     * The read of the place it answers: {@see ReadTool} or {@see ReadArea}.
+     *
+     * @return class-string
+     */
+    #[\Override]
+    public function read(): string
+    {
+        return $this->parameter === self::TOOL ? ReadTool::class : ReadArea::class;
+    }
 
     /**
      * Lock the tool or the area the path names, and answer it as its read would; nothing where the read would

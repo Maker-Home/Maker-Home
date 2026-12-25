@@ -35,7 +35,8 @@ use Illuminate\Routing\Router;
  * largest number of statements, and for a list its size and the operation that goes on from it; the
  * record's schema of its includes, `<record>Included`, is written with the record ({@see TypeSchemas}),
  * and what each list's filters and orders ask of a caller on its query fields from what its form request
- * declares ({@see ListFilterSchemas}). Only a contract of some routes, made so on purpose, carries just
+ * declares ({@see ListFilterSchemas}); each write's `x-ifMatch` names the read that gives the tag it takes
+ * ({@see TagReads}). Only a contract of some routes, made so on purpose, carries just
  * the webhooks of the tags its operations carry and none of the catalogues of the permissions.
  */
 final readonly class ContractGenerator
@@ -52,6 +53,7 @@ final readonly class ContractGenerator
      * @param  RecordIncludes  $includes  Every read's includes.
      * @param  ListFilterSchemas  $filters  Writes what each list's filters and orders ask.
      * @param  PermissionCatalogue  $permissions  Gathers the permissions the operations declare.
+     * @param  TagReads  $tagReads  Writes the read that gives each tag a write takes.
      * @param  Router  $router  The application's routes, against which a contract of a part is told from the whole.
      */
     public function __construct(
@@ -63,6 +65,7 @@ final readonly class ContractGenerator
         private RecordIncludes $includes,
         private ListFilterSchemas $filters,
         private PermissionCatalogue $permissions,
+        private TagReads $tagReads,
         private Router $router,
     ) {}
 
@@ -162,7 +165,16 @@ final readonly class ContractGenerator
         }
         [$described, $includeProblems] = $this->withIncludes($described);
         [$described, $filterProblems] = $this->filters->written($described, $requests, $registry);
-        $problems = [...$problems, ...$includeProblems, ...$filterProblems];
+        $whole = false;
+        if ($everyWebhook) {
+            try {
+                $whole = count($wholeRoutes) === count(array_filter($routes, $this->declarations->isOperation(...))) && $this->isEveryOperation($this->operationsOf($wholeRoutes));
+            } catch (\LogicException) {
+                // A route that does not declare itself whole is a problem of its own, gathered where it is described.
+            }
+        }
+        [$described, $readProblems] = $this->tagReads->written($described, $registry, $whole);
+        $problems = [...$problems, ...$includeProblems, ...$filterProblems, ...$readProblems];
         $webhooks = [];
         $writtenTags = array_flip(array_column($described, 'tag'));
         foreach ($this->webhooks->all() as $name => $webhook) {
@@ -208,9 +220,7 @@ final readonly class ContractGenerator
             // reported at once.
             $permissions = [];
             if ($everyWebhook) {
-                $operations = $this->operationsOf($wholeRoutes);
-                $whole = count($wholeRoutes) === count(array_filter($routes, $this->declarations->isOperation(...))) && $this->isEveryOperation($operations);
-                $permissions = $this->permissions->catalogues($operations, $whole);
+                $permissions = $this->permissions->catalogues($this->operationsOf($wholeRoutes), $whole);
             }
             $catalogues = $this->catalogues->block($permissions);
         } catch (ContractError $error) {

@@ -335,25 +335,35 @@ final readonly class RosterActions
     }
 
     /**
-     * Mark a person a no-show (`markRegistrationNoShow`).
+     * Mark a person a no-show (`markRegistrationNoShow`), with the tag of the row the press was drawn from.
      *
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
     public function markNoShow(Request $request, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->markRegistrationNoShow($registrationId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->untagged($request, 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        }
+
+        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $etag), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**
-     * Undo a no-show (`clearRegistrationNoShow`).
+     * Undo a no-show (`clearRegistrationNoShow`), with the tag of the row the press was drawn from.
      *
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
     public function clearNoShow(Request $request, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->untagged($request, 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        }
+
+        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $etag), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**

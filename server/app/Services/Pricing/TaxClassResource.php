@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
-use App\Contracts\PathRecordResource;
+use App\Contracts\NamedReadPathRecordResource;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Resources\Pricing\TaxClass;
 use App\Support\Api\Caller;
@@ -19,7 +19,7 @@ use App\Support\Pricing\TaxClassInPath;
  * yet names no record a caller drew, so setting it makes one and is asked no tag; nor is a caller without the
  * permission the read declares ({@see ReadPermission}).
  */
-final readonly class TaxClassResource implements PathRecordResource
+final readonly class TaxClassResource implements NamedReadPathRecordResource
 {
     /** The path parameter that names a tax class. */
     public const string PARAMETER = 'taxClassKey';
@@ -32,6 +32,17 @@ final readonly class TaxClassResource implements PathRecordResource
         private TaxTable $table,
         private ReadPermission $reads,
     ) {}
+
+    /**
+     * The tax table's read, among whose classes a class is given.
+     *
+     * @return class-string
+     */
+    #[\Override]
+    public function read(): string
+    {
+        return ReadTaxTable::class;
+    }
 
     /**
      * Take the class's locks, and answer it as the tax table's read would; nothing for a key no class has.

@@ -157,6 +157,12 @@ Route::post('/ifMatchOutOfForm', ReadSampleStatus::class)->middleware([...$keyAl
 Route::post('/ifMatchOwnTransactions', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS, RequireIfMatch::of('signInState')]);
 Route::put('/keptOnPut', ReadSampleStatus::class)->middleware([...$keyAlone, KeepIdempotency::class, RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
 Route::post('/recordNotKept', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::MakesRecord)]);
+Route::put('/sampleMadeByPut', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::MakesRecord)]);
+Route::post('/sampleSet/merge', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::SetMember)]);
+Route::patch('/sampleRepeated', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
+Route::delete('/sampleNamed/current', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
+Route::delete('/sampleCredential', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::OwnCredential)]);
+Route::post('/sampleLastWrite', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::LastWriteWins)]);
 Route::post('/sampleSecretsKept', MakeSampleFeedUrl::class)->middleware([
     CheckPermission::byPath(resource: 'person'),
     RateLimit::using(RateLimitClass::Admin),

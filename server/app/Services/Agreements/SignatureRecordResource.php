@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Agreements;
 
-use App\Contracts\PathRecordResource;
+use App\Contracts\NamedReadPathRecordResource;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
 use App\Http\Resources\Agreements\AgreementSignature as SignatureResource;
 use App\Models\Agreements\AgreementSignature;
@@ -20,7 +20,7 @@ use App\Support\Api\ResolvedPath;
  * agreement's signatures, and nothing to a caller the list's permission does not reach for its person
  * ({@see ReadPermission}), who so drew no version.
  */
-final readonly class SignatureRecordResource implements PathRecordResource
+final readonly class SignatureRecordResource implements NamedReadPathRecordResource
 {
     /** The path parameter that names a signature. */
     public const string PARAMETER = 'agreementSignatureId';
@@ -33,6 +33,17 @@ final readonly class SignatureRecordResource implements PathRecordResource
         private PersonAgreementsInclude $agreements,
         private ReadPermission $reads,
     ) {}
+
+    /**
+     * The list of the person's agreements, whose rows give their signatures.
+     *
+     * @return class-string
+     */
+    #[\Override]
+    public function read(): string
+    {
+        return ListPersonAgreements::class;
+    }
 
     /**
      * Lock the signature the path names, and answer it as the list gives it; nothing where the list would refuse

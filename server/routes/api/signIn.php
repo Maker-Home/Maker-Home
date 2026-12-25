@@ -69,7 +69,7 @@ Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware
     ...$current(CheckScope::everyPersonalToken()),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
-Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware([...$current(CheckScope::everyPersonalToken()), RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
+Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware([...$current(CheckScope::everyPersonalToken()), RequireIfMatch::none(NoIfMatch::OwnCredential)]);
 Route::post('/tokens/current/requestReauthentication', [RequestReauthentication::class, '__invoke'])->middleware([
     ...$current(),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked, RefusalCode::RedirectUriRefused),

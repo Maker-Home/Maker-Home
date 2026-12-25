@@ -8,6 +8,7 @@ use App\Contracts\Includes\KeptByFilter;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\Verb;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Middleware\ChangesCredentials;
@@ -127,7 +128,7 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...$this->idempotencyFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...$this->idempotencyFindings($operations, $routes), ...$this->noTagFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
             ...(new PermissionRuleWalk($operations))->findings($routes, $everyRoute)];
     }
 
@@ -289,6 +290,57 @@ final readonly class RouteWalk
             $makesRecord = $declared->noIfMatch === NoIfMatch::MakesRecord || $declared->responseStatus === 201;
             if ($declared->method === 'POST' && $makesRecord && ! $declared->firstParty && $secret === null && ! $declared->takesIdempotencyKey) {
                 $findings[] = "{$declared->operationId}: makes a record and does not keep idempotency, so a second press makes a second one";
+            }
+        }
+
+        return $findings;
+    }
+
+    /** The PUTs that make the record at the address their name gives, and so take no tag as a record made. */
+    public const array PUTS_THAT_MAKE = ['uploadHardwareRelease'];
+
+    /**
+     * What is wrong with the reasons writes give for taking no tag (API-26): each stands only where it is true.
+     * A record made is a POST, or a PUT that makes the record its address names, by name; a member of a set is a
+     * POST that ends on the set, or a PUT or a DELETE that ends on the member's id; a write safe to repeat is no
+     * PATCH; a write that names no record has a path with no id and no `current`; an act on the caller's own
+     * credential has its caller alone for its built-in key, or is first-party; and a value where the last write wins is set by
+     * a PUT, a PATCH or a DELETE.
+     *
+     * @param  OperationDeclarations  $operations  Reads each operation.
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function noTagFindings(OperationDeclarations $operations, array $routes): array
+    {
+        $findings = [];
+        foreach ($routes as $route) {
+            if (! $operations->isOperation($route)) {
+                continue;
+            }
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            $reason = $declared->noIfMatch;
+            if ($reason === null) {
+                continue;
+            }
+            $segments = explode('/', $declared->path);
+            $last = (string) end($segments);
+            $endsOnId = str_starts_with($last, '{');
+            $true = match ($reason) {
+                NoIfMatch::MakesRecord => $declared->method === 'POST' || ($declared->method === 'PUT' && in_array($declared->operationId, self::PUTS_THAT_MAKE, true)),
+                NoIfMatch::SetMember => ($declared->method === 'POST' && ! $endsOnId && Verb::tryFrom($last) === null) || (in_array($declared->method, ['PUT', 'DELETE'], true) && $endsOnId),
+                NoIfMatch::SafeToRepeat => $declared->method !== 'PATCH',
+                NoIfMatch::NamesNoRecord => ! str_contains($declared->path, '{') && ! in_array('current', $segments, true),
+                NoIfMatch::OwnCredential => $declared->firstParty || $declared->builtInAlone,
+                NoIfMatch::LastWriteWins => in_array($declared->method, ['PUT', 'PATCH', 'DELETE'], true),
+                NoIfMatch::TagsInBody => true,
+            };
+            if (! $true) {
+                $findings[] = "{$declared->operationId}: takes no tag as {$reason->value}, which is not true of a {$declared->method} of {$declared->path}";
             }
         }
 

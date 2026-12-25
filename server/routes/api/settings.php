@@ -89,7 +89,7 @@ Route::put('/organization/logo', [SetOrganizationLogo::class, '__invoke'])->midd
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    RequireIfMatch::none(NoIfMatch::LastWriteWins),
 ]);
 Route::delete('/organization/logo', [RemoveOrganizationLogo::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'setting'),
@@ -98,5 +98,5 @@ Route::delete('/organization/logo', [RemoveOrganizationLogo::class, '__invoke'])
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::Unavailable),
     SetResponseStatus::using(204),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    RequireIfMatch::none(NoIfMatch::LastWriteWins),
 ]);

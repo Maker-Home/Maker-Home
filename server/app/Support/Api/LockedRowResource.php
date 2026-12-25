@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\PathRecordResource;
+use App\Contracts\NamedReadPathRecordResource;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @template TModel of Model
  */
-final readonly class LockedRowResource implements PathRecordResource
+final readonly class LockedRowResource implements NamedReadPathRecordResource
 {
     /**
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
@@ -27,6 +27,8 @@ final readonly class LockedRowResource implements PathRecordResource
      * @param  class-string  $read  The read's controller, whose declared permission is asked.
      * @param  Closure(TModel, Caller): ?object  $toResource  What the read builds for a caller from the row; null where
      *                                                        the read would give the caller no answer.
+     * @param  ?class-string  $tagRead  The read whose answer gives the record's tag, where it is not `$read`: the
+     *                                  read of the record the row is a part of, for a read that answers a file.
      */
     public function __construct(
         private ReadPermission $reads,
@@ -34,7 +36,19 @@ final readonly class LockedRowResource implements PathRecordResource
         private string $model,
         private string $read,
         private Closure $toResource,
+        private ?string $tagRead = null,
     ) {}
+
+    /**
+     * The read whose answer gives the record's tag: the one whose permission is asked, unless another is named.
+     *
+     * @return class-string
+     */
+    #[\Override]
+    public function read(): string
+    {
+        return $this->tagRead ?? $this->read;
+    }
 
     /**
      * Lock the row the path names, and answer it as its read would; nothing where the read would refuse the

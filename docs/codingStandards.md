@@ -290,7 +290,15 @@ One repository, a folder for each part that is deployed, named for its role and 
   - A POST that makes a record keeps a key, but for a first-party one. An operation whose answer carries a secret shown once keeps none: a kept answer would hold a working secret. The walk of the routes holds both.
 - **A save is made from the version it was drawn from** (API-26).
   - Every resource with an `id` carries `etag`, which the answer writer alone makes from the fields it wrote for that caller. A read of one record, and a write that answers one, send it as `ETag` too. A field worked out at each read, from the clock or from other records, is marked `#[Derived]` and left out of it.
-  - A write that changes, replaces, clears or removes a record, or acts on one a person was shown, declares `RequireIfMatch::of('<path parameter>')`. Any other write declares `RequireIfMatch::none()` with its reason.
+  - A write that changes, replaces, clears or removes a record, or acts on one a person was shown, declares `RequireIfMatch::of('<path parameter>')`, or the record's registered name where its path has no id of it.
+  - The contract's `x-ifMatch` names that record and, as `readOperationId`, the read whose answer gives the tag: the record's read, or the list whose row it is where it has none. The generator finds it from the class the record's answer is built as, and the answer names it where two reads answer that class.
+  - Any other write declares `RequireIfMatch::none()` with its reason, one of six, each true only of some writes, which the walk of the routes holds.
+  - `makesRecord`: a POST, or a PUT that makes the record its address names.
+  - `setMember`: a POST to a set, or a PUT or a DELETE of a member's id.
+  - `safeToRepeat`: any write but a PATCH.
+  - `namesNoRecord`: a path with no id and no `current`.
+  - `ownCredential`: an act on the caller's own credential, by an operation built in for its caller alone or first-party.
+  - `lastWriteWins`: a PUT, a PATCH or a DELETE that sets a whole value where the last write wins.
   - Without `If-Match` the call is refused `ifMatchNeeded` (428). Where the record, as that caller now reads it, has another tag, it is refused `changedSinceRead` (412), and the client reads it again.
   - A write takes only the fields its caller is given.
 - **A field takes the name that widely used systems give the same thing,** never a phrase of the project's own (R614). The moment after which a thing stops working is `expiresAt`, and the end of a span is `endsAt`. Where a record stands in its life is its `state`. A purchase's seats are its `quantity`, and its priced lines are its `price`. A piece of hardware is online or offline, is revoked, has a location, was last seen, and runs software that has a version (ADM-16).

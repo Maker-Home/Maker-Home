@@ -12179,7 +12179,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -12582,7 +12583,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -13055,7 +13057,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -13254,7 +13257,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personMerge"
+                    "of": "personMerge",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -13481,7 +13485,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personMerge"
+                    "of": "personMerge",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -14102,7 +14107,8 @@
                     "note"
                 ],
                 "x-ifMatch": {
-                    "of": "personNote"
+                    "of": "personNote",
+                    "readOperationId": "readPersonNote"
                 },
                 "security": [
                     {
@@ -14418,7 +14424,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -14617,7 +14624,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -15035,7 +15043,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -15242,7 +15251,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -15419,7 +15429,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -15618,7 +15629,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -16092,7 +16104,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -16552,7 +16565,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "profileFieldKey"
+                    "of": "profileFieldKey",
+                    "readOperationId": "listProfileFields"
                 },
                 "security": [
                     {
@@ -16721,7 +16735,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "profileFieldKey"
+                    "of": "profileFieldKey",
+                    "readOperationId": "listProfileFields"
                 },
                 "security": [
                     {
@@ -17938,7 +17953,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "affiliationTypeId"
+                    "of": "affiliationTypeId",
+                    "readOperationId": "readAffiliationType"
                 },
                 "security": [
                     {
@@ -18128,7 +18144,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "affiliationTypeId"
+                    "of": "affiliationTypeId",
+                    "readOperationId": "readAffiliationType"
                 },
                 "security": [
                     {
@@ -18608,7 +18625,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "affiliationId"
+                    "of": "affiliationId",
+                    "readOperationId": "listPersonAffiliations"
                 },
                 "security": [
                     {
@@ -19515,7 +19533,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "violationTypeId"
+                    "of": "violationTypeId",
+                    "readOperationId": "readViolationType"
                 },
                 "security": [
                     {
@@ -19705,7 +19724,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "violationTypeId"
+                    "of": "violationTypeId",
+                    "readOperationId": "readViolationType"
                 },
                 "security": [
                     {
@@ -20194,7 +20214,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "violationId"
+                    "of": "violationId",
+                    "readOperationId": "readViolation"
                 },
                 "security": [
                     {
@@ -21084,7 +21105,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "violationId"
+                    "of": "violationId",
+                    "readOperationId": "readViolation"
                 },
                 "security": [
                     {
@@ -21304,7 +21326,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "violationId"
+                    "of": "violationId",
+                    "readOperationId": "readViolation"
                 },
                 "security": [
                     {
@@ -21530,7 +21553,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "freeMonthGrantId"
+                    "of": "freeMonthGrantId",
+                    "readOperationId": "listFreeMonthGrants"
                 },
                 "security": [
                     {
@@ -22332,7 +22356,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -22547,7 +22572,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -23227,7 +23253,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -23913,7 +23940,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "planId"
+                    "of": "planId",
+                    "readOperationId": "readPlan"
                 },
                 "security": [
                     {
@@ -24967,7 +24995,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -25734,7 +25763,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipInvitationId"
+                    "of": "membershipInvitationId",
+                    "readOperationId": "readMembershipInvitation"
                 },
                 "security": [
                     {
@@ -25914,7 +25944,8 @@
                     "membershipInvitationLink"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipInvitationId"
+                    "of": "membershipInvitationId",
+                    "readOperationId": "readMembershipInvitation"
                 },
                 "security": [
                     {
@@ -26166,7 +26197,8 @@
                     "membershipInvitationLink"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipInvitationId"
+                    "of": "membershipInvitationId",
+                    "readOperationId": "readMembershipInvitation"
                 },
                 "security": [
                     {
@@ -26527,7 +26559,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "agreementSignatureId"
+                    "of": "agreementSignatureId",
+                    "readOperationId": "listPersonAgreements"
                 },
                 "security": [
                     {
@@ -27616,7 +27649,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "itemUnitId"
+                    "of": "itemUnitId",
+                    "readOperationId": "readItemUnit"
                 },
                 "security": [
                     {
@@ -27806,7 +27840,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "itemUnitId"
+                    "of": "itemUnitId",
+                    "readOperationId": "readItemUnit"
                 },
                 "security": [
                     {
@@ -27993,7 +28028,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "itemUnitId"
+                    "of": "itemUnitId",
+                    "readOperationId": "readItemUnit"
                 },
                 "security": [
                     {
@@ -28625,7 +28661,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "itemId"
+                    "of": "itemId",
+                    "readOperationId": "readItem"
                 },
                 "security": [
                     {
@@ -31046,7 +31083,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "recurringItemId"
+                    "of": "recurringItemId",
+                    "readOperationId": "readRecurringItem"
                 },
                 "security": [
                     {
@@ -31535,7 +31573,8 @@
                     "membersChange"
                 ],
                 "x-ifMatch": {
-                    "of": "recurringItemId"
+                    "of": "recurringItemId",
+                    "readOperationId": "readRecurringItem"
                 },
                 "security": [
                     {
@@ -31933,7 +31972,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "itemWaitlistEntryId"
+                    "of": "itemWaitlistEntryId",
+                    "readOperationId": "readItemWaitlistEntry"
                 },
                 "security": [
                     {
@@ -33327,7 +33367,7 @@
                     "profile"
                 ],
                 "x-ifMatch": {
-                    "none": "setMember"
+                    "none": "lastWriteWins"
                 },
                 "security": [
                     {
@@ -33576,7 +33616,7 @@
                 ],
                 "x-ownRecords": true,
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "ownCredential"
                 },
                 "security": [
                     {
@@ -38600,7 +38640,7 @@
                 ],
                 "x-firstParty": true,
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "ownCredential"
                 },
                 "security": [
                     {
@@ -38903,7 +38943,7 @@
                 ],
                 "x-firstParty": true,
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "ownCredential"
                 },
                 "security": [
                     {
@@ -40049,7 +40089,7 @@
                 "x-firstParty": true,
                 "x-credentialChange": "password",
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "ownCredential"
                 },
                 "security": [
                     {
@@ -44450,7 +44490,7 @@
                 ],
                 "x-ownRecords": true,
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "ownCredential"
                 },
                 "security": [
                     {
@@ -46371,7 +46411,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "paymentId"
+                    "of": "paymentId",
+                    "readOperationId": "readPayment"
                 },
                 "security": [
                     {
@@ -46595,7 +46636,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "paymentId"
+                    "of": "paymentId",
+                    "readOperationId": "readPayment"
                 },
                 "security": [
                     {
@@ -48015,7 +48057,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "discountCodeId"
+                    "of": "discountCodeId",
+                    "readOperationId": "readDiscountCode"
                 },
                 "security": [
                     {
@@ -48327,7 +48370,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "itemId"
+                    "of": "itemId",
+                    "readOperationId": "readItem"
                 },
                 "security": [
                     {
@@ -48525,7 +48569,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "taxTable"
+                    "of": "taxTable",
+                    "readOperationId": "readTaxTable"
                 },
                 "security": [
                     {
@@ -48729,7 +48774,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -49070,7 +49116,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "taxClassKey"
+                    "of": "taxClassKey",
+                    "readOperationId": "readTaxTable"
                 },
                 "security": [
                     {
@@ -50167,7 +50214,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "chargeId"
+                    "of": "chargeId",
+                    "readOperationId": "readCharge"
                 },
                 "security": [
                     {
@@ -50405,7 +50453,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "invoiceId"
+                    "of": "invoiceId",
+                    "readOperationId": "readInvoice"
                 },
                 "security": [
                     {
@@ -52767,7 +52816,8 @@
                 "x-reauthentication": "none",
                 "x-scopes": [],
                 "x-ifMatch": {
-                    "of": "purchaseId"
+                    "of": "purchaseId",
+                    "readOperationId": "readPurchase"
                 },
                 "security": [
                     {},
@@ -53174,7 +53224,8 @@
                 "x-reauthentication": "none",
                 "x-scopes": [],
                 "x-ifMatch": {
-                    "of": "purchaseId"
+                    "of": "purchaseId",
+                    "readOperationId": "readPurchase"
                 },
                 "security": [
                     {},
@@ -53422,7 +53473,8 @@
                 "x-reauthentication": "none",
                 "x-scopes": [],
                 "x-ifMatch": {
-                    "of": "purchaseId"
+                    "of": "purchaseId",
+                    "readOperationId": "readPurchase"
                 },
                 "security": [
                     {},
@@ -53639,7 +53691,8 @@
                 "x-reauthentication": "none",
                 "x-scopes": [],
                 "x-ifMatch": {
-                    "of": "purchaseId"
+                    "of": "purchaseId",
+                    "readOperationId": "readPurchase"
                 },
                 "security": [
                     {},
@@ -53863,7 +53916,8 @@
                 "x-reauthentication": "none",
                 "x-scopes": [],
                 "x-ifMatch": {
-                    "of": "purchaseId"
+                    "of": "purchaseId",
+                    "readOperationId": "readPurchase"
                 },
                 "security": [
                     {},
@@ -54080,7 +54134,8 @@
                 "x-reauthentication": "none",
                 "x-scopes": [],
                 "x-ifMatch": {
-                    "of": "purchaseId"
+                    "of": "purchaseId",
+                    "readOperationId": "readPurchase"
                 },
                 "security": [
                     {},
@@ -54974,7 +55029,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -55136,7 +55192,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -55305,7 +55362,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -55983,7 +56041,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "recoveryCaseId"
+                    "of": "recoveryCaseId",
+                    "readOperationId": "readRecoveryCase"
                 },
                 "security": [
                     {
@@ -56183,7 +56242,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "recoveryCaseId"
+                    "of": "recoveryCaseId",
+                    "readOperationId": "readRecoveryCase"
                 },
                 "security": [
                     {
@@ -56973,7 +57033,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "recoveryCaseId"
+                    "of": "recoveryCaseId",
+                    "readOperationId": "readRecoveryCase"
                 },
                 "security": [
                     {
@@ -57332,7 +57393,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -57547,7 +57609,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "membershipId"
+                    "of": "membershipId",
+                    "readOperationId": "readMembership"
                 },
                 "security": [
                     {
@@ -58426,7 +58489,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "refundOrderId"
+                    "of": "refundOrderId",
+                    "readOperationId": "readRefundOrder"
                 },
                 "security": [
                     {
@@ -58812,7 +58876,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "refundOrderId"
+                    "of": "refundOrderId",
+                    "readOperationId": "readRefundOrder"
                 },
                 "security": [
                     {
@@ -59695,7 +59760,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "heldPaymentId"
+                    "of": "heldPaymentId",
+                    "readOperationId": "readHeldPayment"
                 },
                 "security": [
                     {
@@ -60470,7 +60536,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "legacySubscriptionId"
+                    "of": "legacySubscriptionId",
+                    "readOperationId": "readLegacySubscription"
                 },
                 "security": [
                     {
@@ -60671,7 +60738,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "legacySubscriptionId"
+                    "of": "legacySubscriptionId",
+                    "readOperationId": "readLegacySubscription"
                 },
                 "security": [
                     {
@@ -61163,7 +61231,8 @@
                     "money"
                 ],
                 "x-ifMatch": {
-                    "of": "billerSwitch"
+                    "of": "billerSwitch",
+                    "readOperationId": "listBillerSwitches"
                 },
                 "security": [
                     {
@@ -61535,7 +61604,8 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "of": "recurringItemId"
+                    "of": "recurringItemId",
+                    "readOperationId": "readRecurringItem"
                 },
                 "security": [
                     {
@@ -62563,7 +62633,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "personEarningId"
+                    "of": "personEarningId",
+                    "readOperationId": "listPersonPersonEarnings"
                 },
                 "security": [
                     {
@@ -62730,7 +62801,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "personEarningId"
+                    "of": "personEarningId",
+                    "readOperationId": "listPersonPersonEarnings"
                 },
                 "security": [
                     {
@@ -63698,7 +63770,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "timeEntry"
+                    "of": "timeEntry",
+                    "readOperationId": "listSessionTimeEntries"
                 },
                 "security": [
                     {
@@ -65442,7 +65515,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "reimbursementRequestId"
+                    "of": "reimbursementRequestId",
+                    "readOperationId": "readReimbursementRequest"
                 },
                 "security": [
                     {
@@ -65629,7 +65703,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "reimbursementRequestId"
+                    "of": "reimbursementRequestId",
+                    "readOperationId": "readReimbursementRequest"
                 },
                 "security": [
                     {
@@ -65827,7 +65902,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "reimbursementRequestId"
+                    "of": "reimbursementRequestId",
+                    "readOperationId": "readReimbursementRequest"
                 },
                 "security": [
                     {
@@ -66169,7 +66245,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "reimbursementRequestId"
+                    "of": "reimbursementRequestId",
+                    "readOperationId": "readReimbursementRequest"
                 },
                 "security": [
                     {
@@ -66420,7 +66497,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -66615,7 +66693,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -66826,7 +66905,8 @@
                     "moneyChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -67291,7 +67371,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "categoryId"
+                    "of": "categoryId",
+                    "readOperationId": "listCategories"
                 },
                 "security": [
                     {
@@ -67460,7 +67541,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "categoryId"
+                    "of": "categoryId",
+                    "readOperationId": "listCategories"
                 },
                 "security": [
                     {
@@ -68167,7 +68249,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -68364,7 +68447,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -68852,7 +68936,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "programInstructor"
+                    "of": "programInstructor",
+                    "readOperationId": "listProgramInstructors"
                 },
                 "security": [
                     {
@@ -69171,7 +69256,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -69594,7 +69680,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -69791,7 +69878,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -70088,7 +70176,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "programId"
+                    "of": "programId",
+                    "readOperationId": "readProgram"
                 },
                 "security": [
                     {
@@ -71130,7 +71219,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -71355,7 +71445,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -71557,7 +71648,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -71781,7 +71873,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -72440,7 +72533,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -73110,7 +73204,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "publisherId"
+                    "of": "publisherId",
+                    "readOperationId": "listSessionPublishers"
                 },
                 "security": [
                     {
@@ -73292,7 +73387,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -74307,7 +74403,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "checkInId"
+                    "of": "checkInId",
+                    "readOperationId": "listSessionCheckIns"
                 },
                 "security": [
                     {
@@ -74502,7 +74599,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "checkInId"
+                    "of": "checkInId",
+                    "readOperationId": "listSessionCheckIns"
                 },
                 "security": [
                     {
@@ -75567,6 +75665,7 @@
                 ],
                 "x-ifMatch": {
                     "of": "registrationId",
+                    "readOperationId": "readRegistration",
                     "shapes": [
                         "registration",
                         "registrant",
@@ -75771,6 +75870,7 @@
                 ],
                 "x-ifMatch": {
                     "of": "registrationId",
+                    "readOperationId": "readRegistration",
                     "shapes": [
                         "registration",
                         "registrant",
@@ -76016,6 +76116,7 @@
                 ],
                 "x-ifMatch": {
                     "of": "registrationId",
+                    "readOperationId": "readRegistration",
                     "shapes": [
                         "registration",
                         "registrant",
@@ -76309,6 +76410,7 @@
                 ],
                 "x-ifMatch": {
                     "of": "registrationId",
+                    "readOperationId": "readRegistration",
                     "shapes": [
                         "registration",
                         "registrant",
@@ -76535,6 +76637,7 @@
                 ],
                 "x-ifMatch": {
                     "of": "registrationId",
+                    "readOperationId": "readRegistration",
                     "shapes": [
                         "registration",
                         "registrant",
@@ -76866,7 +76969,13 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "none": "setMember"
+                    "of": "registrationId",
+                    "readOperationId": "readRegistration",
+                    "shapes": [
+                        "registration",
+                        "registrant",
+                        "personNoShow"
+                    ]
                 },
                 "security": [
                     {
@@ -76881,6 +76990,16 @@
                     }
                 ],
                 "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
+                    },
                     {
                         "$ref": "#/components/parameters/callerAddress"
                     },
@@ -76966,6 +77085,27 @@
                             }
                         }
                     },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
                     "413": {
                         "$ref": "#/components/responses/requestTooLarge"
                     },
@@ -76973,6 +77113,27 @@
                         "description": "Refused by a rule.",
                         "x-refusalCodes": [
                             "registrationNotValid"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -77021,7 +77182,13 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "none": "setMember"
+                    "of": "registrationId",
+                    "readOperationId": "readRegistration",
+                    "shapes": [
+                        "registration",
+                        "registrant",
+                        "personNoShow"
+                    ]
                 },
                 "security": [
                     {
@@ -77036,6 +77203,16 @@
                     }
                 ],
                 "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
+                    },
                     {
                         "$ref": "#/components/parameters/callerAddress"
                     },
@@ -77120,6 +77297,27 @@
                             }
                         }
                     },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
                     "413": {
                         "$ref": "#/components/responses/requestTooLarge"
                     },
@@ -77127,6 +77325,27 @@
                         "description": "Refused by a rule.",
                         "x-refusalCodes": [
                             "registrationNotValid"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -78914,7 +79133,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionId"
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
                 },
                 "security": [
                     {
@@ -80506,7 +80726,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionWaitlistEntryId"
+                    "of": "sessionWaitlistEntryId",
+                    "readOperationId": "readSessionWaitlistEntry"
                 },
                 "security": [
                     {
@@ -82088,7 +82309,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionRequestId"
+                    "of": "sessionRequestId",
+                    "readOperationId": "listPersonSessionRequests"
                 },
                 "security": [
                     {
@@ -82305,7 +82527,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionRequestId"
+                    "of": "sessionRequestId",
+                    "readOperationId": "listPersonSessionRequests"
                 },
                 "security": [
                     {
@@ -83260,7 +83483,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "teachingOfferId"
+                    "of": "teachingOfferId",
+                    "readOperationId": "listPersonTeachingOffers"
                 },
                 "security": [
                     {
@@ -83429,7 +83653,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "teachingOfferId"
+                    "of": "teachingOfferId",
+                    "readOperationId": "listPersonTeachingOffers"
                 },
                 "security": [
                     {
@@ -83655,7 +83880,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "teachingOfferId"
+                    "of": "teachingOfferId",
+                    "readOperationId": "listPersonTeachingOffers"
                 },
                 "security": [
                     {
@@ -83991,7 +84217,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "instructorApplicationId"
+                    "of": "instructorApplicationId",
+                    "readOperationId": "listPersonInstructorApplications"
                 },
                 "security": [
                     {
@@ -84162,7 +84389,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "instructorApplicationId"
+                    "of": "instructorApplicationId",
+                    "readOperationId": "listPersonInstructorApplications"
                 },
                 "security": [
                     {
@@ -84380,7 +84608,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "instructorApplicationId"
+                    "of": "instructorApplicationId",
+                    "readOperationId": "listPersonInstructorApplications"
                 },
                 "security": [
                     {
@@ -85130,7 +85359,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionChangeRequestId"
+                    "of": "sessionChangeRequestId",
+                    "readOperationId": "readSessionChangeRequest"
                 },
                 "security": [
                     {
@@ -85320,7 +85550,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionChangeRequestId"
+                    "of": "sessionChangeRequestId",
+                    "readOperationId": "readSessionChangeRequest"
                 },
                 "security": [
                     {
@@ -85550,7 +85781,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionChangeRequestId"
+                    "of": "sessionChangeRequestId",
+                    "readOperationId": "readSessionChangeRequest"
                 },
                 "security": [
                     {
@@ -86288,7 +86520,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "noShowAppealId"
+                    "of": "noShowAppealId",
+                    "readOperationId": "readNoShowAppeal"
                 },
                 "security": [
                     {
@@ -86854,7 +87087,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "registrationBlockId"
+                    "of": "registrationBlockId",
+                    "readOperationId": "readRegistrationBlock"
                 },
                 "security": [
                     {
@@ -87046,7 +87280,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "registrationBlockId"
+                    "of": "registrationBlockId",
+                    "readOperationId": "readRegistrationBlock"
                 },
                 "security": [
                     {
@@ -87248,7 +87483,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "registrationBlockId"
+                    "of": "registrationBlockId",
+                    "readOperationId": "readRegistrationBlock"
                 },
                 "security": [
                     {
@@ -87581,6 +87817,7 @@
                 ],
                 "x-ifMatch": {
                     "of": "registrationId",
+                    "readOperationId": "readRegistration",
                     "shapes": [
                         "registration",
                         "registrant",
@@ -87752,6 +87989,7 @@
                 ],
                 "x-ifMatch": {
                     "of": "registrationId",
+                    "readOperationId": "readRegistration",
                     "shapes": [
                         "registration",
                         "registrant",
@@ -88837,7 +89075,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionReviewId"
+                    "of": "sessionReviewId",
+                    "readOperationId": "readSessionReview"
                 },
                 "security": [
                     {
@@ -89336,7 +89575,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionReviewPictureId"
+                    "of": "sessionReviewPictureId",
+                    "readOperationId": "readSessionReview"
                 },
                 "security": [
                     {
@@ -89533,7 +89773,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "sessionReviewId"
+                    "of": "sessionReviewId",
+                    "readOperationId": "readSessionReview"
                 },
                 "security": [
                     {
@@ -90172,7 +90413,8 @@
                     "eventsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "closureId"
+                    "of": "closureId",
+                    "readOperationId": "readClosure"
                 },
                 "security": [
                     {
@@ -91392,7 +91634,8 @@
                     "certificationsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "certificationHoldingId"
+                    "of": "certificationHoldingId",
+                    "readOperationId": "readCertificationHolding"
                 },
                 "security": [
                     {
@@ -92007,7 +92250,8 @@
                     "certificationsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "certificationId"
+                    "of": "certificationId",
+                    "readOperationId": "readCertification"
                 },
                 "security": [
                     {
@@ -92200,7 +92444,8 @@
                     "certificationsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "certificationId"
+                    "of": "certificationId",
+                    "readOperationId": "readCertification"
                 },
                 "security": [
                     {
@@ -92734,7 +92979,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "certificationId"
+                    "of": "certificationId",
+                    "readOperationId": "readCertification"
                 },
                 "security": [
                     {
@@ -95488,7 +95734,7 @@
                 "x-reauthentication": "none",
                 "x-scopes": [],
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "lastWriteWins"
                 },
                 "security": [
                     {},
@@ -95978,7 +96224,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -96147,7 +96394,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -96314,7 +96562,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -96491,7 +96740,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -96689,7 +96939,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -96881,7 +97132,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -97048,7 +97300,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -97379,7 +97632,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -97555,7 +97809,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -97731,7 +97986,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "hardwareId"
+                    "of": "hardwareId",
+                    "readOperationId": "readHardware"
                 },
                 "security": [
                     {
@@ -98740,7 +98996,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "toolId"
+                    "of": "toolId",
+                    "readOperationId": "readTool"
                 },
                 "security": [
                     {
@@ -98930,7 +99187,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "toolId"
+                    "of": "toolId",
+                    "readOperationId": "readTool"
                 },
                 "security": [
                     {
@@ -99117,7 +99375,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "toolId"
+                    "of": "toolId",
+                    "readOperationId": "readTool"
                 },
                 "security": [
                     {
@@ -99462,7 +99721,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "toolId"
+                    "of": "toolId",
+                    "readOperationId": "readTool"
                 },
                 "security": [
                     {
@@ -99660,7 +99920,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "toolId"
+                    "of": "toolId",
+                    "readOperationId": "readTool"
                 },
                 "security": [
                     {
@@ -99827,7 +100088,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "toolId"
+                    "of": "toolId",
+                    "readOperationId": "readTool"
                 },
                 "security": [
                     {
@@ -100421,7 +100683,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "areaId"
+                    "of": "areaId",
+                    "readOperationId": "readArea"
                 },
                 "security": [
                     {
@@ -100612,7 +100875,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "areaId"
+                    "of": "areaId",
+                    "readOperationId": "readArea"
                 },
                 "security": [
                     {
@@ -100844,7 +101108,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "areaId"
+                    "of": "areaId",
+                    "readOperationId": "readArea"
                 },
                 "security": [
                     {
@@ -101042,7 +101307,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "areaId"
+                    "of": "areaId",
+                    "readOperationId": "readArea"
                 },
                 "security": [
                     {
@@ -101373,7 +101639,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "areaId"
+                    "of": "areaId",
+                    "readOperationId": "readArea"
                 },
                 "security": [
                     {
@@ -101682,7 +101949,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "areaId"
+                    "of": "areaId",
+                    "readOperationId": "readArea"
                 },
                 "security": [
                     {
@@ -101849,7 +102117,8 @@
                     "accessChange"
                 ],
                 "x-ifMatch": {
-                    "of": "areaId"
+                    "of": "areaId",
+                    "readOperationId": "readArea"
                 },
                 "security": [
                     {
@@ -103153,7 +103422,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "notificationKey"
+                    "of": "notificationKey",
+                    "readOperationId": "readNotification"
                 },
                 "security": [
                     {
@@ -103352,7 +103622,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "notificationKey"
+                    "of": "notificationKey",
+                    "readOperationId": "readNotification"
                 },
                 "security": [
                     {
@@ -103519,7 +103790,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "notificationKey"
+                    "of": "notificationKey",
+                    "readOperationId": "readNotification"
                 },
                 "security": [
                     {
@@ -104626,7 +104898,8 @@
                     "messages"
                 ],
                 "x-ifMatch": {
-                    "of": "notificationPreference"
+                    "of": "notificationPreference",
+                    "readOperationId": "listPersonNotificationPreferences"
                 },
                 "security": [
                     {
@@ -105339,7 +105612,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -105792,7 +106066,8 @@
                     "profile"
                 ],
                 "x-ifMatch": {
-                    "of": "textConsent"
+                    "of": "textConsent",
+                    "readOperationId": "readPersonTextConsent"
                 },
                 "security": [
                     {
@@ -106011,7 +106286,8 @@
                     "profile"
                 ],
                 "x-ifMatch": {
-                    "of": "textConsent"
+                    "of": "textConsent",
+                    "readOperationId": "readPersonTextConsent"
                 },
                 "security": [
                     {
@@ -106286,7 +106562,8 @@
                 ],
                 "x-ownRecords": true,
                 "x-ifMatch": {
-                    "of": "addressSubscriptions"
+                    "of": "addressSubscriptions",
+                    "readOperationId": "readAddressSubscriptions"
                 },
                 "security": [
                     {
@@ -107137,7 +107414,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "mailingListId"
+                    "of": "mailingListId",
+                    "readOperationId": "readMailingList"
                 },
                 "security": [
                     {
@@ -108577,7 +108855,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "documentId"
+                    "of": "documentId",
+                    "readOperationId": "readDocument"
                 },
                 "security": [
                     {
@@ -108793,7 +109072,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "documentId"
+                    "of": "documentId",
+                    "readOperationId": "readDocument"
                 },
                 "security": [
                     {
@@ -108989,7 +109269,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "documentFileName"
+                    "of": "documentFileName",
+                    "readOperationId": "readDocument"
                 },
                 "security": [
                     {
@@ -109613,7 +109894,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "documentId"
+                    "of": "documentId",
+                    "readOperationId": "readDocument"
                 },
                 "security": [
                     {
@@ -109805,7 +110087,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "documentId"
+                    "of": "documentId",
+                    "readOperationId": "readDocument"
                 },
                 "security": [
                     {
@@ -110102,7 +110385,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "documentId"
+                    "of": "documentId",
+                    "readOperationId": "readDocument"
                 },
                 "security": [
                     {
@@ -111255,7 +111539,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "broadcastId"
+                    "of": "broadcastId",
+                    "readOperationId": "readBroadcast"
                 },
                 "security": [
                     {
@@ -111467,7 +111752,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "broadcastId"
+                    "of": "broadcastId",
+                    "readOperationId": "readBroadcast"
                 },
                 "security": [
                     {
@@ -111645,7 +111931,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "broadcastId"
+                    "of": "broadcastId",
+                    "readOperationId": "readBroadcast"
                 },
                 "security": [
                     {
@@ -112075,7 +112362,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "broadcastId"
+                    "of": "broadcastId",
+                    "readOperationId": "readBroadcast"
                 },
                 "security": [
                     {
@@ -112863,7 +113151,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "announcementId"
+                    "of": "announcementId",
+                    "readOperationId": "readAnnouncement"
                 },
                 "security": [
                     {
@@ -113076,7 +113365,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "announcementId"
+                    "of": "announcementId",
+                    "readOperationId": "readAnnouncement"
                 },
                 "security": [
                     {
@@ -114002,7 +114292,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "directorySyncId"
+                    "of": "directorySyncId",
+                    "readOperationId": "readDirectorySync"
                 },
                 "security": [
                     {
@@ -114193,7 +114484,8 @@
                     "messagesChange"
                 ],
                 "x-ifMatch": {
-                    "of": "directorySyncId"
+                    "of": "directorySyncId",
+                    "readOperationId": "readDirectorySync"
                 },
                 "security": [
                     {
@@ -114782,7 +115074,8 @@
                     "reportsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "reportScheduleId"
+                    "of": "reportScheduleId",
+                    "readOperationId": "listReportSchedules"
                 },
                 "security": [
                     {
@@ -115513,7 +115806,8 @@
                     "reportsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "savedViewId"
+                    "of": "savedViewId",
+                    "readOperationId": "listSavedViews"
                 },
                 "security": [
                     {
@@ -115728,7 +116022,8 @@
                     "reportsChange"
                 ],
                 "x-ifMatch": {
-                    "of": "savedViewId"
+                    "of": "savedViewId",
+                    "readOperationId": "listSavedViews"
                 },
                 "security": [
                     {
@@ -116801,7 +117096,8 @@
                     "roles"
                 ],
                 "x-ifMatch": {
-                    "of": "personId"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -117905,7 +118201,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "roleId"
+                    "of": "roleId",
+                    "readOperationId": "readRole"
                 },
                 "security": [
                     {
@@ -118119,7 +118416,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "roleId"
+                    "of": "roleId",
+                    "readOperationId": "readRole"
                 },
                 "security": [
                     {
@@ -118775,7 +119073,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "taskListKey"
+                    "of": "taskListKey",
+                    "readOperationId": "readTaskList"
                 },
                 "security": [
                     {
@@ -119121,7 +119420,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "taskId"
+                    "of": "taskId",
+                    "readOperationId": "listTasks"
                 },
                 "security": [
                     {
@@ -119316,7 +119616,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "taskId"
+                    "of": "taskId",
+                    "readOperationId": "listTasks"
                 },
                 "security": [
                     {
@@ -119645,7 +119946,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "taskId"
+                    "of": "taskId",
+                    "readOperationId": "listTasks"
                 },
                 "security": [
                     {
@@ -120170,7 +120472,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "clientId"
+                    "of": "clientId",
+                    "readOperationId": "readClient"
                 },
                 "security": [
                     {
@@ -120361,7 +120664,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "clientId"
+                    "of": "clientId",
+                    "readOperationId": "readClient"
                 },
                 "security": [
                     {
@@ -121119,7 +121423,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "integrationKeyId"
+                    "of": "integrationKeyId",
+                    "readOperationId": "readIntegrationKey"
                 },
                 "security": [
                     {
@@ -121288,7 +121593,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "integrationKeyId"
+                    "of": "integrationKeyId",
+                    "readOperationId": "readIntegrationKey"
                 },
                 "security": [
                     {
@@ -121455,7 +121761,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "integrationKeyId"
+                    "of": "integrationKeyId",
+                    "readOperationId": "readIntegrationKey"
                 },
                 "security": [
                     {
@@ -121625,7 +121932,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "integrationKeyId"
+                    "of": "integrationKeyId",
+                    "readOperationId": "readIntegrationKey"
                 },
                 "security": [
                     {
@@ -122466,7 +122774,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "pluginId"
+                    "of": "pluginId",
+                    "readOperationId": "readPlugin"
                 },
                 "security": [
                     {
@@ -122654,7 +122963,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "pluginId"
+                    "of": "pluginId",
+                    "readOperationId": "readPlugin"
                 },
                 "security": [
                     {
@@ -122821,7 +123131,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "pluginId"
+                    "of": "pluginId",
+                    "readOperationId": "readPlugin"
                 },
                 "security": [
                     {
@@ -123548,7 +123859,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "pluginId"
+                    "of": "pluginId",
+                    "readOperationId": "readPlugin"
                 },
                 "security": [
                     {
@@ -125555,7 +125867,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "webhookSubscriptionId"
+                    "of": "webhookSubscriptionId",
+                    "readOperationId": "readWebhookSubscription"
                 },
                 "security": [
                     {
@@ -125743,7 +126056,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "webhookSubscriptionId"
+                    "of": "webhookSubscriptionId",
+                    "readOperationId": "readWebhookSubscription"
                 },
                 "security": [
                     {
@@ -126533,7 +126847,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "scheduledJobId"
+                    "of": "scheduledJobId",
+                    "readOperationId": "listScheduledJobs"
                 },
                 "security": [
                     {
@@ -128048,7 +128363,7 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "lastWriteWins"
                 },
                 "security": [
                     {
@@ -128185,7 +128500,7 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "none": "namesNoRecord"
+                    "none": "lastWriteWins"
                 },
                 "security": [
                     {
@@ -128620,7 +128935,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "settingKey"
+                    "of": "settingKey",
+                    "readOperationId": "readSetting"
                 },
                 "security": [
                     {
@@ -128811,7 +129127,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "settingKey"
+                    "of": "settingKey",
+                    "readOperationId": "readSetting"
                 },
                 "security": [
                     {
@@ -129002,7 +129319,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "settingKey"
+                    "of": "settingKey",
+                    "readOperationId": "readSetting"
                 },
                 "security": [
                     {
@@ -129610,7 +129928,7 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "none": "setMember"
+                    "none": "safeToRepeat"
                 },
                 "security": [
                     {
@@ -131734,7 +132052,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "checkoutState"
+                    "of": "checkoutState",
+                    "readOperationId": "readCheckoutState"
                 },
                 "security": [
                     {
@@ -131905,7 +132224,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "checkoutState"
+                    "of": "checkoutState",
+                    "readOperationId": "readCheckoutState"
                 },
                 "security": [
                     {
@@ -133213,7 +133533,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "feedbackReportId"
+                    "of": "feedbackReportId",
+                    "readOperationId": "readFeedbackReport"
                 },
                 "security": [
                     {
@@ -133369,7 +133690,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "feedbackReportId"
+                    "of": "feedbackReportId",
+                    "readOperationId": "readFeedbackReport"
                 },
                 "security": [
                     {
@@ -133723,7 +134045,8 @@
                     "systemChange"
                 ],
                 "x-ifMatch": {
-                    "of": "feedbackReportId"
+                    "of": "feedbackReportId",
+                    "readOperationId": "readFeedbackReport"
                 },
                 "security": [
                     {

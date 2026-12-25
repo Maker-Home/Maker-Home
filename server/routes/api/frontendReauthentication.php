@@ -60,12 +60,12 @@ Route::post('/frontendReauthentications/{reauthenticationId}/answers', [AnswerRe
     ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::PasswordTooShort),
     KeepsOwnTransactions::class,
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    RequireIfMatch::none(NoIfMatch::OwnCredential),
 ]);
 Route::post('/frontendReauthentications/{reauthenticationId}/links', [SendReauthenticationLink::class, '__invoke'])->middleware([
     ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
     SetResponseStatus::using(202),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    RequireIfMatch::none(NoIfMatch::OwnCredential),
 ]);

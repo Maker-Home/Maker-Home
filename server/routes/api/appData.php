@@ -30,4 +30,4 @@ $own = [
 
 Route::get('/people/{personId}/appData/{clientId}', [ReadAppData::class, '__invoke'])->middleware($own);
 // Each property is set or removed by its name, and depends on nothing the app was shown.
-Route::patch('/people/{personId}/appData/{clientId}', [ChangeAppData::class, '__invoke'])->middleware([...$own, RequireIfMatch::none(NoIfMatch::SetMember)]);
+Route::patch('/people/{personId}/appData/{clientId}', [ChangeAppData::class, '__invoke'])->middleware([...$own, RequireIfMatch::none(NoIfMatch::LastWriteWins)]);

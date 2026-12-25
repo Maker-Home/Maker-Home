@@ -35,11 +35,11 @@ Route::post('/linkSessions', [ExchangeSinglePurposeLink::class, '__invoke'])->mi
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 
-// The token in use, of any type of link: the caller's own session, so the path names no record.
+// The token in use, of any type of link: the caller's own session.
 Route::delete('/linkSessions/current', [EndLinkSession::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...array_map(static fn (SinglePurposeLinkType $type): TokenScope => $type->scope(), SinglePurposeLinkType::cases())),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    RequireIfMatch::none(NoIfMatch::OwnCredential),
 ]);

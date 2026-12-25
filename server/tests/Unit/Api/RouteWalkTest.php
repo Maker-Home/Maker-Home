@@ -239,6 +239,21 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('makeSampleFeedUrl: keeps idempotency, and its answer CalendarFeedUrl carries a value marked SensitiveParameter, a secret shown once, which a kept answer would hold', $findings);
     }
 
+    public function test_the_walk_fails_each_reason_for_no_tag_given_where_it_is_not_true(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('readSampleStatus: takes no tag as makesRecord, which is not true of a PUT of api/v1/sampleMadeByPut', $findings);
+        $this->assertContains('readSampleStatus: takes no tag as setMember, which is not true of a POST of api/v1/sampleSet/merge', $findings, 'A POST to a custom method ends on no set.');
+        $this->assertContains('readSampleStatus: takes no tag as safeToRepeat, which is not true of a PATCH of api/v1/sampleRepeated', $findings);
+        $this->assertContains('readSampleStatus: takes no tag as namesNoRecord, which is not true of a DELETE of api/v1/sampleNamed/current', $findings);
+        $this->assertContains('readSampleStatus: takes no tag as ownCredential, which is not true of a DELETE of api/v1/sampleCredential', $findings);
+        $this->assertContains('readSampleStatus: takes no tag as lastWriteWins, which is not true of a POST of api/v1/sampleLastWrite', $findings);
+        $this->assertNotContains('readSampleStatus: takes no tag as namesNoRecord, which is not true of a PUT of api/v1/keptOnPut', $findings, 'A path with no id and no current names no record.');
+    }
+
     public function test_the_walk_fails_an_operation_open_to_a_personal_token_that_answers_a_secret_or_acts_on_the_callers_own_sign_in(): void
     {
         $walk = new RouteWalk($this->app);
@@ -425,7 +440,7 @@ final class RouteWalkTest extends TestCase
 
         $this->assertContains('GET|HEAD api/v1/ifMatchOnRead: declares RequireIfMatch on a GET, which changes nothing', $findings);
         $this->assertContains('POST api/v1/ifMatchTwice: declares RequireIfMatch twice', $findings);
-        $this->assertContains('POST api/v1/ifMatchOutOfForm: declares RequireIfMatch as none,whenever, where it takes of and a name, or none and a reason of makesRecord, setMember, safeToRepeat, namesNoRecord, tagsInBody', $findings);
+        $this->assertContains('POST api/v1/ifMatchOutOfForm: declares RequireIfMatch as none,whenever, where it takes of and a name, or none and a reason of makesRecord, setMember, safeToRepeat, namesNoRecord, ownCredential, lastWriteWins, tagsInBody', $findings);
         $this->assertContains('POST api/v1/ifMatchOwnTransactions: declares RequireIfMatch of signInState beside KeepsOwnTransactions, and the tag is compared under the record\'s lock in the layer\'s one transaction', $findings);
     }
 

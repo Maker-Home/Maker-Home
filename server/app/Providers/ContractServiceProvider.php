@@ -16,6 +16,7 @@ use App\Services\Contract\PermissionCatalogue;
 use App\Services\Contract\ResponseSchemaCheck;
 use App\Services\Contract\RuleSchemas;
 use App\Services\Contract\SchemaValidator;
+use App\Services\Contract\TagReads;
 use App\Services\Contract\TypeSchemas;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RecordTag;
@@ -58,6 +59,7 @@ final class ContractServiceProvider extends ServiceProvider
         $this->app->singleton(QueryBoolean::class);
         $this->app->singleton(RuleSchemas::class);
         $this->app->singleton(SchemaValidator::class);
+        $this->app->singleton(TagReads::class);
         $this->app->singleton(TypeSchemas::class);
         $this->app->singleton(PermissionCatalogue::class);
         $this->app->singleton(ContractGenerator::class);

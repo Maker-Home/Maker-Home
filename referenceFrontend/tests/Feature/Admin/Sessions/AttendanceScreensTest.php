@@ -197,8 +197,8 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
             ['POST', self::person('amy').'/check-in', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/sessions/'.self::EVENT.'/checkIns', 201, $checkIn, ['registrationId' => A::id('amy')]],
             ['PATCH', self::person('amy').'/check-ins/'.A::id('amyC'), ['etag' => self::ROW_TAG, 'late' => '1'], 'PATCH', '/api/v1/checkIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
             ['DELETE', self::person('amy').'/check-ins/'.A::id('amyC'), ['etag' => self::ROW_TAG], 'DELETE', '/api/v1/checkIns/'.A::id('amyC'), 204, null, null],
-            ['PUT', self::person('amy').'/no-show', [], 'PUT', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
-            ['DELETE', self::person('amy').'/no-show', [], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
+            ['PUT', self::person('amy').'/no-show', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'PUT', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
+            ['DELETE', self::person('amy').'/no-show', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
             ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, ['status' => 'completed']],
             ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
@@ -209,6 +209,9 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
 
             $calls = $this->api->callsTo($apiMethod, $apiPath);
             $this->assertSame($body, $calls[count($calls) - 1]['body'], $method.' '.$address);
+        }
+        foreach (['PUT', 'DELETE'] as $method) {
+            $this->assertSame('"r0a0b0c0d0e0f00112233445566778899"', $this->api->callsTo($method, '/api/v1/registrations/'.A::id('amy').'/noShow')[0]['headers']['If-Match'] ?? null, $method.' no-show sends the row\'s tag.');
         }
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/checkIns')[0]['headers']['Idempotency-Key'] ?? null);
     }

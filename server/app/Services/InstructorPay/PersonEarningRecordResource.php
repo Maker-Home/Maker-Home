@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\PathRecordResource;
+use App\Contracts\NamedReadPathRecordResource;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPersonEarnings;
 use App\Http\Resources\InstructorPay\PersonEarning as PersonEarningResource;
 use App\Models\InstructorPay\PersonEarning;
@@ -21,7 +21,7 @@ use App\Support\Api\ResolvedPath;
  * of one. A caller who may not read the line, as the person's list asks, drew no version, and is asked
  * no tag.
  */
-final readonly class PersonEarningRecordResource implements PathRecordResource
+final readonly class PersonEarningRecordResource implements NamedReadPathRecordResource
 {
     /** The path parameter that names a line. */
     public const string PARAMETER = 'personEarningId';
@@ -34,6 +34,17 @@ final readonly class PersonEarningRecordResource implements PathRecordResource
         private PersonEarningResources $resources,
         private ReadPermission $reads,
     ) {}
+
+    /**
+     * The person's list of lines, whose row is the line.
+     *
+     * @return class-string
+     */
+    #[\Override]
+    public function read(): string
+    {
+        return ListPersonPersonEarnings::class;
+    }
 
     /**
      * Lock the line the path names, after its class, and answer it as a row of the list; nothing where the
