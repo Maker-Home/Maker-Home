@@ -6,7 +6,6 @@ namespace Tests\Feature\Notifications;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Notifications\NotificationGroup;
-use App\Models\Notifications\NotificationPreference;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -21,8 +20,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The groups of a person's notifications and the change of a group at once: every notification to people is in a group
- * its part declares, and one batch changes several choices, every one or none, each held to its tag (NTF-3, POR-9).
+ * The groups of a person's notifications and the change of a group: every notification to people is in a group
+ * its part declares, and a group is saved one choice at a time, each held to its own tag (NTF-3, POR-9).
  */
 final class NotificationGroupsTest extends NotificationChoicesTestCase
 {
@@ -66,7 +65,7 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         $this->assertArrayHasKey(CertificationNotices::PERMISSIONS_CHANGED, $adminItems);
     }
 
-    public function test_a_batch_changes_several_choices_at_once_and_answers_each(): void
+    public function test_setting_one_choice_leaves_the_tags_of_the_others_as_the_list_gave_them(): void
     {
         $optional = $this->declareNotification(canBeTurnedOff: true);
         $kept = $this->declareNotification(canBeTurnedOff: false);
@@ -74,51 +73,19 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit, Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], person: $person);
         $items = $this->listOf($person, $own);
 
-        $response = $this->batch($person, [
-            ['notificationKey' => $optional->key, 'etag' => $items[$optional->key]['etag'], 'channels' => []],
-            ['notificationKey' => $kept->key, 'etag' => $items[$kept->key]['etag'], 'channels' => ['chatDirectMessage']],
-        ], $own);
-
-        $response->assertStatus(200);
-        $this->assertSame([$optional->key, $kept->key], array_column((array) $response->json('notificationPreferences'), 'notificationKey'));
-        $this->assertSame([[false, []], [true, ['chatDirectMessage']]], array_map(static fn (array $row): array => [$row['wanted'], $row['chosenChannels']], (array) $response->json('notificationPreferences')));
+        $first = $this->setChoice($person, $optional->key, [], $items[$optional->key]['etag'], $own);
         $listed = $this->listOf($person, $own);
-        $this->assertSame([], $listed[$optional->key]['chosenChannels']);
-        $this->assertSame(['chatDirectMessage'], $listed[$kept->key]['chosenChannels']);
-    }
+        $second = $this->setChoice($person, $kept->key, ['chatDirectMessage'], $items[$kept->key]['etag'], $own);
 
-    public function test_a_batch_that_would_switch_off_a_notice_that_must_reach_the_person_or_carries_a_stale_tag_writes_nothing(): void
-    {
-        $optional = $this->declareNotification(canBeTurnedOff: true);
-        $kept = $this->declareNotification(canBeTurnedOff: false);
-        $person = $this->knownPerson();
-        [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit, Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], person: $person);
-        $items = $this->listOf($person, $own);
-        $optionalOff = ['notificationKey' => $optional->key, 'etag' => $items[$optional->key]['etag'], 'channels' => []];
-
-        $guarded = $this->batch($person, [$optionalOff, ['notificationKey' => $kept->key, 'etag' => $items[$kept->key]['etag'], 'channels' => []]], $own);
-        $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$kept->key}", ['channels' => ['email']], $this->withRowTagOf("/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", 'notificationKey', $kept->key, $own))->assertStatus(200);
-        $stale = $this->batch($person, [$optionalOff, ['notificationKey' => $kept->key, 'etag' => $items[$kept->key]['etag'], 'channels' => ['chatDirectMessage']]], $own);
-
-        $guarded->assertStatus(422)->assertJsonPath('error.code', 'channelNeeded')->assertJsonStructure(['error' => ['fields' => ['changes.1.channels']]]);
-        $stale->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
-        $this->assertSame(0, (new NotificationPreference)->newQuery()->where('person_id', $person->id)->where('notification_key', $optional->key)->count(), 'Neither batch wrote the change it could make.');
-    }
-
-    public function test_a_batch_is_the_persons_own_and_names_only_notices_they_choose_for(): void
-    {
-        $notice = $this->declareNotification(canBeTurnedOff: true);
-        $subject = $this->knownPerson();
-        [, $asSubject] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit, Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], person: $subject);
-        [, $asStranger] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesNotificationPreferenceMineEdit]);
-        $tag = $this->listOf($subject, $asSubject)[$notice->key]['etag'];
-
-        $notTheirs = $this->batch($subject, [['notificationKey' => $notice->key, 'etag' => $tag, 'channels' => []]], $asStranger);
-        $roleNotice = $this->batch($subject, [['notificationKey' => RoleNotices::NEEDED_CERTIFICATION_STOPPED, 'etag' => $tag, 'channels' => ['email']]], $asSubject);
-
-        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $roleNotice->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['changes.0.notificationKey']]]);
-        $this->assertSame(0, (new NotificationPreference)->newQuery()->where('person_id', $subject->id)->count());
+        $first->assertStatus(200);
+        $this->assertNotSame($items[$optional->key]['etag'], $listed[$optional->key]['etag'], 'The choice set has a new tag.');
+        foreach ($items as $key => $item) {
+            if ($key !== $optional->key) {
+                $this->assertSame($item['etag'], $listed[$key]['etag'], "{$key} keeps the tag the list gave it.");
+            }
+        }
+        $second->assertStatus(200)->assertJsonPath('chosenChannels', ['chatDirectMessage']);
+        $this->assertSame([], $this->listOf($person, $own)[$optional->key]['chosenChannels'], 'A group is saved one choice at a time, each with the tag the first read gave it.');
     }
 
     /**
@@ -151,16 +118,18 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
     }
 
     /**
-     * Send a batch of changes to a person's choices.
+     * Set a person's choice for one notification.
      *
      * @param  Person  $person  The person.
-     * @param  list<array<string, mixed>>  $changes  The changes.
+     * @param  string  $key  The notification's key.
+     * @param  list<string>  $channels  The channels wanted.
+     * @param  string  $tag  The choice's tag, as the list gave it.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    private function batch(Person $person, array $changes, array $as): TestResponse
+    private function setChoice(Person $person, string $key, array $channels, string $tag, array $as): TestResponse
     {
-        return $this->callOperation('POST', "/api/v1/people/{$person->public_id}/notificationPreferences/batchChange", ['changes' => $changes], $as);
+        return $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$key}", ['channels' => $channels], [...$as, 'If-Match' => $tag]);
     }
 
     public function test_a_change_of_one_role_notice_is_not_found_for_a_person_it_does_not_tell(): void

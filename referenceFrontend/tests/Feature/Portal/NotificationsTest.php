@@ -22,8 +22,14 @@ final class NotificationsTest extends PortalTestCase
     /** The version tag of the consent as {@see consent()} gives it, which a form drawn from it sends back. */
     private const string CONSENT_TAG = '"ra3da215006bc96cb4f8f8436663569f5"';
 
-    /** The version tag of a choice as the list of choices gave it, which a group's press sends with each change. */
-    private const string CHOICE_TAG = '"l0d4c976dcb29bb75c7e26cab0251947a"';
+    /**
+     * The press both tests send: the switch on, and email and chat ticked, chat's box drawn mixed, with the tag the
+     * page drew for each choice of the group.
+     *
+     * @var array<string, mixed>
+     */
+    private const array PRESS = ['drawnOptional' => 'on', 'channels' => ['email', 'chatDirectMessage'], 'drawnChannels' => ['email' => 'on', 'chatDirectMessage' => 'mixed'],
+        'etag' => ['events.waitlistOpened' => '"l00000000000000000000000000000001"', 'events.signReminder' => '"l00000000000000000000000000000002"', 'events.registered' => '"l00000000000000000000000000000003"', 'events.purchaseConfirmed' => '"l00000000000000000000000000000004"']];
 
     /**
      * The member's path at the API.
@@ -255,45 +261,67 @@ final class NotificationsTest extends PortalTestCase
         $this->assertStringContainsString('1 of these go by every way you have', $billing);
     }
 
-    public function test_a_press_on_a_group_writes_every_choice_it_changes_in_one_batch_and_redraws_the_group(): void
+    public function test_a_press_on_a_group_sets_each_choice_it_changes_by_a_call_of_its_own_with_its_tag_and_redraws_the_group(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
+        $this->scriptPressedGroup();
+        foreach (['events.waitlistOpened', 'events.signReminder', 'events.registered'] as $key) {
+            $this->api->respond('PUT', $this->person().'/notificationPreferences/'.$key, 200, self::preference($key, ['email', 'chatDirectMessage'], []));
+        }
+
+        $this->call('PUT', '/portal/notifications/groups/classesAndEvents', self::PRESS, [], [], InPlace::pressed(ShowNotifications::GROUPS, url('/portal/notifications')))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
+
+        $sent = array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] === 'PUT'));
+        $this->assertSame([
+            ['events.waitlistOpened', self::tag(1), ['channels' => []]],
+            ['events.signReminder', self::tag(2), ['channels' => []]],
+            ['events.registered', self::tag(3), ['channels' => ['email', 'chatDirectMessage']]],
+        ], array_map(static fn (array $call): array => [basename($call['path']), $call['headers']['If-Match'] ?? null, $call['body']], $sent),
+            'The switch turned off both that may be; the newly ticked box adds chat to the one that must reach the person; each goes in the list\'s order with the tag the page drew for it, not the one read anew; the notice that goes by email alone and the other group are not touched.');
+    }
+
+    public function test_the_first_refused_choice_stops_the_rest_and_is_drawn_in_the_groups_card_in_the_servers_words(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPressedGroup();
+        $this->api->respond('PUT', $this->person().'/notificationPreferences/events.waitlistOpened', 200, self::preference('events.waitlistOpened', ['email', 'chatDirectMessage'], []));
+        $this->api->respond('PUT', $this->person().'/notificationPreferences/events.signReminder', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+
+        $this->from('/portal/notifications')->put('/portal/notifications/groups/classesAndEvents', self::PRESS)
+            ->assertRedirect('/portal/notifications');
+
+        $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/notificationPreferences/events.registered'), 'The choice after the refused one is not sent.');
+        $this->scriptPressedGroup();
+        $html = (string) $this->get('/portal/notifications')->getContent();
+        $this->assertStringContainsString('Someone changed this since you opened it.', InPlace::part($html, ShowNotifications::GROUPS));
+        $this->assertStringContainsString('<input type="hidden" name="etag[events.waitlistOpened]" value="&quot;'.trim(self::tag(11), '"').'&quot;">', $html, 'A choice saved before the refusal leaves the group drawn from the choices as they stand, each with its tag, and not the tag the press sent.');
+    }
+
+    /**
+     * A tag of its own for the choice at a place in the list.
+     *
+     * @param  int  $place  The place, from 1.
+     */
+    private static function tag(int $place): string
+    {
+        return '"l'.str_pad((string) $place, 32, '0', STR_PAD_LEFT).'"';
+    }
+
+    /**
+     * The person's choices the press reads anew, each with a tag newer than the page drew, and their consent to texts.
+     */
+    private function scriptPressedGroup(): void
+    {
+        $rows = [
             self::preference('events.waitlistOpened', ['email', 'chatDirectMessage'], ['email']),
             self::preference('events.signReminder', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email']),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
             self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
             self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email'], false, 'billing'),
-        ]));
+        ];
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list(array_map(static fn (array $row, int $at): array => [...$row, 'etag' => self::tag($at + 11)], $rows, array_keys($rows))));
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->api->respond('POST', $this->person().'/notificationPreferences/batchChange', 200, ['notificationPreferences' => []]);
-
-        $this->call('PUT', '/portal/notifications/groups/classesAndEvents', ['drawnOptional' => 'on', 'channels' => ['email', 'chatDirectMessage'], 'drawnChannels' => ['email' => 'on', 'chatDirectMessage' => 'mixed']], [], [], InPlace::pressed(ShowNotifications::GROUPS, url('/portal/notifications')))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
-
-        $sent = $this->api->callsTo('POST', $this->person().'/notificationPreferences/batchChange');
-        $this->assertCount(1, $sent, 'One batch for the whole press.');
-        $this->assertSame(['changes' => [
-            ['notificationKey' => 'events.waitlistOpened', 'etag' => self::CHOICE_TAG, 'channels' => []],
-            ['notificationKey' => 'events.signReminder', 'etag' => self::CHOICE_TAG, 'channels' => []],
-            ['notificationKey' => 'events.registered', 'etag' => self::CHOICE_TAG, 'channels' => ['email', 'chatDirectMessage']],
-        ]], $sent[0]['body'], 'The switch turned off both that may be; the newly ticked box adds chat to the one that must reach the person; the notice that goes by email alone and the other group are not touched.');
-    }
-
-    public function test_a_refused_batch_is_drawn_in_the_groups_card_in_the_servers_words(): void
-    {
-        $this->signInAsMember();
-        $this->scriptNotices();
-        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->api->respond('POST', $this->person().'/notificationPreferences/batchChange', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-
-        $this->from('/portal/notifications')->put('/portal/notifications/groups/classesAndEvents', ['drawnOptional' => 'off', 'optional' => 'on', 'drawnChannels' => ['email' => 'off', 'chatDirectMessage' => 'off']])
-            ->assertRedirect('/portal/notifications');
-
-        $this->scriptNotices();
-        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $html = (string) $this->get('/portal/notifications')->getContent();
-        $this->assertStringContainsString('Someone changed this since you opened it.', InPlace::part($html, ShowNotifications::GROUPS));
     }
 
     /**

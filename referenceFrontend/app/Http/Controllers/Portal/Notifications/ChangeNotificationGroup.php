@@ -6,16 +6,18 @@ namespace App\Http\Controllers\Portal\Notifications;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
-use App\ApiClient\BatchChangePersonNotificationPreferencesRequest;
-use App\ApiClient\BatchChangePersonNotificationPreferencesRequestChanges;
+use App\ApiClient\ChangePersonNotificationPreferenceRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\NotificationGroup;
 use App\ApiClient\NotificationTextConsent;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\NotificationChoices;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Portal\ChoicesRefusals;
 use App\Support\Portal\NoticeGroup;
 use App\Support\Portal\NoticeGroups;
@@ -30,9 +32,11 @@ use Illuminate\Http\Request;
  * the switch and the boxes as they stand, with the state each was drawn in, so a switch or a box left mixed
  * changes nothing and a box drawn disabled keeps what it held. The person's choices are read again whole
  * (`listPersonNotificationPreferences`, with `readPersonTextConsent` beside it), and {@see NoticeGroups}
- * works out each notification whose choice the press changes, which one batch writes, each with the version
- * tag the list gave it (`batchChangePersonNotificationPreferences`). The API's refusal is drawn in the group's
- * card. The groups are drawn again, in place where script runs.
+ * works out each notification whose choice the press changes. Each is sent as a call of its own, in the list's
+ * order, with the version tag the form carries for it (`changePersonNotificationPreference`), one for each
+ * choice of the group under its key, as the page drew them: saving one choice moves no other's tag. The first
+ * refusal stops the rest and is drawn in the group's card; the choices saved before it stay saved, and the
+ * group is then drawn from the choices as they stand. The groups are drawn again, in place where script runs.
  */
 final readonly class ChangeNotificationGroup
 {
@@ -52,11 +56,12 @@ final readonly class ChangeNotificationGroup
     public const string DRAWN_CHANNELS_FIELD = 'drawnChannels';
 
     /**
-     * @param  ApiClient  $api  The batch.
+     * @param  ApiClient  $api  Each choice's change.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  NotificationChoices  $choices  Every one of the person's choices.
      * @param  PortalPerson  $person  Whose choices they are.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  RefusalsForPeople  $refusals  A refusal after a choice saved, fit to show.
      * @param  UrlGenerator  $urls  The Notifications page.
      */
     public function __construct(
@@ -65,6 +70,7 @@ final readonly class ChangeNotificationGroup
         private NotificationChoices $choices,
         private PortalPerson $person,
         private FormOutcome $outcome,
+        private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
 
@@ -94,13 +100,15 @@ final readonly class ChangeNotificationGroup
             return $this->outcome->refused($request, ChoicesRefusals::noSuchNotice(), 'listPersonNotificationPreferences', $form, $page);
         }
         $changes = NoticeGroups::changes($now, self::switchOn($request, $now), self::boxes($request, $now), $consent instanceof NotificationTextConsent && $consent->mayBeTexted);
-        if ($changes !== []) {
-            $sent = $this->api->batchChangePersonNotificationPreferences($token->person->id, new BatchChangePersonNotificationPreferencesRequest(array_map(
-                static fn (array $change): BatchChangePersonNotificationPreferencesRequestChanges => new BatchChangePersonNotificationPreferencesRequestChanges($change[0]->notificationKey, $change[0]->etag, $change[1]),
-                $changes,
-            )));
+        foreach ($changes as $at => [$choice, $channels]) {
+            $etag = RecordTags::sent($request, $choice->notificationKey);
+            if ($etag === null) {
+                return $this->outcome->untagged($request, 'changePersonNotificationPreference', $form, $page);
+            }
+            $sent = $this->api->changePersonNotificationPreference($token->person->id, $choice->notificationKey, new ChangePersonNotificationPreferenceRequest($channels), $etag);
             if ($sent instanceof Refusal) {
-                return $this->outcome->refused($request, $sent, 'batchChangePersonNotificationPreferences', $form, $page);
+                return $at === 0 ? $this->outcome->refused($request, $sent, 'changePersonNotificationPreference', $form, $page) : $this->outcome->partlyDone(
+                    $request, $this->refusals->forPerson($sent, 'changePersonNotificationPreference'), $form, $page, SeveralCallSave::SOME_SAVED_STALE, false);
             }
         }
 

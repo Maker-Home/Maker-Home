@@ -133,36 +133,6 @@ final readonly class NotificationPreferenceRepository
     }
 
     /**
-     * Record the person's choices for several notifications at once: every one, or none where one is refused,
-     * each held to the rules of {@see change()} before anything is written, under the one lock.
-     *
-     * @param  Person  $person  The person.
-     * @param  list<array{0: NotificationEntry, 1: list<Channel>}>  $changes  Each notification, one that tells people one by one, with the channels wanted.
-     * @param  string  $field  The input field that holds the changes, which a refusal names with the change's place.
-     * @return list<NotificationPreference>|Refusal Each choice as recorded, in the order given; the refusal of the
-     *                                              first change {@see change()} refuses, naming
-     *                                              `<field>.<place>.channels`.
-     *
-     * @throws \LogicException For a notification to a destination, which nobody chooses for.
-     * @throws \RuntimeException When another write of the person's choices held their lock past the wait.
-     */
-    public function changeMany(Person $person, array $changes, string $field): array|Refusal
-    {
-        foreach ($changes as $at => [$entry, $channels]) {
-            $refusal = $this->refusalOf($person, $entry, $channels, "{$field}.{$at}.channels");
-            if ($refusal !== null) {
-                return $refusal;
-            }
-        }
-
-        return $this->connections->connection()->transaction(function () use ($person, $changes): array {
-            $this->lock($person);
-
-            return array_map(fn (array $change): NotificationPreference => $this->write($person, $change[0], $change[1]), $changes);
-        });
-    }
-
-    /**
      * Why a choice may not be recorded: a channel not the notification's own or named twice, none for a notice
      * that may not be switched off, or text by a person who may not be texted now; null where it may.
      *

@@ -50,6 +50,9 @@
             <form method="post" action="{{ route('portal.notifications.groups.change', ['group' => $group->group->value]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::GROUPS }}" data-testid="noticeGroupForm">
                 @csrf
                 @method('put')
+                @foreach ($group->preferences as $choice)
+                    <x-record-tag :of="$choice->notificationKey" :etag="\App\Support\Admin\RecordTags::forForm(request(), $group->form(), $choice->etag, $choice->notificationKey)" />
+                @endforeach
                 <div class="row g-4">
                     <div class="col-12 col-lg-4">
                         <fieldset class="mb-0">

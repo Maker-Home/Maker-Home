@@ -49,7 +49,7 @@ final readonly class RecordTags
     public static function forForm(Request $request, ?string $form, ?string $etag, ?string $of = null): string
     {
         if (self::keptFromSending($request, $form, $of)) {
-            $sent = $request->old($of === null ? self::FIELD : self::FIELD.'.'.$of);
+            $sent = self::at($request->old(self::FIELD), $of);
 
             return is_string($sent) ? $sent : '';
         }
@@ -68,7 +68,7 @@ final readonly class RecordTags
      */
     public static function keptFromSending(Request $request, ?string $form, ?string $of = null): bool
     {
-        $sent = $request->old($of === null ? self::FIELD : self::FIELD.'.'.$of);
+        $sent = self::at($request->old(self::FIELD), $of);
         if (! is_string($sent) || $sent === '') {
             return false;
         }
@@ -92,13 +92,32 @@ final readonly class RecordTags
      */
     public static function sent(Request $request, ?string $of = null, string $field = self::FIELD): ?string
     {
-        $field = $of === null ? $field : $field.'.'.$of;
         if (! $request->exists($field)) {
             return null;
         }
-        $sent = $request->input($field);
+        $all = $request->input($field);
+        if ($of !== null && (! is_array($all) || ! array_key_exists($of, $all))) {
+            return null;
+        }
+        $sent = self::at($all, $of);
 
         return is_string($sent) ? $sent : ($sent === null ? '' : null);
+    }
+
+    /**
+     * The tag of one record among the tags a form sent, read by its id as a key whole, so an id that holds a
+     * dot, as a notification's key does, is not read as a path.
+     *
+     * @param  string|array<array-key, mixed>|null  $sent  What the form's field holds: one tag, or the tags by the records' ids.
+     * @param  ?string  $of  The record's id; null for a form of one.
+     */
+    private static function at(mixed $sent, ?string $of): mixed
+    {
+        if ($of === null) {
+            return $sent;
+        }
+
+        return is_array($sent) ? ($sent[$of] ?? null) : null;
     }
 
     /**

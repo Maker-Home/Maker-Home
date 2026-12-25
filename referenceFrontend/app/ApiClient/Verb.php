@@ -97,7 +97,6 @@ enum Verb: string
     case Check = 'check';
     case Reopen = 'reopen';
     case Submit = 'submit';
-    case BatchChange = 'batchChange';
     case Withdraw = 'withdraw';
     case Review = 'review';
 
@@ -193,7 +192,6 @@ enum Verb: string
             self::Check => 'Check',
             self::Reopen => 'Reopen',
             self::Submit => 'Submit',
-            self::BatchChange => 'Batch change',
             self::Withdraw => 'Withdraw',
             self::Review => 'Review',
         };

@@ -189,7 +189,6 @@ enum Verb: string
 
     case Submit = 'submit';
 
-    case BatchChange = 'batchChange';
     case Withdraw = 'withdraw';
 
     case Review = 'review';

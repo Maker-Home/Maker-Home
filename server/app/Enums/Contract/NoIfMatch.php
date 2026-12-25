@@ -41,10 +41,4 @@ enum NoIfMatch: string
      * logo, the health a piece of hardware reports, a client's own data on a person.
      */
     case LastWriteWins = 'lastWriteWins';
-
-    /**
-     * A batch that changes several records at once, each request of it carrying in its body the tag its record
-     * was drawn with, which the operation holds it to, as Google's guide has a batch carry its requests (AIP-234).
-     */
-    case TagsInBody = 'tagsInBody';
 }

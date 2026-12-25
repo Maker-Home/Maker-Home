@@ -14549,26 +14549,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Change what a person chose for several notifications at once.
-     *
-     * `POST /api/v1/people/{personId}/notificationPreferences/batchChange`, built in for own.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  BatchChangePersonNotificationPreferencesRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function batchChangePersonNotificationPreferences(string $personId, BatchChangePersonNotificationPreferencesRequest $body): NotificationPreferenceChanges|Refusal
-    {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/notificationPreferences/batchChange', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return NotificationPreferenceChanges::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Change what a person chose for one notification.
      *
      * `PUT /api/v1/people/{personId}/notificationPreferences/{notificationKey}`, built in for own.

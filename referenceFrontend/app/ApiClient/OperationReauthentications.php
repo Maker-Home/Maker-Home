@@ -561,7 +561,6 @@ final class OperationReauthentications
         'sendNotificationTest' => Reauthentication::None,
         'listPersonMessages' => Reauthentication::None,
         'listPersonNotificationPreferences' => Reauthentication::None,
-        'batchChangePersonNotificationPreferences' => Reauthentication::None,
         'changePersonNotificationPreference' => Reauthentication::None,
         'beginPhoneConfirmation' => Reauthentication::None,
         'answerPhoneConfirmation' => Reauthentication::None,

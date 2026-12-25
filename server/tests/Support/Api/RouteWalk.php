@@ -337,7 +337,6 @@ final readonly class RouteWalk
                 NoIfMatch::NamesNoRecord => ! str_contains($declared->path, '{') && ! in_array('current', $segments, true),
                 NoIfMatch::OwnCredential => $declared->firstParty || $declared->builtInAlone,
                 NoIfMatch::LastWriteWins => in_array($declared->method, ['PUT', 'PATCH', 'DELETE'], true),
-                NoIfMatch::TagsInBody => true,
             };
             if (! $true) {
                 $findings[] = "{$declared->operationId}: takes no tag as {$reason->value}, which is not true of a {$declared->method} of {$declared->path}";

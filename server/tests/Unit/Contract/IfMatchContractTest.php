@@ -118,7 +118,7 @@ final class IfMatchContractTest extends TestCase
     public function test_the_reasons_a_write_takes_no_tag_are_the_ones_api_26_names(): void
     {
         $this->assertSame(
-            ['makesRecord', 'setMember', 'safeToRepeat', 'namesNoRecord', 'ownCredential', 'lastWriteWins', 'tagsInBody'],
+            ['makesRecord', 'setMember', 'safeToRepeat', 'namesNoRecord', 'ownCredential', 'lastWriteWins'],
             array_map(static fn (NoIfMatch $reason): string => $reason->value, NoIfMatch::cases()),
         );
     }
