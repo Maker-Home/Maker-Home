@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * An area's requirements on its page, a group of its form, with the client faked: the area's own rows with those from
- * each area above read only, Save sending the rows whole only where they changed through the reauthentication, and the
+ * each area above read only, Save sending the rows whole only where they changed, and the
  * group drawn disabled for a person who may not manage areas (ACC-30).
  */
 final class AreaRequirementsScreensTest extends AdminScreenTestCase
@@ -68,7 +68,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents'));
     }
 
-    public function test_saving_sends_the_rows_whole_with_the_areas_certifications_as_read_at_the_save_through_the_reauthentication(): void
+    public function test_saving_sends_the_rows_whole_with_the_areas_certifications_as_read_at_the_save(): void
     {
         $this->signInHolding(self::MANAGER);
         $id = A::id('wood');
@@ -78,22 +78,23 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         ], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('shop', 1, ['title' => 'Shop rules'])]));
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());
+        $this->api->respond('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
 
-        $this->sendThroughReauthentication('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area, '/admin/areas/'.$id, 'PATCH', '/admin/areas/'.$id,
-            [...$fields, 'requirements' => [
-                0 => ['type' => 'identityCheck', 'documentId' => A::id('shop')],
-                3 => ['type' => 'agreement', 'documentId' => ''],
-                4 => ['type' => 'agreement', 'documentId' => A::id('lift')],
-            ]], 'setAreaRequirements', ['areaId' => $id])
-            ->assertRedirect('/admin/areas/'.$id);
+        $this->from('/admin/areas/'.$id)->call('PATCH', '/admin/areas/'.$id, [...$fields, 'requirements' => [
+            0 => ['type' => 'identityCheck', 'documentId' => A::id('shop')],
+            3 => ['type' => 'agreement', 'documentId' => ''],
+            4 => ['type' => 'agreement', 'documentId' => A::id('lift')],
+        ]])->assertRedirect('/admin/areas/'.$id);
 
         $sent = $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements');
+        $this->assertCount(1, $sent, 'Sent once, with no reauthentication asked.');
         $this->assertSame([
             'certifications' => [['certificationId' => A::id('saw'), 'required' => true]],
             'requirements' => [['type' => 'identityCheck'], ['type' => 'agreement', 'documentId' => A::id('lift')]],
-        ], $sent[1]['body'], 'Exactly what the old form sent for the same rows: the area\'s own certifications, none from above.');
-        $this->assertSame($area['etag'], $sent[1]['headers']['If-Match'] ?? null);
+        ], $sent[0]['body'], 'Exactly what the old form sent for the same rows: the area\'s own certifications, none from above.');
+        $this->assertSame($area['etag'], $sent[0]['headers']['If-Match'] ?? null);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/areas/'.$id), 'Nothing else changed, so nothing else is sent.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }
 
     public function test_a_save_that_leaves_the_rows_as_drawn_sends_no_requirements_and_asks_no_reauthentication(): void
