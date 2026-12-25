@@ -12,7 +12,7 @@ use Illuminate\Session\Store;
 
 /**
  * Where a record's page was opened from, where that is no list it steps through (ADM-1,
- * `codingStandards.md`, Pages): another page of the admin screens, as a person's page or an invoice,
+ * `docs/reference/frontend.md`, The way back): another page of the admin screens, as a person's page or an invoice,
  * whose address, its query included, is the page's way back (<x-stepping>, Back alone).
  *
  * The page's query carries it in the same field as a list's address ({@see ListUrl::FIELD}), so every link

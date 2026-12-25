@@ -21,7 +21,7 @@ use Tests\TestCase;
  * flashes nothing, no class but FormOutcome and the dialog that confirms it is you writes AdminFeedback, and each
  * outcome is held to its shape where it is written, a done line of two to four words ending in a past participle of
  * {@see LAST_WORDS}, a shown outcome naming parts some view draws and some press names, and a refusal `role="alert"`
- * beside its field (`codingStandards.md`, Pages).
+ * beside its field (`docs/reference/frontend.md`, How a write is answered).
  *
  * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs for a change that adds
  * an operation, a kit component or a permission, and the nightly runs.

@@ -84,7 +84,7 @@ final readonly class AdminMenuEntry
 
     /**
      * The same entry as the menu draws it for a person who may call none of its operations: disabled, so
-     * that they learn the page exists and can ask for it (codingStandards.md, Pages).
+     * that they learn the page exists and can ask for it (docs/reference/frontend.md, Controls a person may not use).
      */
     public function disabledFor(): self
     {

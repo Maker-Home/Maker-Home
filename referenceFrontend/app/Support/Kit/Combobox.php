@@ -11,8 +11,8 @@ use Illuminate\Support\HtmlString;
 
 /**
  * The kit's search that offers rows to pick from as a person types (<x-combobox>, its rows
- * <x-combobox.rows> and each row <x-combobox.row>; public/assets/combobox.js; `codingStandards.md`,
- * Pages). It holds the words the rows say of themselves, and marks in a row's words the letters that were
+ * <x-combobox.rows> and each row <x-combobox.row>; public/assets/combobox.js; `docs/reference/frontend.md`,
+ * Fields). It holds the words the rows say of themselves, and marks in a row's words the letters that were
  * typed, as a line of the system's search marks what the server matched: each typed word, wherever it
  * stands in the text and whatever its case, in a `<mark>`, each piece escaped (MarkedPieces).
  *

@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
 /**
  * The walk of every page the frontend declares, each read by a person signed in who holds every permission, against an
  * API that answers every call with a sample success ({@see SampleResponsesTransport}), to see how each page sends its
- * reads (`codingStandards.md`, Pages).
+ * reads (`docs/reference/frontend.md`, Pooled reads).
  *
  * A page is every route of the web group that answers a GET, each id of its path filled with a sample id, and only the
  * calls it made count, read from the frontend's own record of them ({@see ApiCallRecord}) with the answer each was

@@ -1,5 +1,5 @@
 {{--
-    The kit's dropdown button (`codingStandards.md`, Pages): a button that opens a list under it. Every
+    The kit's dropdown button (`docs/reference/frontend.md`, The kit's components): a button that opens a list under it. Every
     menu of the site that drops down from a button is drawn by it: the More of a record's head, the menus
     of a list's bar, the account menu, the theme menu and the "…" of an onboarding step. It is a <details>
     element of the class `dropdown mh-dropdown`, so it opens and closes with script off: a press, Enter or

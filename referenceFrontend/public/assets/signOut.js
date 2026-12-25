@@ -1,5 +1,5 @@
-// What a sign-out forgets on this device (POR-3, ACC-28; docs/codingStandards.md,
-// JavaScript): the badge's database, the phone's one badge record, its key and the person's name with it,
+// What a sign-out forgets on this device (POR-3, ACC-28; docs/reference/frontend.md,
+// Cookies and the content security policy): the badge's database, the phone's one badge record, its key and the person's name with it,
 // that the portal keeps in the browser's own database (public/assets/portal/badge.js). The page shell
 // loads this file on every page, so a form marked data-mh-sign-out forgets it as it is sent from any
 // face: the portal's menu, the public pages, the admin screens or a refusal's way out.

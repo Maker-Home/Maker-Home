@@ -1,6 +1,6 @@
 // A discount code's page is its form, tried as the admin who keeps the money: opened from the list of
 // codes, Next leads to the code after with the place in the list, and Back leads to the list (PAY-17,
-// ADM-1; codingStandards.md, Pages).
+// ADM-1; docs/reference/frontend.md, The way back).
 
 import { expect, test } from '../../helpers/watch.js';
 import { ownWord } from '../adminSession.js';

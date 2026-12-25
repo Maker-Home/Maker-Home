@@ -4,7 +4,7 @@
     `disabled` draws it greyed with no link, for an entry that cannot be opened.
     `noPermission` draws it the same for a person who lacks the permission for its page, and says so in
     the kit's one sentence, as its title and as words a screen reader reads after its label
-    (`codingStandards.md`, Pages). `detail` is a few words drawn small after the label, which say more
+    (`docs/reference/frontend.md`, Controls a person may not use). `detail` is a few words drawn small after the label, which say more
     of its page, such as the layout the page is drawn in. `marked` draws it as one its group marks as most
     come for, in the kit's marked colour, by the class mh-menu__entry--marked (ADM-22): the
     page shown keeps its own mark over it, and a disabled entry stays greyed.

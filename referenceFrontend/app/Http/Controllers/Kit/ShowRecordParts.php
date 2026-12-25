@@ -17,7 +17,7 @@ use Illuminate\Contracts\View\View;
  * main act in Save's place, Record a payment, which opens the kit's sample form in the modal, and More with the
  * record's other acts; under it two sections of cards, and a link to the sample of a page that is its form and is
  * saved in several ways. A record's page in sections with no tabs is a page of its own, since the component page
- * shows tabs (`codingStandards.md`, Pages: no page has both). It calls no API. It is served where the component
+ * shows tabs (`docs/reference/frontend.md`, The layout of a record's page). It calls no API. It is served where the component
  * page is, and nowhere else (routes/web/kit.php).
  */
 final readonly class ShowRecordParts

@@ -1,5 +1,5 @@
 {{--
-    A set chosen from many, as one line of pills (`codingStandards.md`, Pages; App\Support\Kit\Pills):
+    A set chosen from many, as one line of pills (`docs/reference/frontend.md`, Fields; App\Support\Kit\Pills):
     the label, its hint under it, the things chosen, each a pill with its remove mark, "None" while there
     is none, and under them the add control, which opens a search of the set by name under the line. It is one field of its
     form: a pill added or removed is a change of the form until Save, as any field's.

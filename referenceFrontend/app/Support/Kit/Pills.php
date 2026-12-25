@@ -8,7 +8,7 @@ use App\Services\Admin\FormOutcome;
 use Illuminate\Support\Arr;
 
 /**
- * A set chosen from many, drawn as a line of pills (<x-pills-field>, `codingStandards.md`, Pages).
+ * A set chosen from many, drawn as a line of pills (<x-pills-field>, `docs/reference/frontend.md`, Fields).
  *
  * Each pill holds the fields that send its thing, by its shape: `name[]` with its id where the line names
  * no other, or the fields a line of its own gives for each type of thing (an area, a tool), each with the

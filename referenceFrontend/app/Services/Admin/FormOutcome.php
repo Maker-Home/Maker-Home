@@ -61,7 +61,7 @@ final readonly class FormOutcome
      * The action was done and its result is in view: back to the page, with nothing said, where the part
      * that holds the control pressed is drawn again and shows the result, as a switch that now reads
      * Enabled, a mark that now reads Checked in, or a row added to or taken from a card
-     * (codingStandards.md, Pages: a write that succeeds is answered once, where the person is looking).
+     * (`docs/reference/frontend.md`, How a write is answered).
      *
      * @param  Request  $request  The press's request.
      * @param  string  $to  The page the press was made on.
@@ -82,7 +82,7 @@ final readonly class FormOutcome
     /**
      * The action was done and the page looks as it did before, as after a Save of a form, or an act whose
      * effect is elsewhere, as a message sent or a refund recorded: back to a page whose notice says so, in
-     * one short line, the thing then what happened, as "Item saved" (codingStandards.md, Pages).
+     * one short line, the thing then what happened, as "Item saved" (docs/reference/frontend.md, How a write is answered).
      *
      * @param  Request  $request  The form's request.
      * @param  string  $to  The page's address.
@@ -319,7 +319,7 @@ final readonly class FormOutcome
 
     /**
      * A save of several calls where a later call was refused after an earlier one went through
-     * (codingStandards.md, Pages: a save of several calls says what it left unsent): back to the form
+     * (`docs/reference/frontend.md`, How a write is answered): back to the form
      * with the refusal at its field and, above it, what was saved, kept under {@see PARTLY_DONE}.
      *
      * @param  Request  $request  The form's request.

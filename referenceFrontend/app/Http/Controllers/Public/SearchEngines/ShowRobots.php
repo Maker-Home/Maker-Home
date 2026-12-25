@@ -8,7 +8,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
 /**
- * `GET /robots.txt`: the frontend's robots file (POR-24; `codingStandards.md`, Pages).
+ * `GET /robots.txt`: the frontend's robots file (POR-24; `docs/reference/frontend.md`, Search engines).
  *
  * It allows the public pages, disallows the prefixes of the sign-in, the portal, the admin screens, the hardware's
  * pages, the component pages and every page that acts on a link from a message or holds one person's purchase, with

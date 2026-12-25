@@ -150,7 +150,7 @@ abstract class AdminTestCase extends TestCase
 
     /**
      * Assert that a page draws a control disabled for want of a permission, as `<x-permitted-action>`
-     * draws it (`codingStandards.md`, Pages): every element of its `data-testid` is a button that
+     * draws it (`docs/reference/frontend.md`, Controls a person may not use): every element of its `data-testid` is a button that
      * cannot be pressed, with the kit's sentence as its title, so no working control of it is drawn.
      *
      * @param  TestResponse<Response>  $response  The page.

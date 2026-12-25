@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * landing until a press signs the browser in or does what the link is for, or the server says the link
  * does not work. No secret is ever kept: a link's secret, a password and an address's answer pass in the
  * body of one call and nowhere else. Every answer is a 303, so a reload sends nothing twice. A result has
- * no address of its own (`codingStandards.md`, Pages): a press answers a redirect to its form's own page,
+ * no address of its own (`docs/reference/frontend.md`, Addresses): a press answers a redirect to its form's own page,
  * with what it did kept in the session for that one request, and the page draws it. A refusal that the
  * link does not work goes back to the form's page too, the link forgotten, and that page draws the one
  * page that says so; one of this site's own key (`permissionMissing`) is the sign-in form's own page for

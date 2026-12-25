@@ -1,4 +1,4 @@
-// The filters of the rate limits page, which are links (codingStandards.md, Pages): a chip pressed
+// The filters of the rate limits page, which are links (docs/reference/frontend.md, Acting in place): a chip pressed
 // redraws the choices and the list in place, without loading the page, the address follows, and Back
 // draws the list as it stood before.
 

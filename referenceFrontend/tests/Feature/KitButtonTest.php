@@ -11,7 +11,7 @@ use Tests\TestCase;
 /**
  * The kit's button (`<x-button>`): a link or a button in the look of its variant, with the marks of the modal, the
  * parts it redraws and a press that only shows, drawn disabled with the kit's one sentence where the person may not
- * make its call (`codingStandards.md`, Pages).
+ * make its call (`docs/reference/frontend.md`, The kit's components).
  */
 final class KitButtonTest extends TestCase
 {

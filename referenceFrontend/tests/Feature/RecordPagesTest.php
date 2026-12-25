@@ -18,7 +18,7 @@ use Tests\TestCase;
  * fields or fewer as Tests\Support\FormFieldCount counts them, a record's page stands under the record head with its
  * fields open on it, steps through its list, has its tabs in its head alone, has Save's twin before any other button
  * that sends its form, and holds no open form in a card, with what breaks a rule named in its list of what is not
- * moved, each list only shrinking (`codingStandards.md`, Pages).
+ * moved, each list only shrinking (`docs/reference/frontend.md`, The layout of a record's page).
  *
  * It holds a rule over every view and route, so it is in the group rules, which `mh test rules` runs for a change that
  * adds an operation, a kit component or a permission, and the nightly runs.

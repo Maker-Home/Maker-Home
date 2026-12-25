@@ -14,7 +14,7 @@ use Tests\TestCase;
 /**
  * The page's notice: what a write flashed for what it did, and its refusal that names no form, are drawn by the page
  * shell once, before the page's head, on every layout (<x-notices>), and in the box of a form's own page instead where
- * the page is one, while a refusal of a form stays the form's (`codingStandards.md`, Pages).
+ * the page is one, while a refusal of a form stays the form's (`docs/reference/frontend.md`, How a write is answered).
  *
  * Each page here is drawn by a route of the test's own, in a layout that asks the API nothing.
  */

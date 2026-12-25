@@ -54,8 +54,8 @@ use Illuminate\Http\Response;
  * refuses shows its refusal in its place, and the rest stands. The account refused draws its refusal in
  * the Billing section, and nothing that waits on it is read.
  *
- * The page asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
- * Pages). The read of who is calling goes first, alone. Then, together, the person ({@see PersonPageRecord})
+ * The page asks for its reads at once where they do not depend on each other (docs/reference/frontend.md,
+ * Pooled reads). The read of who is calling goes first, alone. Then, together, the person ({@see PersonPageRecord})
  * and the organization. Then, once the person is given, together, every read of the open sections that
  * needs only the person: the fields the organization defines, the account with its includes, the open
  * cases, the blocks, the violations with the two thresholds, the activity, a later page the address asks

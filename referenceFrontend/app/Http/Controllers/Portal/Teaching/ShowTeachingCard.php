@@ -96,7 +96,7 @@ use Psr\Clock\ClockInterface;
  * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`), since an
  * instructor holds that permission for their own class alone and no read of what the person holds can say so.
  * Where it says they may not, each control that taking the attendance needs is drawn disabled with the kit's
- * sentence (`codingStandards.md`, Pages), in place of being left out: each row's one button and each act of
+ * sentence (`docs/reference/frontend.md`, Controls a person may not use), in place of being left out: each row's one button and each act of
  * its sheet, Scan, Walk-in while the class is not canceled and its attendance not submitted, Submit attendance
  * once it can be submitted, and Show code. Once the attendance is submitted, a person who may not take it is
  * shown the marks in words with no button: the class's instructors take nothing more once it is submitted
@@ -367,7 +367,7 @@ final readonly class ShowTeachingCard
 
     /**
      * Where the refusal of the last press is drawn: beside the control that was pressed, inside the part
-     * its press redraws (`codingStandards.md`, Pages), by the name of the form it refused. A row's own
+     * its press redraws (`docs/reference/frontend.md`, Acting in place), by the name of the form it refused. A row's own
      * press, Check in, Mark completed or Completed, in that person's row (`rows`, by the registration); Start
      * class and End class over the summary, above the bar that holds them (`time`); Submit attendance over the
      * summary (`submit`); Withdraw of a request,

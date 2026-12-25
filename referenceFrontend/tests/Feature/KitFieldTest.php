@@ -16,7 +16,7 @@ use Tests\TestCase;
 /**
  * The kit's field (`<x-field>`): the label tied to its input, the hint and the server's words for a refused field under
  * it named by aria-describedby, what was typed kept when its form is drawn again, and drawn disabled, never left out,
- * where the person may not change it (`codingStandards.md`, Pages).
+ * where the person may not change it (`docs/reference/frontend.md`, Controls a person may not use).
  */
 final class KitFieldTest extends TestCase
 {

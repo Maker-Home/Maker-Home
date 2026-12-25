@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The search pages a line of pills adds from (App\Http\Controllers\Admin\Picks): each lists by name what its set holds,
  * each result marked for the panel with a link back to the form, and a person who may not list the set is told so in
- * the kit's sentence with nothing asked (`codingStandards.md`, Pages).
+ * the kit's sentence with nothing asked (`docs/reference/frontend.md`, Controls a person may not use).
  */
 final class PickSearchesTest extends AdminScreenTestCase
 {

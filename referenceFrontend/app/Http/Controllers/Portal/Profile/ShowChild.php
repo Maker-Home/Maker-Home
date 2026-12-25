@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
  * guardian keeps up to date from the guardian's own sign-in (W-87, PRM-15, `readPerson`).
  * The page is offered only for a person the guardian's own record names among their children: anyone
  * else, a household adult the API would let the person read among them, is refused as the API refuses a
- * person not reached, and the API is not asked (SEC-10). The page is the child's form (`codingStandards.md`, Pages), under the
+ * person not reached, and the API is not asked (SEC-10). The page is the child's form (`docs/reference/frontend.md`, A record's page), under the
  * record head with Back alone, to the guardian's own profile, since no list holds it, Save and Discard, and
  * the links to its sections. Its first section, Details, is the form ({@see UpdateChild}): the two names, the
  * email address their messages go to, the phone, the postal address and the emergency contact, with what the

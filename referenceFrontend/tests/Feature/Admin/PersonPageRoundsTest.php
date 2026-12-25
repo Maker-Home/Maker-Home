@@ -19,7 +19,7 @@ use Tests\Support\ItemAnswers as I;
  * The rounds an admin's page of a person reads in: the read of who is calling first alone, then the person with the
  * includes the cards draw and the organization, then every read of every section the caller may open together, then
  * what waits on the account, with each test naming every call in order and each round sent together, so a change that
- * adds a call or moves one between rounds fails here (`codingStandards.md`, Pages).
+ * adds a call or moves one between rounds fails here (`docs/reference/frontend.md`, Pooled reads).
  */
 final class PersonPageRoundsTest extends AdminTestCase
 {

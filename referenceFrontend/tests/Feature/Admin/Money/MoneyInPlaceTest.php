@@ -27,7 +27,7 @@ use Tests\Support\InPlace;
  * The admin's money pages act in place, with the client faked: each press and each modal is sent as the script sends it
  * naming its parts, a press that moves money is answered once with the page to redraw, a reauthentication asked is
  * answered with its page drawing the dialog, a refusal is drawn inside the part beside the control pressed, and a press
- * on a list comes back to the list as the person had it (`codingStandards.md`, Pages).
+ * on a list comes back to the list as the person had it (`docs/reference/frontend.md`, Acting in place).
  */
 final class MoneyInPlaceTest extends AdminScreenTestCase
 {

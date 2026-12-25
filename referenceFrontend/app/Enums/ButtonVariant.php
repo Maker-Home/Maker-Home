@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * How a button of the kit looks (<x-button>, `codingStandards.md`, Pages): one primary button to a
+ * How a button of the kit looks (<x-button>, `docs/reference/frontend.md`, The kit's components): one primary button to a
  * form, secondary for the rest, danger only inside a confirm, link inside a sentence or a row, and soft on
  * the list bar.
  */

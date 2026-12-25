@@ -9,7 +9,7 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the notice of a page says (`codingStandards.md`, Pages): the sentence a write flashed for what it
+ * What the notice of a page says (`docs/reference/frontend.md`, How a write is answered): the sentence a write flashed for what it
  * did, and the refusal it flashed that names no form (App\Support\Admin\FormFaults), drawn once a request
  * by <x-notices>.
  *

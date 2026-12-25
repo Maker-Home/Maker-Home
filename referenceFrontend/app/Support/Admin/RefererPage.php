@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 /**
  * The page a press or a form was sent from, read from the request's Referer, so its answer goes back to
- * the page it was made on (codingStandards.md, Pages: a press acts in place): the page's script then
+ * the page it was made on (`docs/reference/frontend.md`, Acting in place): the page's script then
  * redraws that page in place, and the address in the browser does not change under the person. It is the
  * one rule every such place keeps: one form opened from two pages (an
  * item's from the Store's list and from its own page), a press drawn on two pages (a tool's on the list

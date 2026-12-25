@@ -10,7 +10,9 @@
 // time, wherever the menu stands. Below the kit's small breakpoint a dropdown button's list is a sheet from the foot of
 // the screen, which the stylesheet draws: this adds Cancel at its foot while it is open, and closes it on a
 // press on its backdrop, which is the <details> element itself, on a press on one of its lines, and when
-// the screen turns past the breakpoint. A disclosure marked data-mh-closes-on-load, drawn open for script
+// the screen turns past the breakpoint. The sheet's title is the button's words, which the component writes as
+// data-mh-sheet-title and the stylesheet draws, and the button stays above the backdrop, so a press on it closes
+// the sheet with script off. A disclosure marked data-mh-closes-on-load, drawn open for script
 // off, it closes as the page loads. It loads nothing and keeps nothing.
 'use strict';
 

@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * The save of a record's one Edit that calls several operations of the API, one after another
- * (codingStandards.md, Pages: a record's page has one Edit), keeping the same rules for every such form
+ * (`docs/reference/frontend.md`, A record's page), keeping the same rules for every such form
  * while the form decides which calls it makes and sends only what differs from what was drawn.
  *
  * The calls go in the order the form makes them: an operation that asks a reauthentication first, so nothing

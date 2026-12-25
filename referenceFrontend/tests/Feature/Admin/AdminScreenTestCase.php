@@ -229,7 +229,7 @@ abstract class AdminScreenTestCase extends TestCase
 
     /**
      * Assert that the menu draws an entry disabled, for a person who lacks the permission for its page
-     * (`codingStandards.md`, Pages): its words in a `span` marked `aria-disabled`, with the kit's
+     * (`docs/reference/frontend.md`, Controls a person may not use): its words in a `span` marked `aria-disabled`, with the kit's
      * sentence as its title, and no link of it.
      *
      * @param  TestResponse<Response>  $response  The page.
@@ -252,7 +252,7 @@ abstract class AdminScreenTestCase extends TestCase
 
     /**
      * Assert that a page draws a control disabled for want of a permission, as `<x-permitted-action>`
-     * draws it (`codingStandards.md`, Pages): every element of its `data-testid` is a button that
+     * draws it (`docs/reference/frontend.md`, Controls a person may not use): every element of its `data-testid` is a button that
      * cannot be pressed, with the kit's sentence as its title, so no working control of it is drawn.
      *
      * @param  TestResponse<Response>  $response  The page.

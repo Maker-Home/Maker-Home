@@ -23,7 +23,7 @@
     act in place, as the admin's Sign-ins and tokens card does: each redraws its own part, the sessions'
     or the tokens', with a refusal drawn at the top of that part in the API's words; with script off each
     is a form that lands back on this page. Sign out here and Sign out everywhere end this browser's own
-    sign-in, so each is a page (`codingStandards.md`, Pages: signing this browser out): the page's own
+    sign-in, so each is a page (`docs/reference/frontend.md`, Acting in place): the page's own
     sign-in is gone and the browser goes to the public home page. A phone's Revoke stays a page, marked
     data-mh-page, and Create the token is data-mh-shown-once.
 --}}

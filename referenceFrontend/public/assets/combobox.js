@@ -1,5 +1,5 @@
 // The kit's search that offers rows to pick from as a person types (resources/views/components/combobox.blade.php,
-// docs/codingStandards.md, Pages), on every page, which the page shell loads after assets/parts.js. A combobox is
+// docs/reference/frontend.md, Fields), on every page, which the page shell loads after assets/parts.js. A combobox is
 // marked data-mh-combobox, with the address that answers its rows (data-mh-combobox-source), the fewest letters it
 // asks with (data-mh-combobox-fewest) and what it shows before them (data-mh-combobox-before); it holds its field
 // (data-mh-combobox-field), its Search (data-mh-combobox-send), a hidden field for a picked value

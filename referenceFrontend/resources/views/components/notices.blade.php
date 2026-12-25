@@ -1,5 +1,5 @@
 {{--
-    The page's notice (`codingStandards.md`, Pages): the sentence a write flashed for what it did, and
+    The page's notice (`docs/reference/frontend.md`, How a write is answered): the sentence a write flashed for what it did, and
     a refusal it flashed that names no form, in the server's words (App\Support\Kit\PageNotices). The page
     shell writes it once, before the page's head, on every page of every layout; the box of a form's own
     page (<x-modal-page>) and of a page that stays in the modal writes it in the box instead, and the shell

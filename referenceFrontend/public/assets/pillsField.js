@@ -1,5 +1,5 @@
 // A set chosen from many, as one line of pills (resources/views/components/pills-field.blade.php,
-// docs/codingStandards.md, Pages), on the pages that draw one, which load this file. A line is marked
+// docs/reference/frontend.md, Fields), on the pages that draw one, which load this file. A line is marked
 // data-mh-pills with its key; it holds its
 // pills (data-mh-pill, each with its remove mark, data-mh-pill-remove), "None" (data-mh-pills-none), a
 // <template> of a pill for each type of thing (data-mh-pill-template), the add control

@@ -46,7 +46,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/profile`: the person's own profile, a page that is its form (POR-9, MEM-13,
- * `codingStandards.md`, Pages, `readPerson`), under the record head with Back alone, to the member's home, since no list holds it,
+ * `docs/reference/frontend.md`, A record's page; `readPerson`), under the record head with Back alone, to the member's home, since no list holds it,
  * Save and Discard, and the links to its sections. A person under 18 also sees their guardians, each with
  * their name and how to reach them (W-87), and a guardian sees their children, each linked to the page
  * where the guardian keeps that child's details. While the import source is in charge of the details, what it

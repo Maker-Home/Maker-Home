@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * `GET /sitemap.xml`: the frontend's sitemap, the pages a search engine is given to find, each by its canonical
- * address (POR-24; `codingStandards.md`, Pages).
+ * address (POR-24; `docs/reference/frontend.md`, Search engines).
  *
  * The calendar on the home page, the Classes page, each class listed on the Classes page (listPrograms as a visitor
  * reads it) and each published session for everyone still to come (listSessions), every page of each by its cursor,

@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The admin menu's entries stand in the menu's order, an entry the person may not open is drawn disabled, and the group
- * that holds the page is open (ADM-22; `codingStandards.md`, Pages).
+ * that holds the page is open (ADM-22; `docs/reference/frontend.md`, The kit's components).
  */
 final class AdminMenuTest extends TestCase
 {

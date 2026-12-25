@@ -8,7 +8,7 @@ use App\Services\Admin\FormOutcome;
 use Illuminate\Support\Arr;
 
 /**
- * A list of like rows a person adds to and removes from (<x-repeater>, `codingStandards.md`, Pages):
+ * A list of like rows a person adds to and removes from (<x-repeater>, `docs/reference/frontend.md`, Rows a person adds):
  * "+ Add <thing>" under the rows and Remove on each are buttons of the form, which public/assets/repeater.js
  * acts on in place. With script off either one sends the form back, with this field naming what was
  * pressed, and the form's controller saves nothing: it draws the form again with what was typed and one

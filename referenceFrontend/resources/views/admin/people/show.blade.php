@@ -1,6 +1,6 @@
 {{--
     One person's page (App\Http\Controllers\Admin\People\ShowPerson, ADM-2, PAY-32), laid out as a record's page
-    is (docs/codingStandards.md, Pages): eight tabs under its head (<x-record-head>, the part #personHead), which stays in view, the
+    is (docs/reference/frontend.md, The layout of a record's page): eight tabs under its head (<x-record-head>, the part #personHead), which stays in view, the
     sections taking the page's whole width. Everything the page shows is on it when it opens: no tab is read later, one section is shown at a time, and the open tab is
     kept in the address's fragment (public/assets/recordHead.js); with script off every section stands on the
     page and each tab jumps to it. The page is the person's form: the Details section

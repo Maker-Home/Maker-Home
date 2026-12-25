@@ -40,4 +40,4 @@ It runs in the development containers (`dev/README.md`), at <https://frontend.lo
 
 ## Where to look next
 
-What the frontend is for is `docs/reference/architecture.md`, with `docs/requirements/portal.md` for the member's pages and `docs/requirements/admin.md` for the admin pages. How a page is written is `docs/codingStandards.md`, Pages and JavaScript. What the browser tests cover is `tests/e2e/README.md`.
+What the frontend is for is `docs/reference/architecture.md`, with `docs/requirements/portal.md` for the member's pages and `docs/requirements/admin.md` for the admin pages. How a page behaves is `docs/reference/frontend.md`, and how a view and a script are written is `docs/codingStandards.md`, Pages (reference frontend) and JavaScript. What the browser tests cover is `tests/e2e/README.md`.

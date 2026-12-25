@@ -13,8 +13,8 @@ use App\ApiClient\PermissionKey;
  * The menu stands in one order: the groups in theirs, and inside a group the entries its group marks first,
  * then the rest, each part by label, case aside, letter by letter; no entry carries a position. Two entries
  * may not open the same route. An entry whose operations the person may call none of is drawn disabled, as
- * the API answers who may call what, so they learn the page exists and can ask for it (codingStandards.md,
- * Pages).
+ * the API answers who may call what, so they learn the page exists and can ask for it (docs/reference/frontend.md,
+ * Controls a person may not use).
  */
 final class AdminMenu
 {

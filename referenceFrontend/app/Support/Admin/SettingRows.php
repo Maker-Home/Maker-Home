@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 /**
  * A structured setting whose value is a list of objects of named fields, as its page draws it: a list of
  * like rows the admin adds to and removes from (<x-repeater>), each row one object, each field a text
- * field, a whole number or a choice, in place of the JSON field (OPS-16, codingStandards.md, Pages). Rows
+ * field, a whole number or a choice, in place of the JSON field (OPS-16; docs/reference/frontend.md, Rows a person adds). Rows
  * whose order is the setting's are put in order too (`ordered`), each
  * a block of its fields; rows whose order is not are a table (`columns`), a field to a column. Save sends
  * the rows as the setting's whole value, ordered rows in the order of their positions, a row left wholly

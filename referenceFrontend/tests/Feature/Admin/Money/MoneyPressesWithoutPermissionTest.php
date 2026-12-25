@@ -10,8 +10,8 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 
 /**
  * Every press of the money screens that sends one call, posted by a person known not to be allowed it, sends nothing to
- * the API and goes back with the kit's words for a disabled control, before any call is made (`codingStandards.md`,
- * Pages).
+ * the API and goes back with the kit's words for a disabled control, before any call is made (`docs/reference/frontend.md`,
+ * Controls a person may not use).
  */
 final class MoneyPressesWithoutPermissionTest extends AdminScreenTestCase
 {

@@ -10,7 +10,7 @@
 import { openPage } from './pages.js';
 import { expect, test } from './watch.js';
 
-/** The cookie that names the frontend's session store entry (codingStandards.md, JavaScript). */
+/** The cookie that names the frontend's session store entry (docs/reference/frontend.md, Cookies and the content security policy). */
 export const SESSION_COOKIE = '__Host-mhSession';
 
 /** The cookie that holds the browser's handle at the sign-in part, encrypted with the frontend's key. */
