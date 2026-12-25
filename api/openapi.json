@@ -101327,7 +101327,7 @@
                 "operationId": "setAreaRequirements",
                 "x-permission": "access.area.edit",
                 "x-rateLimitClass": "admin",
-                "x-reauthentication": "recent",
+                "x-reauthentication": "none",
                 "x-scopes": [
                     "everything",
                     "accessChange"
@@ -101409,7 +101409,6 @@
                             "permissionMissing",
                             "scopeExcludes",
                             "secondFactorNeeded",
-                            "reauthenticationNeeded",
                             "addressBlocked",
                             "addressNotAllowed"
                         ],

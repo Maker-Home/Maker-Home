@@ -540,7 +540,7 @@ final class OperationReauthentications
         'setAreaAgeLines' => Reauthentication::Recent,
         'setAreaHours' => Reauthentication::Recent,
         'readAreaNeighbors' => Reauthentication::None,
-        'setAreaRequirements' => Reauthentication::Recent,
+        'setAreaRequirements' => Reauthentication::None,
         'previewAreaRetirement' => Reauthentication::None,
         'returnAreaToService' => Reauthentication::Recent,
         'takeAreaOutOfService' => Reauthentication::None,

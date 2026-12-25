@@ -74,7 +74,7 @@ Route::post('/areas/{areaId}/returnToService', [ReturnAreaToService::class, '__i
 Route::put('/areas/{areaId}/requirements', [SetAreaRequirements::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'area'),
     RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('areaId'),

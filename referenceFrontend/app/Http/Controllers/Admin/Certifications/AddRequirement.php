@@ -23,8 +23,8 @@ use Illuminate\Http\Request;
  * `POST /admin/tools/{toolId}/requirements` and the same for an area: add a certification to what the place
  * requires (CERT-2, setToolRequirements, setAreaRequirements). The operation takes the place's own list
  * whole, so the place is read and its list sent with the one chosen added, for an area marked as required
- * where the box was ticked; the recent reauthentication the API asks (SEC-59) is answered through the kit's
- * dialog, whose one answer sends the form again.
+ * where the box was ticked; the recent reauthentication the API asks for a tool (SEC-59) is answered through
+ * the kit's dialog, whose one answer sends the form again.
  */
 final readonly class AddRequirement
 {
