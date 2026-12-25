@@ -8,32 +8,39 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Purchases\PurchaseState;
 use App\Enums\Sessions\ProgramAudience;
+use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Purchases\Purchases;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Sessions\SessionRepository;
 use App\Support\Sessions\PricingLevelInput;
 use App\Support\Sessions\SeatsTaken;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Payments\ConcurrentPaymentsWork;
 use Tests\Support\Registrations\ConcurrentRegistration;
+use Tests\Support\Registrations\ConcurrentRegistrationCall;
 use Tests\Support\Registrations\ConcurrentSessionCancel;
 use Tests\Support\TestClock;
 
 /**
  * Registrations sent together: of two members wanting the last seat one takes it and the other is refused before any
- * invoice, one member registering twice at once holds one registration and is charged once, and a canceled session's
- * hook run by two workers at once gives one refund (EVT-6, PAY-16).
+ * invoice, one member registering twice at once holds one registration and is charged once, a member registering with
+ * their saved card while a nonmember's purchase of a seat is settled both end with neither waiting on the other, and a
+ * canceled session's hook run by two workers at once gives one refund (EVT-4, EVT-6, PAY-16, API-28).
  *
  * Out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
-final class RegistrationRacesTest extends RegistrationsTestCase
+final class RegistrationRacesTest extends SessionPurchasesTestCase
 {
     public function test_two_members_wanting_the_last_seat_at_once_one_gets_it_and_the_other_is_refused_before_any_invoice(): void
     {
@@ -94,6 +101,46 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $this->assertSame([$session->id => 2], $this->app->make(SeatsTaken::class)->of([$session->id]));
     }
 
+    public function test_a_member_registering_with_their_saved_card_and_a_nonmembers_purchase_settled_at_once_both_end_without_waiting_on_each_other(): void
+    {
+        $session = $this->openClass(seats: 3);
+        $started = $this->buy($session, $this->nonmember())->assertStatus(201);
+        $purchaseId = (string) $started->json('purchase.id');
+        [$checkoutId] = $this->pay($purchaseId, (string) $started->json('secret'), 'pending');
+        $charge = $this->stored(Charge::class)->where('public_id', $this->stored(Checkout::class)->where('public_id', $checkoutId)->sole()->charge_reference)->sole();
+        $member = $this->member();
+        [, $own] = $this->signedIn(person: $member);
+        $path = '/api/v1/people/'.$member->public_id.'/registrations';
+        $body = ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)];
+        $headers = $this->withTagOfWritten('POST', $path, $body, [...$own, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
+        $gate = 'test.gate:registrationAndSettlement-'.bin2hex(random_bytes(4));
+        $log = (string) tempnam(sys_get_temp_dir(), 'registrationAndSettlementLog');
+
+        try {
+            $responses = $this->runTogether($gate, [
+                ConcurrentRegistrationCall::command(['method' => 'POST', 'path' => $path, 'body' => $body, 'headers' => $headers, 'currency' => self::CURRENCY, 'folders' => $this->folders->root, 'queue' => $this->queue, 'gate' => $gate]),
+                ConcurrentPaymentsWork::command('carryOutTaken', [$charge->public_id, 'unused-'.$charge->public_id], self::CURRENCY, $this->folders->root, $gate),
+            ], $log);
+            $written = (string) file_get_contents($log);
+        } finally {
+            unlink($log);
+        }
+
+        $this->assertSame(['201', 'taken 0'], [explode(' ', $responses[0], 2)[0], $responses[1]], 'Both end.');
+        $this->assertStringContainsString('Purchase placed', $written, 'The log read is the one the processes wrote.');
+        $this->assertStringNotContainsString('A write was run again after the database stopped it', $written, 'The registration is not run again.');
+        $this->assertStringNotContainsString('A purchase\'s type failed while placing it', $written, 'The placing is not run again.');
+        $this->assertStringNotContainsStringIgnoringCase('deadlock', $written);
+        $purchase = $this->purchase($purchaseId);
+        $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($purchase));
+        $this->assertSame($purchase->buyer_person_id, $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole()->person_id, 'The purchase\'s registration is made.');
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($this->stored(Invoice::class)->whereKey($purchase->invoice_id)->sole())->owed(), 'The purchase\'s invoice is paid.');
+        $this->assertSame([$session->id => 2], $this->app->make(SeatsTaken::class)->of([$session->id]));
+        $this->work();
+        $this->assertNotNull($this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole()->confirmed_at, 'The member holds a registration, paid.');
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'The member is charged once.');
+    }
+
     public function test_a_canceled_events_hook_run_twice_at_once_gives_one_refund_ordered_by_nobody(): void
     {
         $session = $this->membersClass(seats: 4, price: 2500);
@@ -149,10 +196,12 @@ final class RegistrationRacesTest extends RegistrationsTestCase
      *
      * @param  string  $gate  The session lock each waits at.
      * @param  list<string>  $commands  The `php -r` code of each.
+     * @param  ?string  $log  A file the processes write their log to; null for the log the run is given.
      * @return list<string> In the order of the commands.
      */
-    private function runTogether(string $gate, array $commands): array
+    private function runTogether(string $gate, array $commands, ?string $log = null): array
     {
+        $environment = $log === null ? null : [...getenv(), 'MH_LOG_WRITE' => 'file', 'MH_LOG_FILE' => $log];
         $gatekeeper = new \PDO(
             'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
             (string) getenv('MH_DB_USERNAME'),
@@ -162,7 +211,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($commands as $command) {
-            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3), $environment);
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

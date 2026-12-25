@@ -32,7 +32,7 @@ final class ConcurrentRegistrationCall
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{method: string, path: string, body: ?array<string, string>, headers: array<string, string>, currency: string, folders: string, queue: string, gate: string}  $call  The call, the test's settings and the gate.
+     * @param  array{method: string, path: string, body: ?array<string, mixed>, headers: array<string, string>, currency: string, folders: string, queue: string, gate: string}  $call  The call, the test's settings and the gate.
      */
     public static function command(array $call): string
     {
