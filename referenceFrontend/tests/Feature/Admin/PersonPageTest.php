@@ -197,9 +197,9 @@ final class PersonPageTest extends AdminTestCase
         $this->assertStringNotContainsString('name="drawn[email]"', $html, 'The form sends nothing of the contact details it cannot change.');
     }
 
-    public function test_a_caller_who_may_only_correct_the_date_of_birth_finds_that_field_alone_enabled_and_save_enabled(): void
+    public function test_a_caller_who_may_change_the_person_and_correct_the_date_of_birth_finds_it_enabled_beside_the_names(): void
     {
-        $this->holding(PermissionKey::MembersDateOfBirthEdit);
+        $this->holding(PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['dateOfBirth' => null]));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -208,6 +208,19 @@ final class PersonPageTest extends AdminTestCase
 
         $this->assertMatchesRegularExpression('/<input[^>]*name="dateOfBirth"/', $html, 'The date of birth is drawn, though the read gave none.');
         $this->assertDoesNotMatchRegularExpression('/name="dateOfBirth"[^>]* disabled/', $html, 'The date of birth is enabled.');
+        $this->assertDoesNotMatchRegularExpression('/name="displayName"[^>]* disabled/', $html, 'The display name is enabled.');
+        $this->assertMatchesRegularExpression('/name="legalName"[^>]* disabled/', $html, 'The legal name, a permission of its own, is drawn disabled.');
+    }
+
+    public function test_a_caller_who_may_correct_the_date_of_birth_but_not_change_the_person_finds_it_drawn_disabled(): void
+    {
+        $this->holding(PermissionKey::MembersDateOfBirthEdit);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['dateOfBirth' => null]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<input[^>]*name="dateOfBirth"/', $html, 'The date of birth is drawn, though the read gave none.');
+        $this->assertMatchesRegularExpression('/name="dateOfBirth"[^>]* disabled/', $html, 'The date of birth is saved by the person\'s change, which the caller may not make.');
         foreach (['legalName', 'displayName', 'email', 'phone'] as $field) {
             $this->assertMatchesRegularExpression('/name="'.$field.'"[^>]* disabled/', $html, $field.' is drawn disabled.');
         }

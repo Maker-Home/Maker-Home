@@ -22,7 +22,6 @@ final class PathCensus
     public const array PARTS = [
         '/people/*/password' => ['PUT'],
         '/people/*/programFields' => ['PATCH'],
-        '/people/*/dateOfBirth' => ['PUT'],
         '/people/*/legalName' => ['PUT'],
         '/people/*/note' => ['PUT'],
         '/people/*/photo' => ['PUT', 'DELETE'],

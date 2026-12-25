@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonNote;
@@ -67,7 +68,7 @@ final class PersonDetailsReader implements PooledReader
     public const int FIELDS_READ = 100;
 
     /** The calls the form's fields are saved by: a caller who may make none of them may save nothing. */
-    public const array OPERATIONS = ['changePerson', 'setPersonLegalName', 'changePersonDateOfBirth', 'setPersonProfileFields', 'setPersonNote', 'setPersonPhoto', 'removePersonPhoto', 'setPersonPrivatePhoto'];
+    public const array OPERATIONS = ['changePerson', 'setPersonLegalName', 'setPersonProfileFields', 'setPersonNote', 'setPersonPhoto', 'removePersonPhoto', 'setPersonPrivatePhoto'];
 
     /** The form's field of the note. */
     public const string NOTE = 'note';
@@ -161,7 +162,7 @@ final class PersonDetailsReader implements PooledReader
             'acceptedOn' => $accepting?->checkedAt->setTimezone($this->time->zone())->format('j M Y'),
             'mayCorrectName' => $this->access->mayCall('setPersonLegalName'),
             'mayChangeName' => $this->access->mayCallAs('changePerson', $relationships),
-            'mayCorrectBirth' => $this->access->mayCall('changePersonDateOfBirth'),
+            'mayCorrectBirth' => $this->access->allows(PermissionKey::MembersDateOfBirthEdit),
             'mayChangeContact' => $this->access->mayCallAs('changePerson', $relationships),
             'ownFields' => $this->ownFields($person),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),

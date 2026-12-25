@@ -61,7 +61,7 @@ final class ControlsFollowOperationsTest extends TestCase
      * as its own, which the client therefore states for no operation: a page that draws what they give
      * names them, as data, by their case.
      */
-    private const array ALSO_ASKED = ['EventsDemandView', 'MessagesBroadcastView', 'MessagesDocumentView'];
+    private const array ALSO_ASKED = ['EventsDemandView', 'MembersDateOfBirthEdit', 'MessagesBroadcastView', 'MessagesDocumentView'];
 
     /**
      * The controls the walk finds no route of, by template and test id, each with the reason: each is drawn

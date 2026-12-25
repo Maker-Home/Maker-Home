@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangePersonDateOfBirthRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Person;
 use App\ApiClient\PersonNote;
@@ -32,9 +31,9 @@ use Illuminate\Http\Request;
  * `PATCH /admin/people/{personId}`: the Save of the person's page, which is their form: the fields of its
  * Details section ({@see PersonDetailsReader}; ADM-2, MEM-1, MEM-13, MEM-18, AGE-1). None of its calls asks a reauthentication. It sends, in this order, each only where its
  * fields were typed otherwise than the form was drawn with, or a file was chosen: setPersonLegalName, with the
- * reason where one was typed (asked where an ID check accepted the legal name, MEM-13),
- * changePersonDateOfBirth (a date left empty is sent as none on record), and changePerson with the display
- * name and the parts of the contact details that changed ({@see PersonInput::detailsChange()}). Then
+ * reason where one was typed (asked where an ID check accepted the legal name, MEM-13), and changePerson
+ * with the display name, the date of birth (a date left empty is sent as none on record) and the parts of
+ * the contact details that changed ({@see PersonInput::detailsChange()}). Then
  * setPersonProfileFields with every value of the fields the organization defines that changed, an emptied one
  * as none ({@see PersonInput::profileFieldsChange()}); a field it finds at fault, which it names by its place
  * in what was sent, is marked on its own input. A field the form did not send, one drawn disabled because the
@@ -111,22 +110,15 @@ final readonly class ChangePerson
         $input = new PersonInput($request);
         $reason = $input->text('reason');
         $name = $input->changed('legalName') ? new SetPersonLegalNameRequest($input->text('legalName'), trim($reason) === '' ? Omitted::Field : $reason) : null;
-        $birth = $input->changed('dateOfBirth') ? new ChangePersonDateOfBirthRequest($input->textOrNone('dateOfBirth')) : null;
         $change = $input->detailsChange();
         $values = $input->profileFieldsChange();
         $note = self::noteChange($request, $input);
-        $calls = count(array_filter([$name, $birth, $change, $note], static fn (?object $body): bool => $body !== null)) + ($values === [] ? 0 : 1);
+        $calls = count(array_filter([$name, $change, $note], static fn (?object $body): bool => $body !== null)) + ($values === [] ? 0 : 1);
         $save = new SeveralCallSave($etag, $calls, count(array_filter($photos, static fn (PersonPhotoInput $photo): bool => $photo->toSend())));
         if ($name !== null) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setPersonLegalName($personId, $name, $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $refused, 'setPersonLegalName', $form, $photos);
-            }
-        }
-        if ($birth !== null) {
-            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changePersonDateOfBirth($personId, $birth, $tag)));
-            if ($refused !== null) {
-                return $this->refusedLater($request, $save, $refused, 'changePersonDateOfBirth', $form, $photos);
             }
         }
         if ($change !== null) {

@@ -830,6 +830,7 @@ final class StartingRoles
                 Permission::MembersMembershipPlanChangeDelete,
                 Permission::MembersPaperSignatureCreate,
                 Permission::MembersPersonCreate,
+                Permission::MembersPersonEdit,
                 Permission::MembersPersonIdentify,
                 Permission::MembersPersonView,
                 Permission::MembersPersonListView,

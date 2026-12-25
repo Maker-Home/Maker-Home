@@ -32,7 +32,7 @@ final class PermissionRuleTest extends TestCase
     private const array PRIVATE_DETAILS = ['members.dateOfBirth.edit', 'members.legalName.edit', 'members.privatePhoto.edit'];
 
     /** How many permissions each starting role but the system admin holds, as the code seeds them (PRM-3). */
-    private const array STARTING_COUNTS = ['Board member' => 173, 'Membership' => 155, 'Treasurer' => 109, 'Events' => 151, 'Communications' => 72, 'Employee' => 93];
+    private const array STARTING_COUNTS = ['Board member' => 173, 'Membership' => 155, 'Treasurer' => 109, 'Events' => 151, 'Communications' => 72, 'Employee' => 94];
 
     /** The column each letter of the grid stands for. */
     private const array COLUMNS = ['V' => 'view', 'C' => 'create', 'E' => 'edit', 'D' => 'delete'];

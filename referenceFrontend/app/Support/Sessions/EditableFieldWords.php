@@ -6,7 +6,9 @@ namespace App\Support\Sessions;
 
 use App\ApiClient\EditableField;
 use App\ApiClient\InstructorEditableField;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\ProfileField;
+use App\Services\Admin\CurrentPerson;
 
 /**
  * The fields a program can let its instructors edit for their students (EVT-1, MEM-13),
@@ -133,14 +135,15 @@ final readonly class EditableFieldWords
     }
 
     /**
-     * The operation that sets the field a token names for everyone, whose permission a person must hold to
-     * add the field to a program's list, as the server asks it.
+     * What a person must be allowed to add the field a token names to a program's list, as the server asks
+     * it: the operation that sets the field for everyone, or, for the date of birth, which `changePerson`
+     * sets under a permission of its own, that permission ({@see CurrentPerson::allows()}).
      */
-    public static function operation(string $token): string
+    public static function asked(string $token): PermissionKey|string
     {
         return match (true) {
             $token === InstructorEditableField::PrivatePhoto->value => 'setPersonPrivatePhoto',
-            $token === InstructorEditableField::DateOfBirth->value => 'changePersonDateOfBirth',
+            $token === InstructorEditableField::DateOfBirth->value => PermissionKey::MembersDateOfBirthEdit,
             default => 'changePerson',
         };
     }

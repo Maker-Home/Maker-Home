@@ -12,7 +12,8 @@
     The main column holds headed groups, one column, each field as wide as what goes in it
     (docs/codingStandards.md, Pages). Who they are: the legal name where the read gave it, drawn disabled
     with the kit's sentence without $mayCorrectName; the display name, drawn disabled so without
-    $mayChangeName; the date of birth where $birthShown, drawn disabled so without $mayCorrectBirth; then one
+    $mayChangeName; the date of birth where $birthShown, drawn disabled so without $mayCorrectBirth or
+    $mayChangeName, since the person's change saves it; then one
     input for each field the organization defines that the read gave the caller ($ownFields, or the refusal of
     their read in their place), by its type (admin.shared.profileFieldInput), drawn disabled so without
     $mayChangeContact; and when the record was made and last changed. A field the import source is in charge
@@ -110,7 +111,7 @@
                     @if (! $imported)
                         <input type="hidden" name="{{ PersonInput::DRAWN }}[dateOfBirth]" value="{{ $person->dateOfBirth ?? '' }}">
                     @endif
-                    <x-field form="details" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" :value="$person->dateOfBirth ?? ''" :hint="$imported ? 'Imported' : ($ownRecord ? 'You can\'t change your own date of birth. Another admin can.' : null)" autocomplete="off" :disabled="$imported || $ownRecord" :no-permission="! $mayCorrectBirth" />
+                    <x-field form="details" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" :value="$person->dateOfBirth ?? ''" :hint="$imported ? 'Imported' : ($ownRecord ? 'You can\'t change your own date of birth. Another admin can.' : null)" autocomplete="off" :disabled="$imported || $ownRecord" :no-permission="! $mayCorrectBirth || ! $mayChangeName" />
                 @endif
                 @if ($ownFields instanceof \App\Support\Api\ShownRefusal)
                     <x-refusal :refusal="$ownFields" />

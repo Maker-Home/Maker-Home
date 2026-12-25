@@ -24,12 +24,13 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * Who edits a person's private details by default: the starting role Employee views them and completes the private
- * details of onboarding, and the starting role Membership edits them (PRM-3, MEM-13, MEM-22, AGE-1).
+ * Who edits a person's private details by default: the starting role Employee views them, edits a person's names and
+ * contact details and completes the private details of onboarding, and the starting role Membership edits them all
+ * (PRM-3, MEM-13, MEM-22, AGE-1).
  */
 final class PrivateDetailsEditorsTest extends PersonProfileTestCase
 {
-    public function test_an_employee_completes_the_private_details_of_onboarding_and_is_refused_every_other_edit_of_private_details(): void
+    public function test_an_employee_completes_the_private_details_of_onboarding_edits_contact_details_and_is_refused_the_rest(): void
     {
         $person = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Newcomer '.bin2hex(random_bytes(4))));
         $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, 'newcomer-'.bin2hex(random_bytes(4)).'@example.org'));
@@ -39,17 +40,18 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
 
         $this->sign($person, $agreement, $as)->assertStatus(422)->assertJsonPath('error.code', 'ageNeeded')
             ->assertJsonPath('error.message', "Say whether {$person->display_name} is 18 or older, or under 18, first.");
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => CarbonImmutable::now()->subYears(30)->format('Y-m-d')], $this->withTagOf($path, $as))->assertStatus(200)
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => CarbonImmutable::now()->subYears(30)->format('Y-m-d')], $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('under18', false);
         $this->callOperationFromRead('POST', $path.'/identityChecks', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.self::idempotencyKey()])->assertStatus(201);
         $this->callOperationWithBody('PUT', $path.'/privatePhoto', self::png(4, 4), 'image/png', $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('privatePhoto.takenAt', fn (mixed $at): bool => is_string($at));
         $this->sign($person, $agreement, $as)->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
         $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Made At The Desk', 'displayName' => 'Desk'], $as)->assertStatus(201);
+        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0001'], $this->withTagOf($path, $as))->assertStatus(200)
+            ->assertJsonPath('phone', '+1 555 020 0001');
 
         $other = $this->people->person();
         $refused = [
-            'contact details' => fn (): mixed => $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0001'], $this->withTagOf($path, $as)),
             'the legal name' => fn (): mixed => $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name', 'reason' => 'Changed.'], $this->withTagOf($path, $as)),
             'the sign-in address' => fn (): mixed => $this->callOperation('POST', $path.'/changeSignInAddress', ['newAddress' => 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], [...$as, 'Idempotency-Key' => 'address-'.self::idempotencyKey()]),
             'a guardian added' => fn (): mixed => $this->callOperation('POST', $path.'/guardians', ['guardianPersonId' => $other->public_id], $as),
@@ -77,7 +79,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
         $path = '/api/v1/people/'.$child->public_id;
         $born = $child->date_of_birth;
 
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => '1980-02-03'], $this->withTagOf($path, $as))->assertStatus(400)
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => '1980-02-03'], $this->withTagOf($path, $as))->assertStatus(400)
             ->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
         $this->assertSame($born, $this->stored(Person::class)->whereKey($child->id)->sole()->date_of_birth);
     }

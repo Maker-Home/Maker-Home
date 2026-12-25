@@ -45,6 +45,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
      */
     private const array SECOND_ASKS_UNREACHED = [
         'changeMembershipPlan#refund' => 'a plan change is waiting on the world\'s membership',
+        'changePerson#dateOfBirth' => 'the world\'s person is changed since the tag was read; OwnDateOfBirthTest holds the ask',
         'changePerson#legalName' => 'the world\'s person is changed since the tag was read, or the name is locked',
         'changePerson#savedAge' => 'the world\'s person is changed since the tag was read, or the date of birth is on record',
         'readPersonRequirements#certifications' => 'its query is refused as invalidArgument',

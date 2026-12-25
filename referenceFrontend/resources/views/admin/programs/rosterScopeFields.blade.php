@@ -22,7 +22,7 @@
     $choices = $editableFields['choices'];
     $listed = array_map(static fn (\App\ApiClient\EditableField $item): string => EditableFieldWords::token($item), $program?->instructorEditableFields ?? []);
     $chosen = array_map(static fn (string $token): array => ['id' => $token, 'name' => EditableFieldWords::name($token, $choices)], $listed);
-    $listOff = ! $mayManage || array_filter($listed, static fn (string $token): bool => ! $editablePerson->mayCall(EditableFieldWords::operation($token))) !== [];
+    $listOff = ! $mayManage || array_filter($listed, static fn (string $token): bool => ! $editablePerson->allows(EditableFieldWords::asked($token))) !== [];
     $addWhyOff = in_array(true, $editableFields['allowed'], true) ? null : \App\Support\Kit\NoPermission::WORDS;
 @endphp
 @if ($program !== null)

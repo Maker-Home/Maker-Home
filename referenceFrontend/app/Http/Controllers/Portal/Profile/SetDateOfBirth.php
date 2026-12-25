@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Profile;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangePersonDateOfBirthRequest;
+use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/profile/date-of-birth`: give one's own date of birth, once (PRM-10,
- * `changePersonDateOfBirth` on one's own record). The day is sent as typed, and left empty as none; nothing
+ * `changePerson` with the date of birth alone, on one's own record). The day is sent as typed, and left empty as none; nothing
  * is checked here that the API checks. The change goes with the version tag of the record the form was drawn
  * with ({@see RecordTags}). A refusal goes back to the form's own page ({@see ShowDateOfBirthForm}) in the
  * API's words, with what was typed and the field marked; saved, the profile says so.
@@ -59,12 +59,12 @@ final readonly class SetDateOfBirth
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changePersonDateOfBirth', self::FORM, $backTo);
+            return $this->outcome->untagged($request, 'changePerson', self::FORM, $backTo);
         }
         $typed = FormInput::text($request, self::FIELD);
-        $given = $this->api->changePersonDateOfBirth($token->person->id, new ChangePersonDateOfBirthRequest(dateOfBirth: $typed === '' ? null : $typed), $etag);
+        $given = $this->api->changePerson($token->person->id, new ChangePersonRequest(dateOfBirth: $typed === '' ? null : $typed), $etag);
         if ($given instanceof Refusal) {
-            return $this->outcome->refused($request, $given, 'changePersonDateOfBirth', self::FORM, $backTo);
+            return $this->outcome->refused($request, $given, 'changePerson', self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.profile'), self::SAVED);

@@ -108,7 +108,7 @@ final class RecordTagsDeclaredTest extends TestCase
                 public function heldInIdentified($request): void { $p = $this->api->identifyPerson($body); $this->api->changePerson($p->person->id, $change, $p->person->etag); }
             }
             PHP];
-        $guarded = ['changePerson' => 2, 'changePersonDateOfBirth' => 2, 'setPersonLegalName' => 2, 'setPersonProfileFields' => 2, 'setSignatureScan' => 2];
+        $guarded = ['changePerson' => 2, 'setPersonLegalName' => 2, 'setPersonProfileFields' => 2, 'setSignatureScan' => 2];
 
         $faults = RecordTagWalk::calls($sources, $guarded, ['createPerson', 'recordPaperSignature'])['faults'];
 
@@ -125,8 +125,6 @@ final class RecordTagsDeclaredTest extends TestCase
                     $etag = RecordTags::sent($request);
                     $named = $this->api->setPersonLegalName($personId, $name, $etag);
                     $etag = $named->etag;
-                    $born = $this->api->changePersonDateOfBirth($personId, $birth, $etag);
-                    $etag = $born->etag;
                     $changed = $this->api->changePerson($personId, $change, $etag);
                     $etag = $changed->etag;
                     $this->api->setPersonProfileFields($personId, $values, $etag);
@@ -165,7 +163,7 @@ final class RecordTagsDeclaredTest extends TestCase
 
         $walked = RecordTagWalk::calls($chains, $guarded, ['createPerson', 'recordPaperSignature']);
 
-        $this->assertSame(['sample/Chains.php:32'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']), 'Edit details, a paper signature\'s scan and a chain from a record held in what made it pass; a chain whose first call takes a fresh read is a fault at that call.');
+        $this->assertSame(['sample/Chains.php:30'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']), 'Edit details, a paper signature\'s scan and a chain from a record held in what made it pass; a chain whose first call takes a fresh read is a fault at that call.');
         $this->assertSame(['App\\Sample\\ChainFromAnswer', 'App\\Sample\\EditDetails'], $walked['callers'], 'A chain on a record shown is a caller for its first call, so its form carries the tag; a chain from a record just made is not.');
     }
 

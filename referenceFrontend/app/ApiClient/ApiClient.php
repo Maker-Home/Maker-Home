@@ -220,29 +220,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Set a person's date of birth.
-     *
-     * `PUT /api/v1/people/{personId}/dateOfBirth`, permission members.dateOfBirth.edit.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  ChangePersonDateOfBirthRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changePersonDateOfBirth(string $personId, ChangePersonDateOfBirthRequest $body, string $ifMatch): Person|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/dateOfBirth', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Person::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Bring one person up to date from the import source they came from.
      *
      * `POST /api/v1/people/{personId}/importRefreshes`, permission members.importRefresh.create.

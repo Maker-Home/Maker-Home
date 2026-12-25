@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangePersonDateOfBirthRequest;
+use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 /**
  * `PUT /portal/onboarding/{personId}/date-of-birth`: the person's date of birth, read off their ID, on the
  * agreement's step of their onboarding where no age is on record (MEM-22, AGE-1, AGR-8,
- * `changePersonDateOfBirth`): saves it on the person and goes back to their page, whose steps are drawn
+ * `changePerson` with the date of birth alone): saves it on the person and goes back to their page, whose steps are drawn
  * again for it, a person under 18 signing their own part and a parent or guardian theirs. The day is sent as
  * typed; nothing is checked here that the API checks. A refusal goes back there too, drawn in the step's row
  * in the server's words, with the field marked. It goes with the version tag of the person the step was drawn
@@ -50,12 +50,12 @@ final readonly class SaveOnboardingDateOfBirth
         $page = $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changePersonDateOfBirth', ShowOnboardingPerson::AGE_FORM, $page);
+            return $this->outcome->untagged($request, 'changePerson', ShowOnboardingPerson::AGE_FORM, $page);
         }
         $typed = FormInput::text($request, self::FIELD);
-        $changed = $this->api->changePersonDateOfBirth($personId, new ChangePersonDateOfBirthRequest(dateOfBirth: $typed === '' ? null : $typed), $etag);
+        $changed = $this->api->changePerson($personId, new ChangePersonRequest(dateOfBirth: $typed === '' ? null : $typed), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changePersonDateOfBirth', ShowOnboardingPerson::AGE_FORM, $page);
+            return $this->outcome->refused($request, $changed, 'changePerson', ShowOnboardingPerson::AGE_FORM, $page);
         }
 
         return $this->outcome->done($request, $page, 'Date of birth saved');

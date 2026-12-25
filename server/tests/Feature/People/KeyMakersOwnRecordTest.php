@@ -8,7 +8,6 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
-use App\Http\Requests\People\ChangePersonDateOfBirthRequest;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Http\Requests\People\MergePeopleRequest;
 use App\Http\Requests\People\MergePeopleWithSignInRequest;
@@ -45,7 +44,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
     #[\Override]
     protected function formRequests(): array
     {
-        return [ChangePersonDateOfBirthRequest::class, ChangePersonRequest::class, SetPersonLegalNameRequest::class, MergePeopleRequest::class, MergePeopleWithSignInRequest::class];
+        return [ChangePersonRequest::class, SetPersonLegalNameRequest::class, MergePeopleRequest::class, MergePeopleWithSignInRequest::class];
     }
 
     public function test_a_key_is_refused_its_makers_date_of_birth_and_changes_anothers(): void
@@ -173,7 +172,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
      */
     private function dateOfBirth(Person $person, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => now()->subYears(30)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers));
+        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['dateOfBirth' => now()->subYears(30)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $headers));
     }
 
     /**

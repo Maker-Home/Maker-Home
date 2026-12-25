@@ -13,7 +13,7 @@ use App\Support\Refusal;
 /**
  * Read a person's newest sample picture, as the file itself.
  *
- * It exists only for the tests.
+ * A file of the tests, answered as an attachment as any stored file is.
  */
 final readonly class ReadSamplePicture
 {

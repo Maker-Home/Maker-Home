@@ -20,7 +20,6 @@ final class OperationReauthentications
         'readPerson' => Reauthentication::None,
         'changePerson' => Reauthentication::None,
         'sendAdminMessage' => Reauthentication::None,
-        'changePersonDateOfBirth' => Reauthentication::None,
         'refreshPersonFromImport' => Reauthentication::None,
         'readPersonImportRefresh' => Reauthentication::None,
         'setPersonLegalName' => Reauthentication::None,

@@ -476,7 +476,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
      */
     private function dateOfBirth(Person $person, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $this->people->bornYearsAgo(29)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
+        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['dateOfBirth' => $this->people->bornYearsAgo(29)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
     }
 
     /**

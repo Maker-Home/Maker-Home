@@ -13,8 +13,8 @@ use App\Support\Admin\ProfileFieldInput;
 use Illuminate\Http\Request;
 
 /**
- * A person form's fields as the people operations take them (createPerson, setPersonLegalName,
- * changePersonDateOfBirth, changePerson, setPersonProfileFields). The
+ * A person form's fields as the people operations take them (createPerson, setPersonLegalName, changePerson,
+ * setPersonProfileFields). The
  * inputs are named as the operations name their fields (`postalAddress[city]`), so a field the API
  * finds at fault is marked on its input. A field left empty is sent as none; nothing is checked here
  * that the API checks, so a value at fault is answered in the API's words. A field the form did not
@@ -103,15 +103,17 @@ final readonly class PersonInput
     }
 
     /**
-     * The details to change: the display name where typed otherwise than the page was drawn with,
-     * and each part of the contact details the form carries that was (changePerson). The legal name is
-     * not among them: an admin sets it apart (setPersonLegalName).
+     * The details to change: the display name and the date of birth where typed otherwise than the page
+     * was drawn with, the date left empty as none on record, and each part of the contact details the form
+     * carries that was (changePerson). The legal name is not among them: an admin sets it apart
+     * (setPersonLegalName).
      *
      * @return ?ChangePersonRequest Null when no part was changed.
      */
     public function detailsChange(): ?ChangePersonRequest
     {
         $displayName = $this->changed('displayName') ? $this->text('displayName') : Omitted::Field;
+        $dateOfBirth = $this->changed('dateOfBirth') ? $this->textOrNone('dateOfBirth') : Omitted::Field;
         $email = $this->textOrNoneIfSent('email');
         $phone = $this->textOrNoneIfSent('phone');
         $postalAddress = $this->postalAddress();
@@ -123,7 +125,7 @@ final readonly class PersonInput
             $postalAddress = $postalAddress?->toArray() === $this->postalAddress($drawn)?->toArray() ? Omitted::Field : $postalAddress;
             $emergencyContact = $emergencyContact?->toArray() === $this->emergencyContact($drawn)?->toArray() ? Omitted::Field : $emergencyContact;
         }
-        $change = new ChangePersonRequest(displayName: $displayName, email: $email, phone: $phone, postalAddress: $postalAddress, emergencyContact: $emergencyContact);
+        $change = new ChangePersonRequest(displayName: $displayName, email: $email, phone: $phone, postalAddress: $postalAddress, emergencyContact: $emergencyContact, dateOfBirth: $dateOfBirth);
 
         return $change->toArray() === [] ? null : $change;
     }

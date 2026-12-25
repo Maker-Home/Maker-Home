@@ -18,7 +18,6 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\People\ChangePerson;
-use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\ChangePersonProgramFields;
 use App\Http\Controllers\Api\People\CreatePerson;
 use App\Http\Controllers\Api\People\IdentifyPerson;
@@ -87,8 +86,8 @@ Route::post('/people/identify', [IdentifyPerson::class, '__invoke'])->middleware
 ]);
 Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware([...$member(CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Student]))]);
 Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middleware([
-    ...$member(CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own])), AlsoAsks::using('members.dateOfBirth.edit', 'members.person.mine.edit', 'members.legalName.edit'),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::LegalNameLocked, RefusalCode::OwnRecord, RefusalCode::DateOfBirthOnRecord, RefusalCode::Unavailable),
+    ...$member(CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own])), AlsoAsks::using('members.dateOfBirth.edit', AlsoAsks::builtIn('members.dateOfBirth.mine.edit', Relationship::Own), 'members.person.mine.edit', 'members.legalName.edit'),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::LegalNameLocked, RefusalCode::OwnRecord, RefusalCode::DateOfBirthOnRecord, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict, RefusalCode::Unavailable),
     RequireIfMatch::of('personId'),
 ]);
 Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke'])->middleware([
@@ -102,12 +101,6 @@ Route::get('/people/{personId}/note', [ReadPersonNote::class, '__invoke'])->midd
 Route::put('/people/{personId}/note', [SetPersonNote::class, '__invoke'])->middleware([
     ...$admin(CheckPermission::byPath(resource: 'personNote')),
     RequireIfMatch::of('personNote'),
-]);
-// A person gives their own date of birth once, where none is on record; nobody gives it for them (PRM-10).
-Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([
-    ...$member(CheckPermission::byPath(alsoFor: [Relationship::Own])),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict),
-    RequireIfMatch::of('personId'),
 ]);
 // A student's fields that their program lists, set by an instructor of it: the one decider of a program's fields reaches the
 // person for any field (SEC-10), and the operation asks it again for the program named and each field sent.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\People\ChangePersonDateOfBirthRequest;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Http\Requests\People\MergePeopleRequest;
 use App\Http\Requests\People\MergePeopleWithSignInRequest;
@@ -44,7 +43,7 @@ final class PersonTagsTest extends KeyActsTestCase
     #[\Override]
     protected function formRequests(): array
     {
-        return [ChangePersonRequest::class, ChangePersonDateOfBirthRequest::class, SetPersonLegalNameRequest::class, SuspendPersonRequest::class, MergePeopleRequest::class, MergePeopleWithSignInRequest::class];
+        return [ChangePersonRequest::class, SetPersonLegalNameRequest::class, SuspendPersonRequest::class, MergePeopleRequest::class, MergePeopleWithSignInRequest::class];
     }
 
     public function test_a_weak_tag_and_any_tag_are_refused_as_malformed(): void
@@ -109,7 +108,7 @@ final class PersonTagsTest extends KeyActsTestCase
         return [
             'changePerson' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['phone' => '+15555550142'], $headers)),
             'setPersonLegalName' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/legalName', ['legalName' => 'Corrected Name'], $headers)),
-            'changePersonDateOfBirth' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/dateOfBirth', ['dateOfBirth' => '1980-02-03'], $headers)),
+            'changePerson#dateOfBirth' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['dateOfBirth' => '1980-02-03'], $headers)),
             'suspendPerson' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/suspend', ['reason' => 'Left the door propped open.'], $headers)),
             'reinstatePerson' => $this->write(fn (): string => '/api/v1/people/'.$this->people->suspended()->public_id, fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/reinstate', headers: $headers)),
             'mergePeople' => $this->write(fn (): string => $kept(false), function (string $read, array $headers) use (&$merged): TestResponse {

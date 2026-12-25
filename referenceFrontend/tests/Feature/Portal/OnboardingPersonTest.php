@@ -328,12 +328,12 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_for_a_caller_not_shown_ages_the_date_of_birth_is_not_asked_up_front_and_is_asked_after_age_needed(): void
     {
         $unshown = array_diff_key(self::newMember([self::agreement(false)], fields: ['dateOfBirth' => null]), ['under18' => true]);
-        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit']);
+        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.person.edit', 'members.dateOfBirth.edit']);
         $before = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->api->respond('POST', self::PERSON.'/signatureRequests', 422, A::refusal('ageNeeded', 'Say whether Sam is 18 or older, or under 18, first.'));
         $this->call('POST', self::PAGE.'/signature-requests', ['delivery' => 'code', 'documentId' => 'releasex', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE));
-        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit']);
+        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.person.edit', 'members.dateOfBirth.edit']);
         $after = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->assertStringNotContainsString('date of birth off their ID', $before);
@@ -347,14 +347,14 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_a_date_of_birth_under_18_is_saved_and_the_step_then_says_both_parts_are_needed_and_which_is_still_to_sign(): void
     {
         $born = date('Y-m-d', strtotime('-15 years'));
-        $this->signInAsMember(permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit']);
-        $this->api->respond('PUT', self::PERSON.'/dateOfBirth', 200, self::newMember(fields: ['dateOfBirth' => $born, 'under18' => true]));
+        $this->signInAsMember(permissions: [...self::ONBOARDS, 'members.person.edit', 'members.dateOfBirth.edit']);
+        $this->api->respond('PATCH', self::PERSON, 200, self::newMember(fields: ['dateOfBirth' => $born, 'under18' => true]));
 
         $this->call('PUT', self::PAGE.'/date-of-birth', ['etag' => self::MEMBER_TAG, 'dateOfBirth' => $born], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
-        $this->assertSame(['dateOfBirth' => $born], $this->api->callsTo('PUT', self::PERSON.'/dateOfBirth')[0]['body']);
+        $this->assertSame(['dateOfBirth' => $born], $this->api->callsTo('PATCH', self::PERSON)[0]['body']);
 
-        $this->scriptPage(self::newMember([[...self::agreement(false), 'stillToSign' => ['person', 'guardian'], 'signers' => ['person', 'guardian']]], fields: ['dateOfBirth' => $born, 'under18' => true]), permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit']);
+        $this->scriptPage(self::newMember([[...self::agreement(false), 'stillToSign' => ['person', 'guardian'], 'signers' => ['person', 'guardian']]], fields: ['dateOfBirth' => $born, 'under18' => true]), permissions: [...self::ONBOARDS, 'members.person.edit', 'members.dateOfBirth.edit']);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $steps = InPlace::part($html, ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('Not signed yet. Both Sam and a parent or guardian sign. Still to sign: Sam and a parent or guardian.', $steps);
@@ -375,9 +375,9 @@ final class OnboardingPersonTest extends PortalTestCase
         $page->assertSee(NoPermission::WORDS);
 
         $words = 'That date of birth doesn\'t match the age group Sam was added to the plan in.';
-        $this->api->respond('PUT', self::PERSON.'/dateOfBirth', 422, A::refusal('ageBandMismatch', $words));
+        $this->api->respond('PATCH', self::PERSON, 422, A::refusal('ageBandMismatch', $words));
         $this->call('PUT', self::PAGE.'/date-of-birth', ['etag' => self::MEMBER_TAG, 'dateOfBirth' => '1990-01-01'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
-        $this->scriptPage(self::newMember([self::agreement(false)], fields: ['dateOfBirth' => null, 'statedAge' => null, 'under18' => null]), permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit']);
+        $this->scriptPage(self::newMember([self::agreement(false)], fields: ['dateOfBirth' => null, 'statedAge' => null, 'under18' => null]), permissions: [...self::ONBOARDS, 'members.person.edit', 'members.dateOfBirth.edit']);
         $steps = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('data-testid="stepAgreementRefusal">', $steps);
         $this->assertStringContainsString($words, $steps);

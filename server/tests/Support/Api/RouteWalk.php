@@ -306,9 +306,6 @@ final readonly class RouteWalk
     /** The first words no id begins with: the HTTP methods' and the guide's own, and `batch`. */
     public const array BARRED_WORDS = ['get', 'update', 'delete', 'patch', 'put', 'batch'];
 
-    /** The ids the rule of ids lets through, each with its reason: a census that only shrinks. */
-    public const array IDS_LET_THROUGH = ['changePersonDateOfBirth' => 'The date of birth\'s own PUT waits on whether it stays a part of its own, as setPersonDateOfBirth, or becomes a field of changePerson.'];
-
     /** The methods whose ids the rule of ids holds. */
     public const array ID_METHODS = ['POST', 'PUT', 'PATCH'];
 
@@ -333,7 +330,7 @@ final readonly class RouteWalk
             } catch (\LogicException) {
                 continue;
             }
-            if (! in_array($declared->method, self::ID_METHODS, true) || isset(self::IDS_LET_THROUGH[$declared->operationId])) {
+            if (! in_array($declared->method, self::ID_METHODS, true)) {
                 continue;
             }
             $first = self::firstWord($declared->operationId);

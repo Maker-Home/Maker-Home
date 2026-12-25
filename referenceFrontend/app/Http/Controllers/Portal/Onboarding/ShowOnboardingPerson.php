@@ -15,6 +15,7 @@ use App\ApiClient\FileAnswer;
 use App\ApiClient\IdentityCheck;
 use App\ApiClient\IdentityDocumentType;
 use App\ApiClient\InstructorEditableField;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonInclude;
@@ -482,7 +483,7 @@ final readonly class ShowOnboardingPerson
     /**
      * The question of age, asked where the server refused a code for want of one (`ageNeeded`), and again
      * where the day given was refused: "Read Sample Person's date of birth off their ID.", with where the
-     * day is sent and whether the person may set it (changePersonDateOfBirth). It is not asked before that,
+     * day is sent and whether the caller may set it (changePerson, under members.dateOfBirth.edit). It is not asked before that,
      * since the person's read leaves out `under18` for a caller not shown ages exactly as it gives null where
      * nothing is on record.
      *
@@ -495,7 +496,7 @@ final readonly class ShowOnboardingPerson
         return [
             'question' => 'Read '.$person->displayName.'\'s date of birth off their ID.',
             'action' => $this->urls->route('portal.onboarding.dateOfBirth', $at),
-            'permitted' => $this->caller->mayCall('changePersonDateOfBirth'),
+            'permitted' => $this->caller->mayCall('changePerson') && $this->caller->allows(PermissionKey::MembersDateOfBirthEdit),
         ];
     }
 

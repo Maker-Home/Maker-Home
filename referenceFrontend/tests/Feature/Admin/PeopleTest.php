@@ -30,8 +30,6 @@ final class PeopleTest extends AdminTestCase
     private const string NAMED = '"r1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"';
 
     /** The person's version tag after their date of birth is changed. */
-    private const string BORN = '"r2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b"';
-
     public function test_the_list_sends_its_search_filters_and_sort_and_pages_with_the_cursor(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersPlanView, PermissionKey::MembersPersonCreate);
@@ -512,12 +510,11 @@ final class PeopleTest extends AdminTestCase
         $this->assertDoesNotMatchRegularExpression('#id="details-displayName"[^>]*disabled#', $html);
     }
 
-    public function test_a_save_sends_the_legal_name_the_date_of_birth_and_the_display_name_with_the_contact_details_in_that_order_each_only_where_it_changed(): void
+    public function test_a_save_sends_the_legal_name_then_the_display_name_and_the_date_of_birth_with_the_contact_details_each_only_where_it_changed(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $path = self::PEOPLE.'/'.self::OTHER;
         $this->api->respond('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name', 'etag' => self::NAMED]));
-        $this->api->respond('PUT', $path.'/dateOfBirth', 200, self::person(self::OTHER, ['etag' => self::BORN]));
         $this->api->respond('PATCH', $path, 200, self::person(self::OTHER));
         $this->api->respond('PATCH', $path, 200, self::person(self::OTHER));
         $address = ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''];
@@ -531,13 +528,12 @@ final class PeopleTest extends AdminTestCase
             ->assertSessionHas('admin.done', 'Person saved');
 
         $order = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
-        $this->assertSame(['PUT '.$path.'/legalName', 'PUT '.$path.'/dateOfBirth', 'PATCH '.$path, 'PATCH '.$path], $order, 'The form drawn and saved unchanged calls nothing.');
+        $this->assertSame(['PUT '.$path.'/legalName', 'PATCH '.$path, 'PATCH '.$path], $order, 'The form drawn and saved unchanged calls nothing.');
         $this->assertSame(['legalName' => 'Right Name'], $this->api->callsTo('PUT', $path.'/legalName')[0]['body'], 'The legal name is set by setPersonLegalName.');
-        $this->assertSame(['dateOfBirth' => null], $this->api->callsTo('PUT', $path.'/dateOfBirth')[0]['body'], 'A date of birth left empty is none on record.');
-        $this->assertSame(['phone' => '+15555550123'], $this->api->callsTo('PATCH', $path)[0]['body'], 'The parts typed as drawn are left as they are now, someone else\'s change to them included.');
+        $this->assertSame(['phone' => '+15555550123', 'dateOfBirth' => null], $this->api->callsTo('PATCH', $path)[0]['body'], 'A date of birth left empty is none on record, sent with the change; the parts typed as drawn are left as they are now, someone else\'s change to them included.');
         $this->assertSame(['displayName' => 'Sam', 'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199']], $this->api->callsTo('PATCH', $path)[1]['body'], 'The display name is changed by changePerson, and the legal name typed as drawn is not sent.');
         $tags = array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
-        $this->assertSame([self::PERSON_TAG, self::NAMED, self::BORN, self::PERSON_TAG], $tags, 'The first save goes with the tag the form was drawn with, and each after it with the tag the one before it answered.');
+        $this->assertSame([self::PERSON_TAG, self::NAMED, self::PERSON_TAG], $tags, 'The first save goes with the tag the form was drawn with, and each after it with the tag the one before it answered.');
     }
 
     public function test_the_first_refusal_stops_the_rest_and_comes_back_to_the_form_saying_some_changes_were_saved_and_the_rest_is_to_be_sent_again(): void
@@ -546,23 +542,25 @@ final class PeopleTest extends AdminTestCase
         $path = self::PEOPLE.'/'.self::OTHER;
         $form = '/admin/people/'.self::OTHER;
         $this->api->respond('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
-        $this->api->respond('PUT', $path.'/dateOfBirth', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
+        $this->api->respond('PATCH', $path, 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
         $this->api->respond('PUT', $path.'/legalName', 422, self::refusal('inChargeElsewhere', 'The import source is in charge of the name.'));
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
         $drawn = ['legalName' => 'Sample Person', 'dateOfBirth' => '2000-01-02', 'email' => 'sample@example.org', 'phone' => '+15555550100'];
 
-        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [RespondToModal::HEADER => '1'])
+        $shirt = static fn (string $size): array => ['shirt' => ['type' => 'text', 'value' => $size]];
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'profileFields' => $shirt('M'), 'drawn' => [...$drawn, 'profileFields' => $shirt('')], 'etag' => self::PERSON_TAG], [RespondToModal::HEADER => '1'])
             ->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
         $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Another', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
         $nameRefused = $this->get($form)->assertOk();
 
-        $this->assertSame([], $this->api->callsTo('PATCH', $path), 'The contact details are not sent after a refusal.');
+        $this->assertSame(['phone' => '+15555550123', 'dateOfBirth' => self::on('+1 year')], $this->api->callsTo('PATCH', $path)[0]['body'], 'The date of birth goes with the contact details, in the one change refused.');
+        $this->assertSame([], $this->api->callsTo('PUT', $path.'/profileFields'), 'The fields the organization defines are not sent after a refusal.');
         $again->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('A date of birth is in the past.')->assertSee('data-testid="detailsRefused"', false);
         $again->assertSee('value="'.self::on('+1 year').'"', false)->assertSee('value="+15555550123"', false)->assertSee('name="drawn[legalName]" value="Right Name"', false);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="details-dateOfBirth"#', (string) $again->getContent());
         $nameRefused->assertSee('The import source is in charge of the name.')->assertDontSee('data-testid="othersSaved"', false);
-        $this->assertCount(1, $this->api->callsTo('PUT', $path.'/dateOfBirth'));
+        $this->assertCount(1, $this->api->callsTo('PATCH', $path), 'The second save changed nothing the person\'s change sends.');
     }
 
     public function test_a_save_over_a_person_changed_since_the_page_read_them_is_refused_whole_and_comes_back_with_what_was_typed_and_the_tag_sent(): void

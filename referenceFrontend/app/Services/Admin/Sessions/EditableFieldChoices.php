@@ -18,8 +18,8 @@ use App\Support\Sessions\EditableFieldWords;
  * The fields a program's form offers to let its instructors edit, and the names its page says them by
  * (EVT-1, MEM-13): the built-in ones and the organization's own fields in use, which
  * listProfileFields answers, each with whether the signed-in person may add it, as they may make the call
- * that sets it for everyone ({@see EditableFieldWords::operation()}). Nothing is kept: each form asks
- * again.
+ * that sets it for everyone, or hold the permission it is set under ({@see EditableFieldWords::asked()}).
+ * Nothing is kept: each form asks again.
  */
 final readonly class EditableFieldChoices
 {
@@ -51,7 +51,7 @@ final readonly class EditableFieldChoices
         $choices = EditableFieldWords::choices($fields instanceof Refusal ? [] : $fields->items);
         $allowed = [];
         foreach (array_keys($choices) as $token) {
-            $allowed[$token] = $this->access->mayCall(EditableFieldWords::operation($token));
+            $allowed[$token] = $this->access->allows(EditableFieldWords::asked($token));
         }
 
         return ['choices' => $choices, 'allowed' => $allowed, 'refusal' => $refusal];

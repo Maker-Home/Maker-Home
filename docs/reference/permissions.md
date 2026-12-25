@@ -37,7 +37,7 @@ The starting roles are seeded by code, each with the permissions of its work, an
 | Treasurer | Money: plans and prices, invoices, payments, refunds, instructor pay, the accounting export |
 | Events | Programs, sessions, registrations, check-in, instructors |
 | Communications | Notifications, mailing lists, broadcasts, documents |
-| Employee | The desk: making a person, the two fields onboarding sets, access cards |
+| Employee | The desk: making a person, their names and contact details, the two fields onboarding sets, access cards |
 
 Why a certification can carry permissions at all: a shop steward is a steward because they were trained, and a class's instructor may need to grant its certification or record a step of onboarding. Letting a certification carry those permissions, within its area or its class, puts the power where the training is and takes it away when the training lapses, with no admin remembering to end a role. The guards keep it from becoming a way to raise oneself: only a holder of the global admin permission sets what a certification carries; it is granted only by a person who holds what it carries through a role, never to themselves, so every such power traces back to an appointment; and a holder cannot grant it onward (PRM-7).
 

@@ -105,10 +105,10 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $tomorrow = $this->people->bornYearsAgo(0)->modify('+1 day')->format('Y-m-d');
         $this->send($person, $tomorrow, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
         $path = '/api/v1/people/'.$person->public_id;
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $this->day(30)], $as)->assertStatus(428);
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => $this->day(30)], $as)->assertStatus(428);
         $stale = $this->withTagOf($path, $as);
         $this->app->make(PersonRepository::class)->setLegalName($this->fresh($person), 'Sample Changed '.bin2hex(random_bytes(3)));
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $this->day(30)], $stale)->assertStatus(412);
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => $this->day(30)], $stale)->assertStatus(412);
         $this->assertNull($this->fresh($person)->date_of_birth);
 
         $charged = $this->noAge();
@@ -171,7 +171,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
 
         $this->assertSame($entries + 1, $this->entriesOf($person));
         $entry = DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('action', 'updated')->sole();
-        $this->assertSame('changePersonDateOfBirth', $entry->operation_id);
+        $this->assertSame('changePerson', $entry->operation_id);
         $this->assertSame($person->public_id, $entry->actor_person_id);
         $this->assertStringContainsString('dateOfBirth', (string) $entry->changes);
         $this->assertStringNotContainsString($day, (string) $entry->changes);
@@ -213,10 +213,12 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $this->assertNotNull($taskList->find($young->publicId()), 'A person now under 18 with no guardian is in the list by itself.');
     }
 
-    public function test_a_holder_of_the_edit_permission_is_as_before(): void
+    public function test_a_holder_of_the_edit_permission_corrects_another_persons_through_the_persons_change(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthEdit]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit]);
         $other = $this->people->person();
+        [, $alone] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthEdit]);
+        $this->send($other, $this->day(40), $alone)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->send($other, $this->day(40), $as)->assertStatus(200)->assertJsonPath('dateOfBirth', $this->day(40));
         $this->send($other, null, $as)->assertStatus(200)->assertJsonPath('dateOfBirth', null);
@@ -236,7 +238,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
     {
         $path = '/api/v1/people/'.$person->public_id;
 
-        return $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $as));
+        return $this->callOperation('PATCH', $path, ['dateOfBirth' => $day], $this->withTagOf($path, $as));
     }
 
     /**

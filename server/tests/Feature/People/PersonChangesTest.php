@@ -27,8 +27,8 @@ use Tests\Support\People\ChargedPeople;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
- * The operations that make and change a person's record: createPerson, changePerson, setPersonLegalName,
- * changePersonDateOfBirth and listPossibleDuplicates, with what the import source brings read-only while it is in
+ * The operations that make and change a person's record: createPerson, changePerson, with the date of birth,
+ * setPersonLegalName and listPossibleDuplicates, with what the import source brings read-only while it is in
  * charge (MEM-1, MEM-13, MEM-14, AGE-1, PRM-15, MIG-25).
  */
 final class PersonChangesTest extends PeopleOperationsTestCase
@@ -261,7 +261,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         foreach (['email' => ' ', 'phone' => '', 'emergencyContact' => ['name' => ' ', 'phone' => '+1 555 060 0000']] as $field => $value) {
             $this->callOperation('PATCH', $path, [$field => $value], $this->withTagOf($path, $own))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => ''], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => ''], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
 
         $this->assertSame($person->date_of_birth, $this->fresh($person)->date_of_birth);
         $this->assertNotNull($this->app->make(PersonRepository::class)->getEmail($person));
@@ -274,11 +274,11 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $today = $this->app->make(PersonAges::class)->today();
         $tomorrow = CarbonImmutable::instance($today)->addDay()->format('Y-m-d');
 
-        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $tomorrow], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['dateOfBirth' => $tomorrow], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
         $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Sample Future', 'dateOfBirth' => $tomorrow], $admin)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
-        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $today->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['dateOfBirth' => $today->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))
             ->assertStatus(200)->assertJsonPath('dateOfBirth', $today->format('Y-m-d'));
     }
 
@@ -288,7 +288,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->grantRoleTo($admin, $this->role(self::everyPermissionOf([Area::Members])));
         $before = $this->fresh($admin)->date_of_birth;
 
-        $this->callOperation('PUT', '/api/v1/people/'.$admin->public_id.'/dateOfBirth', ['dateOfBirth' => $this->fixture->bornYearsAgo(20)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $this->signedIn($admin)))
+        $this->callOperation('PATCH', '/api/v1/people/'.$admin->public_id, ['dateOfBirth' => $this->fixture->bornYearsAgo(20)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $this->signedIn($admin)))
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame($before, $this->fresh($admin)->date_of_birth);
@@ -306,17 +306,16 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
         $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $this->withTagOf($path, $own))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         // Their own, once on record, is changed by another person only (PRM-10).
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $own))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => $day], $this->withTagOf($path, $own))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name'], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('legalName', 'A New Name')->assertJsonPath('displayName', 'A New Name');
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $day], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('dateOfBirth', $day);
-        $this->callOperation('PUT', $path.'/dateOfBirth', [], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
-        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => null], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('dateOfBirth', null);
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => $day], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('dateOfBirth', $day);
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => null], $this->withTagOf($path, $admin))->assertStatus(200)->assertJsonPath('dateOfBirth', null);
         $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name', 'nickname' => 'x'], $this->withTagOf($path, $admin))->assertStatus(400);
 
         $this->assertSame('A New Name', $this->fresh($person)->display_name);
         $this->assertNull($this->fresh($person)->date_of_birth);
         $this->callOperation('PUT', '/api/v1/people/'.$charged->public_id.'/legalName', ['legalName' => 'Another'], $this->withTagOf('/api/v1/people/'.$charged->public_id, $admin))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperation('PUT', '/api/v1/people/'.$charged->public_id.'/dateOfBirth', ['dateOfBirth' => null], $this->withTagOf('/api/v1/people/'.$charged->public_id, $admin))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperation('PATCH', '/api/v1/people/'.$charged->public_id, ['dateOfBirth' => null], $this->withTagOf('/api/v1/people/'.$charged->public_id, $admin))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->assertNotNull($this->fresh($charged)->date_of_birth);
     }
 
@@ -325,12 +324,15 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
         $as = $this->signedIn($guardian);
 
-        foreach ([['PUT', '/legalName', ['legalName' => 'X']], ['PUT', '/dateOfBirth', ['dateOfBirth' => null]], ['GET', '/possibleDuplicates', null]] as [$method, $tail, $body]) {
+        foreach ([['PUT', '/legalName', ['legalName' => 'X']], ['GET', '/possibleDuplicates', null]] as [$method, $tail, $body]) {
             $child = $this->callOperation($method, '/api/v1/people/'.$minor->public_id.$tail, $body, $as);
             $missing = $this->callOperation($method, '/api/v1/people/'.$this->unknownId().$tail, $body, $as);
             $this->assertSame(403, $child->getStatusCode(), 'A relationship gives nothing under a role.');
             $this->assertSame($missing->json(), $child->json(), 'The answer is the same whether or not the person is on record.');
         }
+        $path = '/api/v1/people/'.$minor->public_id;
+        // A guardian changes their child's details, and not the date of birth, which only a role corrects (PRM-10).
+        $this->callOperation('PATCH', $path, ['dateOfBirth' => null], $this->withTagOf($path, $as))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.dateOfBirth.edit');
     }
 
     public function test_list_possible_duplicates_lists_whom_a_person_looks_like_by_page(): void

@@ -634,6 +634,7 @@ final readonly class PermissionDetails
      */
     public const array GROUPS = [
         'events.demand' => 'programs',
+        'members.dateOfBirth' => 'people',
         'members.joining' => 'memberships',
         'members.signIn' => 'signIn',
         'money.accountingExport' => 'paymentReports',

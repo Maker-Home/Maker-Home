@@ -64,7 +64,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $calls = [
             'changePerson' => ['PATCH', '', ['phone' => '+1 555 010 0000']],
             'setPersonLegalName' => ['PUT', '/legalName', ['legalName' => 'Changed Name']],
-            'changePersonDateOfBirth' => ['PUT', '/dateOfBirth', ['dateOfBirth' => '1990-01-01']],
+            'changePerson#dateOfBirth' => ['PATCH', '', ['dateOfBirth' => '1990-01-01']],
             'mergePeople' => ['POST', '/merge', ['mergedPersonId' => $other->public_id]],
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {

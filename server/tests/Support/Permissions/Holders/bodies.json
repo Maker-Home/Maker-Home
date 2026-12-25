@@ -56,7 +56,7 @@
   "changePerson": {"displayName": "Holders Display Name"},
   "changePerson#legalName": {"legalName": "Holders Legal Name"},
   "changePerson#savedAge": {"statedAge": "adult"},
-  "changePersonDateOfBirth": {"dateOfBirth": "@date-12000"},
+  "changePerson#dateOfBirth": {"dateOfBirth": "@date-12000"},
   "setPersonNotificationPreference": {"channels": ["chatDirectMessage", "email"]},
   "setPersonMailingListSubscription": {"subscribed": true},
   "changePlan": {"description": "Holders description"},

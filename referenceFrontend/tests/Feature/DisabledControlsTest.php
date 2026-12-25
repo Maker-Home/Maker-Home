@@ -234,13 +234,13 @@ final class DisabledControlsTest extends TestCase
 
     /**
      * Whether a value written without spaces is whether permissions are held and nothing else: calls of
-     * `mayCall(…)`, `mayCallAs(…)`, `mayCallOnOwn(…)` or `holds(…)`, of a person's or of the question a page is given, joined by `&&` or `||`, grouped or not.
+     * `mayCall(…)`, `mayCallAs(…)`, `mayCallOnOwn(…)`, `allows(…)` or `holds(…)`, of a person's or of the question a page is given, joined by `&&` or `||`, grouped or not.
      *
      * @param  string  $value  The value, written without spaces.
      */
     private static function onlyPermissions(string $value): bool
     {
-        $call = '(?:\$\w+(?:\??->\w+)*->(?:holds|mayCall|mayCallAs|mayCallOnOwn)|\$holds)\((?:[^()&|]|\([^()&|]*\))*\)';
+        $call = '(?:\$\w+(?:\??->\w+)*->(?:allows|holds|mayCall|mayCallAs|mayCallOnOwn)|\$holds)\((?:[^()&|]|\([^()&|]*\))*\)';
         $previous = null;
         while ($previous !== $value) {
             $previous = $value;

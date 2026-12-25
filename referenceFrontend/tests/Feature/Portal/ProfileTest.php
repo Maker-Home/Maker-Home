@@ -60,7 +60,7 @@ final class ProfileTest extends PortalTestCase
     }
 
     /**
-     * The calls that would write the person: their changes, date of birth, photos and fields.
+     * The calls that would write the person: their changes, the date of birth among them, photos and fields.
      *
      * @param  string  $personId  Whose.
      * @return list<array<string, mixed>>
@@ -68,7 +68,7 @@ final class ProfileTest extends PortalTestCase
     private function writes(string $personId): array
     {
         $calls = [];
-        foreach ([['PATCH', ''], ['PUT', '/dateOfBirth'], ['PUT', '/photo'], ['DELETE', '/photo'], ['PUT', '/privatePhoto'], ['PUT', '/profileFields'], ['PUT', '/legalName']] as [$method, $path]) {
+        foreach ([['PATCH', ''], ['PUT', '/photo'], ['DELETE', '/photo'], ['PUT', '/privatePhoto'], ['PUT', '/profileFields'], ['PUT', '/legalName']] as [$method, $path]) {
             $calls = [...$calls, ...$this->api->callsTo($method, '/api/v1/people/'.$personId.$path)];
         }
 
@@ -353,7 +353,7 @@ final class ProfileTest extends PortalTestCase
     public function test_with_none_on_record_add_opens_its_own_form_whose_save_redraws_the_form(): void
     {
         $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null]);
-        $this->api->respond('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 200, self::personResponse($this->personId, ['dateOfBirth' => '1990-04-02']));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['dateOfBirth' => '1990-04-02']));
 
         $form = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
         $page = $this->get('/portal/profile/date-of-birth');
@@ -364,7 +364,7 @@ final class ProfileTest extends PortalTestCase
         $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Add your date of birth"', false);
         $page->assertSee('Check it before you save. You can&#039;t change it later. Only an admin can correct it.', false);
         $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/profile');
-        $calls = $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth');
+        $calls = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId);
         $this->assertSame(['dateOfBirth' => '1990-04-02'], $calls[0]['body']);
         $this->assertSame(self::MEMBER_TAG, $calls[0]['headers']['If-Match'] ?? null);
         $this->drawAfresh();
@@ -377,7 +377,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_refusal_of_the_date_of_birth_is_drawn_in_its_form_with_the_field_marked(): void
     {
         $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null]);
-        $this->api->respond('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 409, A::refusal('dateOfBirthConflict', 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', ['dateOfBirth' => 'Not the age on your record.']));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 409, A::refusal('dateOfBirthConflict', 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', ['dateOfBirth' => 'Not the age on your record.']));
 
         $this->from('/portal/profile')->put('/portal/profile/date-of-birth', ['dateOfBirth' => '2015-04-02', 'etag' => self::MEMBER_TAG], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/date-of-birth');

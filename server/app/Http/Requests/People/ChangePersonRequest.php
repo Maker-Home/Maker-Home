@@ -13,8 +13,8 @@ use App\Support\People\UpdateDetailsRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a person's names, contact details and emergency contact (MEM-13),
- * the age saved where no date of birth is known (AGR-8, MEM-22), and the person's switch of their Gravatar: only the fields sent are changed, a
+ * The input of changing a person's names, contact details and emergency contact (MEM-13), the date of birth
+ * (AGE-1, PRM-10), the age saved where no date of birth is known (AGR-8, MEM-22), and the person's switch of their Gravatar: only the fields sent are changed, a
  * detail sent as null is removed, and at least one field is sent. A name is never removed.
  */
 #[MinimumFields(1)]
@@ -25,11 +25,16 @@ use Illuminate\Validation\Rule;
 #[Describes('The name as the person\'s government ID shows it. The display name changes with it while the two are the same. Changed here by the person, a guardian, or a caller who holds members.legalName.edit for the person; anyone else is refused permissionMissing. Refused while the import source is in charge of the person\'s details. Once an ID check has accepted it (legalNameLocked on the person), a name other than the one stored is refused legalNameLocked, and only an admin changes it, by setPersonLegalName.', field: 'legalName')]
 #[Describes('The email address for the person\'s messages. For a person who signs in it is a separate address for messages: it takes their messages once the link sent to it is pressed, and until then they go to the address the person signs in with. Null, or the sign-in address itself in any case of letters, sends their messages to the sign-in address again and removes the separate one. It never changes the address the person signs in with. For a person with no sign-in it is the address messages go to, and null removes it. Refused while the import source is in charge of the person\'s details.', field: 'email')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'postalAddress.country')]
+#[Describes(self::DATE_OF_BIRTH_WORDS, field: 'dateOfBirth', checkedBeyondRules: true)]
 #[Describes(self::STATED_AGE_WORDS, field: 'statedAge')]
 #[Describes(self::GRAVATAR_WORDS, field: 'useGravatar')]
 final class ChangePersonRequest extends ApiRequest
 {
     use PersonFields;
+    use ReadsDateOfBirth;
+
+    /** What the date of birth means on a change: in the contract. */
+    public const string DATE_OF_BIRTH_WORDS = 'The day the person was born: a day no later than today; null removes it. Set before the other fields, so an age saved beside it is held to it. Another person\'s is changed only by a caller who holds members.dateOfBirth.edit for them. The person gives their own once, where none is on record, and nobody gives it for them: on their own record a removal or another day is refused ownRecord, a day outside the age band their plan added them in, or one that makes them an adult where the record holds them a child, ageBandMismatch, and one on the other side of 18 from a saved age dateOfBirthConflict. Refused while the import source is in charge of the person\'s details.';
 
     /** What the age saved means, on a change and on making a person alike: in the contract. */
     public const string STATED_AGE_WORDS = 'The age saved where no date of birth is known: `adult`, 18 or older, or `under18`; null removes it. It decides whether a parent or guardian signs an agreement with the person. Changed only by a caller who holds members.dateOfBirth.edit for the person, never on their own record (ownRecord), and refused while the import source is in charge of the person\'s details. Refused dateOfBirthOnRecord where a date of birth is on record, from which the age is worked out.';
@@ -49,6 +54,7 @@ final class ChangePersonRequest extends ApiRequest
             'displayName' => $this->nameRules('sometimes'),
             'legalName' => $this->nameRules('sometimes'),
             ...$this->detailRules(),
+            'dateOfBirth' => $this->dateOfBirthRules('sometimes'),
             'statedAge' => ['sometimes', 'nullable', 'string', Rule::enum(StatedAge::class)],
             'useGravatar' => ['sometimes', 'boolean:strict'],
         ];
@@ -60,6 +66,22 @@ final class ChangePersonRequest extends ApiRequest
     public function changesStatedAge(): bool
     {
         return $this->sent('statedAge');
+    }
+
+    /**
+     * Whether the date of birth is sent, which has rules of its own.
+     */
+    public function changesDateOfBirth(): bool
+    {
+        return $this->sent('dateOfBirth');
+    }
+
+    /**
+     * The day of birth sent; null removes it.
+     */
+    public function dateOfBirth(): ?\DateTimeImmutable
+    {
+        return $this->sentDateOfBirth();
     }
 
     /**

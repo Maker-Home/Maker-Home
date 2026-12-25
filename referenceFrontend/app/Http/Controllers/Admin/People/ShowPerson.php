@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\BillingAccountSummary;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Reference;
@@ -318,7 +319,7 @@ final readonly class ShowPerson
             'sections' => $sections,
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'currentPerson' => $this->access,
-            'birthShown' => $person->dateOfBirth !== null || $this->access->mayCall('changePersonDateOfBirth'),
+            'birthShown' => $person->dateOfBirth !== null || $this->access->allows(PermissionKey::MembersDateOfBirthEdit),
             'signInShown' => $person->secondFactorSetUp !== null || $this->access->mayCall('changeSignInAddressForPerson'),
             'agreementsShown' => $agreements !== null || $this->access->mayCall('recordPaperSignature'),
             'membershipsCursor' => FormInput::query($request, self::MEMBERSHIPS_CURSOR),
