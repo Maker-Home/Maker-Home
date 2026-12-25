@@ -8,7 +8,7 @@
             "name": "GNU Affero General Public License, version 3 or any later version",
             "identifier": "AGPL-3.0-or-later"
         },
-        "description": "Every capability of the member system is an operation here before it is a screen (P1, API-1).\nThe reference frontend uses only these operations (P2, API-8).\n\n**Paths and versions.** Paths start `/api/v1`. Within a version the API only grows. Removing a\nfield or changing what one means is a new version (API-2). So a client ignores a property or\nan enum value it does not know. Names are lowerCamelCase. A primary id travels in the path.\nA GET never changes state.\n\n**How long a version keeps working** (APP-2, API-2). When a new version is announced, the\nversion it replaces keeps working, unchanged, for twelve months from the day of that\nannouncement. Only then is it switched off.\n\n**Formats.** JSON. Times are UTC in ISO 8601. A day is an ISO 8601 date. Money is an integer\ncount of minor units with an ISO 4217 currency code. Durations are seconds (API-6).\n\n**Ids.** Every id is a long random string. It is never a counter and never a database key\n(SEC-10). A person's id is their one stable id (SSO-12).\n\n**Lists** are paged by cursor: an answer carries `items`, `nextCursor`, null on the last page,\nand `previousCursor`, null on the first. Either is sent back as `cursor`, which carries its own\ndirection. The page before holds the items just before this page's first, as many as `limit`;\nwhere the list starts sooner, the first page is answered whole. Sent `returnTotalSize=true`, it carries `totalSize` too, exactly\nhow many records the caller would be given over every page under the filters sent, and\n`totalSizeIsMore`, true where the count stopped at 10,000 and the list holds more. A count\nstopped for its time is left out. A list is filtered and sorted only on the fields it declares,\nand only on fields the caller may see (API-5).\n\n**Refusals.** Every refusal is the one envelope, `{\"error\": {\"code\", \"message\", \"devMessage\",\n\"fields\"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the\npermission that was missing, and a refusal that a record is for a set of people the caller is\nnot in carries `audience`, that set. The statuses are 400 invalidArgument, 401 no credential, 403 the caller may not use the operation, 404 not found, 409 conflict, 412 the record changed since it was read, 413 a request too large, 422 refused by a rule, 428 the record's version tag missing, 429 over the limit, 500 a failure that is not the caller's doing and 503 the server cannot answer now.\nA caller who may not be given a record is answered 403, `permissionMissing`, whether or not\nit exists, and 404 only where it does not exist and the caller would be given it (SEC-10).\nThe codes are `x-catalogues.refusalCodes`, and each response names the codes it\ncan carry in `x-refusalCodes`.\n\n**Input.** A request is checked against this specification before any code acts on it. What\nis not described here is refused, not ignored (SEC-17). A blank string, empty or of spaces\nalone, is refused in every field but one whose whole value is the caller's own, which says so:\na field with nothing to say is left out, or sent as null where it takes null. A field the\noperation requires is never empty: a required text, list or object carries something.\n\n**Credentials** (API-13 to API-17). A person's token is a signed token and travels as `Authorization: Bearer`.\nA personal token travels the same way. An integration key travels in `MH-Integration-Key`.\nA frontend presents its own key on every call: alone for a public operation, beside the\nperson's token for a signed-in one (API-17). It states the address of the person it is\ncalling for in `MH-Caller-Address`, and the API believes that header from such a key and from\nnothing else (SEC-54). It states its own address in `MH-Frontend-Origin` on every call, and a link\nthe call causes lands there where it is the origin of one of the return addresses of the client\nits marked key names; otherwise on that client's first (API-13). For a browser that holds a key of its own, such as a check-in tablet, it carries\nthat key in `MH-Caller-Key` beside its own and no token: the call is that key's, and the address it\nstates is the one that key's allowed networks are held to (HW-13, SEC-60). It presents its key and states the browser's address at the token\naddress too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).\nA password, a second factor, a link's secret and a reauthentication are typed on the server's own\nsign-in pages (`x-signInPages`), or on a first-party frontend's own pages, which pass them on to\nthe operations marked `x-firstParty` and to no other (API-13). Only a frontend's key that holds\nthe mark `system.signIn.pass`, and names the one registered client it serves, may call those. It\nstates its own address in `MH-Frontend-Origin`, which must be the origin of one of that client's\nreturn addresses, and the person's in `MH-Caller-Address`; it names the browser's session at the\nsign-in part by its handle in `MH-Browser-Session`, which an answer gives back to keep; and it\nstates what the browser says it is in `MH-Caller-Device` (API-16, API-17). A client that is not\nfirst-party gets a person's token by the OAuth 2 authorization code flow with PKCE, at the two\naddresses `x-signInPages` gives (API-14). A first-party frontend is given the one-time code by an\noperation and exchanges it at the token address in the same way. Those two addresses follow\nOAuth's own names and are not operations of this API.\n\n**What every operation declares** (API-10). Four extensions, each drawing its value from\n`x-catalogues`:\n\n- `x-permission`: a key from `permissions`, or `public`. Absent where the operation is built in\n  alone: `x-builtIn` then says whom it is built in for, and the call still needs a credential.\n- `x-rateLimitClass`: a key from `rateLimitClasses`. A call answered with a refusal of a type\n  that fails is also counted against the class's much lower number of failures a minute; an\n  operation marked `x-countsMarkedResponses: true` also counts there an ordinary answer that it\n  says is a failure. Past that number every call of the class from that source is answered\n  `overLimit` with `Retry-After` until the minute ends.\n- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch\n  the asking off: an operation still declares what it asks, and a client is then never answered\n  `reauthenticationNeeded`.\n- `x-scopes`: the scopes of token that include the operation, from `scopes`. A public\n  operation consults no scope and lists none. A call made with a key alone consults none.\n\nThe API layer enforces all four before the operation's own code runs (SEC-47).\n\nAn operation that only a first-party frontend may call is marked `x-firstParty` (API-13). Its\nsecurity requires the integration key, alone or beside the person's token, and a call without a\nmarked key is refused `permissionMissing`, naming `system.signIn.pass`, whatever its\n`x-permission`. It takes no `Idempotency-Key` (API-4), and its answers are never stored.\n\n**A personal token** (API-18, PRM-14). A personal token does everything its person may do at that\ncall, money included, and stands for a reauthentication. An operation that changes how the caller's\nown person signs in, or makes a personal token or a key, is marked `x-credentialChange`, a key from\n`credentialChanges`, and refuses a personal token and a key alone `scopeExcludes`.\n\n**Fields of a person.** Every property of a record that belongs to a person carries\n`x-visibility`, a key from `visibilityClasses`. An answer carries only the properties whose\nclass the caller may see (SEC-10). Such a schema is marked `x-personRecord`.\n\n**References.** A record mentioned inside another is given in one shape for every type,\n`reference`: its id and its name. The property that holds it names the type it mentions in\n`x-references` (`person`, `area`, `program`). A reference to a person is given where the caller may\nsee that person's name, as a field of the class `name` is, and is a `personReference`, which adds\n`photoUrl`, the address of the person's picture: null where they have none, and left out where the\ncaller may not see it. A picture of a record is always given as the address of its read.\n\n**Fields read alone.** A property marked `x-readAlone` is given by the record's own read, and by\nan answer that gives the record as its read does, and is left out of every row of a list of such\nrecords. It is never required.\n\n**Safe to retry.** A POST that moves money, creates a registration or sends a message accepts\nan `Idempotency-Key` header and answers a repeat with the first result (API-4).\n\n**Nothing private is stored along the way.** Every answer to a signed-in caller or a key\ncarries `Cache-Control: no-store` (SEC-62). Every answer carries `X-Content-Type-Options: nosniff`,\nand a JSON answer writes `<`, `>` and `&` in its text as escapes, so no browser reads an answer as a\npage (SEC-19). Every answer carries `MH-Request-Id`, the id that\nties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its\nown request in the same header: from a frontend's key, and in the shape of an id, the server\nkeeps it in its log beside its own, so one click can be followed through both logs.\nEvery answer carries `Server-Timing` (https://www.w3.org/TR/server-timing/) with four metrics and\nnothing else: `boot` and `app`, the server's time before and inside its API's steps; `db`, the\ntime of its database statements, with their count; and `mem`, its peak memory.\n\n**Origins** (SEC-49). The origin rule is a courtesy to browsers and stops no request. Any\norigin may read the answer of a public operation that is not marked `x-firstParty`, which\ncarries `Access-Control-Allow-Origin: *` (EVT-16). The answer of an operation that takes a\ncredential, or that only a first-party frontend may call, carries no such header, so no page of\nanother site can read it (API-16).\n"
+        "description": "Every capability of the member system is an operation here before it is a screen (P1, API-1).\nThe reference frontend uses only these operations (P2, API-8).\n\n**Paths and versions.** Paths start `/api/v1`. Within a version the API only grows. Removing a\nfield or changing what one means is a new version (API-2). So a client ignores a property or\nan enum value it does not know. Names are lowerCamelCase. A primary id travels in the path.\nA GET never changes state.\n\n**How long a version keeps working** (APP-2, API-2). When a new version is announced, the\nversion it replaces keeps working, unchanged, for twelve months from the day of that\nannouncement. Only then is it switched off.\n\n**Formats.** JSON. Times are UTC in ISO 8601. A day is an ISO 8601 date. Money is an integer\ncount of minor units with an ISO 4217 currency code. Durations are seconds (API-6).\n\n**Ids.** Every id is a long random string. It is never a counter and never a database key\n(SEC-10). A person's id is their one stable id (SSO-12).\n\n**Lists** are paged by cursor: an answer carries `items`, `nextCursor`, null on the last page,\nand `previousCursor`, null on the first. Either is sent back as `cursor`, which carries its own\ndirection. The page before holds the items just before this page's first, as many as `limit`;\nwhere the list starts sooner, the first page is answered whole. Sent `returnTotalSize=true`, it carries `totalSize` too, exactly\nhow many records the caller would be given over every page under the filters sent, and\n`totalSizeIsMore`, true where the count stopped at 10,000 and the list holds more. A count\nstopped for its time is left out. A list is filtered and sorted only on the fields it declares,\nand only on fields the caller may see (API-5).\n\n**Refusals.** Every refusal is the one envelope, `{\"error\": {\"code\", \"message\", \"devMessage\",\n\"fields\"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the\npermission that was missing, and a refusal that a record is for a set of people the caller is\nnot in carries `audience`, that set. The statuses are 400 invalidArgument, 401 no credential, 403 the caller may not use the operation, 404 not found, 409 conflict, 412 the record changed since it was read, 413 a request too large, 422 refused by a rule, 428 the record's version tag missing, 429 over the limit, 500 a failure that is not the caller's doing and 503 the server cannot answer now.\nA caller who may not be given a record is answered 403, `permissionMissing`, whether or not\nit exists, and 404 only where it does not exist and the caller would be given it (SEC-10).\nThe codes are `x-catalogues.refusalCodes`, and each response names the codes it\ncan carry in `x-refusalCodes`.\n\n**Input.** A request is checked against this specification before any code acts on it. What\nis not described here is refused, not ignored (SEC-17). A blank string, empty or of spaces\nalone, is refused in every field but one whose whole value is the caller's own, which says so:\na field with nothing to say is left out, or sent as null where it takes null. A field the\noperation requires is never empty: a required text, list or object carries something.\n\n**Credentials** (API-13 to API-17). A person's token is a signed token and travels as `Authorization: Bearer`.\nA personal token travels the same way. An integration key travels in `MH-Integration-Key`.\nA frontend presents its own key on every call: alone for a public operation, beside the\nperson's token for a signed-in one (API-17). It states the address of the person it is\ncalling for in `MH-Caller-Address`, and the API believes that header from such a key and from\nnothing else (SEC-54). It states its own address in `MH-Frontend-Origin` on every call, and a link\nthe call causes lands there where it is the origin of one of the return addresses of the client\nits marked key names; otherwise on that client's first (API-13). For a browser that holds a key of its own, such as a check-in tablet, it carries\nthat key in `MH-Caller-Key` beside its own and no token: the call is that key's, and the address it\nstates is the one that key's allowed networks are held to (HW-13, SEC-60). It presents its key and states the browser's address at the token\naddress too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).\nA password, a second factor, a link's secret and a reauthentication are typed on the server's own\nsign-in pages (`x-signInPages`), or on a first-party frontend's own pages, which pass them on to\nthe operations marked `x-firstParty` and to no other (API-13). Only a frontend's key that holds\nthe mark `system.signIn.pass`, and names the one registered client it serves, may call those. It\nstates its own address in `MH-Frontend-Origin`, which must be the origin of one of that client's\nreturn addresses, and the person's in `MH-Caller-Address`; it names the browser's session at the\nsign-in part by its handle in `MH-Browser-Session`, which an answer gives back to keep; and it\nstates what the browser says it is in `MH-Caller-Device` (API-16, API-17). A client that is not\nfirst-party gets a person's token by the OAuth 2 authorization code flow with PKCE, at the two\naddresses `x-signInPages` gives (API-14). A first-party frontend is given the one-time code by an\noperation and exchanges it at the token address in the same way. Those two addresses follow\nOAuth's own names and are not operations of this API.\n\n**What every operation declares** (API-10). Four extensions, each drawing its value from\n`x-catalogues`:\n\n- `x-permission`: a key from `permissions`, or `public`. Absent where the operation is built in\n  alone: `x-builtIn` then says whom it is built in for, and the call still needs a credential.\n- `x-rateLimitClass`: a key from `rateLimitClasses`. A call answered with a refusal of a type\n  that fails is also counted against the class's much lower number of failures a minute; an\n  operation marked `x-countsMarkedResponses: true` also counts there an ordinary answer that it\n  says is a failure. Past that number every call of the class from that source is answered\n  `overLimit` with `Retry-After` until the minute ends.\n- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch\n  the asking off: an operation still declares what it asks, and a client is then never answered\n  `reauthenticationNeeded`.\n- `x-scopes`: the scopes of token that include the operation, from `scopes`. A public\n  operation consults no scope and lists none. A call made with a key alone consults none.\n\nThe API layer enforces all four before the operation's own code runs (SEC-47).\n\nAn operation that only a first-party frontend may call is marked `x-firstParty` (API-13). Its\nsecurity requires the integration key, alone or beside the person's token, and a call without a\nmarked key is refused `permissionMissing`, naming `system.signIn.pass`, whatever its\n`x-permission`. It takes no `Idempotency-Key` (API-4), and its answers are never stored.\n\n**A personal token** (API-18, PRM-14). A personal token does everything its person may do at that\ncall, money included, and stands for a reauthentication. An operation that changes how the caller's\nown person signs in, or makes a personal token or a key, is marked `x-credentialChange`, a key from\n`credentialChanges`, and refuses a personal token and a key alone `scopeExcludes`.\n\n**Fields of a person.** A schema of a record that belongs to a person is marked\n`x-personRecord`. A property of it in a visibility class carries `x-visibility`, a key from\n`visibilityClasses`, and an answer carries it only where the caller may see that class (SEC-10). A\nproperty without one goes with the record to whoever is given it.\n\n**References.** A record mentioned inside another is given in one shape for every type,\n`reference`: its id and its name. The property that holds it names the type it mentions in\n`x-references` (`person`, `area`, `program`). A reference to a person is given where the caller may\nsee that person's name, as a field of the class `name` is, and is a `personReference`, which adds\n`photoUrl`, the address of the person's picture: null where they have none, and left out where the\ncaller may not see it. A picture of a record is always given as the address of its read.\n\n**Fields read alone.** A property marked `x-readAlone` is given by the record's own read, and by\nan answer that gives the record as its read does, and is left out of every row of a list of such\nrecords. It is never required.\n\n**Safe to retry.** A POST that moves money, creates a registration or sends a message accepts\nan `Idempotency-Key` header and answers a repeat with the first result (API-4).\n\n**Nothing private is stored along the way.** Every answer to a signed-in caller or a key\ncarries `Cache-Control: no-store` (SEC-62). Every answer carries `X-Content-Type-Options: nosniff`,\nand a JSON answer writes `<`, `>` and `&` in its text as escapes, so no browser reads an answer as a\npage (SEC-19). Every answer carries `MH-Request-Id`, the id that\nties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its\nown request in the same header: from a frontend's key, and in the shape of an id, the server\nkeeps it in its log beside its own, so one click can be followed through both logs.\nEvery answer carries `Server-Timing` (https://www.w3.org/TR/server-timing/) with four metrics and\nnothing else: `boot` and `app`, the server's time before and inside its API's steps; `db`, the\ntime of its database statements, with their count; and `mem`, its peak memory.\n\n**Origins** (SEC-49). The origin rule is a courtesy to browsers and stops no request. Any\norigin may read the answer of a public operation that is not marked `x-firstParty`, which\ncarries `Access-Control-Allow-Origin: *` (EVT-16). The answer of an operation that takes a\ncredential, or that only a first-party frontend may call, carries no such header, so no page of\nanother site can read it (API-16).\n"
     },
     "servers": [
         {
@@ -9363,10 +9363,6 @@
                 "status": 422,
                 "meaning": "A certification never carries the global admin permission, since a certification can expire: it is given with a role (PRM-3, PRM-7)."
             },
-            "handOverEnded": {
-                "status": 409,
-                "meaning": "The hand-over has ended: the admin took the screen back, or it ran out (SEC-33)."
-            },
             "billingDayConflict": {
                 "status": 409,
                 "meaning": "Both records pay for a membership that has not ended, each on its own billing day. End the one made by mistake, then merge (PAY-33, MEM-14)."
@@ -9425,7 +9421,7 @@
             },
             "changedSinceRead": {
                 "status": 412,
-                "meaning": "The record, which the caller is given, changed since they read the version tag sent in If-Match, so nothing was written (API-26). The client reads the record again and makes the change there. One code for the whole API."
+                "meaning": "The record, which the caller is given, changed since they read the version tag they sent, in If-Match or in the body, so nothing was written (API-26). The client reads the record again and makes the change there. One code for the whole API."
             },
             "callNotKept": {
                 "status": 409,
@@ -12275,7 +12271,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -12693,7 +12689,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -13136,7 +13132,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -13358,7 +13354,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -13583,7 +13579,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -14168,7 +14164,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -14483,7 +14479,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -14667,7 +14663,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -15094,7 +15090,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -15296,7 +15292,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -15470,7 +15466,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -15657,7 +15653,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -16156,7 +16152,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -16588,7 +16584,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -16744,7 +16740,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -17748,6 +17744,7 @@
                     "affiliations"
                 ],
                 "summary": "Read an affiliation type for a lower price, retired or not",
+                "description": "A retired type is offered to no new affiliation or discount, and the affiliations and discounts that name it go on showing its name.",
                 "operationId": "readAffiliationType",
                 "x-permission": "members.affiliationType.view",
                 "x-rateLimitClass": "admin",
@@ -17976,7 +17973,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -18153,7 +18150,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -18637,7 +18634,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -19303,6 +19300,7 @@
                     "violations"
                 ],
                 "summary": "Read a violation type, retired or not",
+                "description": "A retired type is offered on no form. A violation keeps the points, the days and whether the person is told as its type had them when it was recorded, so a change to a type changes nothing recorded.",
                 "operationId": "readViolationType",
                 "x-permission": "members.violationType.view",
                 "x-rateLimitClass": "admin",
@@ -19531,7 +19529,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -19708,7 +19706,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -20201,7 +20199,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -21087,7 +21085,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -21307,7 +21305,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -21515,7 +21513,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -22309,7 +22307,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -22507,7 +22505,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -23189,7 +23187,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -23875,7 +23873,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -24953,7 +24951,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -25634,7 +25632,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -25879,7 +25877,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -26110,7 +26108,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -26461,7 +26459,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -27536,7 +27534,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -27713,7 +27711,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -27939,7 +27937,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -28509,7 +28507,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -30897,7 +30895,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -31447,7 +31445,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -31775,7 +31773,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -32268,7 +32266,7 @@
                 "tags": [
                     "referrals"
                 ],
-                "summary": "Get a person's referral code",
+                "summary": "Make or read a person's referral code",
                 "description": "It makes the person's code where they have none, and answers the one they have otherwise, with the link to the join page that carries it. A repeat makes nothing and answers the same code, so it takes no version tag and no idempotency key. The code is random and tells nothing of the person. A member in good standing or grace gets their own; a role or an integration key that carries the permission gets anyone's. Another person's id is answered as one that names nobody.",
                 "operationId": "setReferralCode",
                 "x-permission": "members.referralCode.edit",
@@ -46166,7 +46164,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -46392,7 +46390,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -47759,7 +47757,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -48066,7 +48064,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -48261,7 +48259,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -48462,7 +48460,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -48800,7 +48798,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -49909,7 +49907,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -50146,7 +50144,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -52435,7 +52433,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -52858,7 +52856,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -53085,7 +53083,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -53300,7 +53298,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -53520,7 +53518,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -53735,7 +53733,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -54593,7 +54591,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -54752,7 +54750,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -54919,7 +54917,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -55621,7 +55619,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -55818,7 +55816,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -56589,7 +56587,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -56953,7 +56951,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -57155,7 +57153,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -58053,7 +58051,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -58443,7 +58441,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -59286,7 +59284,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -60025,7 +60023,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -60244,7 +60242,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -60739,7 +60737,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -61106,7 +61104,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -62093,7 +62091,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -62318,7 +62316,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -63235,7 +63233,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -63583,6 +63581,7 @@
                     "accountingPostings"
                 ],
                 "summary": "Read one posting of a record of money to the books",
+                "description": "It is answered as its row of the posting log is: where it stands, its tries, its last refusal in the books' own words, what the books made of it, and the customer or vendor it posts to.",
                 "operationId": "readAccountingPosting",
                 "x-permission": "money.accountingPosting.view",
                 "x-rateLimitClass": "admin",
@@ -64946,7 +64945,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -65141,7 +65140,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -65340,7 +65339,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -65707,7 +65706,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -65901,7 +65900,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -66118,7 +66117,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -66319,7 +66318,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -66769,7 +66768,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -66925,7 +66924,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -67633,7 +67632,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -67817,7 +67816,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -68309,7 +68308,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -68625,7 +68624,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -69044,7 +69043,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -69226,7 +69225,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -69530,7 +69529,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -70575,7 +70574,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -70799,7 +70798,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -70993,7 +70992,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -71214,7 +71213,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -71863,7 +71862,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -72510,7 +72509,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -72689,7 +72688,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -73722,7 +73721,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -73897,7 +73896,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -74943,7 +74942,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -75183,7 +75182,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -75460,7 +75459,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -75713,7 +75712,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -75926,7 +75925,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -78279,7 +78278,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -79478,6 +79477,7 @@
                     "sessionWaitlistEntries"
                 ],
                 "summary": "List a person's places on waitlists, newest first, in one state or all",
+                "description": "A place's state is worked out at each read: waiting, offered while a seat is held for it, accepted, left, or closed once its session stops taking registrations.",
                 "operationId": "listPersonSessionWaitlistEntries",
                 "x-permission": "events.sessionWaitlistEntry.view",
                 "x-builtIn": {
@@ -79823,7 +79823,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -81425,7 +81425,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -81618,7 +81618,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -82553,7 +82553,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -82757,7 +82757,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -82978,7 +82978,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -83275,7 +83275,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -83470,7 +83470,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -83694,7 +83694,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -84420,7 +84420,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -84626,7 +84626,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -84849,7 +84849,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -85575,7 +85575,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -86125,7 +86125,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -86324,7 +86324,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -86518,7 +86518,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -86818,7 +86818,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -86996,7 +86996,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -88065,7 +88065,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -88573,7 +88573,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -88773,7 +88773,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -88856,6 +88856,7 @@
                     "closures"
                 ],
                 "summary": "List the closures, newest first",
+                "description": "Each is answered as readClosure answers it: its period, why, its announcements and where it stands, worked out at each read.",
                 "operationId": "listClosures",
                 "x-permission": "events.closure.view",
                 "x-rateLimitClass": "admin",
@@ -89163,6 +89164,7 @@
                     "closures"
                 ],
                 "summary": "Read one closure, as the list answers it",
+                "description": "It names no sessions: the sessions of its period are read with the list of sessions over a span, and each announcement it names is read with readAnnouncement.",
                 "operationId": "readClosure",
                 "x-permission": "events.closure.view",
                 "x-rateLimitClass": "admin",
@@ -89432,7 +89434,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -90585,7 +90587,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -91192,7 +91194,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -91371,7 +91373,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -91932,7 +91934,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -95146,7 +95148,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -95303,7 +95305,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -95477,7 +95479,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -95651,7 +95653,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -95846,7 +95848,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -96025,7 +96027,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -96188,7 +96190,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -96523,7 +96525,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -96696,7 +96698,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -96870,7 +96872,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -97866,7 +97868,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -98043,7 +98045,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -98238,7 +98240,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -98577,7 +98579,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -98762,7 +98764,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -98935,7 +98937,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -99520,7 +99522,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -99740,7 +99742,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -99938,7 +99940,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -100133,7 +100135,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -100458,7 +100460,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -100752,7 +100754,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -100925,7 +100927,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -102221,7 +102223,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -102407,7 +102409,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -102571,7 +102573,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -103497,7 +103499,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -103681,7 +103683,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -104417,7 +104419,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -104859,7 +104861,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -105044,7 +105046,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -105323,7 +105325,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -106165,7 +106167,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -107611,7 +107613,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -107814,7 +107816,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -108020,7 +108022,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -108640,7 +108642,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -108819,7 +108821,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -109153,7 +109155,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -110263,7 +110265,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -110455,7 +110457,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -110640,7 +110642,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -111075,7 +111077,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -111853,7 +111855,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -112031,7 +112033,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -112956,7 +112958,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -113126,7 +113128,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -113317,6 +113319,7 @@
                     "reports"
                 ],
                 "summary": "List the reports sent on a schedule, the oldest first",
+                "description": "Each says what it sends, how often and to whom, and whether it has outlived its maker, worked out at each read: such a schedule sends nothing.",
                 "operationId": "listReportSchedules",
                 "x-permission": "reports.reportSchedule.view",
                 "x-rateLimitClass": "admin",
@@ -113708,7 +113711,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -114462,7 +114465,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -114636,7 +114639,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -115735,7 +115738,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -116804,7 +116807,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -116999,7 +117002,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -117643,7 +117646,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -117986,7 +117989,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -118168,7 +118171,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -118484,7 +118487,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -119024,7 +119027,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -119195,7 +119198,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -119957,7 +119960,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -120114,7 +120117,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -120288,7 +120291,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -120445,7 +120448,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -121295,7 +121298,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -121459,7 +121462,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -121623,7 +121626,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -122351,7 +122354,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -124331,7 +124334,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -124501,7 +124504,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -125260,7 +125263,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -127325,7 +127328,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -127513,7 +127516,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -127691,7 +127694,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -130388,7 +130391,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -130546,7 +130549,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -131832,7 +131835,7 @@
                         "$ref": "#/components/responses/notFound"
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -132031,7 +132034,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],
@@ -132368,7 +132371,7 @@
                         }
                     },
                     "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.",
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
                         "x-refusalCodes": [
                             "changedSinceRead"
                         ],

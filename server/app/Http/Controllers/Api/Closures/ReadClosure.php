@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 
 /**
  * Read one closure (EVT-27), as the list answers it.
+ *
+ * It names no sessions: the sessions of its period are read with the list of sessions over a span, and
+ * each announcement it names is read with readAnnouncement.
  */
 final readonly class ReadClosure
 {

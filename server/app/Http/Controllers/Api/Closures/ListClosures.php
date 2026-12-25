@@ -12,6 +12,9 @@ use App\Support\Refusal;
 
 /**
  * List the closures (EVT-27), newest first.
+ *
+ * Each is answered as readClosure answers it: its period, why, its announcements and where it stands,
+ * worked out at each read.
  */
 final readonly class ListClosures
 {

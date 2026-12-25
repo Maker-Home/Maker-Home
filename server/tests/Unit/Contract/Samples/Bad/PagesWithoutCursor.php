@@ -10,6 +10,8 @@ use Tests\Unit\Contract\Samples\SketchResource;
 
 /**
  * An operation that answers a page of a list, and whose request declares no cursor and no limit.
+ *
+ * Its description, which every operation carries.
  */
 final readonly class PagesWithoutCursor
 {

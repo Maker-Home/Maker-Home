@@ -12,6 +12,9 @@ use App\Support\Refusal;
 
 /**
  * List the reports sent on a schedule (REP-5), the oldest first.
+ *
+ * Each says what it sends, how often and to whom, and whether it has outlived its maker, worked out at
+ * each read: such a schedule sends nothing.
  */
 final readonly class ListReportSchedules
 {

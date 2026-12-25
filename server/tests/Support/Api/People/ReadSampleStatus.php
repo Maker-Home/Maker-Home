@@ -6,6 +6,8 @@ namespace Tests\Support\Api\People;
 
 /**
  * A public operation with no input.
+ *
+ * Its description, which every operation carries.
  */
 final readonly class ReadSampleStatus
 {

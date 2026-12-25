@@ -6,6 +6,8 @@ namespace Tests\Unit\Contract\Samples\Bad;
 
 /**
  * An operation whose input has a rule with no translation.
+ *
+ * Its description, which every operation carries.
  */
 final readonly class TakesUuid
 {

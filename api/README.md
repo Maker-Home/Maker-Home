@@ -40,7 +40,7 @@ The others:
 |---|---|---|
 | `x-catalogues` | The root | A copy of the catalogues the code holds (API-10). Every value another extension carries is in one of them |
 | `x-signInPages` | The root | The addresses a client uses to sign a person in: the two addresses of the OAuth 2 standard, and the server's sign-in pages that a client sends a browser to. None of them is an operation (API-14) |
-| `x-personRecord` | A schema | The record belongs to a person. Every one of its properties carries `x-visibility` |
+| `x-personRecord` | A schema | The record belongs to a person. A property in a visibility class carries `x-visibility`; one without goes with the record to whoever is given it (SEC-10) |
 | `x-visibility` | A property | Its visibility class. An answer carries only the properties whose class the caller may see |
 | `x-refusalCodes` | A response | The refusal codes the response can carry |
 | `x-alsoAsks` | An operation | The permissions its own code asks beside its own, for some of what it does |

@@ -136,7 +136,6 @@ enum RefusalCode: string
     case LimitNotAllowed = 'limitNotAllowed';
     case RoleHasAllPermissions = 'roleHasAllPermissions';
     case GlobalAdminOnCertification = 'globalAdminOnCertification';
-    case HandOverEnded = 'handOverEnded';
     case BillingDayConflict = 'billingDayConflict';
     case SignInRefused = 'signInRefused';
     case PasswordTooShort = 'passwordTooShort';

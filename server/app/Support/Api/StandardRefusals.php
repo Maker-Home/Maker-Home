@@ -276,7 +276,7 @@ final class StandardRefusals
         return new Refusal(
             RefusalCode::ChangedSinceRead,
             'Someone changed this since you opened it. Open it again and make your change there.',
-            'The record has changed since the etag sent in If-Match was read, so nothing was written. Read it again, and send the change with its new etag.',
+            'The record has changed since the etag sent for it was read, so nothing was written. Read it again, and send the change with its new etag.',
         );
     }
 

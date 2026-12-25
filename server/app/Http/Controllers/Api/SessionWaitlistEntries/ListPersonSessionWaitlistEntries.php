@@ -16,6 +16,9 @@ use App\Support\Refusal;
 
 /**
  * List a person's places on waitlists (EVT-31), newest first, in one state or all.
+ *
+ * A place's state is worked out at each read: waiting, offered while a seat is held for it, accepted,
+ * left, or closed once its session stops taking registrations.
  */
 final readonly class ListPersonSessionWaitlistEntries
 {

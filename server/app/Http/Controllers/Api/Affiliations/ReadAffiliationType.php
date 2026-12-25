@@ -9,6 +9,9 @@ use App\Models\People\AffiliationType as AffiliationTypeRecord;
 
 /**
  * Read an affiliation type for a lower price (MEM-23), retired or not.
+ *
+ * A retired type is offered to no new affiliation or discount, and the affiliations and discounts that
+ * name it go on showing its name.
  */
 final readonly class ReadAffiliationType
 {

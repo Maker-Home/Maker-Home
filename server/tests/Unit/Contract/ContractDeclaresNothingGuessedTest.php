@@ -21,6 +21,7 @@ use App\Support\Contract\PathParameterSchemas;
 use App\Support\Contract\SchemaRegistry;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
+use Tests\Unit\Contract\Samples\Bad\OneSentence;
 use Tests\Unit\Contract\Samples\Bad\PagesWithoutCursor;
 use Tests\Unit\Contract\Samples\Bad\ReturnsArray;
 use Tests\Unit\Contract\Samples\Bad\ReturnsJsonResponse;
@@ -102,7 +103,7 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
         );
     }
 
-    public function test_a_body_under_204_a_page_without_its_fields_and_a_controller_without_a_header_stop_it(): void
+    public function test_a_body_under_204_a_page_without_its_fields_and_a_controller_without_a_header_or_a_description_stop_it(): void
     {
         $this->assertSame(
             ['readSketch (GET /api/v1/badStatuses/{sketchId}): it declares the answer status 204, which has no body, and answers a body'],
@@ -116,6 +117,10 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
         $this->assertSame(
             ['undocumented (DELETE /api/v1/badHeaders): its controller '.Undocumented::class.' has no doc comment, whose first sentence is the operation\'s summary'],
             $this->problemsOf('delete', '/badHeaders', Undocumented::class),
+        );
+        $this->assertSame(
+            ['oneSentence (DELETE /api/v1/badHeaders): its controller '.OneSentence::class.'\'s doc comment is one sentence; what follows it is the operation\'s description (API-9)'],
+            $this->problemsOf('delete', '/badHeaders', OneSentence::class),
         );
     }
 

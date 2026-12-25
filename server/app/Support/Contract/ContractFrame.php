@@ -189,9 +189,10 @@ call, money included, and stands for a reauthentication. An operation that chang
 own person signs in, or makes a personal token or a key, is marked `x-credentialChange`, a key from
 `credentialChanges`, and refuses a personal token and a key alone `scopeExcludes`.
 
-**Fields of a person.** Every property of a record that belongs to a person carries
-`x-visibility`, a key from `visibilityClasses`. An answer carries only the properties whose
-class the caller may see (SEC-10). Such a schema is marked `x-personRecord`.
+**Fields of a person.** A schema of a record that belongs to a person is marked
+`x-personRecord`. A property of it in a visibility class carries `x-visibility`, a key from
+`visibilityClasses`, and an answer carries it only where the caller may see that class (SEC-10). A
+property without one goes with the record to whoever is given it.
 
 **References.** A record mentioned inside another is given in one shape for every type,
 `reference`: its id and its name. The property that holds it names the type it mentions in
@@ -548,7 +549,7 @@ TEXT;
         403 => 'The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).',
         404 => 'The record does not exist, and the caller would be given it if it did (SEC-10).',
         409 => 'Conflict.',
-        412 => 'The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.',
+        412 => 'The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.',
         413 => 'The request is larger than the server takes.',
         422 => 'Refused by a rule.',
         428 => 'The write changes a record the caller is given, and came without its version tag in If-Match.',

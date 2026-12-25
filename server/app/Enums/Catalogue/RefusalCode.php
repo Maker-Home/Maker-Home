@@ -450,9 +450,6 @@ enum RefusalCode: string
      */
     case GlobalAdminOnCertification = 'globalAdminOnCertification';
 
-    /** The hand-over has ended: the admin took the screen back, or it ran out (SEC-33). */
-    case HandOverEnded = 'handOverEnded';
-
     /** Both records pay for a membership that has not ended, each on its own billing day. End the one made by mistake, then merge (PAY-33, MEM-14). */
     case BillingDayConflict = 'billingDayConflict';
 
@@ -526,8 +523,8 @@ enum RefusalCode: string
     case IfMatchNeeded = 'ifMatchNeeded';
 
     /**
-     * The record, which the caller is given, changed since they read the version tag sent in If-Match, so
-     * nothing was written (API-26). The client reads the record again and makes the change there. One code for the whole API.
+     * The record, which the caller is given, changed since they read the version tag they sent, in If-Match or
+     * in the body, so nothing was written (API-26). The client reads the record again and makes the change there. One code for the whole API.
      */
     case ChangedSinceRead = 'changedSinceRead';
 
@@ -1180,7 +1177,6 @@ enum RefusalCode: string
             self::LimitNotAllowed,
             self::RoleHasAllPermissions,
             self::GlobalAdminOnCertification => RefusalType::Rule,
-            self::HandOverEnded => RefusalType::Conflict,
             self::BillingDayConflict => RefusalType::Conflict,
             self::SignInRefused,
             self::PasswordTooShort,

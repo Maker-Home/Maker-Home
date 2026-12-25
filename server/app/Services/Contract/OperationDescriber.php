@@ -191,6 +191,8 @@ final readonly class OperationDescriber
         }
         if ($this->docs->summary($controller) === null) {
             $problems[] = "its controller {$declared->controller} has no doc comment, whose first sentence is the operation's summary";
+        } elseif ($this->docs->description($controller) === null) {
+            $problems[] = "its controller {$declared->controller}'s doc comment is one sentence; what follows it is the operation's description (API-9)";
         }
         if (($answer['withheld'] ?? false) && ! in_array(RefusalCode::PermissionMissing, $declared->answerableRefusals(), true)) {
             $problems[] = 'its answer is a record that may not be given, which is refused as a missing permission, and it can be refused no permission; it declares the refusal permissionMissing';

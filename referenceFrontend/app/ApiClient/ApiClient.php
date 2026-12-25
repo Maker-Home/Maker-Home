@@ -3315,7 +3315,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Get a person's referral code.
+     * Make or read a person's referral code.
      *
      * `PUT /api/v1/people/{personId}/referralCode`, permission members.referralCode.edit.
      *
