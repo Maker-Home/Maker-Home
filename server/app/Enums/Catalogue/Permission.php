@@ -1055,12 +1055,6 @@ enum Permission: string
     /** Delete document versions. */
     case MessagesDocumentVersionMineDelete = 'messages.documentVersion.mine.delete';
 
-    /** Edit their mailing list choices. */
-    case MessagesListSubscriptionMineEdit = 'messages.listSubscription.mine.edit';
-
-    /** View their mailing list choices. */
-    case MessagesListSubscriptionMineView = 'messages.listSubscription.mine.view';
-
     /** Create mailing lists. */
     case MessagesMailingListCreate = 'messages.mailingList.create';
 
@@ -1072,6 +1066,12 @@ enum Permission: string
 
     /** View a mailing list's members. */
     case MessagesMailingListMemberView = 'messages.mailingListMember.view';
+
+    /** Edit their mailing list choices. */
+    case MessagesMailingListSubscriptionMineEdit = 'messages.mailingListSubscription.mine.edit';
+
+    /** View their mailing list choices. */
+    case MessagesMailingListSubscriptionMineView = 'messages.mailingListSubscription.mine.view';
 
     /** View a person's messages. */
     case MessagesMessageMineView = 'messages.message.mine.view';
@@ -1891,8 +1891,8 @@ enum Permission: string
             self::MessagesDocumentMineView => ['audience'],
             self::MessagesDocumentVersionMineCreate => ['agreementManager', 'certificationSteward'],
             self::MessagesDocumentVersionMineDelete => ['agreementManager', 'certificationSteward'],
-            self::MessagesListSubscriptionMineEdit => ['own', 'scopeSubject'],
-            self::MessagesListSubscriptionMineView => ['own', 'scopeSubject'],
+            self::MessagesMailingListSubscriptionMineEdit => ['own', 'scopeSubject'],
+            self::MessagesMailingListSubscriptionMineView => ['own', 'scopeSubject'],
             self::MessagesMessageMineView => ['own'],
             self::MessagesNotificationPreferenceMineEdit => ['own'],
             self::MessagesNotificationPreferenceMineView => ['own'],

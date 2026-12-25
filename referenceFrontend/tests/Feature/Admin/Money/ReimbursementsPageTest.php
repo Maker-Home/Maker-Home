@@ -128,7 +128,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/personPaymentsDue', 200, ['items' => [
             ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('member'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Member'], 'amount' => ['amount' => 7899, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay, self::line('back')]],
             ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('teacher'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Teacher'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay]],
-        ]]);
+        ], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/reimbursements/to-pay');
 

@@ -26,7 +26,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_line_of_the_people_and_of_the_events_carries_its_groups_page_and_its_place_and_a_program_neither(): void
     {
         $this->holding();
-        $this->api->respond('GET', '/api/v1/searchGroups', 200, AdminSearchTest::found([
+        $this->api->respond('GET', '/api/v1/search', 200, AdminSearchTest::found([
             AdminSearchTest::group('people', [AdminSearchTest::line('ada', 'Ada Sample'), AdminSearchTest::line('adam', 'Adam Sample')]),
             AdminSearchTest::group('sessions', [AdminSearchTest::line('open', 'Ada night')]),
             AdminSearchTest::group('programs', [AdminSearchTest::line('wood', 'Ada basics')]),

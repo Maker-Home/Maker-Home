@@ -30,7 +30,7 @@ final readonly class PersonIncluded
         public ?PersonNoShowList $noShows,
         public ?PersonNote $note,
         public ?ViolationList $violations,
-        public ?PersonRequirementList $requirements,
+        public ?PersonRequirements $requirements,
         public ?RegistrationBlockList $registrationBlocks,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class PersonIncluded
             noShows: ($data['noShows'] ?? null) === null ? null : PersonNoShowList::fromArray(Decode::asObject($data['noShows'] ?? null)),
             note: ($data['note'] ?? null) === null ? null : PersonNote::fromArray(Decode::asObject($data['note'] ?? null)),
             violations: ($data['violations'] ?? null) === null ? null : ViolationList::fromArray(Decode::asObject($data['violations'] ?? null)),
-            requirements: ($data['requirements'] ?? null) === null ? null : PersonRequirementList::fromArray(Decode::asObject($data['requirements'] ?? null)),
+            requirements: ($data['requirements'] ?? null) === null ? null : PersonRequirements::fromArray(Decode::asObject($data['requirements'] ?? null)),
             registrationBlocks: ($data['registrationBlocks'] ?? null) === null ? null : RegistrationBlockList::fromArray(Decode::asObject($data['registrationBlocks'] ?? null)),
         );
     }

@@ -473,7 +473,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $checkoutId = A::id('checkout');
         $hosts = ['script' => [], 'frame' => [], 'connect' => [], 'image' => [], 'style' => [], 'font' => []];
         $this->api->fallback('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase(3500));
-        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r10ba71ae387acecd441e5704fa48b88c"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r10ba71ae387acecd441e5704fa48b88c"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, ['checkout' => [
             'id' => $checkoutId,
             'etag' => '"r0dc09b299b6d57f9b1961c3247e54c1e"', 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId, 'pluginId' => A::id('plugin'),

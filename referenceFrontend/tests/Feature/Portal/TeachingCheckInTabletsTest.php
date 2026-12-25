@@ -56,7 +56,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->api->respond('GET', self::tablets(), 200, ['items' => [
             ['etag' => '"r9a617d9ba315ebba4ba8760675aa6b9e"', 'hardwareId' => A::id('free'), 'name' => 'Front door tablet', 'pointedHere' => false, 'available' => true],
             ['etag' => '"r0a3febb6180ad15b870c99d8237e4392"', 'hardwareId' => A::id('here'), 'name' => 'Shop tablet', 'pointedHere' => true, 'available' => false],
-        ]]);
+        ], 'nextCursor' => null, 'previousCursor' => null]);
 
         $card = InPlace::part((string) $this->get(self::classOptions())->assertOk()->getContent(), CheckInTabletsCard::PART);
 
@@ -81,7 +81,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $tablet = A::id('free');
         $this->api->respond('POST', self::tablets(), 200, ['etag' => '"r22044da8c3841f0f4e02c13c172dded1"', 'hardwareId' => $tablet, 'name' => 'Front door tablet', 'pointedHere' => true, 'available' => false]);
         $this->api->respond('DELETE', self::tablets().'/'.$tablet, 204);
-        $this->api->fallback('GET', self::tablets(), 200, ['items' => []]);
+        $this->api->fallback('GET', self::tablets(), 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $press = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/check-in-tablets/'.$tablet;
 
         // The tablets stand in the class's options, and each press comes back to them, so the sheet is drawn again with the tablet as it now stands.

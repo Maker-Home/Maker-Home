@@ -127,7 +127,7 @@ final readonly class PracticeAnswerer
             'listSessionSignatureRequests' => $this->listed(SignatureRequestList::class, $this->resources->signatureRequests($this->states->read($instructor->publicId()), $instructor), $input),
             'listSessionChangeRequests' => $this->listed(SessionChangeRequestList::class, $this->resources->changeRequests($this->states->read($instructor->publicId()), $instructor), $input),
             'listSessionTimeEntries' => $this->timeEntries($instructor, $input),
-            'listSessionCheckInTablets' => new CheckInTabletList([]),
+            'listSessionCheckInTablets' => $this->listed(CheckInTabletList::class, [], $input),
             'listRegistrationMessages' => $this->messages($instructor, $id('registrationId'), $input),
             'markRegistrationMessagesRead' => $this->readMark($instructor, $id('registrationId')),
             'listPersonReimbursementRequests' => $this->listed(ReimbursementRequestList::class, $this->resources->reimbursements($this->states->read($instructor->publicId()), $instructor), $input),

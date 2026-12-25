@@ -28,9 +28,9 @@ final class SessionPageIncludesTest extends AttendanceTestCase
         $this->assertGivenAsAndLeftOut('waitlistEntries', 'waitlistEntries?limit=100&returnTotalSize=true', Permission::EventsSessionWaitlistEntryView);
     }
 
-    public function test_the_check_in_tablets_are_their_list_and_left_out_without_its_permission(): void
+    public function test_the_check_in_tablets_are_their_lists_first_page_and_left_out_without_its_permission(): void
     {
-        $this->assertGivenAsAndLeftOut('checkInTablets', 'checkInTablets', Permission::EventsCheckInTabletView);
+        $this->assertGivenAsAndLeftOut('checkInTablets', 'checkInTablets?limit=200&returnTotalSize=true', Permission::EventsCheckInTabletView);
     }
 
     public function test_the_access_record_waits_for_a_recent_reauthentication_then_is_its_lists_first_page(): void

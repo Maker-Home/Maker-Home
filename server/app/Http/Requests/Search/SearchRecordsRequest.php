@@ -20,7 +20,7 @@ use App\Support\Contract\InputDefault;
 #[InputDefault('resultLimit', self::DEFAULT_LINE_LIMIT)]
 #[Filter('search', reads: 'results')]
 #[Filter('groups', reads: 'group')]
-final class ListSearchGroupsRequest extends ApiRequest
+final class SearchRecordsRequest extends ApiRequest
 {
     use SearchWordsField;
 

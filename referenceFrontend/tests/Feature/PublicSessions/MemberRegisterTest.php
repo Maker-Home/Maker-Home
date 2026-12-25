@@ -292,7 +292,7 @@ final class MemberRegisterTest extends PortalTestCase
         $checkoutId = A::id('checkout');
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->sessionId), 'secret' => self::PURCHASE_SECRET]);
         $this->api->respond('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->sessionId));
-        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
@@ -374,7 +374,7 @@ final class MemberRegisterTest extends PortalTestCase
         $checkoutId = A::id('checkout');
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->sessionId), 'secret' => self::PURCHASE_SECRET]);
         $this->api->respond('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->sessionId));
-        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);

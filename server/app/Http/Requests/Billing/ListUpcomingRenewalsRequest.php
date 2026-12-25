@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Billing;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\PagedRequest;
 use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
@@ -19,15 +20,16 @@ use App\Support\Contract\Filter;
 final class ListUpcomingRenewalsRequest extends ApiRequest
 {
     use BillingDayBounds;
+    use PagedRequest;
 
     /**
-     * The two days.
+     * The two days and the page.
      *
      * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
     {
-        return $this->dayRules();
+        return [...$this->dayRules(), ...$this->pageRules()];
     }
 }

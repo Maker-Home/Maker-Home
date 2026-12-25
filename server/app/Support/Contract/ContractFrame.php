@@ -93,6 +93,9 @@ final readonly class ContractFrame
     /** The header of the id of the request. */
     public const string REQUEST_ID = 'requestId';
 
+    /** The header of the version tag of the record answered (API-26). */
+    public const string ETAG = 'etag';
+
     /** The document's description, what holds for every operation, but for the refusal statuses ({@see self::description()}). */
     private const string DESCRIPTION = <<<'TEXT'
 Every capability of the member system is an operation here before it is a screen (P1, API-1).
@@ -406,6 +409,13 @@ TEXT;
             'description' => 'The id that ties this request to every log line, plugin call, hook, job and audit entry it led to (LOG-2). A frontend may send its own request\'s id in this header; from a frontend\'s key it is kept in the log beside the server\'s.',
             'schema' => [
                 '$ref' => '#/components/schemas/requestId',
+            ],
+        ],
+        self::ETAG => [
+            'description' => 'The answer\'s own `etag`, as an HTTP entity-tag (RFC 9110): the version of the record answered, as this caller was given it. A write that changes the record takes it back in `If-Match` (API-26).',
+            'schema' => [
+                'type' => 'string',
+                'pattern' => RecordTag::PATTERN,
             ],
         ],
         'browserSession' => [

@@ -76,7 +76,7 @@ final class ExternalSalesReportTest extends PaymentReportsTestCase
         $body = ['from' => Carbon::parse($days->today())->subDays(6)->format('Y-m-d'), 'to' => $days->today()];
 
         $this->callOperation('POST', '/api/v1/reports/externalSales/runs', $body, $without)->assertStatus(403)->assertJsonPath('error.permission', 'money.externalSale.view');
-        $this->assertContains('externalSales', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $with)->assertStatus(200)->json('items'), 'key'));
+        $this->assertContains('externalSales', array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $with)->assertStatus(200)->json('items'), 'key'));
 
         $run = $this->callOperation('POST', '/api/v1/reports/externalSales/runs', $body, $with)->assertStatus(202);
 

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Enums\Requirements\RequirementHolderType;
-use App\Http\Requests\People\ListPersonRequirementsRequest;
+use App\Http\Requests\People\ReadPersonRequirementsRequest;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\PersonRequirement;
-use App\Http\Resources\Requirements\PersonRequirementList;
+use App\Http\Resources\Requirements\PersonRequirements;
 use App\Http\Resources\Requirements\Requirement;
 use App\Http\Resources\Requirements\RequirementFrom;
 use App\Models\Certifications\Certification;
@@ -24,7 +24,8 @@ use Psr\Clock\ClockInterface;
  * certification's joined list, the one the grant judges, read once, and the onboarding tool's read, which names
  * no certification.
  *
- * The list operation and the include of a person's read are both built here, so the two never disagree.
+ * The read of a person's requirements and the include of a person's read are both built here, so the two never
+ * disagree.
  */
 final readonly class PersonRequirementsReader
 {
@@ -50,12 +51,12 @@ final readonly class PersonRequirementsReader
      * @param  Person  $person  The person.
      * @param  ?string  $programId  The program the tool is opened for; null for entering.
      * @param  bool  $everyone  Whether the caller holds a step for every person ({@see OnboardingReads::opener()}).
-     * @return PersonRequirementList|Refusal A refusal with code `unknownReference` naming `programId` for a program
-     *                                       not in use or one through which the caller does not reach the person.
+     * @return PersonRequirements|Refusal A refusal with code `unknownReference` naming `programId` for a program
+     *                                    not in use or one through which the caller does not reach the person.
      */
-    public function onboarding(Caller $caller, Person $person, ?string $programId, bool $everyone): PersonRequirementList|Refusal
+    public function onboarding(Caller $caller, Person $person, ?string $programId, bool $everyone): PersonRequirements|Refusal
     {
-        $certifications = $this->onboarding->granted($caller, $person, $programId, ListPersonRequirementsRequest::PROGRAM, $everyone);
+        $certifications = $this->onboarding->granted($caller, $person, $programId, ReadPersonRequirementsRequest::PROGRAM, $everyone);
         if ($certifications instanceof Refusal) {
             return $certifications;
         }
@@ -77,7 +78,7 @@ final readonly class PersonRequirementsReader
             $items[] = PersonRequirement::of($each['certifications'], $each['answer'], $shown ? $each['met'] : null, $each['from']);
         }
 
-        return new PersonRequirementList(Reference::of($person), $summaries, $items);
+        return new PersonRequirements(Reference::of($person), $summaries, $items);
     }
 
     /**

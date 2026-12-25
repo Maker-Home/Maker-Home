@@ -22,15 +22,15 @@ final class PluginInterfacesRuleTest extends SystemTestCase
 {
     public function test_every_interface_is_listed_with_its_part_and_a_summary(): void
     {
-        $list = $this->app->make(PluginInterfaces::class)->list();
+        $list = $this->app->make(PluginInterfaces::class)->read();
         $expected = array_keys(PluginInterfaces::BESIDE);
         foreach (glob(app_path('Contracts/Capabilities/*Interface.php')) ?: [] as $file) {
             $expected[] = 'App\\Contracts\\Capabilities\\'.basename($file, '.php');
         }
-        $listed = array_map(static fn (PluginInterface $item): string => $item->className, $list->items);
+        $listed = array_map(static fn (PluginInterface $item): string => $item->className, $list->interfaces);
 
         $this->assertSame([], array_values(array_diff($expected, $listed)), 'Every interface is listed.');
-        foreach ($list->items as $item) {
+        foreach ($list->interfaces as $item) {
             $this->assertArrayHasKey($item->className, PluginInterfaces::PARTS, $item->name.' has its part of the server in the one map.');
             $this->assertNotSame('', $item->summary, $item->name.' has a summary.');
             foreach ($item->methods as $method) {
@@ -41,7 +41,7 @@ final class PluginInterfacesRuleTest extends SystemTestCase
 
     public function test_every_object_a_method_names_is_listed_and_every_field_has_a_summary(): void
     {
-        $list = $this->app->make(PluginInterfaces::class)->list();
+        $list = $this->app->make(PluginInterfaces::class)->read();
         $objects = [];
         foreach ($list->objects as $object) {
             $objects[$object->name] = true;
@@ -51,7 +51,7 @@ final class PluginInterfacesRuleTest extends SystemTestCase
             }
         }
         $this->assertCount(count($list->objects), $objects, 'Each object is listed once.');
-        foreach ($list->items as $item) {
+        foreach ($list->interfaces as $item) {
             foreach ($item->methods as $method) {
                 foreach ([...$method->takes, ...$method->answers] as $name) {
                     $this->assertArrayHasKey($name, $objects, $item->name.'::'.$method->name.' names '.$name.', which is listed.');

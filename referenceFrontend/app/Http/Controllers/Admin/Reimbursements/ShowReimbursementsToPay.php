@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Reimbursements;
 
-use App\ApiClient\ApiPool;
 use App\ApiClient\PersonEarning;
 use App\ApiClient\PersonEarningType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Money\PaymentsDue;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -29,14 +29,14 @@ final readonly class ShowReimbursementsToPay
     public const string PARTS = 'toPayList';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  PaymentsDue  $owed  What each person is owed, every page of it.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  ReimbursementsTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiPool $pool,
+        private PaymentsDue $owed,
         private CurrentPerson $access,
         private AdminResponses $pages,
         private ReimbursementsTabs $tabs,
@@ -52,12 +52,12 @@ final readonly class ShowReimbursementsToPay
         if ($unopened !== null) {
             return $unopened;
         }
-        $due = $this->pool->listPersonPaymentsDue()->answer();
+        $due = $this->owed->every();
         if ($due instanceof Refusal) {
             return $this->pages->refusedPage($due, 'listPersonPaymentsDue', ReimbursementsTabs::TITLE);
         }
         $cards = [];
-        foreach ($due->items as $owed) {
+        foreach ($due as $owed) {
             $lines = array_values(array_filter($owed->earnings, static fn (PersonEarning $line): bool => $line->type === PersonEarningType::Reimbursement));
             if ($lines !== []) {
                 $cards[] = ['owed' => $owed, 'lines' => $lines, 'alone' => count($lines) === count($owed->earnings)];

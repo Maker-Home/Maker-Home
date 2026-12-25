@@ -203,7 +203,7 @@ final readonly class ShowAttendance
             return null;
         }
 
-        return $session->rosterType !== RosterTypeWords::STANDARD ? $this->pool->listRosterTypes() : $this->pool->readProgram($session->program->id);
+        return $session->rosterType !== RosterTypeWords::STANDARD ? $this->choices->askRosterTypes() : $this->pool->readProgram($session->program->id);
     }
 
     /**

@@ -92,17 +92,19 @@ final readonly class TypeSchemas
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, page?: bool, file?: bool, text?: string} The body's schema; null
-     *                                                                                                                       when it answers with no body;
-     *                                                                                                                       `opaque` when it answers with no
-     *                                                                                                                       body or a body of a plugin's;
-     *                                                                                                                       `withheld` when the record it
-     *                                                                                                                       answers may not be given, which
-     *                                                                                                                       is answered as not found;
-     *                                                                                                                       `page` when it is a page of a list;
-     *                                                                                                                       `file` when it is a stored file;
-     *                                                                                                                       `text`, the media type of a text
-     *                                                                                                                       document it answers.
+     * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, tagged?: bool, page?: bool, file?: bool, text?: string} The body's schema; null
+     *                                                                                                                                      when it answers with no body;
+     *                                                                                                                                      `opaque` when it answers with no
+     *                                                                                                                                      body or a body of a plugin's;
+     *                                                                                                                                      `withheld` when the record it
+     *                                                                                                                                      answers may not be given, which
+     *                                                                                                                                      is answered as not found;
+     *                                                                                                                                      `tagged` when the record it
+     *                                                                                                                                      answers carries a version tag;
+     *                                                                                                                                      `page` when it is a page of a list;
+     *                                                                                                                                      `file` when it is a stored file;
+     *                                                                                                                                      `text`, the media type of a text
+     *                                                                                                                                      document it answers.
      *
      * @throws ContractError When the return type is not one an operation may declare.
      */
@@ -166,7 +168,7 @@ final readonly class TypeSchemas
             throw new ContractError(["{$where} is {$name}, which an operation cannot answer"]);
         }
 
-        return ['schema' => $this->resource($name, $registry), 'withheld' => $this->classMayBeWithheld($name, [])];
+        return ['schema' => $this->resource($name, $registry), 'withheld' => $this->classMayBeWithheld($name, []), 'tagged' => $this->tags->carries($name)];
     }
 
     /**

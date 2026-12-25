@@ -17,10 +17,10 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\System\ListJobQueueItems;
 use App\Http\Controllers\Api\System\ListMigrations;
-use App\Http\Controllers\Api\System\ListPluginInterfaces;
 use App\Http\Controllers\Api\System\ReadHealth;
 use App\Http\Controllers\Api\System\ReadOrganization;
 use App\Http\Controllers\Api\System\ReadOrganizationLogo;
+use App\Http\Controllers\Api\System\ReadPluginInterfaces;
 use App\Http\Controllers\Api\System\ReadSpecification;
 use App\Http\Controllers\Api\System\ReadSystemStatus;
 use App\Http\Controllers\Api\System\RetryJobQueueItem;
@@ -46,7 +46,7 @@ Route::get('/specification', [ReadSpecification::class, '__invoke'])->middleware
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-Route::get('/pluginInterfaces', [ListPluginInterfaces::class, '__invoke'])->middleware([
+Route::get('/pluginInterfaces', [ReadPluginInterfaces::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

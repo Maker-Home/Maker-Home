@@ -162,7 +162,7 @@ final class OnboardingPersonTest extends PortalTestCase
             $current = $current || ($agreement['documentId'] === 'releasex' && $agreement['current']);
         }
 
-        return R::list(self::NEW_MEMBER, [R::agreement('releasex', 'Release', $current), R::identityCheck(($person['included']['identityChecks']['items'] ?? []) !== [])]);
+        return R::read(self::NEW_MEMBER, [R::agreement('releasex', 'Release', $current), R::identityCheck(($person['included']['identityChecks']['items'] ?? []) !== [])]);
     }
 
     /**

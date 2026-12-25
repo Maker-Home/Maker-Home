@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequestState;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Money\PaymentsDue;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -36,12 +37,14 @@ final readonly class ShowApprovedEarnings
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
+     * @param  PaymentsDue  $owed  What each instructor is owed, every page of it.
      */
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
         private AdminResponses $pages,
         private InstructorPayTabs $tabs,
+        private PaymentsDue $owed,
         private Factory $views,
     ) {}
 
@@ -56,7 +59,7 @@ final readonly class ShowApprovedEarnings
         }
         // The approved reimbursement requests name the lines Void is offered on, read beside what is owed.
         $askedRequests = $this->pool->listReimbursementRequests(onSession: true, state: ReimbursementRequestState::Approved->value, limit: self::REQUESTS);
-        $due = $this->pool->listPersonPaymentsDue()->answer();
+        $due = $this->owed->every();
         $requests = $askedRequests->answer();
         $voidable = [];
         foreach ($requests instanceof Refusal ? [] : $requests->items as $approved) {
@@ -70,7 +73,7 @@ final readonly class ShowApprovedEarnings
 
         return new Response($this->views->make('admin.instructorPay.approved', [
             // A person owed reimbursements that name no class alone is paid from the page Reimbursements (PAY-75).
-            'due' => array_values(array_filter($due->items, static fn (PersonPaymentDue $owed): bool => array_any($owed->earnings, static fn (PersonEarning $line): bool => $line->session !== null))),
+            'due' => array_values(array_filter($due, static fn (PersonPaymentDue $owed): bool => array_any($owed->earnings, static fn (PersonEarning $line): bool => $line->session !== null))),
             'disabledTabs' => $this->tabs->disabled(),
             'mayRecord' => $this->access->mayCall('recordPersonPayment'),
             'voidable' => $voidable,

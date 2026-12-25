@@ -341,7 +341,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         ]));
         $this->api->respond('GET', '/api/v1/certifications', 200, A::list([R::orientation()]));
         $held = array_filter($cards ?? [], static fn (array $card): bool => $card['unassignedAt'] === null) !== [];
-        $this->api->respond('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, $requirements ?? [R::credential($accepts, $met ?? $held)]));
+        $this->api->respond('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, $requirements ?? [R::credential($accepts, $met ?? $held)]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 

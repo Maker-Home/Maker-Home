@@ -1,8 +1,8 @@
 {{--
     The Upcoming renewals page (App\Http\Controllers\Admin\Money\Billing\ListUpcomingRenewals, PAY-6,
-    PAY-33, MIG-27, ADM-1): $renewals the API's list, or null where the API refused, with $refusal then,
-    shown above the rows; $from and $until the days it covers. Over it stands the list's bar
-    (<x-list-bar>, $bar), drawn from what the list declares
+    PAY-33, MIG-27, ADM-1): $renewals every renewal the API lists for the days, or null where the API
+    refused, with $refusal then, shown above the rows; $from and $until the days it covers. Over it stands
+    the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList): one form with Due, sent by its one
     Apply, then Clear all. Where the address sets no day ($byDefault), a line under the bar says which days
     are shown. Each row is one payer on one day: the day, the payer, leading to their billing page where
@@ -34,11 +34,11 @@
         <x-card title="Upcoming renewals" id="renewalsTitle" flush testid="upcomingRenewals">
             @if ($refusal !== null)
                 <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-            @elseif ($renewals->items === [])
+            @elseif ($renewals === [])
                 <x-empty testid="noRenewals">Nothing falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</x-empty>
             @else
                 <x-table label="Upcoming renewals" :headings="['Day', 'Payer', 'What falls due', 'Amount']">
-                    @foreach ($renewals->items as $renewal)
+                    @foreach ($renewals as $renewal)
                         <tr data-testid="renewalRow">
                             <td>{{ MembershipWords::day($renewal->dueOn) }}</td>
                             <td>

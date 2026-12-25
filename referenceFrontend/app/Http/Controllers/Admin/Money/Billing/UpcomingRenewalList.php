@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Billing;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\BillingUpcomingRenewalList;
+use App\ApiClient\BillingUpcomingRenewal;
 use App\ApiClient\Refusal;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Support\Admin\Lists\DatePreset;
@@ -19,8 +19,9 @@ use App\Support\Admin\Lists\PresetDays;
  * days things fall due, the last included ("To"), or a preset, shown from the start. The operation asks its
  * days or a preset: a list whose address sets neither is asked for this month, and where the address sets
  * one day alone, the other is asked as today, for the first, or {@see DAYS_ON} days on from today, for the
- * last. It has no search, no orders, no built-in views, no report and no stepping, and the
- * operation is not paged. The contract names no permission on its filter.
+ * last. It has no search, no orders, no built-in views, no report and no stepping, and the page holds
+ * every renewal of its days, read from every page of the operation. The contract names no permission on its
+ * filter.
  */
 final readonly class UpcomingRenewalList
 {
@@ -29,6 +30,9 @@ final readonly class UpcomingRenewalList
 
     /** The operation that answers the list. */
     public const string OPERATION = 'listUpcomingRenewals';
+
+    /** The most renewals a page of the operation holds: the largest the API gives. */
+    public const int PAGE = 200;
 
     /** How many days on from today the list runs where its address sets no last day. */
     public const int DAYS_ON = 30;
@@ -91,18 +95,27 @@ final readonly class UpcomingRenewalList
     }
 
     /**
-     * The list, over the days {@see days()} gives.
+     * Every renewal over the days {@see days()} gives, from the operation's first page on to its last; or the
+     * refusal of a page.
      *
      * @param  ListQuery  $query  The list's query.
+     * @return list<BillingUpcomingRenewal>|Refusal
      */
-    public function read(ListQuery $query): BillingUpcomingRenewalList|Refusal
+    public function read(ListQuery $query): array|Refusal
     {
         $preset = $this->preset($query);
-        if ($preset !== null) {
-            return $this->pool->listUpcomingRenewals(datePreset: $preset->value)->answer();
-        }
-        [$from, $until] = $this->days($query);
+        [$from, $until] = $preset === null ? $this->days($query) : [null, null];
+        $renewals = [];
+        $cursor = null;
+        do {
+            $page = $this->pool->listUpcomingRenewals($from, $until, $preset?->value, $cursor, self::PAGE)->answer();
+            if ($page instanceof Refusal) {
+                return $page;
+            }
+            $renewals = [...$renewals, ...$page->items];
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
 
-        return $this->pool->listUpcomingRenewals($from, $until)->answer();
+        return $renewals;
     }
 }

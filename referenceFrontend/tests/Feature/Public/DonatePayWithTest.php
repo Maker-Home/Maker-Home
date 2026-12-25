@@ -40,7 +40,7 @@ final class DonatePayWithTest extends CheckoutTestCase
 
         $this->assertInOrder($html, ['data-testid="donateForm"', '<legend class="form-label">Pay with</legend>',
             'name="pluginId[pay]" value="'.$this->pluginId.'" checked', 'Sample payments', 'name="pluginId[pay]" value="'.A::id('secondPlugin').'"', 'Second payments', 'Your name', 'Space fund']);
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertStringNotContainsString('pluginId[save]', $html);
     }
 
@@ -59,7 +59,7 @@ final class DonatePayWithTest extends CheckoutTestCase
             '<legend class="form-label">'.ShowDonate::RECURRING_LEGEND.'</legend>', 'name="pluginId[save]" value="'.$this->pluginId.'" checked', 'name="pluginId[save]" value="'.A::id('secondPlugin').'"',
             'Space fund',
         ]);
-        $this->assertSame([['use' => 'singlePayments'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments'], ['limit' => '200', 'use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertStringNotContainsString('>Pay with</legend>', $html);
     }
 
@@ -72,7 +72,7 @@ final class DonatePayWithTest extends CheckoutTestCase
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'giver@example.org',
             ...self::sets(), 'pluginId' => ['pay' => A::id('secondPlugin'), 'save' => $this->pluginId]])->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['pluginId'] ?? null, 'The set of the checkout the purchase asks is read.');
     }
 
@@ -113,7 +113,7 @@ final class DonatePayWithTest extends CheckoutTestCase
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'giver@example.org',
             ...self::sets(), 'pluginId' => ['pay' => A::id('secondPlugin'), 'save' => A::id('gonePlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'Only the set of the gift given is read.');
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'Only the set of the gift given is read.');
     }
 
     public function test_where_only_one_set_draws_a_choice_it_reads_pay_with(): void

@@ -210,7 +210,7 @@ final class PayLinkTest extends CheckoutTestCase
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [
             ['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true],
             ['id' => A::id('noSaving'), 'etag' => '"r2c902cfef5acb51b7b6cab066862e0ce"', 'name' => 'Sample payments that save nothing', 'presents' => 'fields', 'savesMethod' => false],
-        ]]);
+        ], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('POST', '/api/v1/checkouts', 201, $this->started(true));
 
         $this->get('/pay/'.$this->caseId)->assertOk()->assertDontSee('Pay with</legend>', false)->assertDontSee('Sample payments that save nothing');
@@ -231,7 +231,7 @@ final class PayLinkTest extends CheckoutTestCase
         $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('<legend class="form-label">Pay with</legend>', false);
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16), 'pluginId' => ['save' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'recurringCharges'], ['limit' => '200', 'use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']['pluginId'] ?? null);
     }
 

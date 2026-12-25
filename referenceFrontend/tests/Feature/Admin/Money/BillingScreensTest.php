@@ -104,12 +104,12 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->respond('GET', '/api/v1/upcomingRenewals', 200, ['items' => [B::upcomingRenewal(), B::upcomingRenewal(['payer' => null])]]);
+        $this->api->respond('GET', '/api/v1/upcomingRenewals', 200, ['items' => [B::upcomingRenewal(), B::upcomingRenewal(['payer' => null])], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/billing/renewals');
 
         self::assertAdminPage($page);
-        $this->assertSame(['datePreset' => 'thisMonth'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
         $page->assertSeeInOrder(['Day', 'Payer', 'What falls due', 'Amount', 'The payer', 'Sample Plan dues', 'Membership dues', '$50.00', '$50.00', 'Not shown to you']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false)->assertSee('A renewal on hold is not listed here.');
         $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing what falls due from 1 Jan 2030 to 31 Jan 2030.</p>', false);
@@ -121,11 +121,11 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->respond('GET', '/api/v1/upcomingRenewals', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/upcomingRenewals', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/billing/renewals?from=2030-01-01&until=2030-01-31');
 
-        $this->assertSame(['from' => '2030-01-01', 'until' => '2030-01-31'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
+        $this->assertSame(['from' => '2030-01-01', 'until' => '2030-01-31', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
         $page->assertSee('Nothing falls due from 1 Jan 2030 to 31 Jan 2030.')->assertSee('>Due: Jan 1 – Jan 31<', false);
         $page->assertDontSee('data-testid="daysShown"', false)->assertSee('href="http://localhost/admin/billing/renewals" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
     }
@@ -233,7 +233,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, ['etag' => '"rfd0ef6c61dc1ca24f9f70087c68828a4"', ...M::account(), 'things' => $things]);
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership($holds));
-        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/requirements', 200, RequirementAnswers::list(A::id('payer'), [], []));
+        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/requirements', 200, RequirementAnswers::read(A::id('payer'), [], []));
         foreach (B::payerLists() as $list) {
             $this->api->fallback('GET', $list, 200, A::list([]));
         }

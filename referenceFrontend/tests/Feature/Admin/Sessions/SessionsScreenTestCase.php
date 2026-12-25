@@ -64,7 +64,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
      */
     protected function scriptPageReads(): void
     {
-        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/checkInTablets', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM.'/instructors', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, self::rosterTypes());
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/accessRecords', 200, A::list([]));
@@ -111,7 +111,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
      */
     public static function rosterTypes(): array
     {
-        return ['items' => [['key' => 'onboarding', 'etag' => '"rebcc87298ef8044f4d1e600bd01ae3a7"', 'name' => 'Onboarding'], ['key' => 'standard', 'etag' => '"rce7e7949b30e8171e86b11c749a00645"', 'name' => 'Standard roster']]];
+        return ['items' => [['key' => 'onboarding', 'etag' => '"rebcc87298ef8044f4d1e600bd01ae3a7"', 'name' => 'Onboarding'], ['key' => 'standard', 'etag' => '"rce7e7949b30e8171e86b11c749a00645"', 'name' => 'Standard roster']], 'nextCursor' => null, 'previousCursor' => null];
     }
 
     /**

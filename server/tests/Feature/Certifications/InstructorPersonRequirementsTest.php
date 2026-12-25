@@ -55,7 +55,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         foreach (['a member waiting' => $waiting, 'a registrant of their class' => $registrant] as $who => $person) {
             $read = $this->read($as, $person, $orientation);
             $this->assertSame(200, $read->getStatusCode(), $who.': '.$read->getContent());
-            $this->assertSame([$person->public_id, $orientation->public_id], [$read->json('person.id'), $read->json('items.0.from.id')], $who);
+            $this->assertSame([$person->public_id, $orientation->public_id], [$read->json('person.id'), $read->json('requirements.0.from.id')], $who);
         }
         $this->read($as, $waiting, $elsewhere)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->read($as, $completed, $orientation)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -80,8 +80,8 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         $this->grant($as, $waiting, $orientation)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $tool = $this->tool($as, $waiting, $program)->assertStatus(200);
         $this->assertSame([$orientation->public_id], array_column((array) $tool->json('certifications'), 'id'));
-        $this->assertSame([['identityCheck', false], ['agreement', null], ['credential', null]], array_map(static fn (array $item): array => [$item['type'], $item['met']], (array) $tool->json('items')), 'Met only where they act on the step.');
-        $this->assertSame([[$orientation->public_id]], array_values(array_unique(array_map(static fn (array $item): array => array_column($item['certifications'], 'id'), (array) $tool->json('items')), SORT_REGULAR)));
+        $this->assertSame([['identityCheck', false], ['agreement', null], ['credential', null]], array_map(static fn (array $item): array => [$item['type'], $item['met']], (array) $tool->json('requirements')), 'Met only where they act on the step.');
+        $this->assertSame([[$orientation->public_id]], array_values(array_unique(array_map(static fn (array $item): array => array_column($item['certifications'], 'id'), (array) $tool->json('requirements')), SORT_REGULAR)));
         $named = $this->read($as, $waiting, $orientation)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->assertSame($named->json('error'), $this->read($as, $waiting, $this->certificationOf($elsewhere))->json('error'), 'Naming a certification is the grant\'s read, which tells nothing of the one named.');
         $other = $this->tool($as, $waiting, $elsewhere)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -106,7 +106,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         $tool = $this->callOperation('GET', '/api/v1/people/'.$waiting->public_id.'/requirements', headers: $this->live($guide))->assertStatus(200);
 
         $this->assertContains($orientation->public_id, array_column((array) $tool->json('certifications'), 'id'));
-        $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($orientation->public_id, array_column($item['certifications'], 'id'), true)));
+        $ours = array_values(array_filter((array) $tool->json('requirements'), static fn (array $item): bool => in_array($orientation->public_id, array_column($item['certifications'], 'id'), true)));
         $this->assertSame([['identityCheck', false], ['credential', null]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours));
     }
 

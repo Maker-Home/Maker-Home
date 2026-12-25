@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/lists`: the mailing lists the person may join or leave, and which they are on
- * (MSG-3, MSG-5, POR-9, `listPersonSubscriptions`), one call. Each list with what it is
+ * (MSG-3, MSG-5, POR-9, `readPersonMailingListSubscriptions`), one call. Each list with what it is
  * for, whether they get it, and one button that joins it or leaves it; a list the old member system still
  * keeps is shown and not offered to change. With no email address known to be theirs nothing is sent to
  * them and no list is shown, and the page says where to set one. Join and Leave act in place
@@ -60,11 +60,11 @@ final readonly class ShowMailingLists
         if (! $token instanceof CurrentToken) {
             return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $subscriptions = $this->api->listPersonSubscriptions($token->person->id);
+        $subscriptions = $this->api->readPersonMailingListSubscriptions($token->person->id);
 
         return new Response($this->views->make('portal.lists.show', [
             'subscriptions' => $subscriptions instanceof Refusal ? null : $subscriptions,
-            'refused' => $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'listPersonSubscriptions') : null,
+            'refused' => $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'readPersonMailingListSubscriptions') : null,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }

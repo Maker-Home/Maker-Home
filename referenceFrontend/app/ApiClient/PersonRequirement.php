@@ -14,7 +14,6 @@ final readonly class PersonRequirement
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $certification  The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each; read for the onboarding tool, where each requirement is given once, the first of them.
      * @param  list<Reference>  $certifications  Every certification read whose joined list holds it, in the order read: the one certification where each is given under each.
      * @param  RequirementType|string  $type  What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.
@@ -24,7 +23,6 @@ final readonly class PersonRequirement
      * @param  RequirementFrom  $from  What it comes from: the certification, or the area that lists it.
      */
     public function __construct(
-        public string $etag,
         public Reference $certification,
         public array $certifications,
         public RequirementType|string $type,
@@ -44,7 +42,6 @@ final readonly class PersonRequirement
     public static function fromArray(array $data): self
     {
         return new self(
-            etag: Decode::asString(Decode::field($data, 'etag')),
             certification: Reference::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
             certifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
             type: Decode::caseOrValue(RequirementType::class, Decode::asString(Decode::field($data, 'type'))),
@@ -63,7 +60,6 @@ final readonly class PersonRequirement
     public function toArray(): array
     {
         $fields = [];
-        $fields['etag'] = $this->etag;
         $fields['certification'] = $this->certification->toArray();
         $fields['certifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->certifications);
         $fields['type'] = ($this->type instanceof RequirementType ? $this->type->value : $this->type);

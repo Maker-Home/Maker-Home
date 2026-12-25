@@ -133,7 +133,7 @@ final class ProgramDemandReportTest extends DemandTestCase
     {
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
 
-        $this->assertContains('programDemand', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $admin)->assertStatus(200)->json('items'), 'key'));
+        $this->assertContains('programDemand', array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $admin)->assertStatus(200)->json('items'), 'key'));
     }
 
     /**

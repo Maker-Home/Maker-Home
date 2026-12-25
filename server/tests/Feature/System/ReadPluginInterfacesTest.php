@@ -8,17 +8,17 @@ use App\Contracts\Capabilities\PaymentInterface;
 use App\Services\Contract\ContractFiles;
 
 /**
- * The operation listPluginInterfaces, public as the published specification is, answers the server's plugin interfaces
+ * The operation readPluginInterfaces, public as the published specification is, answers the server's plugin interfaces
  * read from the code, so that someone can write a plugin from it, and names no installed plugin (INT-19).
  */
-final class ListPluginInterfacesTest extends SystemTestCase
+final class ReadPluginInterfacesTest extends SystemTestCase
 {
     public function test_it_answers_anyone_the_payment_interface_with_its_methods_abilities_and_objects(): void
     {
         $response = $this->callOperation('GET', '/api/v1/pluginInterfaces');
 
         $response->assertOk();
-        $items = array_column($response->json('items'), null, 'id');
+        $items = array_column($response->json('interfaces'), null, 'id');
         $payment = $items['paymentInterface'];
         $this->assertSame('capability', $payment['role']);
         $this->assertSame('payments', $payment['part']);
@@ -57,7 +57,7 @@ final class ListPluginInterfacesTest extends SystemTestCase
     {
         $response = $this->callOperation('GET', '/api/v1/pluginInterfaces')->assertOk();
 
-        $items = $response->json('items');
+        $items = $response->json('interfaces');
         $this->assertSame(['pluginInterface', 'common'], [$items[0]['id'], $items[0]['role']]);
         $roles = array_column($items, 'role');
         $this->assertSame(['common', 'capability', 'receiver', 'rule', 'declared', 'context'], array_values(array_unique($roles)), 'In the order of the roles.');

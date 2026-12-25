@@ -14,8 +14,11 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class MemberSearchTest extends PortalTestCase
 {
-    /** The search's path at the API. */
+    /** The path of the search's groups at the API, under which each group's lines are read. */
     private const string GROUPS = '/api/v1/searchGroups';
+
+    /** The search of every group at once. */
+    private const string SEARCH = '/api/v1/search';
 
     public function test_the_members_header_holds_the_box_which_sends_its_words_to_the_members_results_page(): void
     {
@@ -34,7 +37,7 @@ final class MemberSearchTest extends PortalTestCase
     public function test_a_members_search_asks_for_the_members_groups_alone_and_each_line_opens_its_page_in_the_members_area(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([
+        $this->api->respond('GET', self::SEARCH, 200, AdminSearchTest::found([
             AdminSearchTest::group('programs', [AdminSearchTest::line('lathe', 'Lathe basics', [['start' => 0, 'length' => 5]])], 'more'),
             AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')]),
         ]));
@@ -42,7 +45,7 @@ final class MemberSearchTest extends PortalTestCase
         $page = $this->get('/portal/search?search=lathe');
 
         $page->assertOk();
-        $calls = $this->api->callsTo('GET', self::GROUPS);
+        $calls = $this->api->callsTo('GET', self::SEARCH);
         $this->assertCount(1, $calls);
         $this->assertSame(['search' => 'lathe', 'groups' => 'programs,documents', 'resultLimit' => '8'], $calls[0]['query']);
         $page->assertSeeInOrder(['>Programs<', '>Documents<'], false)->assertDontSee('>Sessions<', false);
@@ -57,7 +60,7 @@ final class MemberSearchTest extends PortalTestCase
     public function test_a_members_results_hold_no_line_to_a_directory(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([]));
+        $this->api->respond('GET', self::SEARCH, 200, AdminSearchTest::found([]));
 
         $page = $this->get('/portal/search?search=sam+sample');
 
@@ -68,7 +71,7 @@ final class MemberSearchTest extends PortalTestCase
     public function test_go_to_offers_the_members_own_menu(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', self::GROUPS, 503, A::refusal('unavailable', 'Search is not set up yet.'));
+        $this->api->respond('GET', self::SEARCH, 503, A::refusal('unavailable', 'Search is not set up yet.'));
 
         $page = $this->get('/portal/search?search=prof');
 
@@ -86,7 +89,7 @@ final class MemberSearchTest extends PortalTestCase
         $this->get('/portal/search/documents?search=rules')->assertOk()->assertSee('Shop rules');
         $this->assertCount(1, $this->api->callsTo('GET', self::GROUPS.'/documents/results'));
         $this->get('/portal/search/pages?search=rules')->assertStatus(301)->assertRedirect('http://localhost/portal/search/documents?search=rules');
-        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')], 'more')]));
+        $this->api->respond('GET', self::SEARCH, 200, AdminSearchTest::found([AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')], 'more')]));
         $this->get('/portal/search?search=rules')->assertSee('href="http://localhost/portal/search/documents?search=rules" data-mh-combobox-option data-testid="searchSeeAll"', false);
     }
 

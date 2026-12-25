@@ -209,8 +209,8 @@ final class GrantRequirementsTest extends CertificationsTestCase
             [$one, 'identityCheck', null, true, 'area', $shop, $shopName],
             [$one, 'agreement', $above->public_id, false, 'area', $top, $topName],
             [$one, 'credential', null, false, 'certification', $one, $this->nameOf($one)],
-        ], array_map(static fn (array $item): array => [$item['certification']['id'], $item['type'], $item['document']['id'] ?? null, $item['met'], $item['from']['type'], $item['from']['id'], $item['from']['name']], (array) $read->json('items')));
-        $this->assertSame($this->nameOf($one), $read->json('items.2.certification.name'));
+        ], array_map(static fn (array $item): array => [$item['certification']['id'], $item['type'], $item['document']['id'] ?? null, $item['met'], $item['from']['type'], $item['from']['id'], $item['from']['name']], (array) $read->json('requirements')));
+        $this->assertSame($this->nameOf($one), $read->json('requirements.2.certification.name'));
     }
 
     public function test_the_read_and_the_grant_name_the_same_requirements(): void
@@ -241,7 +241,7 @@ final class GrantRequirementsTest extends CertificationsTestCase
             $fromRead[$certification->public_id] = [];
         }
         $unmetIndex = [];
-        foreach ((array) $read->json('items') as $item) {
+        foreach ((array) $read->json('requirements') as $item) {
             $certificationId = $item['certification']['id'];
             $unmetIndex[$certificationId] ??= 0;
             $row = $joined[$this->stored(Certification::class)->where('public_id', $certificationId)->sole()->id][$unmetIndex[$certificationId]++];

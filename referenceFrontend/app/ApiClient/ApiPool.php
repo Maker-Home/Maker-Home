@@ -310,9 +310,9 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7m8sHd,Lr8nAy3O`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.
      * @param  string|null  $programId  Only without certificationId: the program the onboarding tool is opened for, whose certifications are read. A program not in use, or one through which the caller does not reach the person, is refused with unknownReference.
-     * @return PendingCall<PersonRequirementList>
+     * @return PendingCall<PersonRequirements>
      */
-    public function listPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null): PendingCall
+    public function readPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null): PendingCall
     {
         $query = [];
         if ($certificationId !== null) {
@@ -322,8 +322,8 @@ final class ApiPool
             $query['programId'] = $programId;
         }
 
-        return $this->waiting[] = new PendingCall('listPersonRequirements', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): PersonRequirementList => PersonRequirementList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readPersonRequirements', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): PersonRequirements => PersonRequirements::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2168,12 +2168,24 @@ final class ApiPool
      *
      * `GET /api/v1/paymentPlugins`, public.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @param  PaymentPluginUse  $use  What the checkout is for, the column of the payment settings it offers: the checkoutUse of the invoice or the purchase it pays; recurringCharges for a checkout that saves a payment method; adminCharges for a caller who pays or saves a method for someone else.
      * @return PendingCall<CheckoutsPluginList>
      */
-    public function listPaymentPlugins(PaymentPluginUse $use): PendingCall
+    public function listPaymentPlugins(PaymentPluginUse $use, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
         $query['use'] = $use->value;
 
         return $this->waiting[] = new PendingCall('listPaymentPlugins', '/api/v1/paymentPlugins', $query, [],
@@ -2279,9 +2291,12 @@ final class ApiPool
      * @param  string|null  $from  The first day whose renewals are listed, `Y-m-d` in the organization's time zone. Needed unless datePreset is sent.
      * @param  string|null  $until  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<BillingUpcomingRenewalList>
      */
-    public function listUpcomingRenewals(?string $from = null, ?string $until = null, ?string $datePreset = null): PendingCall
+    public function listUpcomingRenewals(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -2292,6 +2307,15 @@ final class ApiPool
         }
         if ($datePreset !== null) {
             $query['datePreset'] = $datePreset;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('listUpcomingRenewals', '/api/v1/upcomingRenewals', $query, [],
@@ -3050,15 +3074,29 @@ final class ApiPool
     }
 
     /**
-     * What each instructor is owed and not paid yet.
+     * List what each instructor is owed and not paid yet.
      *
      * `GET /api/v1/personPaymentsDue`, permission money.personPayment.view.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonPaymentDueList>
      */
-    public function listPersonPaymentsDue(): PendingCall
+    public function listPersonPaymentsDue(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('listPersonPaymentsDue', '/api/v1/personPaymentsDue', [], [],
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonPaymentsDue', '/api/v1/personPaymentsDue', $query, [],
             static fn (Response $response): PersonPaymentDueList => PersonPaymentDueList::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -3512,11 +3550,25 @@ final class ApiPool
      *
      * `GET /api/v1/rosterTypes`, permission events.program.view.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RosterTypeList>
      */
-    public function listRosterTypes(): PendingCall
+    public function listRosterTypes(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('listRosterTypes', '/api/v1/rosterTypes', [], [],
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listRosterTypes', '/api/v1/rosterTypes', $query, [],
             static fn (Response $response): RosterTypeList => RosterTypeList::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -4006,11 +4058,25 @@ final class ApiPool
      * `GET /api/v1/sessions/{sessionId}/checkInTablets`, permission events.checkInTablet.view.
      *
      * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CheckInTabletList>
      */
-    public function listSessionCheckInTablets(string $sessionId): PendingCall
+    public function listSessionCheckInTablets(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('listSessionCheckInTablets', strtr('/api/v1/sessions/{sessionId}/checkInTablets', ['{sessionId}' => rawurlencode((string) $sessionId)]), [], [],
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionCheckInTablets', strtr('/api/v1/sessions/{sessionId}/checkInTablets', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
             static fn (Response $response): CheckInTabletList => CheckInTabletList::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -6091,9 +6157,9 @@ final class ApiPool
      *
      * @return PendingCall<MailingListAddressSubscriptions>
      */
-    public function listAddressSubscriptions(): PendingCall
+    public function readAddressSubscriptions(): PendingCall
     {
-        return $this->waiting[] = new PendingCall('listAddressSubscriptions', '/api/v1/addressSubscriptions', [], [],
+        return $this->waiting[] = new PendingCall('readAddressSubscriptions', '/api/v1/addressSubscriptions', [], [],
             static fn (Response $response): MailingListAddressSubscriptions => MailingListAddressSubscriptions::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -6201,14 +6267,14 @@ final class ApiPool
     /**
      * Read what a person is sent of the mailing lists.
      *
-     * `GET /api/v1/people/{personId}/listSubscriptions`, built in for own and scopeSubject.
+     * `GET /api/v1/people/{personId}/mailingListSubscriptions`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @return PendingCall<MailingListPersonSubscriptions>
      */
-    public function listPersonSubscriptions(string $personId): PendingCall
+    public function readPersonMailingListSubscriptions(string $personId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('listPersonSubscriptions', strtr('/api/v1/people/{personId}/listSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), [], [],
+        return $this->waiting[] = new PendingCall('readPersonMailingListSubscriptions', strtr('/api/v1/people/{personId}/mailingListSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), [], [],
             static fn (Response $response): MailingListPersonSubscriptions => MailingListPersonSubscriptions::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -6727,15 +6793,29 @@ final class ApiPool
     }
 
     /**
-     * List the reports the caller may run.
+     * List the reports the caller may run, by key.
      *
      * `GET /api/v1/reports`, permission reports.report.view.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReportList>
      */
-    public function listReports(): PendingCall
+    public function listReports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('listReports', '/api/v1/reports', [], [],
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listReports', '/api/v1/reports', $query, [],
             static fn (Response $response): ReportList => ReportList::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -8284,16 +8364,16 @@ final class ApiPool
     }
 
     /**
-     * List the server's plugin interfaces.
+     * Read the server's plugin interfaces.
      *
      * `GET /api/v1/pluginInterfaces`, public.
      *
-     * @return PendingCall<PluginInterfaceList>
+     * @return PendingCall<PluginInterfaceSpecification>
      */
-    public function listPluginInterfaces(): PendingCall
+    public function readPluginInterfaces(): PendingCall
     {
-        return $this->waiting[] = new PendingCall('listPluginInterfaces', '/api/v1/pluginInterfaces', [], [],
-            static fn (Response $response): PluginInterfaceList => PluginInterfaceList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readPluginInterfaces', '/api/v1/pluginInterfaces', [], [],
+            static fn (Response $response): PluginInterfaceSpecification => PluginInterfaceSpecification::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -8365,14 +8445,14 @@ final class ApiPool
     /**
      * Search every group at once.
      *
-     * `GET /api/v1/searchGroups`, permission system.search.view.
+     * `GET /api/v1/search`, permission system.search.view.
      *
      * @param  string  $search  The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.
      * @param  string|null  $groups  Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.
      * @param  int|null  $resultLimit  How many lines at most each group answers, from 1 to 10.
      * @return PendingCall<SearchGroupList>
      */
-    public function listSearchGroups(string $search, ?string $groups = null, ?int $resultLimit = null): PendingCall
+    public function searchRecords(string $search, ?string $groups = null, ?int $resultLimit = null): PendingCall
     {
         $query = [];
         $query['search'] = $search;
@@ -8383,12 +8463,12 @@ final class ApiPool
             $query['resultLimit'] = (string) $resultLimit;
         }
 
-        return $this->waiting[] = new PendingCall('listSearchGroups', '/api/v1/searchGroups', $query, [],
+        return $this->waiting[] = new PendingCall('searchRecords', '/api/v1/search', $query, [],
             static fn (Response $response): SearchGroupList => SearchGroupList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List one group's lines of a search, from the `nextCursor` a group of `listSearchGroups` gave, or from none for its first page.
+     * List one group's lines of a search, from the `nextCursor` a group of `searchRecords` gave, or from none for its first page.
      *
      * `GET /api/v1/searchGroups/{searchGroupKey}/results`, permission system.search.view.
      *

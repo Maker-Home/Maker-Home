@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\MailingLists;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\ListSubscriptionWay;
 use App\Enums\MailingLists\ListUnsubscribeWay;
-use App\Http\Requests\MailingLists\ChangePersonSubscriptionRequest;
+use App\Http\Requests\MailingLists\ChangePersonMailingListSubscriptionRequest;
 use App\Http\Resources\MailingLists\MailingListOption;
 use App\Models\People\Person;
 use App\Services\MailingLists\ListSubscriptions;
@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * charge of is not changed here. A list that does not concern the person is refused exactly as an id that
  * names no list.
  */
-final readonly class ChangePersonSubscription
+final readonly class ChangePersonMailingListSubscription
 {
     /**
      * @param  MailingListRecipients  $recipients  The address known to be the person's.
@@ -43,7 +43,7 @@ final readonly class ChangePersonSubscription
     /**
      * Choose.
      *
-     * @param  ChangePersonSubscriptionRequest  $request  Whether the list is wanted.
+     * @param  ChangePersonMailingListSubscriptionRequest  $request  Whether the list is wanted.
      * @param  Person  $personId  The person the path names.
      * @param  PersonMailingList  $mailingListId  The list the path names, as the person has it.
      * @return MailingListOption|Refusal The list after; a refusal for a list that does not concern them, as
@@ -52,7 +52,7 @@ final readonly class ChangePersonSubscription
      *                                   concerning them meanwhile; and `inChargeElsewhere` for a list the
      *                                   import source is in charge of.
      */
-    public function __invoke(ChangePersonSubscriptionRequest $request, Person $personId, PersonMailingList $mailingListId): MailingListOption|Refusal
+    public function __invoke(ChangePersonMailingListSubscriptionRequest $request, Person $personId, PersonMailingList $mailingListId): MailingListOption|Refusal
     {
         $known = $this->recipients->addressOf($personId);
         if (! $this->choices->shows($known === null ? null : $this->subscriptions->findAddress($known), $mailingListId->list, [$personId])) {

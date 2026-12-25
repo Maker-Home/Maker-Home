@@ -183,7 +183,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
         $this->callOperation('POST', '/api/v1/reports/payoutReconciliation/runs', $body, $without)->assertStatus(403)->assertJsonPath('error.permission', 'money.reconciliation.view');
         $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $without)->assertStatus(403);
-        $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $with)->assertStatus(200)->json('items'), 'key');
+        $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $with)->assertStatus(200)->json('items'), 'key');
         $this->assertContains('payoutReconciliation', $keys);
         $this->assertContains('reconciliationDifferences', $keys);
 

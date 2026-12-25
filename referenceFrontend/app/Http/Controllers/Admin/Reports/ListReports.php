@@ -8,6 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Area;
 use App\ApiClient\Refusal;
 use App\ApiClient\Report;
+use App\ApiClient\ReportList;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
@@ -23,6 +24,9 @@ final readonly class ListReports
 {
     /** The page's title. */
     public const string TITLE = 'Reports';
+
+    /** The most reports a page of the catalogue holds: the largest the API gives. */
+    public const int PAGE = 200;
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
@@ -43,14 +47,36 @@ final readonly class ListReports
     public function __invoke(): Response
     {
         $this->access->token();
-        $reports = $this->pool->listReports()->answer();
+        $reports = self::every($this->pool, $this->pool->listReports(limit: self::PAGE)->answer());
         if ($reports instanceof Refusal) {
             return $this->responses->refusedPage($reports, 'listReports', self::TITLE);
         }
 
         return new Response($this->pages->make('admin.reports.index', [
-            'areas' => self::byArea($reports->items),
+            'areas' => self::byArea($reports),
         ])->render());
+    }
+
+    /**
+     * Every report of the catalogue, from its first page on to its last; or the refusal of a page.
+     *
+     * @param  ApiPool  $pool  Reads the pages after the first.
+     * @param  ReportList|Refusal  $first  The first page, as it was read, of {@see PAGE} reports.
+     * @return list<Report>|Refusal
+     */
+    public static function every(ApiPool $pool, ReportList|Refusal $first): array|Refusal
+    {
+        $page = $first;
+        $reports = [];
+        while (! $page instanceof Refusal) {
+            $reports = [...$reports, ...$page->items];
+            if ($page->nextCursor === null) {
+                return $reports;
+            }
+            $page = $pool->listReports(cursor: $page->nextCursor, limit: self::PAGE)->answer();
+        }
+
+        return $page;
     }
 
     /**

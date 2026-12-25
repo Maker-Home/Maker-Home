@@ -8,20 +8,20 @@ namespace App\Http\Resources\System;
  * The server's plugin interfaces (INT-19), read from the code: what every plugin implements,
  * each capability's interface, the interfaces a plugin implements beside its capability, what the core hands
  * a plugin, the typed objects their methods take and answer, the fields of a plugin's manifest, the services
- * a manifest may name and what adding a plugin looks like. The set is small and fixed by the code, so it is
- * one page. It names no plugin that is installed.
+ * a manifest may name and what adding a plugin looks like (INT-19 calls it the specification). The set is small and
+ * fixed by the code, so it is one record, read whole. It names no plugin that is installed.
  */
-final readonly class PluginInterfaceList
+final readonly class PluginInterfaceSpecification
 {
     /**
-     * @param  list<PluginInterface>  $items  The interfaces: what every plugin implements, then each capability's in the order of the capabilities, then the receiver of calls, then the rules, then what the core hands a plugin.
+     * @param  list<PluginInterface>  $interfaces  The interfaces: what every plugin implements, then each capability's in the order of the capabilities, then the receiver of calls, then the rules, then what the core hands a plugin.
      * @param  list<PluginObject>  $objects  Every typed object a method of an interface takes or answers, and every one those hold, each once, by name.
      * @param  list<PluginManifestField>  $manifestFields  The fields of a plugin's `manifest.json`, as the server reads them.
      * @param  list<string>  $allowedServices  The core services a manifest may name, which a plugin's classes may then take beside their context, each by its fully qualified class or PHP interface name (SEC-25).
      * @param  list<string>  $steps  What adding a plugin looks like, in order, one sentence each.
      */
     public function __construct(
-        public array $items,
+        public array $interfaces,
         public array $objects,
         public array $manifestFields,
         public array $allowedServices,

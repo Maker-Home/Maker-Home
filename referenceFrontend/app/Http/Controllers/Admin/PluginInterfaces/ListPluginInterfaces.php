@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\PluginInterfaces;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\PluginInterfaceList;
+use App\ApiClient\PluginInterfaceSpecification;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenResponses;
 use Illuminate\Contracts\View\Factory;
@@ -42,11 +42,11 @@ final readonly class ListPluginInterfaces
     public function __invoke(): View|Response|RedirectResponse
     {
         $this->person->token();
-        $answer = $this->pool->listPluginInterfaces()->answer();
-        if (! $answer instanceof PluginInterfaceList) {
-            return $this->responses->unreadable($answer, 'listPluginInterfaces', self::TITLE);
+        $answer = $this->pool->readPluginInterfaces()->answer();
+        if (! $answer instanceof PluginInterfaceSpecification) {
+            return $this->responses->unreadable($answer, 'readPluginInterfaces', self::TITLE);
         }
 
-        return $this->views->make('admin.pluginInterfaces.index', ['interfaces' => $answer]);
+        return $this->views->make('admin.pluginInterfaces.index', ['specification' => $answer]);
     }
 }

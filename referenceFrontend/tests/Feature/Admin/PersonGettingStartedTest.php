@@ -106,7 +106,7 @@ final class PersonGettingStartedTest extends AdminTestCase
             'included' => ['agreements' => self::page($agreements), 'certificationHoldings' => self::page($holdings), 'registrations' => self::page($registrations)],
             'includable' => ['agreements', 'certificationHoldings', 'registrations'], 'includeWaiting' => [],
         ]));
-        $this->api->respond('GET', self::PERSON.'/requirements', 200, R::list(self::OTHER, [], [R::summary()]));
+        $this->api->respond('GET', self::PERSON.'/requirements', 200, R::read(self::OTHER, [], [R::summary()]));
         $this->answerOtherSections(self::OTHER);
     }
 

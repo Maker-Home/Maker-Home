@@ -348,12 +348,12 @@ messages.documentVersion.create
 messages.documentVersion.delete	
 messages.documentVersion.mine.create	
 messages.documentVersion.mine.delete	
-messages.listSubscription.mine.edit	
-messages.listSubscription.mine.view	
 messages.mailingList.create	
 messages.mailingList.edit	
 messages.mailingList.view	
 messages.mailingListMember.view	
+messages.mailingListSubscription.mine.edit	
+messages.mailingListSubscription.mine.view	
 messages.message.mine.view	
 messages.message.view	
 messages.messageTransport.view	

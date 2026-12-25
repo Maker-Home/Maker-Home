@@ -52,7 +52,7 @@ final class SessionPayWithTest extends CheckoutTestCase
         $this->assertStringContainsString('name="pluginUse[pay]" value="singlePayments"', $side, 'The press checks the choice against the use it was drawn from.');
         $this->assertInOrder($side, ['value="saved" checked', 'value="another"', 'data-mh-shown-when="method:another"', '<legend class="form-label">'.MemberSide::PLUGIN_LEGEND.'</legend>',
             'name="pluginId[pay]" value="'.$this->pluginId.'" checked', 'Sample payments', 'name="pluginId[pay]" value="'.A::id('secondPlugin').'"', 'Second payments', 'Register and pay $160.00']);
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
     }
 
     public function test_another_card_sends_the_plugin_chosen_to_the_checkout_of_the_seat(): void
@@ -136,7 +136,7 @@ final class SessionPayWithTest extends CheckoutTestCase
         $this->assertInOrder($side, ['name="emailConfirmation"', '<legend class="form-label">Pay with</legend>', 'name="pluginId[pay]" value="'.$this->pluginId.'" checked',
             'name="pluginId[pay]" value="'.A::id('secondPlugin').'"', 'data-testid="eventPurchaseButton"']);
         $this->assertStringNotContainsString('data-mh-shown-when', $side);
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
     }
 
     public function test_the_visitors_press_sends_the_plugin_chosen_to_the_checkout_of_the_seats(): void
@@ -214,7 +214,7 @@ final class SessionPayWithTest extends CheckoutTestCase
         $this->assertInOrder($form, ['<legend class="form-label">Pay with</legend>', 'name="pluginId[pay]" value="'.$this->pluginId.'" checked',
             'name="pluginId[pay]" value="'.A::id('secondPlugin').'"', '>'.WaitlistWords::TAKE.'</button>']);
         $this->assertStringNotContainsString('data-mh-shown-when', $form);
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
     }
 
     public function test_take_the_seat_sends_the_plugin_chosen_to_the_checkout_of_the_seat(): void
@@ -287,7 +287,7 @@ final class SessionPayWithTest extends CheckoutTestCase
             $this->assertInOrder($form, ['<legend class="form-label">Pay with</legend>', 'name="pluginId[pay]" value="'.$this->pluginId.'" checked',
                 'name="pluginId[pay]" value="'.A::id('secondPlugin').'"', '>'.WaitlistWords::TAKE.'</button>']);
         }
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'One read for both offers.');
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'One read for both offers.');
     }
 
     public function test_take_the_seat_on_the_page_of_registrations_sends_the_plugin_chosen(): void
@@ -461,7 +461,7 @@ final class SessionPayWithTest extends CheckoutTestCase
      */
     private function assertChoiceSent(): void
     {
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['pluginId'] ?? null);
     }
 

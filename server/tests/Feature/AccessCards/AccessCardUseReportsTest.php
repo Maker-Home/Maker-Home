@@ -371,7 +371,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
      */
     private function catalogue(array $as): array
     {
-        return array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $as)->assertStatus(200)->json('items'), 'key');
+        return array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $as)->assertStatus(200)->json('items'), 'key');
     }
 
     /**

@@ -440,6 +440,18 @@ final class RouteWalkTest extends TestCase
         $this->assertSame([], array_values(array_filter($findings, static fn (string $finding): bool => str_starts_with($finding, 'listSamples: its filter name'))), 'A filter that says the field it reads, and the order, pass.');
     }
 
+    public function test_the_walk_fails_a_list_that_answers_no_page_and_a_page_answered_by_what_is_not_a_list(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('listSampleFeedUrls: its id begins list, and it answers no page of a list with nextCursor', $findings);
+        $this->assertContains('readSamplePage: it answers a page of a list, and its id does not begin list', $findings);
+        $this->assertContains('readSamplePage: it answers a page of a list, and its request does not take the page\'s fields cursor, limit, returnTotalSize', $findings);
+        $this->assertSame([], array_values(array_filter($findings, static fn (string $finding): bool => str_starts_with($finding, 'listSamples: it') && ! str_contains($finding, 'filter'))), 'A list that answers a page and takes its fields passes.');
+    }
+
     public function test_every_filter_of_every_list_says_what_it_reads_and_each_let_off_is_a_filter_of_a_list_that_says_nothing(): void
     {
         $walk = new RouteWalk($this->app);
@@ -456,7 +468,7 @@ final class RouteWalkTest extends TestCase
         }
         $letOff = array_keys(RouteWalk::filtersEveryoneSees());
         sort($letOff);
-        $this->assertSame(['listDocuments certificationId', 'listDocuments programId', 'listItems programId', 'listPaymentPlugins use', 'listPluginSettingChoices list', 'listPluginSettingChoices search', 'listPlugins state', 'listSavedViews mine', 'listSearchGroups resultLimit', 'readDocumentNeighbors certificationId', 'readDocumentNeighbors programId', 'readItemNeighbors programId', 'readPluginNeighbors state'], $letOff, 'Only what a program and a certification carry, in the list of documents and a document\'s place in it, and the Store items a program lists, in the list of items and an item\'s place in it, which their reads give, the column of the payment settings a checkout asks, which the public list gives for each, a plugin\'s state, which its own read gives, in the list of plugins and a plugin\'s place in it, which of a plugin\'s lists its company is asked for and the words its names are searched by, and how many lines a group of the search answers are let off saying what they read.');
+        $this->assertSame(['listDocuments certificationId', 'listDocuments programId', 'listItems programId', 'listPaymentPlugins use', 'listPluginSettingChoices list', 'listPluginSettingChoices search', 'listPlugins state', 'listSavedViews mine', 'readDocumentNeighbors certificationId', 'readDocumentNeighbors programId', 'readItemNeighbors programId', 'readPluginNeighbors state', 'searchRecords resultLimit'], $letOff, 'Only what a program and a certification carry, in the list of documents and a document\'s place in it, and the Store items a program lists, in the list of items and an item\'s place in it, which their reads give, the column of the payment settings a checkout asks, which the public list gives for each, a plugin\'s state, which its own read gives, in the list of plugins and a plugin\'s place in it, which of a plugin\'s lists its company is asked for and the words its names are searched by, and how many lines a group of the search answers are let off saying what they read.');
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void

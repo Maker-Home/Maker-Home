@@ -44,7 +44,7 @@ final class FirstPartyContractTest extends TestCase
         $this->assertSame(array_map(static fn (string $name): array => ['$ref' => '#/components/parameters/'.$name], ['firstPartyCallerAddress', 'browserSession', 'callerDevice', 'frontendOrigin']), $signIn['parameters']);
         $this->assertSame(['permissionMissing', 'addressBlocked', 'addressNotAllowed'], $signIn['responses']['403']['x-refusalCodes'], 'The mark is refused whatever the permission.');
         $this->assertArrayNotHasKey('signInNeeded', array_flip($signIn['responses']['401']['x-refusalCodes'] ?? []));
-        $this->assertSame(['MH-Browser-Session', 'Cache-Control', 'MH-Request-Id'], array_keys($signIn['responses']['200']['headers']), 'A public operation that is first-party is still never stored.');
+        $this->assertSame(['MH-Browser-Session', 'Cache-Control', 'MH-Request-Id', 'ETag'], array_keys($signIn['responses']['200']['headers']), 'A public operation that is first-party is still never stored, and its record\'s tag is sent.');
         $this->assertSame(['MH-Browser-Session', 'Cache-Control', 'MH-Request-Id'], array_keys($signIn['responses']['400']['headers']), 'A refusal is written in place, with the handle it may carry.');
         $this->assertSame(['Retry-After', 'MH-Browser-Session', 'Cache-Control', 'MH-Request-Id'], array_keys($signIn['responses']['429']['headers']));
     }
@@ -66,7 +66,7 @@ final class FirstPartyContractTest extends TestCase
         $this->assertArrayNotHasKey('x-firstParty', $status);
         $this->assertSame([[], ['integrationKey' => []]], $status['security']);
         $this->assertSame([['$ref' => '#/components/parameters/callerAddress'], ['$ref' => '#/components/parameters/callerKey']], $status['parameters']);
-        $this->assertSame(['MH-Request-Id'], array_keys($status['responses']['200']['headers']));
+        $this->assertSame(['MH-Request-Id', 'ETag'], array_keys($status['responses']['200']['headers']));
         $this->assertSame(['$ref' => '#/components/responses/invalidArgument'], $status['responses']['400']);
     }
 

@@ -269,7 +269,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $scheduleRole = $this->emptyRole();
         [, $own] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportRunExportPersonalData], person: $teacher);
 
-        $listed = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $own)->assertStatus(200)->json('items'), 'key');
+        $listed = array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $own)->assertStatus(200)->json('items'), 'key');
         $this->assertContains('instructorPayOwed', $listed);
         foreach (['classPay', 'instructorPayToCheck'] as $report) {
             $this->assertNotContains($report, $listed, 'Left out, as a report whose permission the caller lacks is.');

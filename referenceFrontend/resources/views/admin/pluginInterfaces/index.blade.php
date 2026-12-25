@@ -9,7 +9,7 @@
 @php
     use App\ApiClient\PluginInterfaceRole;
     use App\Support\Admin\PluginInterfaceWords as W;
-    $byRole = static fn (PluginInterfaceRole ...$roles): array => array_values(array_filter($interfaces->items, static fn ($item): bool => in_array($item->role, $roles, true)));
+    $byRole = static fn (PluginInterfaceRole ...$roles): array => array_values(array_filter($specification->interfaces, static fn ($item): bool => in_array($item->role, $roles, true)));
     $groups = [
         ['id' => 'everyPlugin', 'title' => 'Every plugin', 'label' => 'What every plugin implements', 'testid' => 'everyPlugin', 'items' => $byRole(PluginInterfaceRole::Common), 'declared' => false],
         ['id' => 'capabilities', 'title' => 'The capabilities', 'label' => 'The capabilities', 'testid' => 'capabilities', 'items' => $byRole(PluginInterfaceRole::Capability), 'declared' => false],
@@ -31,13 +31,13 @@
 
     <x-card title="Writing a plugin" id="writingPlugin" class="mb-3" testid="writingPluginCard">
         <ol data-testid="steps">
-            @foreach ($interfaces->steps as $step)
+            @foreach ($specification->steps as $step)
                 <li>{{ $step }}</li>
             @endforeach
         </ol>
         <h3 class="h4 mt-4" id="manifestTitle">The manifest</h3>
         <x-table label="The fields of the manifest" :headings="['Field', 'Meaning', 'Required']" :card="false" data-testid="manifestFields">
-            @foreach ($interfaces->manifestFields as $field)
+            @foreach ($specification->manifestFields as $field)
                 <tr>
                     <td><code>{{ $field->name }}</code></td>
                     <td>{{ $field->summary }}</td>
@@ -47,7 +47,7 @@
         </x-table>
         <h3 class="h4 mt-4" id="servicesTitle">The services a manifest may name</h3>
         <ul class="mb-0" data-testid="allowedServices">
-            @foreach ($interfaces->allowedServices as $service)
+            @foreach ($specification->allowedServices as $service)
                 <li><code>{{ $service }}</code></li>
             @endforeach
         </ul>

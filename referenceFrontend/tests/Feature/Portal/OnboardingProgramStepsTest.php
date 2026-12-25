@@ -100,7 +100,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: $permissions);
         $this->api->fallback('GET', self::PERSON, 200, self::student([], $settable));
-        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('orientation'), 200, self::program());
         $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
     }
@@ -129,7 +129,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, self::student());
-        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->respond('GET', '/api/v1/programs/'.A::id('orientation'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
         $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -151,7 +151,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student(), 'profileFields' => []]);
-        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('orientation'), 200, self::program());
         $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->respond('GET', '/api/v1/profileFields', 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
@@ -169,7 +169,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'emergencyContact']]), 'dateOfBirth' => null]);
-        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('orientation'), 200, self::program());
         $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -287,7 +287,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...array_diff_key(self::student([], []), ['dateOfBirth' => true, 'emergencyContact' => true, 'profileFields' => true])]);
-        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('orientation'), 200, self::program());
         $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -303,7 +303,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     {
         $this->scriptPage(self::GUIDE, [['field' => 'dateOfBirth']]);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
-        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->respondWithFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'private.png');
 
         $page = $this->get(self::PAGE)->assertOk();

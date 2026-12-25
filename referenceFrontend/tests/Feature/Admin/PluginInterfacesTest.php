@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin's Plugin interfaces pages, drawn from listPluginInterfaces alone: the index lists every interface by its
+ * The admin's Plugin interfaces pages, drawn from readPluginInterfaces alone: the index lists every interface by its
  * group, the page of an interface draws it with a card each of the objects its methods name, neither names an installed
  * plugin, and a refused read is drawn in the page's place (INT-19, ADM-20).
  */
@@ -122,7 +122,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
     }
 
     /**
-     * The answer of listPluginInterfaces the tests script: what every plugin implements, two capabilities, the
+     * The answer of readPluginInterfaces the tests script: what every plugin implements, two capabilities, the
      * receiver and one thing the core hands a plugin, the objects their methods name, one those hold and one
      * nothing names.
      *
@@ -140,7 +140,8 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $object = static fn (string $name, string $type, array $fields): array => ['name' => $name, 'className' => 'App\\Contracts\\Capabilities\\'.$name, 'summary' => 'The '.$name.'.', 'type' => $type, 'fields' => $fields, 'constants' => [], 'constructors' => []];
 
         return [
-            'items' => [
+            'etag' => '"r00000000000000000000000000000abc"',
+            'interfaces' => [
                 $interface('pluginInterface', 'PluginInterface', 'common', null, 'integrations', 'What every plugin is.', [$method('selfTest', '(): SelfTestResult|Refusal', 'Run the plugin\'s own test.', [], [], ['addressRefused'])]),
                 $interface('paymentInterface', 'PaymentInterface', 'capability', '1', 'payments', "Takes payments. Gives them back.\n\nA second paragraph.", [
                     $method('chargePaymentMethod', '(PaymentChargeRequest $request): PaymentCharge|Refusal', 'Charge a payment method.', ['PaymentChargeRequest'], ['PaymentCharge'], ['invalidArgument', 'unavailable'], 'chargesPaymentMethods'),

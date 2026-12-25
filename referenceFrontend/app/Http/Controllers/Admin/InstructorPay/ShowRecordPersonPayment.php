@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiPool;
 use App\ApiClient\PersonEarning;
 use App\ApiClient\PersonPaymentDue;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs;
 use App\Services\Admin\AdminResponses;
+use App\Services\Admin\Money\PaymentsDue;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -39,13 +39,14 @@ final readonly class ShowRecordPersonPayment
     public const string LINES = 'earnings';
 
     /**
+     * @param  PaymentsDue  $owed  What the instructor is owed, read from every page of what is owed.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  OrganizationTime  $organization  Today, where the organization is.
      * @param  ClockInterface  $clock  Now.
      */
     public function __construct(
-        private ApiPool $pool,
+        private PaymentsDue $owed,
         private IdempotencyKeys $keys,
         private AdminResponses $pages,
         private OrganizationTime $organization,
@@ -79,12 +80,12 @@ final readonly class ShowRecordPersonPayment
         if ($unopened !== null) {
             return $unopened;
         }
-        $due = $this->pool->listPersonPaymentsDue()->answer();
+        $due = $this->owed->every();
         if ($due instanceof Refusal) {
             return $this->pages->refusedPage($due, 'listPersonPaymentsDue', InstructorPayTabs::TITLE);
         }
         $ticked = array_flip(self::linesOf($request));
-        $theirs = array_values(array_filter($due->items, static fn (PersonPaymentDue $owed): bool => $owed->person->id === $personId));
+        $theirs = array_values(array_filter($due, static fn (PersonPaymentDue $owed): bool => $owed->person->id === $personId));
         if ($theirs === [] && $ticked === []) {
             throw new NotFoundHttpException;
         }

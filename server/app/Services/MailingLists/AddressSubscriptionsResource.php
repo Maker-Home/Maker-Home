@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\MailingLists;
 
 use App\Contracts\PathRecordResource;
-use App\Http\Controllers\Api\MailingLists\ListAddressSubscriptions;
+use App\Http\Controllers\Api\MailingLists\ReadAddressSubscriptions;
 use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
@@ -13,7 +13,7 @@ use App\Support\Api\ResolvedPath;
 /**
  * An address's subscriptions as the page a link to manage them opens gives them, built again under the
  * address's row lock, for the check of a change's `If-Match` (API-26, MSG-5): what
- * {@see ListAddressSubscriptions} answers, a record named by nothing of its own but the link's token. A caller
+ * {@see ReadAddressSubscriptions} answers, a record named by nothing of its own but the link's token. A caller
  * whose token stands for no address is given nothing by that read, drew no version, and is asked no tag.
  */
 final readonly class AddressSubscriptionsResource implements PathRecordResource

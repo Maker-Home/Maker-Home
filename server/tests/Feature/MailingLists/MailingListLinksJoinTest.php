@@ -50,7 +50,7 @@ final class MailingListLinksJoinTest extends MailingListsTestCase
         $both = [...$token, 'MH-Integration-Key' => $key->text->text()];
 
         $this->callOperation('GET', '/api/v1/addressSubscriptions', headers: $both)->assertStatus(200)->assertJsonPath('address', $address->address);
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/listSubscriptions', headers: $both)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/mailingListSubscriptions', headers: $both)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id, headers: $both)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/roles', headers: $both)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/roles', headers: ['MH-Integration-Key' => $key->text->text()])->assertStatus(200);

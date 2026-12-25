@@ -554,7 +554,7 @@ final class DonateTest extends CheckoutTestCase
         $this->assertStringContainsString('name="pluginId['.($saves ? 'save' : 'pay').']" value="'.$this->pluginId.'" checked', $page);
         $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16), 'shownTotal' => '2500 USD', 'pluginId' => [$saves ? 'save' : 'pay' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame([['use' => $use], ['use' => $use]], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The page and the press each ask the use the purchase gives.');
+        $this->assertSame([['limit' => '200', 'use' => $use], ['limit' => '200', 'use' => $use]], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The page and the press each ask the use the purchase gives.');
         $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['pluginId'] ?? null);
     }
 }

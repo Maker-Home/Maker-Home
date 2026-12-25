@@ -15,18 +15,18 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 final class LiveSearchTest extends AdminScreenTestCase
 {
     /** The search's path at the API. */
-    private const string GROUPS = '/api/v1/searchGroups';
+    private const string SEARCH = '/api/v1/search';
 
     public function test_a_post_with_the_words_in_its_body_answers_the_results_page_for_them(): void
     {
         $this->signInHolding(['members.plan.view']);
-        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('plans', [AdminSearchTest::line('plan', 'Sample plan')])]));
+        $this->api->respond('GET', self::SEARCH, 200, AdminSearchTest::found([AdminSearchTest::group('plans', [AdminSearchTest::line('plan', 'Sample plan')])]));
 
         $page = $this->post('/admin/search', ['search' => '  sample  ']);
 
         self::assertAdminPage($page);
         $page->assertSee('data-mh-combobox-rows=""', false)->assertSee('Sample plan');
-        $asked = $this->api->callsTo('GET', self::GROUPS);
+        $asked = $this->api->callsTo('GET', self::SEARCH);
         $this->assertCount(1, $asked);
         $this->assertSame('sample', $asked[0]['query']['search'] ?? null, 'The words of the body, trimmed, are the ones searched.');
     }
@@ -38,7 +38,7 @@ final class LiveSearchTest extends AdminScreenTestCase
         $page = $this->post('/admin/search?search=fromTheAddress', []);
 
         self::assertAdminPage($page);
-        $this->assertSame([], $this->api->callsTo('GET', self::GROUPS), 'A POST with no words in its body asks nothing.');
+        $this->assertSame([], $this->api->callsTo('GET', self::SEARCH), 'A POST with no words in its body asks nothing.');
     }
 
     public function test_a_post_from_another_origin_without_the_secret_is_refused_before_the_api_is_asked(): void
@@ -51,15 +51,15 @@ final class LiveSearchTest extends AdminScreenTestCase
         $this->get('/admin/search')->assertOk();
         $secret = $this->app->make('session.store')->token();
         $this->assertIsString($secret);
-        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([]));
+        $this->api->respond('GET', self::SEARCH, 200, AdminSearchTest::found([]));
 
         foreach (['cross-site', 'same-site', null] as $site) {
             $this->post('/admin/search', ['search' => 'anything'], $site === null ? [] : ['Sec-Fetch-Site' => $site])->assertStatus(419);
         }
-        $this->assertSame([], $this->api->callsTo('GET', self::GROUPS), 'Refused before any call.');
+        $this->assertSame([], $this->api->callsTo('GET', self::SEARCH), 'Refused before any call.');
 
         $this->post('/admin/search', ['search' => 'anything', '_token' => $secret], ['Sec-Fetch-Site' => 'same-site'])->assertOk();
-        $this->assertCount(1, $this->api->callsTo('GET', self::GROUPS), 'The secret of the browser\'s session passes it.');
+        $this->assertCount(1, $this->api->callsTo('GET', self::SEARCH), 'The secret of the browser\'s session passes it.');
     }
 
     public function test_the_page_that_draws_the_box_carries_the_secret_the_script_sends(): void

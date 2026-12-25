@@ -18,16 +18,16 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\MailingLists\ChangeAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ChangeMailingList;
-use App\Http\Controllers\Api\MailingLists\ChangePersonSubscription;
+use App\Http\Controllers\Api\MailingLists\ChangePersonMailingListSubscription;
 use App\Http\Controllers\Api\MailingLists\ConfirmListSubscription;
 use App\Http\Controllers\Api\MailingLists\CreateMailingList;
-use App\Http\Controllers\Api\MailingLists\ListAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ListMailingListMembers;
 use App\Http\Controllers\Api\MailingLists\ListMailingLists;
 use App\Http\Controllers\Api\MailingLists\ListPeopleSets;
-use App\Http\Controllers\Api\MailingLists\ListPersonSubscriptions;
+use App\Http\Controllers\Api\MailingLists\ReadAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Controllers\Api\MailingLists\ReadMailingListNeighbors;
+use App\Http\Controllers\Api\MailingLists\ReadPersonMailingListSubscriptions;
 use App\Http\Controllers\Api\MailingLists\RequestListSubscription;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Middleware\AlsoAsks;
@@ -93,7 +93,7 @@ Route::post('/addressSubscriptions/confirm', [ConfirmListSubscription::class, '_
     DeclareRefusals::using(RefusalCode::NotFound),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
-Route::get('/addressSubscriptions', [ListAddressSubscriptions::class, '__invoke'])->middleware([
+Route::get('/addressSubscriptions', [ReadAddressSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -119,13 +119,13 @@ Route::post('/addressSubscriptions/unsubscribe', [UnsubscribeOneClick::class, '_
 ]);
 
 // A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
-Route::get('/people/{personId}/listSubscriptions', [ListPersonSubscriptions::class, '__invoke'])->middleware([
+Route::get('/people/{personId}/mailingListSubscriptions', [ReadPersonMailingListSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
-Route::put('/people/{personId}/listSubscriptions/{mailingListId}', [ChangePersonSubscription::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/mailingListSubscriptions/{mailingListId}', [ChangePersonMailingListSubscription::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

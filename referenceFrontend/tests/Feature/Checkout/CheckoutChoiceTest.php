@@ -32,7 +32,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $this->assertNull($this->check(self::chose('singlePayments', A::id('secondPlugin'))));
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
     }
 
     public function test_a_choice_no_longer_offered_is_refused(): void
@@ -44,7 +44,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_a_choice_where_none_is_offered_now_is_refused_as_no_way_to_pay(): void
     {
-        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
 
         $this->assertSame(CheckoutWords::NO_WAY_TO_PAY, $this->check(self::chose('singlePayments', A::id('secondPlugin')))?->error->message);
     }
@@ -59,7 +59,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
     public function test_no_choice_where_one_or_none_is_offered_goes_on(): void
     {
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
 
         $this->assertNull($this->check(['pluginUse' => ['pay' => 'singlePayments']]));
         $this->assertNull($this->check(['pluginUse' => ['pay' => 'singlePayments']]));
@@ -84,7 +84,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
         $both = ['pluginUse' => ['pay' => 'singlePayments', 'save' => 'recurringCharges'], 'pluginId' => ['pay' => A::id('secondPlugin'), 'save' => A::id('gonePlugin')]];
 
         $this->assertNull($this->check($both, PaymentChoice::PAYS));
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
     }
 
     public function test_every_set_drawn_is_checked_where_none_is_named(): void

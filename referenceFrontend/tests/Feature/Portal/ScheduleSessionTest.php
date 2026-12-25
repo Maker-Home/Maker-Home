@@ -29,7 +29,7 @@ final class ScheduleSessionTest extends PortalTestCase
     {
         parent::setUp();
         $this->giveClassesReads();
-        $this->api->fallback('GET', '/api/v1/sessions/'.A::id('made').'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id('made').'/checkInTablets', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));

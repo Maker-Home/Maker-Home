@@ -212,11 +212,11 @@ enum PermissionResource: string
 
     case MessagesDocumentVersion = 'messages.documentVersion';
 
-    case MessagesListSubscription = 'messages.listSubscription';
-
     case MessagesMailingList = 'messages.mailingList';
 
     case MessagesMailingListMember = 'messages.mailingListMember';
+
+    case MessagesMailingListSubscription = 'messages.mailingListSubscription';
 
     case MessagesMessage = 'messages.message';
 
@@ -464,9 +464,9 @@ enum PermissionResource: string
             self::MessagesDocument => 'documents',
             self::MessagesDocumentSigning => 'documents',
             self::MessagesDocumentVersion => 'documents',
-            self::MessagesListSubscription => 'mailingLists',
             self::MessagesMailingList => 'mailingLists',
             self::MessagesMailingListMember => 'mailingLists',
+            self::MessagesMailingListSubscription => 'mailingLists',
             self::MessagesMessage => 'messages',
             self::MessagesMessageTransport => 'messages',
             self::MessagesNotification => 'messages',

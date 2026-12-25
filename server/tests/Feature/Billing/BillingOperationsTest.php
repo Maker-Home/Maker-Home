@@ -58,18 +58,18 @@ final class BillingOperationsTest extends BillingTestCase
         [, $named] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [, $unnamed] = $this->signedIn([Permission::MoneyBillingRunView]);
         [, $member] = $this->signedIn();
-        $query = '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 10);
+        $days = ['from' => $today, 'until' => MembershipTermDays::after($today, 10)];
+        $query = '/api/v1/upcomingRenewals?'.http_build_query($days);
 
-        $items = $this->callOperation('GET', $query, headers: $named)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
-        $this->assertIsArray($items);
+        $this->callOperation('GET', $query, headers: $named)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $items = $this->upcomingRenewals($days, $named);
         $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
         $this->assertCount(1, $mine);
         $this->assertSame([$due, ['id' => $payer->public_id, 'name' => $payer->display_name], 2500], ApiTestCase::withoutTags([$mine[0]['dueOn'], $mine[0]['payer'], $mine[0]['listTotal']['amount']]));
         $this->assertArrayNotHasKey('payerPersonId', $mine[0]);
         $this->assertSame([false, []], [$mine[0]['things'][0]['renewsByInvoice'], $mine[0]['things'][0]['renewalHoldReasons']]);
 
-        $items = $this->callOperation('GET', $query, headers: $unnamed)->assertStatus(200)->json('items');
-        $this->assertIsArray($items);
+        $items = $this->upcomingRenewals($days, $unnamed);
         $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
         $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($mine[0]['payer']), 'A run\'s payer is named to every reader of runs.');
 

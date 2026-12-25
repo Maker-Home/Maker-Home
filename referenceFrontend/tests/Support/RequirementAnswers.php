@@ -7,8 +7,8 @@ namespace Tests\Support;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * What the server answers of what certifications require of a person (`listPersonRequirements`,
- * CERT-15, ACC-30), as the onboarding tool's tests script it: the list, and each requirement of
+ * What the server answers of what certifications require of a person (`readPersonRequirements`,
+ * CERT-15, ACC-30), as the onboarding tool's tests script it: the record, and each requirement of
  * its three types, from a certification or an area, met or not.
  */
 final class RequirementAnswers
@@ -24,13 +24,13 @@ final class RequirementAnswers
      * requirement.
      *
      * @param  string  $personId  The person's id.
-     * @param  list<array<string, mixed>>  $items  The requirements, in order.
+     * @param  list<array<string, mixed>>  $requirements  The requirements, in order.
      * @param  ?list<array<string, mixed>>  $certifications  The certifications read, each a summary; null for the orientation alone.
      * @return array<string, mixed>
      */
-    public static function list(string $personId, array $items, ?array $certifications = null): array
+    public static function read(string $personId, array $requirements, ?array $certifications = null): array
     {
-        return ['person' => ['id' => $personId, 'etag' => self::tag('person'.$personId), 'name' => 'Sam'], 'certifications' => $certifications ?? [self::summary()], 'items' => $items];
+        return ['etag' => self::tag('requirements'.$personId), 'person' => ['id' => $personId, 'etag' => self::tag('person'.$personId), 'name' => 'Sam'], 'certifications' => $certifications ?? [self::summary()], 'requirements' => $requirements];
     }
 
     /**
@@ -108,7 +108,6 @@ final class RequirementAnswers
         $orientation = self::summary();
 
         return [
-            'etag' => self::tag($type.($document['id'] ?? '').($accepts ?? '').($met === null ? 'n' : ($met ? '1' : '0'))),
             'certification' => $orientation,
             'certifications' => [$orientation],
             'type' => $type,

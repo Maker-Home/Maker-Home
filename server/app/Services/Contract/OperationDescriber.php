@@ -50,7 +50,8 @@ use Illuminate\Routing\Route;
  * status of its type; a status whose one code is a shared answer's refers to it
  * ({@see ContractFrame::SHARED_REFUSALS}). Headers: every answer carries its request id; every answer
  * that is not public carries no-store, and so does every answer of a first-party operation, which may
- * also carry the browser's handle. A permission the route declares for the caller's own records alone is
+ * also carry the browser's handle; the success of an operation that answers a record carrying a version
+ * tag carries the tag as `ETag` ({@see RecordTag::carries()}), and no page, file or refusal does. A permission the route declares for the caller's own records alone is
  * `x-ownRecords`; an operation about the person its path names, which answers a caller who may not see
  * what it needs of that person as not found, is `x-namesPerson`, the visibility classes of that person a
  * caller must see to be answered; a limit also counted by what the call is aimed at is
@@ -277,7 +278,7 @@ final readonly class OperationDescriber
             });
             $operation['requestBody'] = ['required' => true, 'content' => [($input['form'] ?? false) ? FormBodyRequest::CONTENT_TYPE : 'application/json' => ['schema' => $reference]]];
         }
-        $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false, $answer['file'] ?? false, $answer['text'] ?? null);
+        $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false, $answer['file'] ?? false, $answer['text'] ?? null, $answer['tagged'] ?? false);
         if ($controller->getAttributes(RespondsWithFileRange::class) !== []) {
             $operation['responses'] = $this->withFileRange($operation['responses'], $answer['file'] ?? false);
         }
@@ -533,9 +534,10 @@ final readonly class OperationDescriber
      * @param  bool  $opaque  Whether it may answer a plugin's short text, beside no body.
      * @param  bool  $file  Whether it answers a stored file.
      * @param  ?string  $text  The media type of the text document it answers; null for none.
+     * @param  bool  $tagged  Whether the record it answers carries a version tag, which its success sends as `ETag`.
      * @return array<int, array<string, mixed>> By status.
      */
-    private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false, bool $file = false, ?string $text = null): array
+    private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false, bool $file = false, ?string $text = null, bool $tagged = false): array
     {
         $public = $declared->isPublic() && ! $declared->firstParty;
         $status = $declared->responseStatus ?? ($body === null && $text === null ? 204 : 200);
@@ -545,6 +547,9 @@ final readonly class OperationDescriber
         }
         $headers['MH-Request-Id'] = ['$ref' => '#/components/headers/'.ContractFrame::REQUEST_ID];
         $success = ['description' => self::SUCCESS[$status] ?? 'The answer.', 'headers' => $headers];
+        if ($tagged) {
+            $success['headers']['ETag'] = ['$ref' => '#/components/headers/'.ContractFrame::ETAG];
+        }
         if ($body !== null) {
             $success['content'] = ['application/json' => ['schema' => $body]];
         }

@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  * answer holds no field of any person. Whether it left
  * every list, and each list that concerns it, with whether it is sent it now. Reading it changes nothing.
  */
-final readonly class ListAddressSubscriptions
+final readonly class ReadAddressSubscriptions
 {
     /**
      * @param  SubscriptionResources  $resources  The address and its lists.

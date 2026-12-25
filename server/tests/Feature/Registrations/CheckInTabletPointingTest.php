@@ -120,16 +120,17 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $this->point($at['event'], $here['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $this->point($other['event'], $there['hardware']->public_id, $other['teacher'])->assertStatus(200);
 
-        $listed = $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/checkInTablets', headers: $at['teacher'])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/checkInTablets', headers: $at['teacher'])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $listed = $this->listedTablets($at['event'], $at['teacher']);
 
-        $mine = array_values(array_filter((array) $listed->json('items'), static fn (array $item): bool => in_array($item['hardwareId'], [$here['hardware']->public_id, $there['hardware']->public_id, $idle['hardware']->public_id, $retired['hardware']->public_id], true)));
+        $mine = array_values(array_filter($listed, static fn (array $item): bool => in_array($item['hardwareId'], [$here['hardware']->public_id, $there['hardware']->public_id, $idle['hardware']->public_id, $retired['hardware']->public_id], true)));
         $byId = array_column($mine, null, 'hardwareId');
         $this->assertCount(3, $mine, 'The retired tablet and the reader are left out.');
         $this->assertSame([true, false], [$byId[$here['hardware']->public_id]['pointedHere'], $byId[$here['hardware']->public_id]['available']]);
         $this->assertSame([false, false], [$byId[$there['hardware']->public_id]['pointedHere'], $byId[$there['hardware']->public_id]['available']]);
         $this->assertSame([false, true], [$byId[$idle['hardware']->public_id]['pointedHere'], $byId[$idle['hardware']->public_id]['available']]);
         $this->assertSame(['etag', 'hardwareId', 'name', 'pointedHere', 'available'], array_keys($byId[$there['hardware']->public_id]), 'Nothing is said of the class another tablet reaches, nor where a tablet is to an instructor.');
-        $names = array_column((array) $listed->json('items'), 'name');
+        $names = array_column($listed, 'name');
         $sorted = $names;
         sort($sorted, SORT_STRING);
         $this->assertSame($sorted, $names, 'By name.');
@@ -140,10 +141,9 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
         [, $admin] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
-        $path = '/api/v1/sessions/'.$at['event']->public_id.'/checkInTablets';
 
-        $seen = array_column((array) $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->json('items'), null, 'hardwareId');
-        $unseen = array_column((array) $this->callOperation('GET', $path, headers: $at['teacher'])->assertStatus(200)->json('items'), null, 'hardwareId');
+        $seen = array_column($this->listedTablets($at['event'], $admin), null, 'hardwareId');
+        $unseen = array_column($this->listedTablets($at['event'], $at['teacher']), null, 'hardwareId');
 
         $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'location' => null, 'status' => 'online', 'pointedHere' => false, 'available' => true], ApiTestCase::withoutTags($seen[$tablet['hardware']->public_id]));
         $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'pointedHere' => false, 'available' => true], ApiTestCase::withoutTags($unseen[$tablet['hardware']->public_id]));

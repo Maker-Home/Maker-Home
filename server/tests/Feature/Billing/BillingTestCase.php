@@ -277,4 +277,26 @@ abstract class BillingTestCase extends PaymentsTestCase
     {
         return array_values($this->stored(Invoice::class)->where('payer_person_id', $payer->id)->where('type', LedgerInvoiceType::Renewal->value)->orderBy('id')->get()->all());
     }
+
+    /**
+     * Every renewal the list of renewals expected gives a caller for some days, read page by page to the last.
+     *
+     * @param  array<string, string>  $days  The days, as the list takes them: `from` and `until`, or `datePreset`.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return list<array<string, mixed>>
+     */
+    protected function upcomingRenewals(array $days, array $headers): array
+    {
+        $items = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/upcomingRenewals?'.http_build_query([...$days, 'limit' => 200, 'cursor' => $cursor]), headers: $headers)->assertStatus(200);
+            /** @var list<array<string, mixed>> $rows */
+            $rows = (array) $page->json('items');
+            $items = [...$items, ...$rows];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $items;
+    }
 }

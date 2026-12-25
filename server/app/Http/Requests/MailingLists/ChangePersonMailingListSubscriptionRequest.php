@@ -13,7 +13,7 @@ use App\Support\Contract\Example;
  */
 #[Describes('True for the person\'s address to be sent the list, false to leave it.', field: 'subscribed')]
 #[Example(['subscribed' => true])]
-final class ChangePersonSubscriptionRequest extends ApiRequest
+final class ChangePersonMailingListSubscriptionRequest extends ApiRequest
 {
     /**
      * The field.

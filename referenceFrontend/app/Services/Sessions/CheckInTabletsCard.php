@@ -24,19 +24,18 @@ use Illuminate\Http\Request;
 
 /**
  * The card "Check-in tablets" on a class's page (HW-11): every check-in tablet, read from
- * `listSessionCheckInTablets`, by name, with its location and status where the server gives them, and the
- * press each takes.
+ * `listSessionCheckInTablets` to its last page, by name, with its location and status where the server gives
+ * them, and the press each takes.
  *
- * The location and status are given only to a person who may see hardware. A tablet that is available
- * takes Point here, one pointed here takes Release behind its "are you sure" and says "Pointed here", and
- * one that is neither says "In use". No tablet: "No check-in tablets are set up." Where the person may not
- * point a tablet at the class (the list refused for its permission, or the class not one they may reach),
- * the card stays, with one Point a tablet drawn disabled and "You can't point a tablet at this class." Any
- * other refusal of the list is drawn in the server's words. Each press acts in place: it goes back to the
- * page it was pressed on, named by its route, and redraws the card alone. A refusal is drawn in the row of
- * the tablet pressed, or at the top of the card where that row is gone. Neither operation takes an
- * idempotency key: pointing a tablet pointed here already, or releasing one already released, changes
- * nothing.
+ * The location and status are given only to a person who may see hardware. A tablet that is available takes
+ * Point here, one pointed here takes Release behind its "are you sure" and says "Pointed here", and one that is
+ * neither says "In use". No tablet: "No check-in tablets are set up." Where the person may not point a tablet at
+ * the class (the list refused for its permission, or the class not one they may reach), the card stays, with one
+ * Point a tablet drawn disabled and "You can't point a tablet at this class." Any other refusal of the list is
+ * drawn in the server's words. Each press acts in place: it goes back to the page it was pressed on, named by
+ * its route, and redraws the card alone. A refusal is drawn in the row of the tablet pressed, or at the top of
+ * the card where that row is gone. Neither operation takes an idempotency key: pointing a tablet pointed here
+ * already, or releasing one already released, changes nothing.
  */
 final readonly class CheckInTabletsCard
 {
@@ -48,6 +47,9 @@ final readonly class CheckInTabletsCard
 
     /** @var array<string, string> The pages the card is drawn on, by the prefix of their routes: the route of each page, which takes `sessionId`; the teaching card's is its options, which hold the card. */
     public const array PAGES = ['portal.teaching' => 'portal.teaching.options', 'admin.sessions' => 'admin.sessions.show'];
+
+    /** The most tablets a page of the list holds: the largest the API gives. */
+    public const int PAGE = 200;
 
     /** The refusals that say the person may not point a tablet at the class. */
     private const array REFUSED_POINTING = [RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::NotFound];
@@ -67,6 +69,27 @@ final readonly class CheckInTabletsCard
         private UrlGenerator $urls,
     ) {}
 
+    /**
+     * Every tablet of the list, from its first page on to its last; or the refusal of a page.
+     *
+     * @param  CheckInTabletList|Refusal  $first  The first page, as it was read.
+     * @return list<CheckInTablet>|Refusal
+     */
+    private function everyPage(string $sessionId, CheckInTabletList|Refusal $first): array|Refusal
+    {
+        $page = $first;
+        $tablets = [];
+        while (! $page instanceof Refusal) {
+            $tablets = [...$tablets, ...$page->items];
+            if ($page->nextCursor === null) {
+                return $tablets;
+            }
+            $page = $this->api->listSessionCheckInTablets($sessionId, $page->nextCursor, self::PAGE);
+        }
+
+        return $page;
+    }
+
     /** The name a tablet's press is refused under, so its refusal is drawn in its row. */
     public static function form(string $hardwareId): string
     {
@@ -80,7 +103,7 @@ final readonly class CheckInTabletsCard
      */
     public function ask(string $sessionId): PendingCall
     {
-        return $this->pool->listSessionCheckInTablets($sessionId);
+        return $this->pool->listSessionCheckInTablets($sessionId, limit: self::PAGE);
     }
 
     /**
@@ -94,7 +117,7 @@ final readonly class CheckInTabletsCard
     {
         $faults = FormFaults::fromSession($this->session);
         $asked ??= $this->ask($sessionId);
-        $read = $asked instanceof CheckInTabletList ? $asked : $asked->answer();
+        $read = $this->everyPage($sessionId, $asked instanceof CheckInTabletList ? $asked : $asked->answer());
         if ($read instanceof Refusal) {
             $shown = $this->refusals->forPerson($read, 'listSessionCheckInTablets');
             $refusedPointing = in_array($shown->knownCode(), self::REFUSED_POINTING, true);
@@ -103,7 +126,7 @@ final readonly class CheckInTabletsCard
         }
         $tablets = [];
         $drawn = [];
-        foreach ($read->items as $tablet) {
+        foreach ($read as $tablet) {
             $at = ['sessionId' => $sessionId, 'hardwareId' => $tablet->hardwareId];
             $drawn[] = self::form($tablet->hardwareId);
             $tablets[] = [

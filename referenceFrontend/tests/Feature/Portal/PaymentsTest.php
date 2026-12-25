@@ -161,7 +161,7 @@ final class PaymentsTest extends CheckoutTestCase
             $this->assertSame([], $this->api->callsTo('GET', $this->person().$read), $read.' comes with the account or the person.');
         }
         $this->assertSame([['include' => 'recurringItems']], array_column($this->api->callsTo('GET', $this->person()), 'query'), 'The person is read once, with their recurring items.');
-        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The ways to pay are read once for each use the forms draw.');
+        $this->assertSame([['limit' => '200', 'use' => 'recurringCharges'], ['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The ways to pay are read once for each use the forms draw.');
         $page->assertDontSee('data-testid="invoiceReassigned"', false);
     }
 
@@ -482,7 +482,7 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/invoices/'.$this->invoiceId, 200, $this->invoice());
-        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
 
         $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts')->assertRedirect('/portal/payments');
         $this->scriptPage();
@@ -524,7 +524,7 @@ final class PaymentsTest extends CheckoutTestCase
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'The reauthentication is begun.');
         $this->assertNull(session(CheckoutSessions::SESSION), 'No checkout is kept until the reauthentication is given.');
-        $this->assertSame([['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'Replace the card asks recurring charges.');
+        $this->assertSame([['limit' => '200', 'use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'Replace the card asks recurring charges.');
         $this->assertSame([], $this->api->callsTo('DELETE', $this->person().'/paymentMethods/'.$this->methodId));
     }
 
@@ -597,13 +597,13 @@ final class PaymentsTest extends CheckoutTestCase
 
         $this->get('/portal/payments')->assertOk()->assertDontSee('Pay with</legend>', false);
         $asked = array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query');
-        $this->assertSame(array_values(array_unique([['use' => 'recurringCharges'], ['use' => $use]], SORT_REGULAR)), $asked, 'Replace the card asks recurring charges, and the invoice its own use, each once.');
+        $this->assertSame(array_values(array_unique([['limit' => '200', 'use' => 'recurringCharges'], ['limit' => '200', 'use' => $use]], SORT_REGULAR)), $asked, 'Replace the card asks recurring charges, and the invoice its own use, each once.');
 
         $this->api->respond('GET', '/api/v1/invoices/'.$this->invoiceId, 200, ['checkoutUse' => $use] + $this->invoice());
         $this->api->respond('POST', '/api/v1/checkouts', 201, $this->started());
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts')->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame(['use' => $use], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query')[count($asked)], 'The press asks the use of the invoice as read again.');
+        $this->assertSame(['limit' => '200', 'use' => $use], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query')[count($asked)], 'The press asks the use of the invoice as read again.');
     }
 
     public function test_pay_with_a_new_card_that_saves_the_card_and_save_a_card_ask_the_plugins_offered_for_recurring_charges(): void
@@ -615,7 +615,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['saveMethod' => '1'])->assertRedirect('/checkout/'.$this->checkoutId);
         $this->post('/portal/payments/method-saves')->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame([['use' => 'recurringCharges'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'recurringCharges'], ['limit' => '200', 'use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.$this->invoiceId), 'A checkout that saves the card asks recurring charges whatever the invoice says.');
     }
 

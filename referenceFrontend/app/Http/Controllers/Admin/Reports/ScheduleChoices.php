@@ -10,6 +10,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginList;
 use App\ApiClient\PluginState;
+use App\ApiClient\Refusal;
 use App\ApiClient\Report;
 use App\ApiClient\ReportList;
 use App\ApiClient\Role;
@@ -75,7 +76,7 @@ final class ScheduleChoices implements PooledReader
             return;
         }
         $this->asked = true;
-        $this->askedReports = $this->pool->listReports();
+        $this->askedReports = $this->pool->listReports(limit: ListReports::PAGE);
         $this->askedRoles = $this->access->mayCall('listRoles') ? $this->pool->listRoles(null, self::MOST) : null;
         $this->askedTransports = $this->access->mayCall('listPlugins') ? $this->pool->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST) : null;
     }
@@ -101,12 +102,12 @@ final class ScheduleChoices implements PooledReader
     public function reports(): array|ShownRefusal
     {
         $this->ask();
-        $reports = $this->askedReports?->answer() ?? $this->pool->listReports()->answer();
-        if (! $reports instanceof ReportList) {
+        $reports = ListReports::every($this->pool, $this->askedReports?->answer() ?? $this->pool->listReports(limit: ListReports::PAGE)->answer());
+        if ($reports instanceof Refusal) {
             return $this->refusals->forPerson($reports, 'listReports');
         }
         $byKey = [];
-        foreach ($reports->items as $report) {
+        foreach ($reports as $report) {
             $byKey[$report->key] = $report;
         }
 

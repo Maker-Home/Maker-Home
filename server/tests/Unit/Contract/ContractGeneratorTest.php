@@ -73,7 +73,8 @@ final class ContractGeneratorTest extends TestCase
 
         $this->assertSame(['201', '400', '401', '403', '409', '413', '422', '429', '500', '503'], array_map('strval', array_keys($responses)));
         $this->assertSame(['$ref' => '#/components/schemas/sketchResource'], $responses['201']['content']['application/json']['schema']);
-        $this->assertSame(['Cache-Control', 'MH-Request-Id'], array_keys($responses['201']['headers']));
+        $this->assertSame(['Cache-Control', 'MH-Request-Id', 'ETag'], array_keys($responses['201']['headers']), 'A record that carries a tag sends it as ETag.');
+        $this->assertSame(['$ref' => '#/components/headers/etag'], $responses['201']['headers']['ETag']);
         $this->assertSame(['$ref' => '#/components/responses/invalidArgument'], $responses['400']);
         $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'reauthenticationNeeded', 'addressBlocked', 'addressNotAllowed', 'roleHolder'], $responses['403']['x-refusalCodes']);
         $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight', 'takenByAnother'], $responses['409']['x-refusalCodes'], 'The layer\'s refusals are under the operation that can give them.');
@@ -86,6 +87,8 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['204', '400', '401', '403', '404', '409', '413', '429', '500', '503'], array_map('strval', array_keys($remove)), 'null|Refusal answers with no body, or a refusal.');
         $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'addressBlocked', 'addressNotAllowed'], $remove['403']['x-refusalCodes'], 'No reauthentication is asked, so none is refused.');
         $this->assertArrayNotHasKey('content', $remove['204']);
+        $this->assertArrayNotHasKey('ETag', $remove['204']['headers'], 'No body, no tag.');
+        $this->assertArrayNotHasKey('ETag', $this->contract()['paths']['/api/v1/sketches']['get']['responses']['200']['headers'], 'A page of a list carries no tag of its own.');
         $this->assertSame(['takenByAnother'], $remove['409']['x-refusalCodes']);
     }
 
@@ -301,7 +304,7 @@ final class ContractGeneratorTest extends TestCase
             'listSessionCheckInTablets' => 'registrations', 'pointCheckInTablet' => 'registrations', 'releaseCheckInTablet' => 'registrations', 'createHardwareSignatureRequest' => 'registrations',
             'listPersonSignatureRequests' => 'agreements', 'createPersonSignatureRequest' => 'agreements',
             'correctTimeEntry' => 'instructorPay',
-            'listPersonRequirements' => 'people',
+            'readPersonRequirements' => 'people',
             'retryJobQueueItem' => 'system',
             'recordHandedOverMethods' => 'billingSwitch',
             'sendEmailConfirmationLink' => 'people',

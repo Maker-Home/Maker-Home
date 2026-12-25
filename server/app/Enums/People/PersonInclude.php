@@ -60,7 +60,7 @@ enum PersonInclude: string implements RecordIncludeName
     /** The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them. */
     case Violations = 'violations';
 
-    /** What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, as listPersonRequirements answers it naming no certification. */
+    /** What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, one object, as readPersonRequirements answers it naming no certification. */
     case Requirements = 'requirements';
 
     /** The person's registration blocks, of every status, fifty to a page, as listRegistrationBlocks lists them with the person as its filter. */

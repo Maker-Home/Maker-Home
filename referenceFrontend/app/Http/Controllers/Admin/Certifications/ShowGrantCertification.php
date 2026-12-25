@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * in its query, that one is chosen and the form goes back to that page. The form carries an idempotency key
  * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press after
  * an unsure answer grants once. Drawn again after a grant was refused for requirements not met, it reads what
- * that certification requires of the person (listPersonRequirements) and warns of each they do not have, with
+ * that certification requires of the person (readPersonRequirements) and warns of each they do not have, with
  * what asks it, in place of the refusal, and its Save is Grant anyway, which sends the same form past them
  * ({@see GrantCertification::OVERRIDE}); drawing it leaves the offer in the session that lets that sending
  * carry the override ({@see GrantCertification::offer()}). After Grant anyway was sent with an outcome not
@@ -131,12 +131,12 @@ final readonly class ShowGrantCertification
         if ($code !== RefusalCode::RequirementsNotMet && ! $overrideRefused && ! $unsure) {
             return $none;
         }
-        $requirements = $this->pool->listPersonRequirements($personId, $certificationId)->answer();
+        $requirements = $this->pool->readPersonRequirements($personId, $certificationId)->answer();
         $missing = null;
         if ($requirements instanceof Refusal) {
-            $this->refusals->forPerson($requirements, 'listPersonRequirements');
+            $this->refusals->forPerson($requirements, 'readPersonRequirements');
         } else {
-            $unmet = array_values(array_filter($requirements->items, static fn (PersonRequirement $one): bool => ! $one->met));
+            $unmet = array_values(array_filter($requirements->requirements, static fn (PersonRequirement $one): bool => ! $one->met));
             $missing = $unmet === [] ? null : $unmet;
         }
 

@@ -13,7 +13,7 @@ use App\ApiClient\RequirementType;
 
 /**
  * What onboarding asks of a person before it grants (MEM-22, CERT-15, ACC-30): the joined list
- * of each certification the step Grant is for, as the server answers it (`listPersonRequirements`), what the
+ * of each certification the step Grant is for, as the server answers it (`readPersonRequirements`), what the
  * areas that mark it as required require first and then its own, each list in its order. A requirement two
  * certifications share, such as an agreement the area above both requires, is one step: an agreement by its
  * document, the ID check once, and a credential by what it accepts. Whether each is met is the server's
@@ -39,11 +39,11 @@ final readonly class OnboardingRequirements
         $seen = [];
         $each = [];
         foreach (array_chunk($certificationIds, self::MOST) as $chunk) {
-            $read = $api->listPersonRequirements($personId, implode(',', $chunk));
+            $read = $api->readPersonRequirements($personId, implode(',', $chunk));
             if ($read instanceof Refusal) {
                 return $read;
             }
-            foreach ($read->items as $requirement) {
+            foreach ($read->requirements as $requirement) {
                 $identity = self::identity($requirement);
                 if (! isset($seen[$identity])) {
                     $seen[$identity] = true;
@@ -65,14 +65,14 @@ final readonly class OnboardingRequirements
      */
     public static function ofTheTool(ApiClient $api, string $personId, ?string $programId): array|Refusal
     {
-        $read = $api->listPersonRequirements($personId, null, $programId);
+        $read = $api->readPersonRequirements($personId, null, $programId);
         if ($read instanceof Refusal) {
             return $read;
         }
 
         return [
             'granted' => array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $read->certifications),
-            'requirements' => $read->items,
+            'requirements' => $read->requirements,
         ];
     }
 

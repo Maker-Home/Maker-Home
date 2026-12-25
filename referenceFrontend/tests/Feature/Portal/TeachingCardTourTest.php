@@ -44,7 +44,7 @@ final class TeachingCardTourTest extends PortalTestCase
     {
         parent::setUp();
         foreach ([A::id(self::CLASS_WORD), C::PRACTICE] as $class) {
-            $this->api->fallback('GET', '/api/v1/sessions/'.$class.'/checkInTablets', 200, ['items' => []]);
+            $this->api->fallback('GET', '/api/v1/sessions/'.$class.'/checkInTablets', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         }
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));

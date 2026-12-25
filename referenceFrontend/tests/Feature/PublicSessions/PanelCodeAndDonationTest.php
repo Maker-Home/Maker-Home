@@ -268,7 +268,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->api->respond('PUT', $purchases.'/discountCode', 200, [...self::purchase($purchaseId, 12000, ['discountCodeApplied' => true]), 'etag' => '"r2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b"']);
         $this->api->respond('PUT', $purchases.'/donation', 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
         $this->api->respond('GET', $purchases, 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
-        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('POST', $purchases.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => MemberSide::ANOTHER])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);

@@ -47,7 +47,7 @@ final class PersonPageAnswers
             [$person.'/noShows', 200, $empty],
             ['/api/v1/registrationBlocks', 200, $empty],
             [$person.'/activity', 200, [...$empty, 'offeredTypes' => [], 'waitingOnReauthentication' => []]],
-            [$person.'/requirements', 200, RequirementAnswers::list($personId, [], [])],
+            [$person.'/requirements', 200, RequirementAnswers::read($personId, [], [])],
             [$person.'/note', 200, ['personId' => $personId, 'etag' => '"r6f1ed002ab5595859014ebf0951522d9"', 'text' => null, 'updatedAt' => null]],
             [$person.'/violations', 200, $empty],
             ['/api/v1/settings', 200, [...$empty, 'items' => [ViolationAnswers::setting('violationSuspendAtPoints', 2), ViolationAnswers::setting('violationEndAtPoints', 3)]]],

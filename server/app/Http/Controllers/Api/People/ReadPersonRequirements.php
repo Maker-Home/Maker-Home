@@ -8,10 +8,10 @@ use App\Contracts\Authorizer;
 use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Http\Requests\People\ListPersonRequirementsRequest;
+use App\Http\Requests\People\ReadPersonRequirementsRequest;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\PersonRequirement;
-use App\Http\Resources\Requirements\PersonRequirementList;
+use App\Http\Resources\Requirements\PersonRequirements;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationReferences;
@@ -43,7 +43,7 @@ use App\Support\Refusal;
  * certifications read. No relationship gives the read (CERT-15): an instructor reaches their student, whom they may
  * see (PRM-15), and is then asked what their program carries, as anyone is.
  */
-final readonly class ListPersonRequirements
+final readonly class ReadPersonRequirements
 {
     /**
      * @param  Authorizer  $permissions  Whether the caller may grant.
@@ -63,18 +63,18 @@ final readonly class ListPersonRequirements
     ) {}
 
     /**
-     * @param  ListPersonRequirementsRequest  $request  The certifications, or the program the onboarding tool is opened for.
+     * @param  ReadPersonRequirementsRequest  $request  The certifications, or the program the onboarding tool is opened for.
      * @param  Person  $personId  The person the path named.
-     * @return PersonRequirementList|Refusal Naming the certifications: a refusal with code `permissionMissing`
-     *                                       naming the permission to grant for a caller who may grant nothing,
-     *                                       and `unknownReference` naming `certificationId` for a certification
-     *                                       not found, deleted, or one the caller may not grant. Naming none:
-     *                                       `permissionMissing` for a caller who may act on the person in no step
-     *                                       of the onboarding tool, and `unknownReference` naming `programId` for
-     *                                       a program not in use or one through which the caller does not reach
-     *                                       the person.
+     * @return PersonRequirements|Refusal Naming the certifications: a refusal with code `permissionMissing`
+     *                                    naming the permission to grant for a caller who may grant nothing,
+     *                                    and `unknownReference` naming `certificationId` for a certification
+     *                                    not found, deleted, or one the caller may not grant. Naming none:
+     *                                    `permissionMissing` for a caller who may act on the person in no step
+     *                                    of the onboarding tool, and `unknownReference` naming `programId` for
+     *                                    a program not in use or one through which the caller does not reach
+     *                                    the person.
      */
-    public function __invoke(ListPersonRequirementsRequest $request, Person $personId): PersonRequirementList|Refusal
+    public function __invoke(ReadPersonRequirementsRequest $request, Person $personId): PersonRequirements|Refusal
     {
         $caller = Caller::of($request);
         $ids = $request->certificationIds();
@@ -96,11 +96,11 @@ final readonly class ListPersonRequirements
      * permission the read asked of them ({@see RecordPermissions::notPermitted()}), which tells them nothing of the
      * person they do not see already.
      *
-     * @param  ListPersonRequirementsRequest  $request  The call.
+     * @param  ReadPersonRequirementsRequest  $request  The call.
      * @param  Person  $person  The person the path named.
-     * @param  PersonRequirementList|Refusal  $result  The read's answer, or the tool's refusal to open.
+     * @param  PersonRequirements|Refusal  $result  The read's answer, or the tool's refusal to open.
      */
-    private function asAtRecords(ListPersonRequirementsRequest $request, Person $person, PersonRequirementList|Refusal $result): PersonRequirementList|Refusal
+    private function asAtRecords(ReadPersonRequirementsRequest $request, Person $person, PersonRequirements|Refusal $result): PersonRequirements|Refusal
     {
         if (! $result instanceof Refusal || $result->code !== RefusalCode::PermissionMissing || ! $result->permission instanceof Permission) {
             return $result;
@@ -120,7 +120,7 @@ final readonly class ListPersonRequirements
      * @param  Person  $person  The person the path named.
      * @param  list<string>  $ids  The certifications' ids, as sent.
      */
-    private function named(Caller $caller, Person $person, array $ids): PersonRequirementList|Refusal
+    private function named(Caller $caller, Person $person, array $ids): PersonRequirements|Refusal
     {
         $grants = $this->permissions->checkOperation($caller, Permission::CertificationsCertificationHoldingCreate);
         if ($grants instanceof Refusal) {
@@ -130,7 +130,7 @@ final readonly class ListPersonRequirements
         if ($scope !== null) {
             return $scope;
         }
-        $certifications = $this->references->certificationsToRead($caller, Permission::CertificationsCertificationHoldingCreate, $ids, ListPersonRequirementsRequest::FIELD);
+        $certifications = $this->references->certificationsToRead($caller, Permission::CertificationsCertificationHoldingCreate, $ids, ReadPersonRequirementsRequest::FIELD);
         if ($certifications instanceof Refusal) {
             return $certifications;
         }
@@ -145,6 +145,6 @@ final readonly class ListPersonRequirements
             }
         }
 
-        return new PersonRequirementList(Reference::of($person), $summaries, $items);
+        return new PersonRequirements(Reference::of($person), $summaries, $items);
     }
 }

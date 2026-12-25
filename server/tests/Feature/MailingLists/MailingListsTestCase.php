@@ -9,7 +9,7 @@ use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Links\ExchangeSinglePurposeLinkRequest;
 use App\Http\Requests\MailingLists\ChangeAddressSubscriptionsRequest;
 use App\Http\Requests\MailingLists\ChangeMailingListRequest;
-use App\Http\Requests\MailingLists\ChangePersonSubscriptionRequest;
+use App\Http\Requests\MailingLists\ChangePersonMailingListSubscriptionRequest;
 use App\Http\Requests\MailingLists\CreateMailingListRequest;
 use App\Http\Requests\MailingLists\RequestListSubscriptionRequest;
 use App\Http\Requests\MailingLists\UnsubscribeOneClickRequest;
@@ -51,7 +51,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [
-        RequestListSubscriptionRequest::class, ChangeAddressSubscriptionsRequest::class, ChangePersonSubscriptionRequest::class,
+        RequestListSubscriptionRequest::class, ChangeAddressSubscriptionsRequest::class, ChangePersonMailingListSubscriptionRequest::class,
         CreateMailingListRequest::class, ChangeMailingListRequest::class, UnsubscribeOneClickRequest::class, ExchangeSinglePurposeLinkRequest::class,
     ];
 

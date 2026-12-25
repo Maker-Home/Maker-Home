@@ -52,14 +52,22 @@ final class WholeReportsCatalogueTest extends ReportsTestCase
     }
 
     /**
-     * The keys the catalogue lists to a caller.
+     * The keys the catalogue lists to a caller, read to its last page.
      *
      * @param  array<string, string>  $as  The caller's headers.
      * @return list<string>
      */
     private function catalogue(array $as): array
     {
-        return array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $as)->assertStatus(200)->json('items'), 'key');
+        $keys = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/reports?'.http_build_query(['limit' => 200, 'cursor' => $cursor]), null, $as)->assertStatus(200);
+            $keys = [...$keys, ...array_column((array) $page->json('items'), 'key')];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $keys;
     }
 
     /**

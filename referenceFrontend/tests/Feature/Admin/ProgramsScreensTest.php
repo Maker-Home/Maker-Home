@@ -1448,7 +1448,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             'GET /api/v1/organization',
             'GET /api/v1/programs/membersx include',
             'GET /api/v1/programs/membersx/instructors limit,returnTotalSize',
-            'GET /api/v1/rosterTypes',
+            'GET /api/v1/rosterTypes limit',
             'GET /api/v1/profileFields limit',
             'GET /api/v1/documents limit',
             'GET /api/v1/sessions limit,programId,returnTotalSize,state,until',

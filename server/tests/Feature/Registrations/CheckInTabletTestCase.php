@@ -162,6 +162,28 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
     }
 
     /**
+     * Every tablet the list of a class's check-in tablets gives a caller, read page by page to the last.
+     *
+     * @param  Session  $session  The class.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return list<array<string, mixed>>
+     */
+    protected function listedTablets(Session $session, array $as): array
+    {
+        $items = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/checkInTablets?'.http_build_query(['limit' => 200, 'cursor' => $cursor]), headers: $as)->assertStatus(200);
+            /** @var list<array<string, mixed>> $rows */
+            $rows = (array) $page->json('items');
+            $items = [...$items, ...$rows];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $items;
+    }
+
+    /**
      * Release a tablet from a class, as a caller.
      *
      * @param  Session  $session  The class.

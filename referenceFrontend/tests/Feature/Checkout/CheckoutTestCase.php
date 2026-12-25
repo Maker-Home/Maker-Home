@@ -155,7 +155,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected function plugins(string $presents = 'fields', bool $savesMethod = true): array
     {
-        return ['items' => [['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => $presents, 'savesMethod' => $savesMethod]]];
+        return ['items' => [['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => $presents, 'savesMethod' => $savesMethod]], 'nextCursor' => null, 'previousCursor' => null];
     }
 
     /**
@@ -169,7 +169,7 @@ abstract class CheckoutTestCase extends PortalTestCase
         return ['items' => [
             ['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true],
             ['id' => A::id('secondPlugin'), 'etag' => '"r1b7f0a6c2d9e43f58a2c6d0e9f1b3a47"', 'name' => 'Second payments', 'presents' => 'redirect', 'savesMethod' => true],
-        ]];
+        ], 'nextCursor' => null, 'previousCursor' => null];
     }
 
     /**

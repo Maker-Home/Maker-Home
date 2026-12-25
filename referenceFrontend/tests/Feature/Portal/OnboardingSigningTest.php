@@ -306,7 +306,7 @@ final class OnboardingSigningTest extends PortalTestCase
                 }
             }
         }
-        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, $items));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::read(self::NEW_MEMBER, $items));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 

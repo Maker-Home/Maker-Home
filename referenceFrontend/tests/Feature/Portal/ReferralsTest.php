@@ -87,7 +87,7 @@ final class ReferralsTest extends PortalTestCase
     {
         $this->signIn(false);
 
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/listSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/mailingListSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
         $lists = $this->get('/portal/lists')->assertOk();
         $this->assertStringContainsString('>Billing</span>', self::barOf($lists), 'The bar read is the real one.');
         $this->assertStringNotContainsString('>Referrals</span>', self::barOf($lists));

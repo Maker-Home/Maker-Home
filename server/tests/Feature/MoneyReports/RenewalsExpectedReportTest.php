@@ -65,8 +65,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $this->renewing($this->namedPayer('Fenwright'), MembershipTermDays::after($today, 3));
         [, $as] = $this->signedIn(self::READER);
 
-        $listed = $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 13 * 7 - 1), headers: $as)->assertStatus(200)->json('items');
-        $this->assertIsArray($listed);
+        $listed = $this->upcomingRenewals(['from' => $today, 'until' => MembershipTermDays::after($today, 13 * 7 - 1)], $as);
         $expected = array_map(static fn (array $item): array => [
             $item['dueOn'],
             $item['payer']['id'],
@@ -111,8 +110,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $this->paidMembership($payer, $otherPlan, MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
         [, $as] = $this->signedIn(self::READER);
 
-        $listed = $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$due.'&until='.$due, headers: $as)->assertStatus(200)->json('items');
-        $this->assertIsArray($listed);
+        $listed = $this->upcomingRenewals(['from' => $due, 'until' => $due], $as);
         $mine = array_values(array_filter($listed, fn (array $item): bool => $item['payer']['id'] === $this->publicIdOf($payer->id)));
         $this->assertCount(1, $mine);
         $this->assertCount(2, $mine[0]['things'], 'Both items are listed.');

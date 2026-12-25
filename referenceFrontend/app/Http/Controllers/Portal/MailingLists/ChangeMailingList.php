@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\MailingLists;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangePersonSubscriptionRequest;
+use App\ApiClient\ChangePersonMailingListSubscriptionRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /portal/lists/{mailingListId}`: join a mailing list or leave it (MSG-5,
- * `changePersonSubscription`), at the email address known to be the person's, which needs no email to
+ * `changePersonMailingListSubscription`), at the email address known to be the person's, which needs no email to
  * confirm it. The form's one field says which; a choice that changes nothing writes nothing. Back to the
  * page, which says what was done, or shows the API's refusal above the lists.
  */
@@ -52,9 +52,9 @@ final readonly class ChangeMailingList
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowMailingLists::FORM, $page);
         }
         $subscribed = FormInput::ticked($request, self::SUBSCRIBED_FIELD);
-        $changed = $this->api->changePersonSubscription($token->person->id, $mailingListId, new ChangePersonSubscriptionRequest($subscribed));
+        $changed = $this->api->changePersonMailingListSubscription($token->person->id, $mailingListId, new ChangePersonMailingListSubscriptionRequest($subscribed));
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changePersonSubscription', ShowMailingLists::FORM, $page);
+            return $this->outcome->refused($request, $changed, 'changePersonMailingListSubscription', ShowMailingLists::FORM, $page);
         }
 
         return $this->outcome->shown($request, $page, ShowMailingLists::LISTS);

@@ -133,7 +133,7 @@ final readonly class ShowProgram
         $askedInstructors = $event ? null : $this->instructors->ask($programId, $instructorsCursor);
         $askedChannel = $this->channel->ask($program);
         $askedExpiring = $program->demand !== null ? $this->expiring->ask() : null;
-        $askedRosterTypes = $this->pool->listRosterTypes();
+        $askedRosterTypes = $this->choices->askRosterTypes();
         $askedFields = $this->editableFields->ask();
         $askedAreas = $this->accessChoices->askAreas($this->pool);
         $askedTools = $this->accessChoices->askTools($this->pool);

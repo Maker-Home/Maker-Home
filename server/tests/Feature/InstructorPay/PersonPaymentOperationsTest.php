@@ -159,7 +159,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->taughtLine($sooner, 9000, approved: false);
         [, $as] = $this->treasurer();
 
-        $items = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/personPaymentsDue', headers: $as)->assertStatus(200)->json('items'), static fn (array $item): bool => in_array($item['person']['id'], [$later->public_id, $sooner->public_id], true)));
+        $items = array_values(array_filter($this->everyDue($as), static fn (array $item): bool => in_array($item['person']['id'], [$later->public_id, $sooner->public_id], true)));
 
         $this->assertSame([$sooner->public_id, $later->public_id], array_column(array_column($items, 'person'), 'id'), 'By name.');
         $this->assertSame([4000, 3000], array_column(array_column($items, 'amount'), 'amount'), 'A line that waits is not owed yet.');
@@ -222,10 +222,29 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
      */
     private function dueOf(Person $instructor, array $as): array
     {
-        $items = (array) $this->callOperation('GET', '/api/v1/personPaymentsDue', headers: $as)->assertStatus(200)->json('items');
-
         /** @var list<array<string, mixed>> */
-        return array_values(array_filter($items, static fn (array $item): bool => $item['person']['id'] === $instructor->public_id));
+        return array_values(array_filter($this->everyDue($as), static fn (array $item): bool => $item['person']['id'] === $instructor->public_id));
+    }
+
+    /**
+     * Every item of what is owed, read page by page to the last.
+     *
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return list<array<string, mixed>>
+     */
+    private function everyDue(array $as): array
+    {
+        $items = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/personPaymentsDue?'.http_build_query(['limit' => 200, 'cursor' => $cursor]), headers: $as)->assertStatus(200);
+            /** @var list<array<string, mixed>> $rows */
+            $rows = (array) $page->json('items');
+            $items = [...$items, ...$rows];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $items;
     }
 
     /**

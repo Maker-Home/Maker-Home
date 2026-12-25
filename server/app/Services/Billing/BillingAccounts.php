@@ -35,6 +35,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Billing\BillingRunRow;
@@ -75,6 +76,7 @@ final readonly class BillingAccounts
      * @param  LegacySubscriptionResources  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
      * @param  MembershipDueItems  $due  The memberships whose renewal is held.
      * @param  RenewalHolds  $holds  Why a membership is not renewed by itself.
+     * @param  CursorPager  $pager  Pages the renewals expected.
      */
     public function __construct(
         private BillingSchedule $schedule,
@@ -91,6 +93,7 @@ final readonly class BillingAccounts
         private LegacySubscriptionResources $legacySubscriptions,
         private MembershipDueItems $due,
         private RenewalHolds $holds,
+        private CursorPager $pager,
     ) {}
 
     /**
@@ -137,28 +140,33 @@ final readonly class BillingAccounts
     }
 
     /**
-     * The renewals expected on the days from one day to another, both included, the soonest first, at
-     * list price: each payer's things that fall due on a day of them, as things stand now, and each
+     * One page of the renewals expected on the days from one day to another, both included, the soonest
+     * first, at list price: each payer's things that fall due on a day of them, as things stand now, and each
      * membership whose renewal is held on its day, listed with its reasons and left out of the total. A
      * renewal a free month covers is listed, marked, and left out of the total, and the renewals past the
-     * free months left are listed on their days.
+     * free months left are listed on their days. Held whole and paged by the shared pager, and the payers of
+     * the page's rows alone are named, each only to a caller who may be given them.
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $until  The last day, `Y-m-d`.
+     * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who asks.
-     * @return list<BillingUpcomingRenewal>
+     * @return Page<BillingUpcomingRenewal>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function upcoming(string $from, string $until, Caller $caller): array
+    public function upcoming(string $from, string $until, PageRequest $page, Caller $caller): Page|Refusal
     {
-        $expected = $this->expectedRenewals($from, $until);
-        $payers = $this->payersNamed(array_values(array_unique(array_map(static fn (ExpectedRenewal $renewal): string => $renewal->payerId, $expected))), $caller);
+        $sliced = $this->pager->slice($this->expectedRenewals($from, $until), $page, static fn (ExpectedRenewal $renewal): string => $renewal->dueOn.':'.$renewal->payerId, boundTo: 'upcomingRenewals:'.$from.':'.$until);
+        if ($sliced instanceof Refusal) {
+            return $sliced;
+        }
+        $payers = $this->payersNamed(array_values(array_unique(array_map(static fn (ExpectedRenewal $renewal): string => $renewal->payerId, $sliced->items))), $caller);
 
-        return array_map(static fn (ExpectedRenewal $renewal): BillingUpcomingRenewal => new BillingUpcomingRenewal(
+        return $sliced->withItems(array_map(static fn (ExpectedRenewal $renewal): BillingUpcomingRenewal => new BillingUpcomingRenewal(
             $renewal->dueOn,
             $payers[$renewal->payerId] ?? null,
             $renewal->things,
             MoneyResource::of($renewal->listTotal),
-        ), $expected);
+        ), $sliced->items));
     }
 
     /**

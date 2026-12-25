@@ -599,8 +599,7 @@ final class FreeMonthRenewalTest extends BillingTestCase
      */
     private function expected(array $headers, Membership $membership, string $from, string $until): array
     {
-        $items = $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$from.'&until='.$until, headers: $headers)->assertStatus(200)->json('items');
-        $this->assertIsArray($items);
+        $items = $this->upcomingRenewals(['from' => $from, 'until' => $until], $headers);
 
         return array_values(array_filter($items, static fn (array $item): bool => in_array($membership->public_id, array_column($item['things'], 'forId'), true)));
     }

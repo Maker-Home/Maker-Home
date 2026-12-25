@@ -14,7 +14,7 @@ use App\Services\MailingLists\SubscriptionResources;
  * sent it now. Only the person reads it, signed in or by their personal token. A person with no address
  * known to be theirs is sent nothing, and is shown no list.
  */
-final readonly class ListPersonSubscriptions
+final readonly class ReadPersonMailingListSubscriptions
 {
     /**
      * @param  SubscriptionResources  $resources  The person's lists.

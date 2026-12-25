@@ -10,7 +10,8 @@
  * first-party declaration given a value; a limit counted by target on a class that counts none, and one
  * counted by a field inside the input; a rate limit class given a second word that is not the one it takes; an idempotency key required where none is kept; an idempotency
  * key kept for an operation whose answer may be a stored file; a write given the person its path
- * names that does not say it names them; a list with a filter that says nothing of what it reads; and,
+ * names that does not say it names them; a list with a filter that says nothing of what it reads; a page of a
+ * list answered by an operation not named for a list, which takes none of the page's fields; and,
  * open to a personal token, an operation whose answer carries a secret and one that acts on the caller's own
  * sign-in; and the record's version tag declared on a GET, twice, outside its forms, and beside keeping its
  * own transactions.
@@ -42,6 +43,7 @@ use Tests\Support\Api\People\ForgetSamplePerson;
 use Tests\Support\Api\People\ListSampleFeedUrls;
 use Tests\Support\Api\People\ListSamples;
 use Tests\Support\Api\People\MakeSampleFeedUrl;
+use Tests\Support\Api\People\ReadSamplePage;
 use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\Unit\Contract\Samples\People\ReadSketchPicture;
 
@@ -119,6 +121,12 @@ Route::post('/keptFile', ReadSketchPicture::class)->middleware([
     KeepIdempotency::class,
 ]);
 Route::get('/samples', ListSamples::class)->middleware([
+    CheckPermission::byPath(resource: 'personList'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/samplePages', ReadSamplePage::class)->middleware([
     CheckPermission::byPath(resource: 'personList'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

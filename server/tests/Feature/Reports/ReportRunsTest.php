@@ -37,10 +37,10 @@ final class ReportRunsTest extends ReportsTestCase
         [, $reports] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
 
-        $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $reports)->assertStatus(200)->json('items'), 'key'));
+        $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $reports)->assertStatus(200)->json('items'), 'key'));
         $this->callOperation('GET', '/api/v1/reports/peopleList', null, $reports)->assertStatus(403)->assertJsonPath('error.permission', 'members.personList.view');
 
-        $response = $this->callOperation('GET', '/api/v1/reports', null, $admin)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/reports?limit=200', null, $admin)->assertStatus(200);
         $this->assertRespondsAsDeclared($response);
         $keys = array_column((array) $response->json('items'), 'key');
         $this->assertContains('peopleList', $keys);
@@ -278,7 +278,7 @@ final class ReportRunsTest extends ReportsTestCase
         $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $without)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $without)->json('items'), 'key'));
+        $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $without)->json('items'), 'key'));
 
         $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $with)->assertStatus(202);
         $this->assertContains($person->public_id, array_column((array) $response->json('result.rows'), 'personId'));

@@ -22,7 +22,7 @@ final class MailingListsTest extends PortalTestCase
      */
     private function lists(): string
     {
-        return '/api/v1/people/'.$this->personId.'/listSubscriptions';
+        return '/api/v1/people/'.$this->personId.'/mailingListSubscriptions';
     }
 
     /**

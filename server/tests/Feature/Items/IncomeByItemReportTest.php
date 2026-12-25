@@ -140,7 +140,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
             ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyPaymentView->value);
 
         $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
-        $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $key)->assertStatus(200)->json('items'), 'key');
+        $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $key)->assertStatus(200)->json('items'), 'key');
         $this->assertContains('incomeByItem', $keys);
         $given = $this->callOperation('POST', '/api/v1/reports/incomeByItem/runs', $period, $key)->assertStatus(202);
         $this->assertRespondsAsDeclared($given);

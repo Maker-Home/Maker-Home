@@ -33,7 +33,7 @@ use App\Enums\Integrations\ServerPart;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Http\Resources\System\PluginInterface;
 use App\Http\Resources\System\PluginInterfaceAbility;
-use App\Http\Resources\System\PluginInterfaceList;
+use App\Http\Resources\System\PluginInterfaceSpecification;
 use App\Http\Resources\System\PluginManifestField;
 use App\Http\Resources\System\PluginMethod;
 use App\Http\Resources\System\PluginObject;
@@ -43,7 +43,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\PluginManifest;
 
 /**
- * The server's plugin interfaces, as `listPluginInterfaces` publishes them (INT-19): read
+ * The server's plugin interfaces, as `readPluginInterfaces` publishes them (INT-19): read
  * from the code with reflection, so that every sentence is a doc comment of the code's own. What every
  * plugin implements comes first, then each capability's interface in the order of the capabilities, then
  * those a plugin implements beside its capability, then what the core hands a plugin. Every typed object a
@@ -118,23 +118,23 @@ final readonly class PluginInterfaces
     private const string FOLLOWED = 'App\\Contracts\\';
 
     /** The answer, built once. */
-    private PluginInterfaceList $list;
+    private PluginInterfaceSpecification $specification;
 
     /**
      * @param  string  $repositoryRoot  The repository's root, which holds `server/`: each file is given from it.
      */
     public function __construct(string $repositoryRoot)
     {
-        $this->list = self::build(rtrim($repositoryRoot, '/'));
+        $this->specification = self::build(rtrim($repositoryRoot, '/'));
     }
 
     /**
      * The plugin interfaces, their objects, the manifest's fields, the services a manifest may name and the
      * steps of adding a plugin.
      */
-    public function list(): PluginInterfaceList
+    public function read(): PluginInterfaceSpecification
     {
-        return $this->list;
+        return $this->specification;
     }
 
     /**
@@ -142,7 +142,7 @@ final readonly class PluginInterfaces
      *
      * @param  string  $root  The repository's root.
      */
-    private static function build(string $root): PluginInterfaceList
+    private static function build(string $root): PluginInterfaceSpecification
     {
         /** @var list<array{class: class-string, role: PluginInterfaceRole, id: string, abilities: list<PluginAbility>}> $entries */
         $entries = [['class' => EveryPlugin::class, 'role' => PluginInterfaceRole::Common, 'id' => lcfirst(self::shortName(EveryPlugin::class)), 'abilities' => PluginOwnAbility::cases()]];
@@ -165,7 +165,7 @@ final readonly class PluginInterfaces
         // The context a plugin's constructor takes is read for its fields too, as an object.
         $reached[PluginContext::class] ??= ['takes' => false, 'answers' => false];
 
-        return new PluginInterfaceList(
+        return new PluginInterfaceSpecification(
             $items,
             self::objects($reached, $itemClasses),
             self::manifestFields(),

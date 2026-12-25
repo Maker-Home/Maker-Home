@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Search;
 
-use App\Http\Requests\Search\ListSearchGroupsRequest;
+use App\Http\Requests\Search\SearchRecordsRequest;
 use App\Http\Resources\Search\SearchGroupList;
 use App\Http\Resources\Search\SearchGroupResults;
 use App\Services\Search\SearchResources;
@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * a short limit at the engine; where search is not set up, or with the engine down, it is refused
  * as unavailable, and every list's own filter still works.
  */
-final readonly class ListSearchGroups
+final readonly class SearchRecords
 {
     /**
      * @param  SearchResources  $search  Answers the search.
@@ -33,10 +33,10 @@ final readonly class ListSearchGroups
     /**
      * The groups with their first lines.
      *
-     * @param  ListSearchGroupsRequest  $request  The words, the groups and the limit.
+     * @param  SearchRecordsRequest  $request  The words, the groups and the limit.
      * @return SearchGroupList|Refusal `unavailable` when search is not set up or the engine cannot answer now.
      */
-    public function __invoke(ListSearchGroupsRequest $request): SearchGroupList|Refusal
+    public function __invoke(SearchRecordsRequest $request): SearchGroupList|Refusal
     {
         $groups = $this->search->groups(Caller::of($request), $request->words(), $request->groups(), $request->resultLimit());
         if ($groups instanceof Refusal) {

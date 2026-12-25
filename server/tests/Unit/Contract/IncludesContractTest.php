@@ -94,10 +94,11 @@ final class IncludesContractTest extends TestCase
             'noShows' => ['$ref' => '#/components/schemas/personNoShowList'],
             'note' => ['$ref' => '#/components/schemas/personNote'],
             'violations' => ['$ref' => '#/components/schemas/violationList'],
-            'requirements' => ['$ref' => '#/components/schemas/personRequirementList'],
+            'requirements' => ['$ref' => '#/components/schemas/personRequirements'],
             'registrationBlocks' => ['$ref' => '#/components/schemas/registrationBlockList'],
         ], $schemas['personIncluded']['properties'] ?? null, 'Each is its list\'s own answer, or the note\'s own.');
         $this->assertSame(['type' => 'object', 'permission' => 'members.personNote.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1], $includable['note'], 'The note is one object.');
+        $this->assertSame('object', $includable['requirements']['type'] ?? null, 'What entering requires is one object, the record its read answers.');
         $this->assertArrayNotHasKey('required', $schemas['personIncluded']);
         $person = $schemas['person'];
         $this->assertIsArray($person);

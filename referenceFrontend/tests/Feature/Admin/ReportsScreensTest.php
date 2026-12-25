@@ -214,7 +214,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_the_catalogue_lists_each_report_under_its_area_and_reports_stands_by_its_label_in_reports(): void
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.auditEntry.view']);
-        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/reports');
 
@@ -230,10 +230,22 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('members.personList.view')->assertDontSee('money.payment.view');
     }
 
+    public function test_the_catalogue_is_read_to_its_last_page(): void
+    {
+        $this->signInHolding(self::RUN);
+        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()], 'nextCursor' => 'pageTwo', 'previousCursor' => null]);
+        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::peopleReport()], 'nextCursor' => null, 'previousCursor' => 'pageOne']);
+
+        $page = $this->get('/admin/reports');
+
+        $page->assertOk()->assertSee('>Income by type</a>', false)->assertSee('>People</a>', false);
+        $this->assertSame([['limit' => '200'], ['cursor' => 'pageTwo', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/reports'), 'query'));
+    }
+
     public function test_the_menu_offers_reports_only_to_a_person_who_may_run_them_and_schedules_only_to_who_manages_them(): void
     {
         $this->signInHolding([...self::RUN]);
-        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/reports');
 
@@ -241,7 +253,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'schedulesLink');
         $page->assertSee('data-testid="noReports"', false)->assertDontSee('href="http://localhost/admin/report-schedules"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/reports', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView], function (): void {
-            $this->api->respond('GET', '/api/v1/reports', 200, ['items' => []]);
+            $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         });
 
         $this->api->forgetResponses();
@@ -553,7 +565,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             self::schedule('mineToRole', ['madeBy' => A::id('signedIn')]),
             self::schedule('toChannel', ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => null, 'destination' => ['pluginId' => A::id('chat'), 'destination' => 'board-reports'], 'madeBy' => A::id('another'), 'outlivedMaker' => true]),
         ], 'schedulesNext'));
-        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
         $this->api->respond('GET', '/api/v1/plugins', 200, A::list([]));
@@ -573,7 +585,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_the_new_schedule_form_offers_the_reports_views_and_roles_and_makes_a_schedule_after_the_reauthentication(): void
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.role.view']);
-        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
@@ -603,7 +615,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_the_new_schedule_form_draws_the_role_disabled_for_a_person_who_may_not_list_roles(): void
     {
         $script = function (): void {
-            $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+            $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()], 'nextCursor' => null, 'previousCursor' => null]);
             $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
             $this->api->fallback('GET', '/api/v1/plugins', 200, A::list([]));
         };
@@ -626,7 +638,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_a_new_schedules_page_is_its_form_under_the_head_with_back_alone_and_create(): void
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
-        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
 
         $page = $this->get('/admin/report-schedules/new');
@@ -650,7 +662,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_a_refused_schedule_comes_back_to_its_page_with_the_refusal_at_its_field_and_what_was_typed_kept(): void
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
-        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->respond('POST', '/api/v1/reportSchedules', 422, A::refusal('unknownReference', 'Check the report.', ['reportKey' => 'This report cannot be sent on a schedule.']));
 
@@ -669,7 +681,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_a_new_schedules_page_draws_its_fields_and_create_disabled_for_a_person_who_may_not_make_one(): void
     {
         $this->signInHolding([...self::RUN, 'reports.reportSchedule.view']);
-        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([]));
 
@@ -731,7 +743,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $list = 'http://localhost/admin/report-schedules';
         $drawn = '"r00000000000000000000000000000001"';
         $other = '"r00000000000000000000000000000002"';
-        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
         $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('gone', ['etag' => $drawn]), self::schedule('kept', ['etag' => $other])]));
         $this->api->respond('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
@@ -758,7 +770,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->call('DELETE', '/admin/report-schedules/'.A::id('gone'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
         $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('kept')]));
-        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
         $deleted = (string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent();
         $this->call('DELETE', '/admin/report-schedules/'.A::id('kept'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);

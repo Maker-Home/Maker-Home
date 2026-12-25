@@ -22,7 +22,7 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $members = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $newsletter = $this->lists->subscribed();
 
-        $read = $this->callOperation('GET', "/api/v1/people/{$member->public_id}/listSubscriptions", headers: $as)->assertStatus(200);
+        $read = $this->callOperation('GET', "/api/v1/people/{$member->public_id}/mailingListSubscriptions", headers: $as)->assertStatus(200);
         $this->assertSame(['etag', 'addressKnown', 'unsubscribedFromEveryList', 'lists'], array_keys((array) $read->json()));
         $read->assertJsonPath('addressKnown', true);
         $this->assertSame(['mailingListId', 'name', 'description', 'type', 'subscribed', 'changeable'], array_keys((array) $read->json('lists.0')));
@@ -31,10 +31,10 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $this->assertFalse($shown[$newsletter->public_id]);
         $this->assertSame(0, DB::table('message_addresses')->where('address', $address)->count(), 'Reading writes nothing.');
 
-        $this->callOperationFromRead('PUT', "/api/v1/people/{$member->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $as)
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$member->public_id}/mailingListSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $as)
             ->assertStatus(200)->assertJsonPath('subscribed', true)->assertJsonPath('mailingListId', $newsletter->public_id);
         $this->travel(1)->seconds();
-        $this->callOperationFromRead('PUT', "/api/v1/people/{$member->public_id}/listSubscriptions/{$members->public_id}", ['subscribed' => false], $as)
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$member->public_id}/mailingListSubscriptions/{$members->public_id}", ['subscribed' => false], $as)
             ->assertStatus(200)->assertJsonPath('subscribed', false);
 
         $record = $this->app->make(ListSubscriptions::class)->findAddress($address);
@@ -51,7 +51,7 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $hidden = $this->lists->subscribed(openToPublic: false);
         $imported = $this->lists->inSourceCharge();
         $this->lists->subscribedTo($imported, $this->app->make(ListSubscriptions::class)->address($address));
-        $path = "/api/v1/people/{$member->public_id}/listSubscriptions/";
+        $path = "/api/v1/people/{$member->public_id}/mailingListSubscriptions/";
 
         $this->callOperationFromRead('PUT', $path.$hidden->public_id, ['subscribed' => true], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PUT', $path.$imported->public_id, ['subscribed' => false], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
@@ -61,10 +61,10 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $this->callOperationFromRead('PUT', $path.$hidden->public_id, ['subscribed' => true, 'address' => 'x@example.org'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
 
         [$typed, $typedAs] = $this->signedIn(person: $this->people->person());
-        $this->callOperation('GET', "/api/v1/people/{$typed->public_id}/listSubscriptions", headers: $typedAs)->assertStatus(200)
+        $this->callOperation('GET', "/api/v1/people/{$typed->public_id}/mailingListSubscriptions", headers: $typedAs)->assertStatus(200)
             ->assertJsonPath('addressKnown', false)->assertJsonPath('lists', []);
         $open = $this->lists->subscribed();
-        $this->callOperationFromRead('PUT', "/api/v1/people/{$typed->public_id}/listSubscriptions/{$open->public_id}", ['subscribed' => true], $typedAs)
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$typed->public_id}/mailingListSubscriptions/{$open->public_id}", ['subscribed' => true], $typedAs)
             ->assertStatus(422)->assertJsonPath('error.code', 'channelNeeded');
     }
 }

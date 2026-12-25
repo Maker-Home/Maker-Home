@@ -43,7 +43,7 @@ final class TeachingTest extends PortalTestCase
     {
         parent::setUp();
         $this->giveClassesReads();
-        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
@@ -1087,7 +1087,7 @@ final class TeachingTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="classOptions"', InPlace::part($card, 'cardHead'), 'Class options stands in the head.');
         $this->assertStringNotContainsString('data-testid="messageClass"', $card, 'The card\'s acts on the class stand in its options.');
 
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['yours' => ProgramAnswers::yoursAsInstructor()]));
         $options = $this->get(self::card().'/options')->assertOk();
         $options->assertSee('data-mh-modal-stays', false)

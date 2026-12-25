@@ -683,7 +683,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null): PersonRequirementList|Refusal
+    public function readPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null): PersonRequirements|Refusal
     {
         $query = [];
         if ($certificationId !== null) {
@@ -697,7 +697,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PersonRequirementList::fromArray(Decode::asObject($response->object()));
+        return PersonRequirements::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5683,13 +5683,25 @@ final readonly class ApiClient
      *
      * `GET /api/v1/paymentPlugins`, public.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @param  PaymentPluginUse  $use  What the checkout is for, the column of the payment settings it offers: the checkoutUse of the invoice or the purchase it pays; recurringCharges for a checkout that saves a payment method; adminCharges for a caller who pays or saves a method for someone else.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPaymentPlugins(PaymentPluginUse $use): CheckoutsPluginList|Refusal
+    public function listPaymentPlugins(PaymentPluginUse $use, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CheckoutsPluginList|Refusal
     {
         $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
         $query['use'] = $use->value;
         $response = $this->transport->send('GET', '/api/v1/paymentPlugins', $query, null, []);
         if (! $response->successful()) {
@@ -6102,10 +6114,13 @@ final readonly class ApiClient
      * @param  string|null  $from  The first day whose renewals are listed, `Y-m-d` in the organization's time zone. Needed unless datePreset is sent.
      * @param  string|null  $until  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listUpcomingRenewals(?string $from = null, ?string $until = null, ?string $datePreset = null): BillingUpcomingRenewalList|Refusal
+    public function listUpcomingRenewals(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BillingUpcomingRenewalList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -6116,6 +6131,15 @@ final readonly class ApiClient
         }
         if ($datePreset !== null) {
             $query['datePreset'] = $datePreset;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
         $response = $this->transport->send('GET', '/api/v1/upcomingRenewals', $query, null, []);
         if (! $response->successful()) {
@@ -7593,15 +7617,29 @@ final readonly class ApiClient
     }
 
     /**
-     * What each instructor is owed and not paid yet.
+     * List what each instructor is owed and not paid yet.
      *
      * `GET /api/v1/personPaymentsDue`, permission money.personPayment.view.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonPaymentsDue(): PersonPaymentDueList|Refusal
+    public function listPersonPaymentsDue(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonPaymentDueList|Refusal
     {
-        $response = $this->transport->send('GET', '/api/v1/personPaymentsDue', [], null, []);
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/personPaymentsDue', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -8689,11 +8727,25 @@ final readonly class ApiClient
      *
      * `GET /api/v1/rosterTypes`, permission events.program.view.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRosterTypes(): RosterTypeList|Refusal
+    public function listRosterTypes(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RosterTypeList|Refusal
     {
-        $response = $this->transport->send('GET', '/api/v1/rosterTypes', [], null, []);
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/rosterTypes', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9844,12 +9896,25 @@ final readonly class ApiClient
      * `GET /api/v1/sessions/{sessionId}/checkInTablets`, permission events.checkInTablet.view.
      *
      * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSessionCheckInTablets(string $sessionId): CheckInTabletList|Refusal
+    public function listSessionCheckInTablets(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CheckInTabletList|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/sessions/{sessionId}/checkInTablets', ['{sessionId}' => rawurlencode((string) $sessionId)]), [], null, []);
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/sessions/{sessionId}/checkInTablets', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14664,7 +14729,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAddressSubscriptions(): MailingListAddressSubscriptions|Refusal
+    public function readAddressSubscriptions(): MailingListAddressSubscriptions|Refusal
     {
         $response = $this->transport->send('GET', '/api/v1/addressSubscriptions', [], null, []);
         if (! $response->successful()) {
@@ -14926,15 +14991,15 @@ final readonly class ApiClient
     /**
      * Read what a person is sent of the mailing lists.
      *
-     * `GET /api/v1/people/{personId}/listSubscriptions`, built in for own and scopeSubject.
+     * `GET /api/v1/people/{personId}/mailingListSubscriptions`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonSubscriptions(string $personId): MailingListPersonSubscriptions|Refusal
+    public function readPersonMailingListSubscriptions(string $personId): MailingListPersonSubscriptions|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/listSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/mailingListSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14945,17 +15010,17 @@ final readonly class ApiClient
     /**
      * Choose one mailing list for a person, or leave it.
      *
-     * `PUT /api/v1/people/{personId}/listSubscriptions/{mailingListId}`, built in for own and scopeSubject.
+     * `PUT /api/v1/people/{personId}/mailingListSubscriptions/{mailingListId}`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $mailingListId  The mailing list's id.
-     * @param  ChangePersonSubscriptionRequest  $body  What the operation takes.
+     * @param  ChangePersonMailingListSubscriptionRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changePersonSubscription(string $personId, string $mailingListId, ChangePersonSubscriptionRequest $body): MailingListOption|Refusal
+    public function changePersonMailingListSubscription(string $personId, string $mailingListId, ChangePersonMailingListSubscriptionRequest $body): MailingListOption|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/listSubscriptions/{mailingListId}', ['{personId}' => rawurlencode((string) $personId), '{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/mailingListSubscriptions/{mailingListId}', ['{personId}' => rawurlencode((string) $personId), '{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -16108,15 +16173,29 @@ final readonly class ApiClient
     }
 
     /**
-     * List the reports the caller may run.
+     * List the reports the caller may run, by key.
      *
      * `GET /api/v1/reports`, permission reports.report.view.
      *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listReports(): ReportList|Refusal
+    public function listReports(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReportList|Refusal
     {
-        $response = $this->transport->send('GET', '/api/v1/reports', [], null, []);
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/reports', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -19078,20 +19157,20 @@ final readonly class ApiClient
     }
 
     /**
-     * List the server's plugin interfaces.
+     * Read the server's plugin interfaces.
      *
      * `GET /api/v1/pluginInterfaces`, public.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPluginInterfaces(): PluginInterfaceList|Refusal
+    public function readPluginInterfaces(): PluginInterfaceSpecification|Refusal
     {
         $response = $this->transport->send('GET', '/api/v1/pluginInterfaces', [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PluginInterfaceList::fromArray(Decode::asObject($response->object()));
+        return PluginInterfaceSpecification::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -19224,7 +19303,7 @@ final readonly class ApiClient
     /**
      * Search every group at once.
      *
-     * `GET /api/v1/searchGroups`, permission system.search.view.
+     * `GET /api/v1/search`, permission system.search.view.
      *
      * @param  string  $search  The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.
      * @param  string|null  $groups  Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.
@@ -19232,7 +19311,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSearchGroups(string $search, ?string $groups = null, ?int $resultLimit = null): SearchGroupList|Refusal
+    public function searchRecords(string $search, ?string $groups = null, ?int $resultLimit = null): SearchGroupList|Refusal
     {
         $query = [];
         $query['search'] = $search;
@@ -19242,7 +19321,7 @@ final readonly class ApiClient
         if ($resultLimit !== null) {
             $query['resultLimit'] = (string) $resultLimit;
         }
-        $response = $this->transport->send('GET', '/api/v1/searchGroups', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/search', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -19251,7 +19330,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List one group's lines of a search, from the `nextCursor` a group of `listSearchGroups` gave, or from none for its first page.
+     * List one group's lines of a search, from the `nextCursor` a group of `searchRecords` gave, or from none for its first page.
      *
      * `GET /api/v1/searchGroups/{searchGroupKey}/results`, permission system.search.view.
      *

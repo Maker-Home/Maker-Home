@@ -52,7 +52,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
 
         $this->assertInOrder($take, ['name="name"', '<legend class="form-label">Pay with</legend>', 'name="pluginId[pay]" value="'.$this->pluginId.'" checked', 'Sample payments',
             'name="pluginId[pay]" value="'.A::id('secondPlugin').'"', 'Second payments', '>'.WaitlistWords::TAKE.'</button>']);
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
     }
 
     public function test_the_press_sends_the_plugin_chosen_to_the_checkout_of_the_seat(): void
@@ -63,7 +63,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'name' => 'Sample Visitor', ...self::chose()])
             ->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
+        $this->assertSame([['limit' => '200', 'use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertSame(A::id('secondPlugin'), $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['pluginId'] ?? null);
     }
 

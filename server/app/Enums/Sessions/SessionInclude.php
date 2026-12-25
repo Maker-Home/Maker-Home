@@ -33,7 +33,7 @@ enum SessionInclude: string implements RecordIncludeName
     /** The places on the session's waitlist, by joining, in every state, a hundred to a page, as listSessionWaitlistEntries lists them. */
     case WaitlistEntries = 'waitlistEntries';
 
-    /** Every check-in tablet the session's page may point at it, as listSessionCheckInTablets lists them, which it does not page. */
+    /** The check-in tablets the session's page may point at it, by name, two hundred to a page, as listSessionCheckInTablets lists them. */
     case CheckInTablets = 'checkInTablets';
 
     /** The session's access record, newest first, twenty-five to a page, as listSessionAccessRecords lists it: it asks a recent reauthentication. */

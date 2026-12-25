@@ -44,7 +44,8 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * declaration of false is never passed because a row was written to match it; every write declares the record whose
  * version tag it takes, or none with its reason; every filter of a list says which field of a row it reads or the
  * permission that shows it, or is named with its reason; and every operation declares its permission as the permission
- * walk holds it.
+ * walk holds it. An operation whose id begins `list` answers a page of a list, and one that answers a page begins
+ * `list` (API-5).
  */
 final readonly class RouteWalk
 {
@@ -125,7 +126,7 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->credentialFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
             ...(new PermissionRuleWalk($operations))->findings($routes, $everyRoute)];
     }
 
@@ -567,6 +568,83 @@ final readonly class RouteWalk
     }
 
     /**
+     * What is wrong with the lists among some routes (API-5): an operation whose id begins `list` answers a page
+     * of a list, which carries `nextCursor`, and takes the page's fields; and an operation that answers such a
+     * page has an id that begins `list`.
+     *
+     * @param  OperationDeclarations  $operations  Reads each operation.
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function pageFindings(OperationDeclarations $operations, array $routes): array
+    {
+        $findings = [];
+        foreach ($routes as $route) {
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            if (! class_exists($declared->controller) || ! method_exists($declared->controller, '__invoke')) {
+                continue;
+            }
+            $invoke = new \ReflectionMethod($declared->controller, '__invoke');
+            $page = self::respondsWithPage($invoke);
+            $named = str_starts_with($declared->operationId, 'list');
+            if ($named && ! $page) {
+                $findings[] = "{$declared->operationId}: its id begins list, and it answers no page of a list with nextCursor";
+            }
+            if ($page && ! $named) {
+                $findings[] = "{$declared->operationId}: it answers a page of a list, and its id does not begin list";
+            }
+            if ($page && array_diff(ContractFrame::PAGE_PARAMETERS, self::requestFields($invoke)) !== []) {
+                $findings[] = "{$declared->operationId}: it answers a page of a list, and its request does not take the page's fields ".implode(', ', ContractFrame::PAGE_PARAMETERS);
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Whether an operation answers a page of a list: a {@see Page}, or a class of its own with `items` and
+     * `nextCursor`.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     */
+    private static function respondsWithPage(\ReflectionMethod $invoke): bool
+    {
+        $returned = $invoke->getReturnType();
+        $types = $returned instanceof \ReflectionUnionType ? $returned->getTypes() : [$returned];
+        foreach ($types as $type) {
+            $name = $type instanceof \ReflectionNamedType ? $type->getName() : null;
+            if ($name !== null && ($name === Page::class || (class_exists($name) && property_exists($name, 'items') && property_exists($name, 'nextCursor')))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The fields an operation's form request takes, by their keys as its rules write them; none where it takes no
+     * form request.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     * @return list<string>
+     */
+    private static function requestFields(\ReflectionMethod $invoke): array
+    {
+        foreach ($invoke->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if ($type instanceof \ReflectionNamedType && is_a($type->getName(), ApiRequest::class, true)) {
+                return array_map('strval', array_keys((new \ReflectionClass($type->getName()))->newInstanceWithoutConstructor()->rules()));
+            }
+        }
+
+        return [];
+    }
+
+    /**
      * Every list and neighbors read among some routes, by its operation's id: the filters its request
      * takes, the page's fields, `sort` and, for a neighbors read, its place aside, those of them it declares with {@see Filter}, and
      * whether it takes `sort`. A list answers `items`, a page of them or every one; a neighbors read
@@ -805,7 +883,7 @@ final readonly class RouteWalk
             'readPluginNeighbors state' => 'The same as the list\'s: a plugin\'s state is a part of its settings, and a plugin\'s place in a list asked for one state is read among the plugins whose settings the caller may see alone (ADM-1).',
             'listPluginSettingChoices list' => 'It names which of the plugin\'s lists is read from its company (INT-17), as a path would; it filters on no field of a row.',
             'listPluginSettingChoices search' => 'It narrows the names the plugin\'s company gives, every one of which the caller may see under the plugin\'s settings.',
-            'listSearchGroups resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
+            'searchRecords resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
             'listSavedViews mine' => 'It asks for the caller\'s own views alone, by who the caller is, and reads no field of a view.',
             'listDocuments programId' => 'Which documents a program carries is no secret: the program\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',
             'listDocuments certificationId' => 'Which documents a certification carries is no secret: the certification\'s read answers them to every reader of it (CNT-2, CNT-7), and the list keeps to the documents the caller may read before it is paged.',

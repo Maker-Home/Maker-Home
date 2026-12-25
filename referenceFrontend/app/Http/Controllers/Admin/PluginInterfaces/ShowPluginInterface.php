@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\PluginInterfaces;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\PluginInterfaceList;
+use App\ApiClient\PluginInterfaceSpecification;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\PluginInterfaceWords;
@@ -45,14 +45,14 @@ final readonly class ShowPluginInterface
     public function __invoke(string $pluginInterfaceId): View|Response|RedirectResponse
     {
         $this->person->token();
-        $answer = $this->pool->listPluginInterfaces()->answer();
-        if (! $answer instanceof PluginInterfaceList) {
-            return $this->responses->unreadable($answer, 'listPluginInterfaces', ListPluginInterfaces::TITLE);
+        $answer = $this->pool->readPluginInterfaces()->answer();
+        if (! $answer instanceof PluginInterfaceSpecification) {
+            return $this->responses->unreadable($answer, 'readPluginInterfaces', ListPluginInterfaces::TITLE);
         }
-        foreach ($answer->items as $item) {
+        foreach ($answer->interfaces as $item) {
             if ($item->id === $pluginInterfaceId) {
                 return $this->views->make('admin.pluginInterfaces.show', [
-                    'interfaces' => $answer,
+                    'specification' => $answer,
                     'item' => $item,
                     'objects' => PluginInterfaceWords::objectsOf($item, $answer->objects),
                 ]);

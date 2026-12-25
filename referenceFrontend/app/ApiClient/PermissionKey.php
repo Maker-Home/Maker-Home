@@ -357,12 +357,12 @@ enum PermissionKey: string
     case MessagesDocumentVersionDelete = 'messages.documentVersion.delete';
     case MessagesDocumentVersionMineCreate = 'messages.documentVersion.mine.create';
     case MessagesDocumentVersionMineDelete = 'messages.documentVersion.mine.delete';
-    case MessagesListSubscriptionMineEdit = 'messages.listSubscription.mine.edit';
-    case MessagesListSubscriptionMineView = 'messages.listSubscription.mine.view';
     case MessagesMailingListCreate = 'messages.mailingList.create';
     case MessagesMailingListEdit = 'messages.mailingList.edit';
     case MessagesMailingListView = 'messages.mailingList.view';
     case MessagesMailingListMemberView = 'messages.mailingListMember.view';
+    case MessagesMailingListSubscriptionMineEdit = 'messages.mailingListSubscription.mine.edit';
+    case MessagesMailingListSubscriptionMineView = 'messages.mailingListSubscription.mine.view';
     case MessagesMessageMineView = 'messages.message.mine.view';
     case MessagesMessageView = 'messages.message.view';
     case MessagesMessageTransportView = 'messages.messageTransport.view';

@@ -72,7 +72,7 @@ final readonly class ShowCreateProgram
     {
         // Who is calling, alone; then everything the form offers, together with the organization.
         $this->access->token();
-        $rosterTypes = $this->pool->listRosterTypes();
+        $rosterTypes = $this->choices->askRosterTypes();
         $fields = $this->editableFields->ask();
         $areas = $this->accessChoices->askAreas($this->pool);
         $tools = $this->accessChoices->askTools($this->pool);

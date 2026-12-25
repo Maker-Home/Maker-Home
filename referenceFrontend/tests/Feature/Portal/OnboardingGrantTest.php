@@ -400,7 +400,7 @@ final class OnboardingGrantTest extends PortalTestCase
         if (! $keep) {
             $this->api->respond('GET', '/api/v1/certifications', 200, A::list(array_map(fn (string $word, string $name): array => $this->certification($word, $name), array_keys($certifications), $certifications)));
         }
-        $this->api->respond('GET', self::PERSON.'/requirements', ...($refused ? [503, A::refusal('unavailable', 'The member system is not answering.')] : [200, R::list(self::NEW_MEMBER, $requirements ?? [R::identityCheck(true)], $summaries)]));
+        $this->api->respond('GET', self::PERSON.'/requirements', ...($refused ? [503, A::refusal('unavailable', 'The member system is not answering.')] : [200, R::read(self::NEW_MEMBER, $requirements ?? [R::identityCheck(true)], $summaries)]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 

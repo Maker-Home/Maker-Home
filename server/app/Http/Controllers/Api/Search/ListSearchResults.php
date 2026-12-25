@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List one group's lines of a search (ADM-13), from the `nextCursor` a group of `listSearchGroups` gave, or
+ * List one group's lines of a search (ADM-13), from the `nextCursor` a group of `searchRecords` gave, or
  * from none for its first page. The lines are in the order of best match, best first, and the order cannot
  * be changed. It gives no count, and reaches the best 250 documents of the engine's order and no further.
  *

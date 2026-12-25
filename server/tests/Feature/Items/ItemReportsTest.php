@@ -178,7 +178,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
     public function test_the_four_reports_are_in_the_catalogue(): void
     {
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersItemUnitView]);
-        $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $admin)->assertStatus(200)->json('items'), 'key');
+        $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports?limit=200', null, $admin)->assertStatus(200)->json('items'), 'key');
 
         foreach (['recurringItemsByState', 'expiredItemUnits', 'itemsExpiringSoon', 'itemUnitsByItem'] as $key) {
             $this->assertContains($key, $keys);

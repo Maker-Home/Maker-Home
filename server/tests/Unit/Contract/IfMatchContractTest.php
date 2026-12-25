@@ -6,11 +6,13 @@ namespace Tests\Unit\Contract;
 
 use App\Services\Contract\ClientGenerator;
 use App\Services\Contract\ContractFiles;
+use App\Support\Api\RecordTag;
+use App\Support\Contract\ContractFrame;
 use Tests\TestCase;
 
 /**
- * A write's declaration of the record's version tag, `x-ifMatch`, as the contract and the client carry it
- * (API-26, API-1).
+ * A write's declaration of the record's version tag, `x-ifMatch`, as the contract and the client carry it, and the
+ * tag an answer sends as `ETag` (API-26, API-1).
  */
 final class IfMatchContractTest extends TestCase
 {
@@ -62,5 +64,55 @@ final class IfMatchContractTest extends TestCase
         $this->assertContains('changeDocument', $guarded);
         $this->assertSame($guarded, $taking);
         $this->assertStringContainsString("\$headers['If-Match'] = \$ifMatch;", $client);
+    }
+
+    public function test_every_success_declares_etag_exactly_where_its_json_answer_requires_a_top_level_etag(): void
+    {
+        $contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
+        $wrong = [];
+        $declared = 0;
+        foreach ($contract['paths'] as $path => $item) {
+            foreach ($item as $method => $operation) {
+                if (! is_array($operation) || ! isset($operation['responses'])) {
+                    continue;
+                }
+                foreach ($operation['responses'] as $status => $response) {
+                    if (! str_starts_with((string) $status, '2') || isset($response['$ref'])) {
+                        continue;
+                    }
+                    $written = $response['content']['application/json']['schema'] ?? null;
+                    $schema = self::resolved($contract, is_array($written) ? $written : null);
+                    $tagged = in_array(RecordTag::FIELD, $schema['required'] ?? [], true) && isset($schema['properties'][RecordTag::FIELD]);
+                    $sent = isset($response['headers']['ETag']);
+                    $declared += $sent ? 1 : 0;
+                    if ($tagged !== $sent) {
+                        $wrong[] = "{$method} {$path} {$status}";
+                    }
+                    if ($sent) {
+                        $this->assertSame(['$ref' => '#/components/headers/'.ContractFrame::ETAG], $response['headers']['ETag']);
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $wrong);
+        $this->assertGreaterThan(0, $declared, 'The walk read answers that send the tag.');
+        $this->assertSame(ContractFrame::HEADERS[ContractFrame::ETAG], $contract['components']['headers'][ContractFrame::ETAG]);
+    }
+
+    /**
+     * A schema with its reference followed to the named schema; an empty one for none.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  ?array<string, mixed>  $schema  The schema as written; null for none.
+     * @return array<string, mixed>
+     */
+    private static function resolved(array $contract, ?array $schema): array
+    {
+        while (is_array($schema) && isset($schema['$ref']) && is_string($schema['$ref'])) {
+            $schema = $contract['components']['schemas'][substr($schema['$ref'], strlen('#/components/schemas/'))] ?? null;
+        }
+
+        return is_array($schema) ? $schema : [];
     }
 }

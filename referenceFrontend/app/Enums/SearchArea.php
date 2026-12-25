@@ -22,7 +22,7 @@ enum SearchArea: string
     private const array MEMBER_GROUPS = [SearchGroup::Programs, SearchGroup::Documents];
 
     /**
-     * The groups to ask the server for, by their keys with a comma between, as `listSearchGroups` takes
+     * The groups to ask the server for, by their keys with a comma between, as `searchRecords` takes
      * them; null for every group.
      */
     public function groupsAsked(): ?string

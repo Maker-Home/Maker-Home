@@ -91,7 +91,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
             'certifications' => [['id' => $id, 'name' => $name]],
             'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentRepository::class)->current($agreement)->title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], 'accepts' => null, 'met' => true,
             'from' => ['type' => 'certification', 'id' => $id, 'name' => $name],
-        ]], self::withoutTags($answer->json('items')), 'Nothing of the record behind it.');
+        ]], self::withoutTags($answer->json('requirements')), 'Nothing of the record behind it.');
         $this->assertSame($signed->public_id, $answer->json('person.id'));
     }
 
@@ -166,7 +166,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertSame([[false, true, false], []], $this->metOf($admin['headers'], $byCard, [$either, $plain]));
         $this->assertSame([[], [false, true, false]], $this->metOf($admin['headers'], $byBadge, [$plain, $either]));
         $order = $this->read($admin['headers'], $byBadge, [$either, $plain])->assertStatus(200);
-        $this->assertSame(['identityCheck', 'credential', 'agreement'], array_column((array) $order->json('items'), 'type'), 'In the order of the list.');
+        $this->assertSame(['identityCheck', 'credential', 'agreement'], array_column((array) $order->json('requirements'), 'type'), 'In the order of the list.');
         $this->assertSame([[false, false, false]], $this->metOf($admin['headers'], $neither, [$either]));
     }
 
@@ -179,8 +179,8 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $steward = $this->limited(HoldingLimitType::Area, $shop);
         $person = $this->people->person();
 
-        $this->read($admin['headers'], $person, [$ours, $theirs])->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.from.id', $ours);
-        $this->read($steward['headers'], $person, [$ours])->assertStatus(200)->assertJsonPath('items.0.met', false);
+        $this->read($admin['headers'], $person, [$ours, $theirs])->assertStatus(200)->assertJsonCount(1, 'requirements')->assertJsonPath('requirements.0.from.id', $ours);
+        $this->read($steward['headers'], $person, [$ours])->assertStatus(200)->assertJsonPath('requirements.0.met', false);
         $refused = $this->read($steward['headers'], $person, [$ours, $theirs])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertSame(['certificationId'], array_keys((array) $refused->json('error.fields')));
         $unknown = $this->read($steward['headers'], $person, [$this->ids->next()->value])->assertStatus(422);
@@ -215,7 +215,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $read = array_column((array) $tool->json('certifications'), 'id');
         $this->assertContains($entering, $read);
         $this->assertNotContains($other, $read, 'Only what the tool grants.');
-        $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
+        $ours = array_values(array_filter((array) $tool->json('requirements'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
         $this->assertSame([['identityCheck', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A key that holds a step for everyone is shown whether each is met.');
         $this->read(KeysAlone::headers($onboards), $person, [$other])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->read(KeysAlone::headers($onboards), $person, [$entering])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
@@ -238,7 +238,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
 
         $withoutAdminWork = $this->callers->withPersonalToken($keeper['person'], [TokenScope::CertificationsChange])['headers'];
 
-        $this->read($certifications, $person, [$id])->assertStatus(200)->assertJsonPath('items.0.met', false);
+        $this->read($certifications, $person, [$id])->assertStatus(200)->assertJsonPath('requirements.0.met', false);
         $this->read($withoutAdminWork, $person, [$id])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', $this->requirementsOf($person), headers: $certifications)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->read($members, $person, [$id])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
@@ -260,7 +260,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
             $refused = $this->grant($admin['headers'], $person, $entering)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
             $this->assertSame([['agreement', $forDoors->public_id], ['identityCheck', null]], array_map(static fn (array $one): array => [$one['type'], $one['document']['id'] ?? null], (array) $refused->json('error.certifications.0.unmetRequirements')), 'What entering requires first, then its own; nothing required for events alone.');
             $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: KeysAlone::headers($onboards))->assertStatus(200);
-            $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
+            $ours = array_values(array_filter((array) $tool->json('requirements'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
             $this->assertSame([['agreement', $forDoors->public_id, false, 'area'], ['identityCheck', null, false]], array_map(static fn (array $item): array => $item['type'] === 'agreement' ? [$item['type'], $item['document']['id'] ?? null, $item['met'], $item['from']['type']] : [$item['type'], null, $item['met']], $ours), 'The tool\'s steps list it first, as an area\'s, each requirement once whichever certification names it first.');
         });
     }
@@ -280,7 +280,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
 
         $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: $employee['headers'])->assertStatus(200);
 
-        $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
+        $ours = array_values(array_filter((array) $tool->json('requirements'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
         $this->assertSame([['identityCheck', false], ['credential', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A role that holds a step for everyone is shown each, the card among them.');
         $this->read($employee['headers'], $person, [$entering])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
     }
@@ -339,7 +339,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->read($admin['headers'], $person, [$ids[0]])->assertStatus(200);
 
         $one = $this->statements(fn (): TestResponse => $this->read($admin['headers'], $person, [$ids[0]])->assertStatus(200));
-        $ten = $this->statements(fn (): TestResponse => $this->read($admin['headers'], $person, $ids)->assertStatus(200)->assertJsonCount(30, 'items'));
+        $ten = $this->statements(fn (): TestResponse => $this->read($admin['headers'], $person, $ids)->assertStatus(200)->assertJsonCount(30, 'requirements'));
 
         $this->assertSame($one, $ten, 'The certifications are found in one statement and their lists read in one.');
     }
@@ -369,7 +369,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
     {
         $read = $this->read($as, $person, $ids)->assertStatus(200);
         $met = array_fill_keys($ids, []);
-        foreach ((array) $read->json('items') as $item) {
+        foreach ((array) $read->json('requirements') as $item) {
             $this->assertIsArray($item);
             $this->assertContains($item['from']['id'], $ids);
             $this->assertSame('certification', $item['from']['type']);

@@ -172,7 +172,7 @@ final class ThemeTest extends PortalTestCase
      */
     private function givenNoLists(): void
     {
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/listSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/mailingListSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
     }
 
     /**

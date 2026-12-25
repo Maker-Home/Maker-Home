@@ -63,8 +63,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->app->make(RenewalsByInvoice::class)->change($byInvoice, true);
         [, $as] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
 
-        $items = $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 45), headers: $as)->assertStatus(200)->json('items');
-        $this->assertIsArray($items);
+        $items = $this->upcomingRenewals(['from' => $today, 'until' => MembershipTermDays::after($today, 45)], $as);
         $mine = $this->renewalsOf($items, $held->public_id);
         $this->assertCount(1, $mine, 'A held renewal is listed on its day.');
         $this->assertSame(
@@ -133,9 +132,9 @@ final class BillingReadsTest extends BillingTestCase
         $month = CarbonImmutable::parse($today);
         $read = fn (string $path): array => (array) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json();
 
-        $preset = $read('/api/v1/upcomingRenewals?datePreset=thisMonth');
-        $this->assertSame($read('/api/v1/upcomingRenewals?from='.$month->startOfMonth()->format('Y-m-d').'&until='.$month->endOfMonth()->format('Y-m-d')), $preset);
-        $this->assertCount(1, $this->renewalsOf((array) $preset['items'], $renewing->public_id));
+        $preset = $this->upcomingRenewals(['datePreset' => 'thisMonth'], $as);
+        $this->assertSame($this->upcomingRenewals(['from' => $month->startOfMonth()->format('Y-m-d'), 'until' => $month->endOfMonth()->format('Y-m-d')], $as), $preset);
+        $this->assertCount(1, $this->renewalsOf($preset, $renewing->public_id));
         $this->assertSame($read('/api/v1/billingRuns?from='.$days->day(-6).'&until='.$days->day()), $read('/api/v1/billingRuns?datePreset=last7Days'));
         $this->callOperation('GET', '/api/v1/billingRuns', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['from', 'until']]]);
         $this->callOperation('GET', '/api/v1/upcomingRenewals?datePreset=thisYear', headers: $as)

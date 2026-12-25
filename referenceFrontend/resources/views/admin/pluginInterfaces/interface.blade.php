@@ -6,7 +6,7 @@
 --}}
 @php
     use App\Support\Admin\PluginInterfaceWords as W;
-    $objects = array_map(static fn ($object): string => $object->name, $interfaces->objects);
+    $objects = array_map(static fn ($object): string => $object->name, $specification->objects);
     $heading = 'h'.min(6, $level + 1);
     $needs = array_filter($item->methods, static fn ($method): bool => $method->ability !== null) !== [];
     $start = array_values(array_filter([$item->fake, $item->conformance]));
