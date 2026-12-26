@@ -99,6 +99,7 @@ enum Verb: string
     case Submit = 'submit';
     case Withdraw = 'withdraw';
     case Retire = 'retire';
+    case Move = 'move';
     case Review = 'review';
 
     /**
@@ -195,6 +196,7 @@ enum Verb: string
             self::Submit => 'Submit',
             self::Withdraw => 'Withdraw',
             self::Retire => 'Retire',
+            self::Move => 'Move',
             self::Review => 'Review',
         };
     }

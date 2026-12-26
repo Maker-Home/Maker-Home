@@ -19,8 +19,7 @@ final readonly class ChangeDiscountCodeRequest
      * @param  int|null|Omitted  $usesAllowed  How many uses it has in all; null for no limit. Uses already claimed stand.
      * @param  int|null|Omitted  $usesPerPerson  How many uses one person has; null for no limit.
      * @param  string|Omitted  $startsOn  The first day it may be used, in the organization's time zone.
-     * @param  string|null|Omitted  $endsOn  The last day it may be used, in the organization's time zone, on or after the first; null for no end. Today ends it after today; to stop it at once, send endNow.
-     * @param  bool|Omitted  $endNow  Sent as true, ends the code at once and for good: no quote or claim takes it from then on, whatever its days say, and the uses claimed stand. False is refused, since an ended code is never begun again.
+     * @param  string|null|Omitted  $endsOn  The last day it may be used, in the organization's time zone, on or after the first; null for no end. Today ends it after today; to stop it at once, it is ended.
      * @param  string|null|Omitted  $affiliationTypeId  The id of the affiliation type it is limited to; null for anyone. A retired type is refused as unknownReference, but a code that names one already keeps it.
      * @param  bool|Omitted  $appliesByItself  Whether it applies to people with that affiliation with no code typed. Only with an affiliation type, and never with a number of uses.
      */
@@ -31,7 +30,6 @@ final readonly class ChangeDiscountCodeRequest
         public int|null|Omitted $usesPerPerson = Omitted::Field,
         public string|Omitted $startsOn = Omitted::Field,
         public string|null|Omitted $endsOn = Omitted::Field,
-        public bool|Omitted $endNow = Omitted::Field,
         public string|null|Omitted $affiliationTypeId = Omitted::Field,
         public bool|Omitted $appliesByItself = Omitted::Field,
     ) {}
@@ -52,7 +50,6 @@ final readonly class ChangeDiscountCodeRequest
             usesPerPerson: array_key_exists('usesPerPerson', $data) ? (($data['usesPerPerson']) === null ? null : Decode::asInt($data['usesPerPerson'])) : Omitted::Field,
             startsOn: array_key_exists('startsOn', $data) ? (Decode::asString($data['startsOn'])) : Omitted::Field,
             endsOn: array_key_exists('endsOn', $data) ? (($data['endsOn']) === null ? null : Decode::asString($data['endsOn'])) : Omitted::Field,
-            endNow: array_key_exists('endNow', $data) ? (Decode::asBool($data['endNow'])) : Omitted::Field,
             affiliationTypeId: array_key_exists('affiliationTypeId', $data) ? (($data['affiliationTypeId']) === null ? null : Decode::asString($data['affiliationTypeId'])) : Omitted::Field,
             appliesByItself: array_key_exists('appliesByItself', $data) ? (Decode::asBool($data['appliesByItself'])) : Omitted::Field,
         );
@@ -83,9 +80,6 @@ final readonly class ChangeDiscountCodeRequest
         }
         if ($this->endsOn !== Omitted::Field) {
             $fields['endsOn'] = $this->endsOn;
-        }
-        if ($this->endNow !== Omitted::Field) {
-            $fields['endNow'] = $this->endNow;
         }
         if ($this->affiliationTypeId !== Omitted::Field) {
             $fields['affiliationTypeId'] = $this->affiliationTypeId;

@@ -21,8 +21,8 @@ use Illuminate\Validation\Validator;
  * only the facts sent change, and a change that sends none is refused. Its name, text, who can come, prices,
  * seats and picture are its program's, and are changed there. What its registrations open (EVT-34, EVT-39)
  * is one of them, sent whole in the one shape a program's is. Its start, its end, its areas and its place
- * change here too, each where sent, the reason told to its registrants beside them. Which sessions of its run
- * it changes is a choice beside the facts, and no fact.
+ * change here too, each where sent, while the session is not published; a published session is moved, with
+ * its reason. Which sessions of its run it changes is a choice beside the facts, and no fact.
  */
 #[MinimumFields(1)]
 #[Describes('Only the facts sent are changed.')]
@@ -50,19 +50,18 @@ use Illuminate\Validation\Validator;
 #[Describes(SessionAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
 #[Describes(SessionAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(SessionAccessFields::FIELD, SessionAccessFields::SCHEMA)]
-#[Describes('Its start. Left out, it stays. A session that holds attendance keeps its start and its end: another is refused with attendanceTaken.', field: 'startsAt')]
-#[Describes('Its end, after its start. Left out, it stays, or keeps the session\'s length after a start sent.', field: 'endsAt', checkedBeyondRules: true)]
-#[Describes(SessionFields::AREAS_WORDS.' Left out, they stay, each part moved as far as the start moves.', field: 'areas')]
+#[Describes('Its start, while it is not published: a published session is moved, and one sent here is refused with invalidArgument. Left out, it stays.', field: 'startsAt')]
+#[Describes('Its end, after its start, while it is not published. Left out, it stays, or keeps the session\'s length after a start sent.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes(SessionFields::AREAS_WORDS.' Sent while it is not published. Left out, they stay, each part moved as far as the start moves.', field: 'areas')]
 #[Describes(SessionFields::AREA_ID_WORDS, field: 'areas.*.areaId')]
 #[Describes(SessionFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
 #[Describes(SessionFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
-#[Describes('Where it is: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays.', field: 'place', checkedBeyondRules: true)]
+#[Describes('Where it is, while it is not published: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays.', field: 'place', checkedBeyondRules: true)]
 #[Describes('Which of the three.', field: 'place.type')]
 #[Describes('The link, for an online session, given to admins alone.', field: 'place.onlineLink')]
 #[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]
 #[Describes(SessionFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
-#[Describes('Why it moved, as its registrants are told and as people will read it on the calendar. A published session given another start, end, area or place gives one.', field: 'reason')]
-#[Describes('Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each is given the facts sent as one session is, and each other session of the range the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place and reason; where this session\'s start moves to another day the run\'s recurrence starts again from it. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run, and with listingChoices, which are set on the first session of the run. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
+#[Describes('Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each is given the facts sent as one session is, and each other session of the range the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place; where this session\'s start moves to another day the run\'s recurrence starts again from it. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run, and with listingChoices, which are set on the first session of the run. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
 #[Describes('Whether the session is posted there.', field: 'listingChoices.*.posted')]
 final class ChangeSessionRequest extends ApiRequest
 {
@@ -74,7 +73,7 @@ final class ChangeSessionRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...SessionFields::detailRules(true), ...SessionFields::listingChoiceRules(), ...SessionAccessFields::rules(true), ...SessionFields::timesRules(false), ...SessionFields::placeRules(false), 'reason' => ['sometimes', 'string', 'min:1', 'max:'.SessionFields::REASON_MAX], ...SessionFields::doubleBookingRules(), 'range' => ['sometimes', Rule::enum(SessionRange::class)]];
+        return [...SessionFields::detailRules(true), ...SessionFields::listingChoiceRules(), ...SessionAccessFields::rules(true), ...SessionFields::timesRules(false), ...SessionFields::placeRules(false), ...SessionFields::doubleBookingRules(), 'range' => ['sometimes', Rule::enum(SessionRange::class)]];
     }
 
     /**
@@ -127,11 +126,11 @@ final class ChangeSessionRequest extends ApiRequest
     }
 
     /**
-     * Its times, place and reason, each null where not sent.
+     * Its times and place, each null where not sent, as a change gives them.
      */
     public function schedule(): SessionSchedule
     {
-        return SessionFields::schedule($this);
+        return SessionFields::schedule($this, false);
     }
 
     /**

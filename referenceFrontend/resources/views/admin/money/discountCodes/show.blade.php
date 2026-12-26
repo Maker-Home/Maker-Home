@@ -51,7 +51,7 @@
         </x-slot:line>
         @if ($code->endedAt === null)
             <x-slot:actions>
-                <x-permitted-action item operation="changeDiscountCode" label="End now" testid="endCode">
+                <x-permitted-action item operation="endDiscountCode" label="End now" testid="endCode">
                     <x-confirm-action item id="endCode" testid="endCode" label="End now" :title="'End '.$code->code.' now?'" confirm="End now"
                                       :action="route('admin.discountCodes.end', ['discountCodeId' => $code->id, ...$fromList])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::DETAILS"
                                       :etag="RecordTags::forForm(request(), ShowDiscountCode::END_FORM, $code->etag)">

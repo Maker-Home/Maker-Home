@@ -16,7 +16,6 @@ use App\Services\MailingLists\MailingListRepository;
 use App\Support\ActedBy;
 use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Broadcasts\BroadcastWriting;
-use App\Support\MailingLists\MailingListChange;
 use App\Support\MailingLists\MailingListWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
@@ -147,7 +146,7 @@ final readonly class MailingListSamples implements SampleChapter
         }
         [$retired, $new] = $this->list(new MailingListWriting(self::RETIRED, 'The announcements before the newsletter.', MailingListType::Subscribed, null, false));
         if ($retired->retired_at === null) {
-            self::accepted($this->lists->change($retired, new MailingListChange(retire: true)));
+            self::accepted($this->lists->retire($retired));
         }
         $made += $new;
         [, $new] = $this->list(new MailingListWriting(self::IMPORTED, 'Brought from the old system and still kept there.', MailingListType::Subscribed, null, true), true);

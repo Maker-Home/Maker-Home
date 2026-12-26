@@ -31,7 +31,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     }
 
     /** Everything the treasurer does with discount codes. */
-    private const array TREASURER = ['money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCodeClaim.delete'];
+    private const array TREASURER = ['money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCode.delete', 'money.discountCodeClaim.delete'];
 
     public function test_the_list_shows_each_code_what_it_takes_off_its_uses_and_its_status(): void
     {
@@ -243,7 +243,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $path = '/api/v1/discountCodes/'.A::id('code');
         $this->api->fallback('GET', $path, 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
         $this->api->respond('PATCH', $path, 200, ['etag' => '"rb7200b7dc86bb1e144486b41ad4937a5"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
-        $this->api->respond('PATCH', $path, 200, ['etag' => '"r8ecff08afb0dd6a74c3e6ee1eded8f72"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
+        $this->api->respond('DELETE', $path, 200, ['etag' => '"r8ecff08afb0dd6a74c3e6ee1eded8f72"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
 
         $this->get('/admin/discount-codes/'.A::id('code').'/edit')->assertNotFound();
         $this->patch('/admin/discount-codes/'.A::id('code'), ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])
@@ -252,7 +252,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
 
         $calls = $this->api->callsTo('PATCH', $path);
         $this->assertSame(['usesAllowed' => null, 'endsOn' => '2030-12-31'], $calls[0]['body']);
-        $this->assertSame(['endNow' => true], $calls[1]['body']);
+        $this->assertCount(1, $calls, 'Saving sends the change; End now sends no change.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', $path), 'End now ends the code.');
         $this->assertNull(session('admin.done'));
     }
 }

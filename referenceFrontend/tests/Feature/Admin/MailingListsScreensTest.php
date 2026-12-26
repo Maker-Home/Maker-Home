@@ -43,7 +43,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     private const string FROM = '/admin/mailing-lists?cursor=second';
 
     /** Every permission of the mailing lists. */
-    private const array ALL = ['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit', 'messages.mailingListMember.view'];
+    private const array ALL = ['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit', 'messages.mailingList.delete', 'messages.mailingListMember.view'];
 
     #[\Override]
     protected function setUp(): void
@@ -397,9 +397,9 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $page = url('/admin/mailing-lists/'.A::id('news')).'?'.$kept;
         $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
-        $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $this->api->respond('DELETE', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
         $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
-        $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 422, A::refusal('inChargeElsewhere', 'The import keeps this list. Take it over before you change it.'));
+        $this->api->respond('DELETE', self::LISTS.'/'.A::id('news'), 422, A::refusal('inChargeElsewhere', 'The import keeps this list. Take it over before you change it.'));
         $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
         $this->scriptNeighbors('news');
@@ -411,7 +411,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('Delete Newsletter?', $shown);
         $this->assertStringContainsString('data-mh-target="'.ShowMailingList::PARTS.'"', InPlace::part($shown, 'mailingListHead'), 'Delete names the part that holds the form, so the page asks first.');
-        $this->assertSame(['retired' => true], $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['body']);
+        $this->assertNull($this->api->callsTo('DELETE', self::LISTS.'/'.A::id('news'))[0]['body'], 'Delete retires the list, and sends nothing but its address.');
+        $this->assertSame(self::TAG, $this->api->callsTo('DELETE', self::LISTS.'/'.A::id('news'))[0]['headers']['If-Match'] ?? null);
         $this->assertMatchesRegularExpression('#data-testid="mailingListRetired">Retired <time[^>]*>15 Jan 2030, 09:30 UTC</time>\s*\. Nothing more is sent to it\.#', InPlace::part($html, 'mailingListDetails'));
         $head = InPlace::part($html, 'mailingListHead');
         $this->assertStringNotContainsString('retireMailingList', $head, 'A retired list has no More.');

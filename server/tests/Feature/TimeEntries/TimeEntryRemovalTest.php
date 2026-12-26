@@ -92,8 +92,8 @@ final class TimeEntryRemovalTest extends TimeEntriesTestCase
      */
     private function moved(Session $session, array $times): TestResponse
     {
-        [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit]);
 
-        return $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, [...$times, 'reason' => 'The schedule changed.'], $admin);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', [...$times, 'reason' => 'The schedule changed.'], $admin);
     }
 }

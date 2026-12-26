@@ -17,6 +17,7 @@ final readonly class CreateMailingListRequest
      * @param  string|Omitted  $description  What the list is for, shown to people choosing it.
      * @param  CreateMailingListRequestPeopleSet|Omitted  $peopleSet  The set of people a computed list is, sent exactly for a computed list. A set that is no part's, or a plan or role not on record, is refused with unknownReference.
      * @param  bool|Omitted  $openToPublic  Whether the public may ask to join it: a subscribed list only.
+     * @param  ChangeMailingListRequestInCharge|Omitted  $inCharge  system, the one value: a list made here is in this system's charge.
      */
     public function __construct(
         public string $name,
@@ -24,6 +25,7 @@ final readonly class CreateMailingListRequest
         public string|Omitted $description = Omitted::Field,
         public CreateMailingListRequestPeopleSet|Omitted $peopleSet = Omitted::Field,
         public bool|Omitted $openToPublic = Omitted::Field,
+        public ChangeMailingListRequestInCharge|Omitted $inCharge = Omitted::Field,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final readonly class CreateMailingListRequest
             description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
             peopleSet: array_key_exists('peopleSet', $data) ? (CreateMailingListRequestPeopleSet::fromArray(Decode::asObject($data['peopleSet']))) : Omitted::Field,
             openToPublic: array_key_exists('openToPublic', $data) ? (Decode::asBool($data['openToPublic'])) : Omitted::Field,
+            inCharge: array_key_exists('inCharge', $data) ? (Decode::case(ChangeMailingListRequestInCharge::class, Decode::asString($data['inCharge']))) : Omitted::Field,
         );
     }
 
@@ -62,6 +65,9 @@ final readonly class CreateMailingListRequest
         }
         if ($this->openToPublic !== Omitted::Field) {
             $fields['openToPublic'] = $this->openToPublic;
+        }
+        if ($this->inCharge !== Omitted::Field) {
+            $fields['inCharge'] = $this->inCharge->value;
         }
 
         return $fields;

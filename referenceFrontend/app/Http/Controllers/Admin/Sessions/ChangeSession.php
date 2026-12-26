@@ -37,10 +37,11 @@ use Illuminate\Http\Request;
  * was typed otherwise than the form was drawn with (W-39, EVT-1, EVT-11, EVT-15, EVT-25, EVT-34, INS-3).
  *
  * A form sent with nothing changed calls nothing. Its program's facts are no field of it: they are changed
- * on the program. Its calls go in one order, each with the version tag the call before it answered: the
- * session's own facts, what a registration lets its holder into among them, sent whole where it differs
- * from what the form drew, and its times, areas and location where any differs, with the reason for a
- * published session, following the range chosen, the program's terms or arrangement as they stand now sent
+ * on the program. Its calls go in one order, each with the version tag the call before it answered: for a
+ * published session, its move, its times, areas and location where any differs, with the reason, following
+ * the range chosen, with the form's idempotency key; then the session's own facts, what a registration lets its
+ * holder into among them, sent whole where it differs from what the form drew, and for a session not published
+ * its times, areas and location where any differs, following the range chosen, the program's terms or arrangement as they stand now sent
  * in their place where the switch to use the program's was turned on, and a double booking saving nothing,
  * the page coming back with the server's words at the place and Book anyway beside them, which sends the
  * form again with the double booking allowed; its links, the list whole, where the group Links was drawn
@@ -149,6 +150,10 @@ final readonly class ChangeSession
             TermsForm::CANCEL => $program->cancelHoursBefore,
             TermsForm::FEE => $program->cancellationFeePercent,
         ] : null;
+        $move = $manages ? $input->toMove($times) : null;
+        if ($move instanceof Refusal) {
+            return $this->unsendable($request, SessionInput::together($move, $repeat instanceof Refusal ? $repeat : null), 'moveSession', $form);
+        }
         $change = $manages ? $input->toChange($access ?? Omitted::Field, $times, $programTerms) : null;
         if ($change instanceof Refusal) {
             return $this->unsendable($request, SessionInput::together($change, $repeat instanceof Refusal ? $repeat : null), 'changeSession', $form);
@@ -167,8 +172,15 @@ final readonly class ChangeSession
         if ($pay instanceof Refusal) {
             return $this->unsendable($request, $pay, 'setSessionPayArrangement', $form);
         }
-        $save = new SeveralCallSave($etag, count(array_filter([$change, $links, $pay, $repeat], static fn (mixed $call): bool => $call !== null)));
+        $save = new SeveralCallSave($etag, count(array_filter([$move, $change, $links, $pay, $repeat], static fn (mixed $call): bool => $call !== null)));
         $timesSaved = null;
+        if ($move !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->moveSession($sessionId, $move, $tag, FormInput::text($request, IdempotencyKeys::FIELD))));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'moveSession', $form, null);
+            }
+            $timesSaved = self::TIMES_SAVED_TOLD;
+        }
         if ($change !== null) {
             $changed = null;
             $refused = $save->call(function (string $tag) use ($sessionId, $change, &$changed): Refusal|string {
@@ -177,7 +189,7 @@ final readonly class ChangeSession
                 return self::tagOf($changed);
             });
             if ($refused !== null) {
-                return $this->refusedLater($request, $save, $refused, 'changeSession', $form, null);
+                return $this->refusedLater($request, $save, $refused, 'changeSession', $form, $timesSaved);
             }
             if (self::movesTimes($change)) {
                 $timesSaved = $changed instanceof Session && $changed->state === SessionState::Published ? self::TIMES_SAVED_TOLD : self::TIMES_SAVED_WORDS;
@@ -211,7 +223,7 @@ final readonly class ChangeSession
             $repeated = $made instanceof RepeatedSessions ? self::repeated($repeat, $made) : null;
         }
 
-        $saved = $change !== null || $links !== null || $pay !== null || $repeated !== null;
+        $saved = $move !== null || $change !== null || $links !== null || $pay !== null || $repeated !== null;
 
         return $this->outcome->done($request, $page, $saved ? 'Session saved' : 'Nothing changed');
     }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangeDiscountCodeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
@@ -18,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/discount-codes/{discountCodeId}/end`: end a discount code now and for good, as a code that
- * leaked is stopped (PAY-17, changeDiscountCode with `endNow`): no price or claim takes it
+ * leaked is stopped (PAY-17, endDiscountCode): no price or claim takes it
  * from then on, and the uses claimed stand. It is an act in the More of the code's page, which asks first,
  * and it cannot be undone. Back on the code's page with the list it was opened from, where a refusal is
  * drawn in the API's words; the page's form is drawn again from the code as it now stands. A person who
@@ -52,20 +51,20 @@ final readonly class EndDiscountCode
     public function __invoke(Request $request, string $discountCodeId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
-        if ($this->access->knownNotPermitted('changeDiscountCode')) {
+        if ($this->access->knownNotPermitted('endDiscountCode')) {
             return $this->outcome->notPermitted($request, ShowDiscountCode::END_FORM, $backTo);
         }
-        $refused = $this->pages->unlessRoleRefusal('changeDiscountCode');
+        $refused = $this->pages->unlessRoleRefusal('endDiscountCode');
         if ($refused !== null) {
             return $this->outcome->refusedShown($request, $refused, ShowDiscountCode::END_FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changeDiscountCode', ShowDiscountCode::END_FORM, $backTo);
+            return $this->outcome->untagged($request, 'endDiscountCode', ShowDiscountCode::END_FORM, $backTo);
         }
-        $ended = $this->api->changeDiscountCode($discountCodeId, new ChangeDiscountCodeRequest(endNow: true), $etag);
+        $ended = $this->api->endDiscountCode($discountCodeId, $etag);
         if ($ended instanceof Refusal) {
-            return $this->outcome->refused($request, $ended, 'changeDiscountCode', ShowDiscountCode::END_FORM, $backTo);
+            return $this->outcome->refused($request, $ended, 'endDiscountCode', ShowDiscountCode::END_FORM, $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, ShowDiscountCode::DETAILS);

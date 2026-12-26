@@ -1673,6 +1673,17 @@
                     "audience"
                 ]
             },
+            "events.session.move": {
+                "area": "events",
+                "group": "sessions",
+                "resource": "session",
+                "action": "move",
+                "verb": "move",
+                "words": "Move a session",
+                "meaning": "Move a session",
+                "row": "sessions",
+                "tick": "move"
+            },
             "events.session.publish": {
                 "area": "events",
                 "group": "sessions",
@@ -4202,6 +4213,16 @@
                 "row": "mailingLists",
                 "column": "create"
             },
+            "messages.mailingList.delete": {
+                "area": "messages",
+                "group": "mailingLists",
+                "resource": "mailingList",
+                "action": "delete",
+                "words": "Delete mailing lists",
+                "meaning": "Delete mailing lists",
+                "row": "mailingLists",
+                "column": "delete"
+            },
             "messages.mailingList.edit": {
                 "area": "messages",
                 "group": "mailingLists",
@@ -4667,6 +4688,16 @@
                 "meaning": "Create discount codes",
                 "row": "pricing",
                 "column": "create"
+            },
+            "money.discountCode.delete": {
+                "area": "money",
+                "group": "pricing",
+                "resource": "discountCode",
+                "action": "delete",
+                "words": "Delete discount codes",
+                "meaning": "Delete discount codes",
+                "row": "pricing",
+                "column": "delete"
             },
             "money.discountCode.edit": {
                 "area": "money",
@@ -6868,6 +6899,13 @@
                         ]
                     },
                     {
+                        "name": "move",
+                        "label": "Move",
+                        "permissions": [
+                            "events.session.move"
+                        ]
+                    },
+                    {
                         "name": "message",
                         "label": "Message",
                         "permissions": [
@@ -7947,6 +7985,10 @@
             {
                 "name": "retire",
                 "label": "Retire"
+            },
+            {
+                "name": "move",
+                "label": "Move"
             },
             {
                 "name": "review",
@@ -47876,8 +47918,8 @@
                 "tags": [
                     "pricing"
                 ],
-                "summary": "Change a discount code's words, limits and end, never what it takes off",
-                "description": "A limit lowered below the uses already claimed leaves those uses standing and refuses the next. To end a code after a day, its last day is set; to stop it at once, as a code that leaked is stopped, it is ended now, and no quote or claim takes it from then on. An ended code is never begun again. It answers the code as its read gives it, with its claims and its new tag.",
+                "summary": "Change a discount code's words, limits and last day, never what it takes off",
+                "description": "A limit lowered below the uses already claimed leaves those uses standing and refuses the next. To end a code after a day, its last day is set; to stop it at once, it is ended. It answers the code as its read gives it, with its claims and its new tag.",
                 "operationId": "changeDiscountCode",
                 "x-permission": "money.discountCode.edit",
                 "x-rateLimitClass": "admin",
@@ -48030,6 +48072,166 @@
                                 }
                             }
                         }
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "pricing"
+                ],
+                "summary": "End a discount code at once and for good, as a code that leaked is stopped",
+                "description": "No quote or claim takes it from then on, whatever its days say, and the uses claimed stand. It stays on record, listed with its claims, and is never begun again. One ended already is answered as it stands. It answers the code as its read gives it, with its claims and its new tag.",
+                "operationId": "endDiscountCode",
+                "x-permission": "money.discountCode.delete",
+                "x-rateLimitClass": "admin",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "moneyChange"
+                ],
+                "x-ifMatch": {
+                    "of": "discountCodeId",
+                    "readOperationId": "readDiscountCode"
+                },
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/discountCodeWithClaims"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
                     },
                     "428": {
                         "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
@@ -71049,7 +71251,7 @@
                     "sessions"
                 ],
                 "summary": "Change a session",
-                "description": "Its facts, its start, its end, the areas it books, its place and what its registrations open, by whoever manages sessions, and its note alone by an instructor of the session, a session's host among them, while their powers over it last.\n\nOnly what is sent changes, and the facts and the access are one change: a refusal of either changes neither. A published session given another start, end, area or place keeps the move with its reason, which its registrants are told, and announces `session.changed` with the fields that changed; a session that holds attendance keeps its start and its end; a published session is never made private, and a canceled one changes no more. A draft given a program is refused while anyone named on it is not on that program's list of instructors, the refusal naming them only where the caller may see each. Where it is posted and what its registrations open are each sent whole and replace what stood: each area and tool of the access is one the caller may see, or one already on the session sent as it stands there, and any other is refused as one that does not exist is, before anything is written; the access's change is written apart from the facts', so it is a line of the audit trail of its own, and it announces nothing and decides nothing, since whether a reader lets a person in is the access decision's. With a range, the facts are given to this and following sessions or all sessions of its run as one, times and areas moved by each session's distance in days from this one, sessions that have started, are canceled or hold attendance left as they are; where a run is posted is set on its first session alone, and a place the caller may not see stays on each session as that session holds it. It answers the session as reading it gives it to the caller.",
+                "description": "Its facts, its start, its end, the areas it books, its place and what its registrations open, by whoever manages sessions, and its note alone by an instructor of the session, a session's host among them, while their powers over it last.\n\nOnly what is sent changes, and the facts and the access are one change: a refusal of either changes neither. Its start, end, areas and place change here only while it is not published: a published session is moved, with its reason. A published session announces `session.changed` with the fields that changed; a session that holds attendance keeps its start and its end; a published session is never made private, and a canceled one changes no more. A draft given a program is refused while anyone named on it is not on that program's list of instructors, the refusal naming them only where the caller may see each. Where it is posted and what its registrations open are each sent whole and replace what stood: each area and tool of the access is one the caller may see, or one already on the session sent as it stands there, and any other is refused as one that does not exist is, before anything is written; the access's change is written apart from the facts', so it is a line of the audit trail of its own, and it announces nothing and decides nothing, since whether a reader lets a person in is the access decision's. With a range, the facts are given to this and following sessions or all sessions of its run as one, times and areas moved by each session's distance in days from this one, sessions that have started, are canceled or hold attendance left as they are; where a run is posted is set on its first session alone, and a place the caller may not see stays on each session as that session holds it. It answers the session as reading it gives it to the caller.",
                 "operationId": "changeSession",
                 "x-permission": "events.session.edit",
                 "x-builtIn": {
@@ -72063,6 +72265,233 @@
                     },
                     "413": {
                         "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/sessions/{sessionId}/move": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/sessionId"
+                }
+            ],
+            "post": {
+                "tags": [
+                    "sessions"
+                ],
+                "summary": "Move a session",
+                "description": "Give it another start, end, areas or place, each where sent. A published session moved keeps the move with its reason, which its registrants are told, and announces `session.changed` with the fields that changed; a session that holds attendance keeps its start and its end, and a canceled or ended one moves no more. With a range, this and following sessions or all sessions of its run are moved as one, each by its own distance in days from this one, those that have started, are canceled or hold attendance left as they are.\n\nIt answers the session as reading it gives it to the caller.",
+                "operationId": "moveSession",
+                "x-permission": "events.session.move",
+                "x-rateLimitClass": "admin",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "eventsChange"
+                ],
+                "x-ifMatch": {
+                    "of": "sessionId",
+                    "readOperationId": "readSession"
+                },
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/moveSessionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/session"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight",
+                            "sessionCanceled",
+                            "sessionEnded",
+                            "attendanceTaken",
+                            "areaClash"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "422": {
+                        "description": "Refused by a rule.",
+                        "x-refusalCodes": [
+                            "unknownReference"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
                     },
                     "429": {
                         "$ref": "#/components/responses/overLimit"
@@ -107216,6 +107645,187 @@
                         "$ref": "#/components/responses/unavailable"
                     }
                 }
+            },
+            "delete": {
+                "tags": [
+                    "mailingLists"
+                ],
+                "summary": "Retire a mailing list",
+                "description": "It is kept and listed with the retired lists, sent nothing and changed no more, and it is never brought back. One retired already is answered as it stands. A list the import source is in charge of is retired only once it is taken into this system's charge.",
+                "operationId": "retireMailingList",
+                "x-permission": "messages.mailingList.delete",
+                "x-rateLimitClass": "admin",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "messagesChange"
+                ],
+                "x-ifMatch": {
+                    "of": "mailingListId",
+                    "readOperationId": "readMailingList"
+                },
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/mailingListView"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "422": {
+                        "description": "Refused by a rule.",
+                        "x-refusalCodes": [
+                            "inChargeElsewhere"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
             }
         },
         "/api/v1/mailingLists/{mailingListId}/members": {
@@ -117116,7 +117726,7 @@
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
-                            "maximum": 532,
+                            "maximum": 535,
                             "default": 50
                         }
                     },
@@ -142691,11 +143301,7 @@
                         ],
                         "format": "date",
                         "minLength": 1,
-                        "description": "The last day it may be used, in the organization's time zone, on or after the first; null for no end. Today ends it after today; to stop it at once, send endNow."
-                    },
-                    "endNow": {
-                        "type": "boolean",
-                        "description": "Sent as true, ends the code at once and for good: no quote or claim takes it from then on, whatever its days say, and the uses claimed stand. False is refused, since an ended code is never begun again."
+                        "description": "The last day it may be used, in the organization's time zone, on or after the first; null for no end. Today ends it after today; to stop it at once, it is ended."
                     },
                     "affiliationTypeId": {
                         "type": [
@@ -142975,10 +143581,6 @@
                     "openToPublic": {
                         "type": "boolean",
                         "description": "Whether the public may ask to join it: a subscribed list only."
-                    },
-                    "retired": {
-                        "type": "boolean",
-                        "description": "True to retire the list: it is kept, sent nothing, and changed no more. A retired list is not brought back, so false is refused."
                     },
                     "inCharge": {
                         "type": "string",
@@ -143854,13 +144456,13 @@
                         "type": "string",
                         "format": "date-time",
                         "minLength": 1,
-                        "description": "Its start. Left out, it stays. A session that holds attendance keeps its start and its end: another is refused with attendanceTaken."
+                        "description": "Its start, while it is not published: a published session is moved, and one sent here is refused with invalidArgument. Left out, it stays."
                     },
                     "endsAt": {
                         "type": "string",
                         "format": "date-time",
                         "minLength": 1,
-                        "description": "Its end, after its start. Left out, it stays, or keeps the session's length after a start sent."
+                        "description": "Its end, after its start, while it is not published. Left out, it stays, or keeps the session's length after a start sent."
                     },
                     "areas": {
                         "type": "array",
@@ -143891,7 +144493,7 @@
                                 }
                             }
                         },
-                        "description": "The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Left out, they stay, each part moved as far as the start moves."
+                        "description": "The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Sent while it is not published. Left out, they stay, each part moved as far as the start moves."
                     },
                     "place": {
                         "type": "object",
@@ -143919,13 +144521,7 @@
                                 "description": "Where it is, one line, for a place elsewhere."
                             }
                         },
-                        "description": "Where it is: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays."
-                    },
-                    "reason": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 500,
-                        "description": "Why it moved, as its registrants are told and as people will read it on the calendar. A published session given another start, end, area or place gives one."
+                        "description": "Where it is, while it is not published: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays."
                     },
                     "allowDoubleBooking": {
                         "type": "boolean",
@@ -143933,7 +144529,7 @@
                     },
                     "range": {
                         "$ref": "#/components/schemas/sessionRange",
-                        "description": "Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each is given the facts sent as one session is, and each other session of the range the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place and reason; where this session's start moves to another day the run's recurrence starts again from it. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run, and with listingChoices, which are set on the first session of the run. A range with no fact is refused."
+                        "description": "Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each is given the facts sent as one session is, and each other session of the range the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place; where this session's start moves to another day the run's recurrence starts again from it. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run, and with listingChoices, which are set on the first session of the run. A range with no fact is refused."
                     }
                 }
             },
@@ -147120,6 +147716,14 @@
                         "type": "boolean",
                         "default": false,
                         "description": "Whether the public may ask to join it: a subscribed list only."
+                    },
+                    "inCharge": {
+                        "type": "string",
+                        "enum": [
+                            "system"
+                        ],
+                        "default": "system",
+                        "description": "system, the one value: a list made here is in this system's charge."
                     }
                 }
             },
@@ -159876,6 +160480,104 @@
                         "pattern": "^[A-Z]{3}$",
                         "minLength": 1,
                         "description": "An ISO 4217 currency code."
+                    }
+                }
+            },
+            "moveSessionRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "examples": [
+                    {
+                        "startsAt": "2026-06-04T18:00:00-04:00",
+                        "endsAt": "2026-06-04T20:00:00-04:00",
+                        "reason": "The shop is closed that evening."
+                    }
+                ],
+                "properties": {
+                    "startsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "minLength": 1,
+                        "description": "Its start. Left out, it stays; a move sends at least one of startsAt, endsAt, areas and place. A session that holds attendance keeps its start and its end: another is refused with attendanceTaken."
+                    },
+                    "endsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "minLength": 1,
+                        "description": "Its end, after its start. Left out, it stays, or keeps the session's length after a start sent."
+                    },
+                    "areas": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "areaId"
+                            ],
+                            "properties": {
+                                "areaId": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9]{8}$",
+                                    "minLength": 1,
+                                    "description": "The area, not retired or one this session books already."
+                                },
+                                "startsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "minLength": 1,
+                                    "description": "The start of the part of the session the area is held for, inside the session, sent with endsAt. Both left out, it is held for the whole session."
+                                },
+                                "endsAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "minLength": 1,
+                                    "description": "The end of the part, after its start and inside the session, sent with startsAt."
+                                }
+                            }
+                        },
+                        "description": "The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Left out, they stay, each part moved as far as the start moves."
+                    },
+                    "place": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "type"
+                        ],
+                        "properties": {
+                            "type": {
+                                "$ref": "#/components/schemas/sessionPlaceType",
+                                "description": "Which of the three."
+                            },
+                            "onlineLink": {
+                                "type": "string",
+                                "format": "uri",
+                                "maxLength": 2000,
+                                "minLength": 1,
+                                "description": "The link, for an online session, given to admins alone."
+                            },
+                            "words": {
+                                "type": "string",
+                                "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Where it is, one line, for a place elsewhere."
+                            }
+                        },
+                        "description": "Where it is: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "Why it moved, as its registrants are told and as people will read it on the calendar. A published session gives one: one moved with none is refused with invalidArgument."
+                    },
+                    "allowDoubleBooking": {
+                        "type": "boolean",
+                        "description": "True to save it although it is at a time another session holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved."
+                    },
+                    "range": {
+                        "$ref": "#/components/schemas/sessionRange",
+                        "description": "Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each other session of the range is given the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place and reason; where this session's start moves to another day the run's recurrence starts again from it. A session that has started, is canceled or holds attendance is left as it is, and one refusal moves none of them. The other two are refused for a session of no run."
                     }
                 }
             },

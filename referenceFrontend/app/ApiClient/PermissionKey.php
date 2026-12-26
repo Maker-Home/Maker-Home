@@ -138,6 +138,7 @@ enum PermissionKey: string
     case EventsSessionMineReset = 'events.session.mine.reset';
     case EventsSessionMineSubmitAttendance = 'events.session.mine.submitAttendance';
     case EventsSessionMineView = 'events.session.mine.view';
+    case EventsSessionMove = 'events.session.move';
     case EventsSessionPublish = 'events.session.publish';
     case EventsSessionRepeat = 'events.session.repeat';
     case EventsSessionSubmitAttendance = 'events.session.submitAttendance';
@@ -358,6 +359,7 @@ enum PermissionKey: string
     case MessagesDocumentVersionMineCreate = 'messages.documentVersion.mine.create';
     case MessagesDocumentVersionMineDelete = 'messages.documentVersion.mine.delete';
     case MessagesMailingListCreate = 'messages.mailingList.create';
+    case MessagesMailingListDelete = 'messages.mailingList.delete';
     case MessagesMailingListEdit = 'messages.mailingList.edit';
     case MessagesMailingListView = 'messages.mailingList.view';
     case MessagesMailingListMemberView = 'messages.mailingListMember.view';
@@ -400,6 +402,7 @@ enum PermissionKey: string
     case MoneyCreditPayoutOrderCreate = 'money.creditPayoutOrder.create';
     case MoneyCreditPayoutOrderView = 'money.creditPayoutOrder.view';
     case MoneyDiscountCodeCreate = 'money.discountCode.create';
+    case MoneyDiscountCodeDelete = 'money.discountCode.delete';
     case MoneyDiscountCodeEdit = 'money.discountCode.edit';
     case MoneyDiscountCodeView = 'money.discountCode.view';
     case MoneyDiscountCodeClaimDelete = 'money.discountCodeClaim.delete';

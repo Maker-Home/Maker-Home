@@ -5147,7 +5147,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a discount code's words, limits and end, never what it takes off.
+     * Change a discount code's words, limits and last day, never what it takes off.
      *
      * `PATCH /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.edit.
      *
@@ -5162,6 +5162,28 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PATCH', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DiscountCodeWithClaims::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * End a discount code at once and for good, as a code that leaked is stopped.
+     *
+     * `DELETE /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.delete.
+     *
+     * @param  string  $discountCodeId  The discount code's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endDiscountCode(string $discountCodeId, string $ifMatch): DiscountCodeWithClaims|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9010,6 +9032,33 @@ final readonly class ApiClient
         }
 
         return SessionMessageSent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Move a session.
+     *
+     * `POST /api/v1/sessions/{sessionId}/move`, permission events.session.move.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  MoveSessionRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function moveSession(string $sessionId, MoveSessionRequest $body, string $ifMatch, ?string $idempotencyKey = null): Session|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/sessions/{sessionId}/move', ['{sessionId}' => rawurlencode((string) $sessionId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Session::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -14882,6 +14931,28 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PATCH', strtr('/api/v1/mailingLists/{mailingListId}', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MailingListView::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a mailing list.
+     *
+     * `DELETE /api/v1/mailingLists/{mailingListId}`, permission messages.mailingList.delete.
+     *
+     * @param  string  $mailingListId  The mailing list's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireMailingList(string $mailingListId, string $ifMatch): MailingListView|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/mailingLists/{mailingListId}', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

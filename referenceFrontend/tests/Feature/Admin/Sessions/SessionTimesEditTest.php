@@ -21,7 +21,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
     private const string MOVED_TAG = '"r0b1c2d3e4f5061728394a5b6c7d8e9f0"';
 
     /** What an admin who manages sessions holds. */
-    private const array MANAGES = [PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat,
+    private const array MANAGES = [PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionMove, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat,
         PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView];
 
     public function test_edit_draws_date_and_time_then_location_first_in_when_and_where_where_the_organization_is(): void
@@ -66,7 +66,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
     {
         $this->holding(...self::MANAGES);
         $session = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $session);
+        $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/move', 200, $session);
         $later = self::at('+4 days');
         $form = self::unchangedEdit($session);
         $form['startsAt'] = self::typed($later);
@@ -78,14 +78,35 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
             'startsAt' => self::sent($later),
             'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/class'],
             'reason' => 'The room was needed.',
-        ]], array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body'), 'The end left as drawn is not sent, so the session keeps its length.');
+        ]], array_column($this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/move'), 'body'), 'A published session is moved; the end left as drawn is not sent, so the session keeps its length.');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'Nothing else changed, so no change is sent.');
+    }
+
+    public function test_a_published_session_is_moved_first_and_then_changed_with_the_tag_the_move_answered(): void
+    {
+        $this->holding(...self::MANAGES);
+        $session = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
+        $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/move', 200, [...$session, 'etag' => self::MOVED_TAG]);
+        $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $session);
+        $later = self::at('+4 days');
+        $form = [...self::unchangedEdit($session), 'note' => 'Bring gloves.', 'reason' => 'The room was needed.'];
+        $form['startsAt'] = self::typed($later);
+
+        $this->patch('/admin/sessions/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Session saved');
+
+        $moves = $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/move');
+        $changes = $this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT);
+        $this->assertSame([['startsAt' => self::sent($later), 'reason' => 'The room was needed.']], array_column($moves, 'body'));
+        $this->assertSame($session['etag'], $moves[0]['headers']['If-Match'] ?? null);
+        $this->assertSame([['note' => 'Bring gloves.']], array_column($changes, 'body'), 'The change sends the facts alone.');
+        $this->assertSame(self::MOVED_TAG, $changes[0]['headers']['If-Match'] ?? null, 'The change takes the tag the move answered.');
     }
 
     public function test_an_end_emptied_after_a_moved_start_is_not_sent_so_the_event_keeps_its_length(): void
     {
         $this->holding(...self::MANAGES);
         $session = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $session);
+        $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/move', 200, $session);
         $later = self::at('+4 days');
         $form = self::unchangedEdit($session);
         $form['startsAt'] = self::typed($later);
@@ -94,7 +115,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $this->patch('/admin/sessions/'.self::EVENT, [...$form, 'reason' => 'The room was needed.'])
             ->assertRedirect('http://localhost/admin/sessions/'.self::EVENT)->assertSessionHas('admin.done', 'Session saved');
 
-        $this->assertSame([['startsAt' => self::sent($later), 'reason' => 'The room was needed.']], array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body'), 'An end emptied is not sent, so the session keeps its length.');
+        $this->assertSame([['startsAt' => self::sent($later), 'reason' => 'The room was needed.']], array_column($this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/move'), 'body'), 'An end emptied is not sent, so the session keeps its length.');
     }
 
     public function test_areas_changed_are_sent_whole_and_with_script_off_add_saves_nothing(): void
@@ -198,7 +219,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $this->scriptChoices();
         $session = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, $session);
-        $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Give the reason for the move.']));
+        $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/move', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Give the reason for the move.']));
         $form = [...self::unchangedEdit($session), 'note' => 'Bring gloves.'];
         $form['startsAt'] = self::typed(self::at('+3 days'));
 
@@ -261,7 +282,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $moved = self::at('+3 days');
         $saved = self::managed(['etag' => self::MOVED_TAG], ['startsAt' => $moved, 'endsAt' => self::at('+3 days +2 hours'), 'startsOn' => substr($moved, 0, 10)]);
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, $saved);
-        $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $saved);
+        $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/move', 200, $saved);
         $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.count' => 'Give from 2 to 52 occurrences.']));
         $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $saved);
         $form = [...self::unchangedEdit($session), 'note' => 'Bring gloves.', 'repeat' => 'daily', 'ends' => 'after', 'recurrence' => ['count' => '99']];
@@ -327,7 +348,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $saved = self::general([...$published, 'etag' => self::MOVED_TAG], ['startsAt' => $moved, 'endsAt' => self::at('+3 days +2 hours'), 'startsOn' => substr($moved, 0, 10)]);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $session);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $saved);
-        $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $saved);
+        $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/move', 200, $saved);
         $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.count' => 'Give from 2 to 52 occurrences.']));
         $typed = [...self::editAsDrawn((string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent()), 'reason' => 'The room was needed.',
             'repeat' => 'daily', 'ends' => 'after', 'recurrence' => ['count' => '99'], 'startsAt' => self::typed($moved), 'endsAt' => ''];
@@ -340,7 +361,8 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $page->assertSee('data-testid="savedNotice">'.ChangeSession::TIMES_SAVED_TOLD.'</div>', false)->assertSee('Give from 2 to 52 occurrences.');
         $page->assertSee('name="startsAt" value="'.self::typed($moved).'"', false);
         $this->assertMatchesRegularExpression('#<option value="'.self::AREA.'"\s+selected\s*>Area one</option>#', $html);
-        $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'The second press moves nothing.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/move'), 'The second press moves nothing.');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'Nothing else changed, so no change is sent.');
     }
 
     public function test_a_link_typed_under_online_with_an_area_chosen_again_is_no_change_of_place(): void

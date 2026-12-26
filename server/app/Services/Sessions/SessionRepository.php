@@ -370,8 +370,9 @@ final readonly class SessionRepository
      * @param  bool  $allowDoubleBooking  Whether it is saved all the same at a time an area it books is held.
      * @param  ?\Closure(): bool  $readsEverySession  For a double booking, whether the person who moves it may read every session, asked only where the other session is one they may not otherwise read; null to name every session, for an admin's own operations.
      * @return Session|Refusal A refusal: `sessionCanceled`; `sessionEnded` for a session that is over;
-     *                         `invalidArgument` naming `reason` for a published session moved with none, or
-     *                         the times or an area at fault; `unknownReference` naming an area not on record,
+     *                         `invalidArgument` naming each field sent for a published session given its times
+     *                         or its place by a change, naming `reason` for a published session moved with none,
+     *                         or the times or an area at fault; `unknownReference` naming an area not on record,
      *                         or retired and not booked by the session already; `attendanceTaken` naming
      *                         `startsAt` for a session that holds attendance given another start or end;
      *                         `areaClash`, unless a double booking is allowed.
@@ -453,7 +454,7 @@ final readonly class SessionRepository
 
     /**
      * The checks of giving a session its times and its place that come before its areas are asked: one
-     * canceled or over, a published one moved with no reason, times at fault, an area at fault or not on
+     * canceled or over, a published one given its times by a change or moved with no reason, times at fault, an area at fault or not on
      * record, and a session that holds attendance given another start or end. Giving the session its times,
      * asking for a move and approving one all ask these, so each refuses alike.
      *
@@ -470,6 +471,9 @@ final readonly class SessionRepository
             return self::ended();
         }
         $published = $session->state() === SessionState::Published;
+        if ($published && ! $schedule->byMove) {
+            return StandardRefusals::invalidArgument(array_fill_keys($schedule->sent(), 'A published event is moved, with its reason.'));
+        }
         if ($published && $schedule->reason === null) {
             return StandardRefusals::invalidArgument(['reason' => 'A published event says why it moves.']);
         }

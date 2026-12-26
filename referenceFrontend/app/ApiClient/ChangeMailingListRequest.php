@@ -17,14 +17,12 @@ final readonly class ChangeMailingListRequest
      * @param  string|Omitted  $name  What the list is called, one line; a list always has a name.
      * @param  string|Omitted  $description  What the list is for.
      * @param  bool|Omitted  $openToPublic  Whether the public may ask to join it: a subscribed list only.
-     * @param  bool|Omitted  $retired  True to retire the list: it is kept, sent nothing, and changed no more. A retired list is not brought back, so false is refused.
      * @param  ChangeMailingListRequestInCharge|Omitted  $inCharge  system to take the list into this system's charge, once and for good: from then on it is changed here and the import leaves it alone. A list is never handed back.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
         public string|Omitted $description = Omitted::Field,
         public bool|Omitted $openToPublic = Omitted::Field,
-        public bool|Omitted $retired = Omitted::Field,
         public ChangeMailingListRequestInCharge|Omitted $inCharge = Omitted::Field,
     ) {}
 
@@ -41,7 +39,6 @@ final readonly class ChangeMailingListRequest
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
             description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
             openToPublic: array_key_exists('openToPublic', $data) ? (Decode::asBool($data['openToPublic'])) : Omitted::Field,
-            retired: array_key_exists('retired', $data) ? (Decode::asBool($data['retired'])) : Omitted::Field,
             inCharge: array_key_exists('inCharge', $data) ? (Decode::case(ChangeMailingListRequestInCharge::class, Decode::asString($data['inCharge']))) : Omitted::Field,
         );
     }
@@ -62,9 +59,6 @@ final readonly class ChangeMailingListRequest
         }
         if ($this->openToPublic !== Omitted::Field) {
             $fields['openToPublic'] = $this->openToPublic;
-        }
-        if ($this->retired !== Omitted::Field) {
-            $fields['retired'] = $this->retired;
         }
         if ($this->inCharge !== Omitted::Field) {
             $fields['inCharge'] = $this->inCharge->value;

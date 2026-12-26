@@ -14,8 +14,9 @@
     group carries what it was drawn with under `drawn`, each time is drawn and typed in the organization's zone
     and carries the moment it was drawn with, so a time sent back as drawn keeps its moment where the clocks
     repeat an hour, and where the form is drawn again from what was sent the place and the areas go back under
-    `drawn` as sent. The Reason for a move on a published session is shown once a time, an area or the place is
-    changed, always with script off, and after a sending. The idempotency key the repeat is sent with stands
+    `drawn` as sent. A published session carries that it was drawn published under `drawn`, so its times, areas
+    and place go by its move; the Reason for that move is shown once a time, an area or the place is changed,
+    always with script off, and after a sending. The idempotency key the repeat is sent with stands
     before the form's sections, since a key drawn anew is no change of a field.
 --}}
 @use('App\ApiClient\SessionState')
@@ -129,6 +130,7 @@
             @include('admin.sessions.doubleBooking', ['refusal' => $refusal])
             @include('admin.sessions.saveAnyway', ['refusal' => $refusal])
             @if ($isMove)
+                <input type="hidden" name="{{ SessionInput::DRAWN }}[{{ SessionInput::PUBLISHED }}]" value="1">
                 <div data-testid="moveReason"@if ($faults->form !== $form) data-mh-shown-on-change="startsAt endsAt areas place"@endif>
                     <x-field :form="$form" :faults="$timesFaults" field="reason" label="Reason" type="textarea" hint="Asked where a time or the location changes. People read it on the calendar, beside the session." />
                 </div>

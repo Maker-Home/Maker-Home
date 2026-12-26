@@ -100,6 +100,7 @@ events.session.mine.message
 events.session.mine.reset	
 events.session.mine.submitAttendance	
 events.session.mine.view	
+events.session.move	
 events.session.publish	
 events.session.repeat	
 events.session.submitAttendance	
@@ -349,6 +350,7 @@ messages.documentVersion.delete
 messages.documentVersion.mine.create	
 messages.documentVersion.mine.delete	
 messages.mailingList.create	
+messages.mailingList.delete	
 messages.mailingList.edit	
 messages.mailingList.view	
 messages.mailingListMember.view	
@@ -391,6 +393,7 @@ money.creditPayoutOrder.confirm
 money.creditPayoutOrder.create	
 money.creditPayoutOrder.view	
 money.discountCode.create	
+money.discountCode.delete	
 money.discountCode.edit	
 money.discountCode.view	
 money.discountCodeClaim.delete	

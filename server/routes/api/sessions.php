@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\Sessions\CreateSession;
 use App\Http\Controllers\Api\Sessions\ListProgramSessions;
 use App\Http\Controllers\Api\Sessions\ListSessionAreas;
 use App\Http\Controllers\Api\Sessions\MessageSession;
+use App\Http\Controllers\Api\Sessions\MoveSession;
 use App\Http\Controllers\Api\Sessions\PublishSession;
 use App\Http\Controllers\Api\Sessions\ReadSessionNeighbors;
 use App\Http\Controllers\Api\Sessions\ReadSessionScheduling;
@@ -64,6 +65,18 @@ Route::patch('/sessions/{sessionId}', [ChangeSession::class, '__invoke'])->middl
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SessionCanceled, RefusalCode::PrivateNotPublished, RefusalCode::ProgramFixed, RefusalCode::GuestsNotAllowed, RefusalCode::NotProgramInstructor, RefusalCode::AreaClash, RefusalCode::SessionEnded, RefusalCode::AttendanceTaken),
+    // The tag is the named event's alone. The other events of a range are named only through the range, and
+    // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
+    // attendance (EVT-15).
+    RequireIfMatch::of('sessionId'),
+]);
+Route::post('/sessions/{sessionId}/move', [MoveSession::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SessionCanceled, RefusalCode::SessionEnded, RefusalCode::AttendanceTaken, RefusalCode::AreaClash),
+    KeepIdempotency::class,
     // The tag is the named event's alone. The other events of a range are named only through the range, and
     // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
     // attendance (EVT-15).

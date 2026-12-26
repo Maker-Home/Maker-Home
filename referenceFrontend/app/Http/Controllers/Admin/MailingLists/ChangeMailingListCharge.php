@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\MailingLists;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeMailingListRequest;
 use App\ApiClient\ChangeMailingListRequestInCharge;
+use App\ApiClient\MailingListView;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -43,7 +44,13 @@ final readonly class ChangeMailingListCharge
      */
     public function takeOver(Request $request, string $mailingListId): RedirectResponse
     {
-        return $this->send($request, $mailingListId, new ChangeMailingListRequest(inCharge: ChangeMailingListRequestInCharge::System));
+        $backTo = $this->backTo($request, $mailingListId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->responses->untagged('changeMailingList', $request, $backTo);
+        }
+
+        return $this->answered($request, $mailingListId, 'changeMailingList', $this->api->changeMailingList($mailingListId, new ChangeMailingListRequest(inCharge: ChangeMailingListRequestInCharge::System), $etag), $backTo);
     }
 
     /**
@@ -53,26 +60,37 @@ final readonly class ChangeMailingListCharge
      */
     public function retire(Request $request, string $mailingListId): RedirectResponse
     {
-        return $this->send($request, $mailingListId, new ChangeMailingListRequest(retired: true));
+        $backTo = $this->backTo($request, $mailingListId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->responses->untagged('retireMailingList', $request, $backTo);
+        }
+
+        return $this->answered($request, $mailingListId, 'retireMailingList', $this->api->retireMailingList($mailingListId, $etag), $backTo);
     }
 
     /**
-     * Send the change and go back to the list's page.
+     * The list's page, keeping the page it was opened from.
      *
-     * @param  Request  $request  The form, with the tag the list's page was drawn with.
      * @param  string  $mailingListId  The list's id.
-     * @param  ChangeMailingListRequest  $change  The change.
      */
-    private function send(Request $request, string $mailingListId, ChangeMailingListRequest $change): RedirectResponse
+    private function backTo(Request $request, string $mailingListId): string
     {
-        $backTo = $this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId, ...OpenedFrom::kept($request)]);
-        $etag = RecordTags::sent($request);
-        if ($etag === null) {
-            return $this->responses->untagged('changeMailingList', $request, $backTo);
-        }
-        $changed = $this->api->changeMailingList($mailingListId, $change, $etag);
-        if ($changed instanceof Refusal) {
-            return $this->responses->actionRefused($changed, 'changeMailingList', ['mailingListId' => $mailingListId], $request, $backTo);
+        return $this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId, ...OpenedFrom::kept($request)]);
+    }
+
+    /**
+     * Back to the list's page with the API's answer: its refusal as a notice that stays, or the page redrawn.
+     *
+     * @param  string  $mailingListId  The list's id.
+     * @param  string  $operation  The operation sent, as its refusal names it.
+     * @param  MailingListView|Refusal  $answer  The API's answer.
+     * @param  string  $backTo  The list's page.
+     */
+    private function answered(Request $request, string $mailingListId, string $operation, MailingListView|Refusal $answer, string $backTo): RedirectResponse
+    {
+        if ($answer instanceof Refusal) {
+            return $this->responses->actionRefused($answer, $operation, ['mailingListId' => $mailingListId], $request, $backTo);
         }
 
         return $this->responses->shown($backTo, ShowMailingList::PARTS);

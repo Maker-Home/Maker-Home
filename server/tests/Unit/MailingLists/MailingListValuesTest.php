@@ -40,7 +40,6 @@ final class MailingListValuesTest extends TestCase
     {
         $this->assertFalse((new MailingListChange(takeIntoCharge: true))->changesTheList());
         $this->assertTrue((new MailingListChange(name: 'Renamed', takeIntoCharge: true))->changesTheList());
-        $this->assertTrue((new MailingListChange(retire: true))->changesTheList());
         $this->assertTrue((new MailingListChange(openToPublic: false))->changesTheList());
     }
 

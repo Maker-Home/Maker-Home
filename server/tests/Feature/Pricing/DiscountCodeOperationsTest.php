@@ -99,16 +99,16 @@ final class DiscountCodeOperationsTest extends PricingTestCase
     {
         [$payer] = $this->signedIn();
         $code = $this->pricing->shareCode();
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeDelete, Permission::MoneyDiscountCodeClaimDelete]);
         $path = '/api/v1/discountCodes/'.$code->public_id;
         $this->assertIsArray($this->quote($code->code));
 
-        $this->callOperationFromRead('PATCH', $path, ['endNow' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endNow']]]);
-        $ended = $this->callOperationFromRead('PATCH', $path, ['endNow' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, ['endNow' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endNow']]]);
+        $ended = $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200);
         $endedAt = $ended->json('endedAt');
         $this->assertIsString($endedAt);
         $entry = DB::table('audit_entries')->where('record_type', 'discountCode')->where('record_public_id', $code->public_id)->where('action', 'updated')->sole();
-        $this->assertSame('changeDiscountCode', $entry->operation_id);
+        $this->assertSame('endDiscountCode', $entry->operation_id);
 
         $quoted = $this->quote($code->code);
         $this->assertInstanceOf(Refusal::class, $quoted);
@@ -117,8 +117,8 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertInstanceOf(Refusal::class, $claimed);
 
         $this->travel(1)->minutes();
-        $this->callOperationFromRead('PATCH', $path, ['endNow' => true, 'endsOn' => $this->fixture->day(30), 'startsOn' => $this->fixture->day(0)], $as)->assertStatus(200)->assertJsonPath('endedAt', $endedAt);
-        $this->callOperationFromRead('PATCH', $path, ['endNow' => false], $as)->assertStatus(400);
+        $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200)->assertJsonPath('endedAt', $endedAt);
+        $this->callOperationFromRead('PATCH', $path, ['endsOn' => $this->fixture->day(30), 'startsOn' => $this->fixture->day(0)], $as)->assertStatus(200)->assertJsonPath('endedAt', $endedAt);
         $this->assertInstanceOf(Refusal::class, $this->quote($code->code), 'Days given again do not begin it again.');
     }
 
@@ -153,7 +153,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         foreach ([$first, $second] as $order) {
             $this->assertInstanceOf(DiscountRedemption::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $payer, $order, $this->fixture->day(0))));
         }
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeDelete, Permission::MoneyDiscountCodeClaimDelete]);
         $path = '/api/v1/discountCodes/'.$code->public_id;
         $agree = function (ClaimingOrder $order, bool $owed, string $after) use ($code, $redemptions, $payer): void {
             $quoted = $this->quote($code->code, $payer, $order);
@@ -169,7 +169,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $agree($first, true, 'after the limit is lowered');
         $agree($second, true, 'after the limit is lowered');
 
-        $this->callOperationFromRead('PATCH', $path, ['endNow' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200);
         $agree($first, true, 'after the code is ended');
 
         $claim = $this->stored(DiscountRedemption::class)->where('order_reference', $second->reference)->sole();

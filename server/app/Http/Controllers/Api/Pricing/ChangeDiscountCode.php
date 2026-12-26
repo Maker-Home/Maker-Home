@@ -12,11 +12,10 @@ use App\Services\Pricing\DiscountCodes;
 use App\Support\Refusal;
 
 /**
- * Change a discount code's words, limits and end (PAY-17), never what it takes off. A limit
+ * Change a discount code's words, limits and last day (PAY-17), never what it takes off. A limit
  * lowered below the uses already claimed leaves those uses standing and refuses the next. To end a code
- * after a day, its last day is set; to stop it at once, as a code that leaked is stopped, it is ended now,
- * and no quote or claim takes it from then on. An ended code is never begun again. It answers the code as its
- * read gives it, with its claims and its new tag.
+ * after a day, its last day is set; to stop it at once, it is ended. It answers the code as its read gives it,
+ * with its claims and its new tag.
  */
 final readonly class ChangeDiscountCode
 {

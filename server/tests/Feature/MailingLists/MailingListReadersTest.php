@@ -10,7 +10,6 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\MailingLists\MailingList;
 use App\Services\MailingLists\MailingListRepository;
 use App\Support\Api\CursorPager;
-use App\Support\MailingLists\MailingListChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use Illuminate\Pagination\Cursor;
@@ -175,7 +174,7 @@ final class MailingListReadersTest extends MailingListsTestCase
             'retired' => $this->lists->subscribed(),
             'imported' => $this->lists->inSourceCharge(),
         ];
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListRepository::class)->change($lists['retired'], new MailingListChange(retire: true)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListRepository::class)->retire($lists['retired']));
 
         return $lists;
     }

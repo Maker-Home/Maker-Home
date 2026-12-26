@@ -20,7 +20,6 @@ use App\Services\Pricing\TaxTable;
 use App\Services\Purchases\Purchases;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PricedLine;
-use App\Support\Pricing\DiscountCodeChange;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
@@ -76,7 +75,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $code = $this->pricing->shareCode();
         $started = $this->purchases->made([2000]);
         $this->setCode($started, $code->code)->assertStatus(200)->assertJsonPath('price.total.amount', 1500);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($code, new DiscountCodeChange([], endsNow: true)));
+        $this->app->make(DiscountCodes::class)->end($code);
 
         $this->read($started)->assertStatus(200)->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 2000)
             ->assertJsonPath('price.lines.0.adjustments', []);
@@ -118,7 +117,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $code = $this->pricing->shareCode(shareOffMillionths: 1000000);
         $started = $this->purchases->made([1000]);
         $this->setCode($started, $code->code)->assertStatus(200)->assertJsonPath('price.total.amount', 0);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($code, new DiscountCodeChange([], endsNow: true)));
+        $this->app->make(DiscountCodes::class)->end($code);
 
         $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete', ['secret' => $started->secret])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
@@ -133,7 +132,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $code = $this->pricing->shareCode();
         $started = $this->purchases->made([2000]);
         $this->setCode($started, $code->code)->assertStatus(200);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($code, new DiscountCodeChange([], endsNow: true)));
+        $this->app->make(DiscountCodes::class)->end($code);
 
         $this->setDonation($started, 500)->assertStatus(200)->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 2500);
         $this->assertNull($this->stand($started)->discount_code_id);
@@ -142,7 +141,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $live = $this->pricing->shareCode();
         $this->setCode($other, $live->code)->assertStatus(200);
         $this->setDonation($other, 500)->assertStatus(200);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($live, new DiscountCodeChange([], endsNow: true)));
+        $this->app->make(DiscountCodes::class)->end($live);
         $this->clearDonation($other)->assertStatus(200)->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 2000);
         $this->assertNull($this->stand($other)->discount_code_id);
     }
@@ -193,7 +192,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $this->setCode($live, $code->code)->assertStatus(200);
         $ending = $this->pricing->shareCode();
         $this->setCode($dead, $ending->code)->assertStatus(200);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($ending, new DiscountCodeChange([], endsNow: true)));
+        $this->app->make(DiscountCodes::class)->end($ending);
         $quotes->quoted = 0;
 
         $withLive = $this->statementsOf(fn (): TestResponse => $this->read($live)->assertStatus(200)->assertJsonPath('discountCodeApplied', true));

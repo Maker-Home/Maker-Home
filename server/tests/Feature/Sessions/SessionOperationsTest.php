@@ -283,8 +283,9 @@ final class SessionOperationsTest extends SessionsTestCase
         $path = '/api/v1/sessions/'.$session->public_id;
         $later = ['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20)), 'areas' => [['areaId' => $area->id]], 'place' => ['type' => 'area']];
 
-        $this->callOperationFromRead('PATCH', $path, $later, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $moved = $this->callOperationFromRead('PATCH', $path, [...$later, 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, $later, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['startsAt', 'endsAt', 'areas', 'place']]]);
+        $this->callOperationFromRead('POST', $path.'/move', $later, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $moved = $this->callOperationFromRead('POST', $path.'/move', [...$later, 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
 
         $moved->assertJsonPath('startsAt', self::iso($this->at(4)))->assertJsonPath('move.reason', 'The room is being painted.');
         $this->assertSame([[HookName::SessionChanged, ['sessionId' => $session->public_id], ['startsAt', 'endsAt']]], $this->sessionHooks());
@@ -321,7 +322,7 @@ final class SessionOperationsTest extends SessionsTestCase
         [, $as] = $this->admin();
 
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/cancel', ['reason' => 'Late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'sessionEnded');
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 20)), 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/x'], 'reason' => 'Again.'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', ['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 20)), 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/x'], 'reason' => 'Again.'], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'sessionEnded');
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonPath('over', true);
     }

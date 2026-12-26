@@ -53,7 +53,7 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
         $kept = $this->paid($run[3], $second);
         $this->checkedIn($kept, $run[3]);
         $this->provider->refundsEnd[$this->chargeOf($paid[4])->public_id] = 'neverWorks';
-        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $this->callOperation('GET', '/api/v1/sessions/'.$run[1]->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('ranges', ['thisSession' => ['sessions' => 1, 'people' => 2], 'thisAndFollowing' => ['sessions' => 2, 'people' => 3], 'allSessions' => ['sessions' => 3, 'people' => 3]]);
 
@@ -84,7 +84,7 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
         [$run] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $before = $this->paid($run[0], $this->member());
         $registrations = [$this->paid($run[1], $this->member()), $this->paid($run[2], $this->member())];
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
 
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[1]->public_id.'/cancel', ['reason' => 'The room is flooded.', 'range' => 'thisAndFollowing'], KeysAlone::headers($made))->assertStatus(200);
         $this->fanOut(HookName::SessionCanceled, array_slice($run, 1), CancelRegistrationsOfCanceledSession::class, $made->key->public_id);
@@ -108,9 +108,9 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
         // The clock stands still in a test: the move comes a minute after the seats were taken, as it would.
         $this->travelTo(CarbonImmutable::now()->addMinute());
         $start = CarbonImmutable::now()->addHours(10)->startOfHour();
-        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, [
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->addHours(2)), 'areas' => [['areaId' => $area->id]],
             'reason' => 'The room is being painted',
             'range' => 'allSessions',
@@ -130,10 +130,10 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
     {
         [$run, $area] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $this->checkedIn($this->paid($run[1], $this->member()), $run[1]);
-        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $start = $run[0]->starts_at->toDateTimeImmutable()->modify('+1 hour');
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, [
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]],
             'reason' => 'The room is being painted',
             'range' => 'allSessions',
@@ -148,19 +148,19 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
     {
         [$run, $area] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $this->checkedIn($this->paid($run[0], $this->member()), $run[0]);
-        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $start = $run[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
-        $path = '/api/v1/sessions/'.$run[0]->public_id;
+        $path = '/api/v1/sessions/'.$run[0]->public_id.'/move';
         $body = [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]],
             'reason' => 'The room is being painted',
             'range' => 'allSessions',
         ];
-        $headers = $this->withTagOfWritten('PATCH', $path, $body, $as);
+        $headers = $this->withTagOfWritten('POST', $path, $body, $as);
         $outbox = DB::table('hook_outbox')->count();
 
         foreach ([1, 2] as $send) {
-            $this->callOperation('PATCH', $path, $body, $headers)->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
+            $this->callOperation('POST', $path, $body, $headers)->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
         }
 
         $this->assertSame(array_map(static fn (Session $session): string => $session->starts_at->toIso8601String(), $run), array_map(fn (Session $session): string => $this->stored(Session::class)->whereKey($session->id)->sole()->starts_at->toIso8601String(), $run), 'Nothing is moved.');
@@ -173,7 +173,7 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
         // The third is published alone, so a move of the run is refused there, after the two before it.
         $this->assertInstanceOf(Session::class, $this->sessions->publish($run[2]));
         $this->sessions->event('Range neighbor', [$this->category], SessionFixture::areaById($area->id), $run[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => SessionRegistration::None]);
-        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $start = $run[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $move = fn (array $more): array => [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]],
@@ -182,9 +182,9 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
         ];
         $outbox = DB::table('hook_outbox')->count();
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, $move(['reason' => 'The room is being painted']), $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, $move(['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $this->unknownId()->value]], 'reason' => 'The room is being painted']), $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, $move(['allowDoubleBooking' => true]), $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A published event says why it moves.');
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', $move(['reason' => 'The room is being painted']), $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', $move(['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $this->unknownId()->value]], 'reason' => 'The room is being painted']), $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', $move(['allowDoubleBooking' => true]), $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A published event says why it moves.');
 
         $this->assertSame(array_map(static fn (Session $session): string => $session->starts_at->toIso8601String(), $run), array_map(fn (Session $session): string => $this->stored(Session::class)->whereKey($session->id)->sole()->starts_at->toIso8601String(), $run));
         $this->assertSame($outbox, DB::table('hook_outbox')->count(), 'Nothing is announced.');
@@ -204,7 +204,7 @@ final class SessionRangeRefundsTest extends RegistrationsTestCase
         $area = $this->ground->area('Range shop');
         $program = $this->ground->membersProgram($this->money(self::PRICE), 4);
         $first = $this->sessions->event('Range class', [$this->category], SessionFixture::areaById($area->id), $start, ['programId' => $program->id, 'audience' => ProgramAudience::Members], publish: $publish);
-        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
 
         return [[$first, ...$this->stored(Session::class)->where('first_of_run_session_id', $first->id)->orderBy('id')->get()->all()], $area];

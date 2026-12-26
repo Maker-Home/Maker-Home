@@ -7,7 +7,6 @@ namespace Tests\Feature\Pricing;
 use App\Enums\Catalogue\Permission;
 use App\Models\Pricing\DiscountCode;
 use App\Services\Pricing\DiscountCodes;
-use App\Support\Pricing\DiscountCodeChange;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,7 +32,7 @@ final class ReadDiscountCodeNeighborsTest extends PricingTestCase
     public function test_an_ended_code_stands_in_the_list_and_is_a_neighbor(): void
     {
         $made = $this->madeCodes(3);
-        $ended = $this->app->make(DiscountCodes::class)->change($made[1], new DiscountCodeChange([], endsNow: true));
+        $ended = $this->app->make(DiscountCodes::class)->end($made[1]);
         $this->assertInstanceOf(DiscountCode::class, $ended);
         [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView]);
 

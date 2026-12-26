@@ -184,18 +184,18 @@ final class AttendanceTest extends AttendanceTestCase
         $came = $this->registered($session);
         $absent = $this->registered($session);
         $this->travelTo($session->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->checkIn($session, $came, $as)->assertStatus(201);
         $iso = static fn (CarbonImmutable $moment): string => $moment->utc()->format('Y-m-d\TH:i:s\Z');
         $later = ['endsAt' => $iso($session->ends_at->addHour()), 'reason' => 'The class runs longer.'];
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, $later, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', $later, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
         $this->assertTrue($this->fresh($session)->ends_at->equalTo($session->ends_at), 'Nothing is moved.');
         $this->callOperationFromRead('DELETE', '/api/v1/checkIns/'.$this->stored(CheckIn::class)->where('registration_id', $came->id)->sole()->public_id, headers: $as)->assertStatus(204);
         $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$absent->public_id.'/noShow', headers: $as)->assertStatus(200);
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, $later, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', $later, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
         $this->callOperationFromRead('DELETE', '/api/v1/registrations/'.$absent->public_id.'/noShow', headers: $as)->assertStatus(200);
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, $later, $as)->assertStatus(200)->assertJsonPath('endsAt', $later['endsAt']);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', $later, $as)->assertStatus(200)->assertJsonPath('endsAt', $later['endsAt']);
     }
 
     public function test_the_check_ins_cost_as_many_statements_however_many_people_they_list(): void

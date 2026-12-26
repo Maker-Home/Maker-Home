@@ -96,13 +96,13 @@ final class SessionRangesTest extends SessionsTestCase
         foreach (['thisAndFollowing', 'allSessions'] as $range) {
             $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => $range], $as)
                 ->assertStatus(400)->assertJsonPath('error.fields', ['range' => 'This event is not part of a run.']);
-            $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, [...$move, 'range' => $range], $as)
+            $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', [...$move, 'range' => $range], $as)
                 ->assertStatus(400)->assertJsonPath('error.fields', ['range' => 'This event is not part of a run.']);
         }
         $this->assertNull($this->fresh($session)->canceled_at);
         $this->assertTrue($this->fresh($session)->starts_at->equalTo($stored->starts_at));
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, [...$move, 'range' => 'thisSession'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', [...$move, 'range' => 'thisSession'], $as)->assertStatus(200);
     }
 
     public function test_a_move_of_this_and_following_events_moves_each_by_its_own_distance_and_starts_the_rule_again_from_it(): void
@@ -114,7 +114,7 @@ final class SessionRangesTest extends SessionsTestCase
         $start = $before[1]->starts_at->toDateTimeImmutable()->modify('+1 day +1 hour');
         $this->hooks->announced = [];
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[1]->public_id, [
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[1]->public_id.'/move', [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+90 minutes')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
@@ -142,18 +142,18 @@ final class SessionRangesTest extends SessionsTestCase
         // Signed in again, after the time travelled.
         [, $as] = $this->admin();
         $start = $before[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
-        $path = '/api/v1/sessions/'.$run[0]->public_id;
+        $path = '/api/v1/sessions/'.$run[0]->public_id.'/move';
         $body = [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => 'allSessions',
         ];
-        $headers = $this->withTagOfWritten('PATCH', $path, $body, $as);
+        $headers = $this->withTagOfWritten('POST', $path, $body, $as);
         $this->hooks->announced = [];
 
         foreach ([1, 2] as $send) {
-            $this->callOperation('PATCH', $path, $body, $headers)->assertStatus(400)
+            $this->callOperation('POST', $path, $body, $headers)->assertStatus(400)
                 ->assertJsonPath('error.fields', ['range' => 'You can\'t move other events from this one: it has started or has people checked in. Move it alone, or choose the next event and This and following events.']);
         }
 
@@ -171,7 +171,7 @@ final class SessionRangesTest extends SessionsTestCase
         $start = $before[1]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $this->hooks->announced = [];
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[1]->public_id, [
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[1]->public_id.'/move', [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
@@ -254,7 +254,7 @@ final class SessionRangesTest extends SessionsTestCase
         $moved = $days->movedByDays($stored->starts_at, 3);
 
         // Every other week on Thursday and Monday cannot say a Thursday and the Monday after it.
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, [
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', [
             'startsAt' => self::iso($moved), 'endsAt' => self::iso($moved->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
@@ -345,11 +345,11 @@ final class SessionRangesTest extends SessionsTestCase
         ];
         $first = $before[0]->starts_at->toDateTimeImmutable();
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, $move($first->modify('+1 day')), $as)
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', $move($first->modify('+1 day')), $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.areas', fn (string $words): bool => str_contains($words, 'Range neighbor'));
         $this->assertSame(array_map(static fn (Session $stored): string => self::iso($stored->starts_at), $before), array_map(fn (Session $session): string => self::iso($this->fresh($session)->starts_at), $run), 'Nothing is moved.');
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, $move($first->modify('+1 hour')), $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', $move($first->modify('+1 hour')), $as)->assertStatus(200);
         $this->assertSame(array_map(static fn (Session $stored): string => self::iso($stored->starts_at->addHour()), $before), array_map(fn (Session $session): string => self::iso($this->fresh($session)->starts_at), $run));
         $this->assertNull($this->fresh($other)->canceled_at);
     }
@@ -358,7 +358,7 @@ final class SessionRangesTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $run = $this->runOf(3);
-        $path = '/api/v1/sessions/'.$run[2]->public_id;
+        $path = '/api/v1/sessions/'.$run[2]->public_id.'/move';
         $read = $this->callOperation('GET', '/api/v1/sessions/'.$run[2]->public_id, headers: $as)->assertStatus(200)->assertJsonPath('ranges.allSessions', ['sessions' => 3, 'people' => 0]);
         $before = array_map(fn (Session $session): Session => $this->fresh($session), $run);
         $start = $before[2]->starts_at->toDateTimeImmutable()->modify('+1 hour');
@@ -366,7 +366,7 @@ final class SessionRangesTest extends SessionsTestCase
         // Signed in again, after the time travelled.
         [, $as] = $this->admin();
 
-        $this->callOperation('PATCH', $path, [
+        $this->callOperation('POST', $path, [
             'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
@@ -401,7 +401,7 @@ final class SessionRangesTest extends SessionsTestCase
         foreach ([2, 3, 4, 6] as $count) {
             $run = $this->runOf($count);
             $stored = $this->fresh($run[0]);
-            $moved = $this->statements(fn (): mixed => $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$run[0]->public_id, [
+            $moved = $this->statements(fn (): mixed => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', [
                 'startsAt' => self::iso($stored->starts_at->addHour()), 'endsAt' => self::iso($stored->ends_at->addHour()),
                 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
                 'reason' => 'The room is being painted.',
@@ -499,7 +499,7 @@ final class SessionRangesTest extends SessionsTestCase
         [, $as] = $this->admin();
         $stored = $this->fresh($session);
         $moved = $this->app->make(SessionDays::class)->movedByDays($stored->starts_at, $days)->modify("+{$hours} hours");
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, [
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', [
             'startsAt' => self::iso($moved), 'endsAt' => self::iso($moved->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',

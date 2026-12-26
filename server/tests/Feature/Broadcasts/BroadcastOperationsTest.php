@@ -62,7 +62,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $retired = $this->lists->subscribed();
-        $this->callOperationFromRead('PATCH', '/api/v1/mailingLists/'.$retired->public_id, ['retired' => true], $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit])[1])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/mailingLists/'.$retired->public_id, null, $this->signedIn([Permission::MessagesMailingListDelete])[1])->assertStatus(200);
         $before = DB::table('broadcasts')->count();
 
         $this->createBroadcast($as, ['name' => 'A', 'lists' => [$retired->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lists.0']]]);

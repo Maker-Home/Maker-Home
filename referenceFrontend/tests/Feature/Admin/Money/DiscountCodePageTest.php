@@ -26,7 +26,7 @@ use Tests\Support\InPlace;
 final class DiscountCodePageTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with discount codes. */
-    private const array TREASURER = ['money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCodeClaim.delete'];
+    private const array TREASURER = ['money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCode.delete', 'money.discountCodeClaim.delete'];
 
     /** A person who reads codes and their claims and changes nothing. */
     private const array VIEWER = ['money.discountCode.view', 'money.discountCodeClaim.view'];
@@ -226,6 +226,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->patch(self::page(), self::typed(['words' => 'Posted anyway']))->assertRedirect(self::page());
         $this->post(self::page().'/end', ['etag' => self::TAG]);
         $this->assertSame([], $this->api->callsTo('PATCH', self::path()), 'A Save posted anyway sends nothing.');
+        $this->assertSame([], $this->api->callsTo('DELETE', self::path()), 'An End now posted anyway sends nothing.');
         $this->assertCount(1, $this->api->callsTo('GET', self::path()), 'Nothing about the code is read for it.');
     }
 
@@ -234,7 +235,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::path(), 200, self::code());
         $this->api->respond('GET', self::path(), 200, self::code(['endedAt' => A::MOMENT]));
-        $this->api->respond('PATCH', self::path(), 200, ['etag' => '"rf98c5bace61d5d20f05a419f9fb50e24"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
+        $this->api->respond('DELETE', self::path(), 200, ['etag' => '"rf98c5bace61d5d20f05a419f9fb50e24"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
 
         $live = self::dom((string) $this->get(self::page())->getContent());
         $end = $live->querySelector('#codeHead form[data-testid="endCode"], #codeHead [data-testid="endCode"] form');
@@ -242,7 +243,8 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->assertSame(ShowDiscountCode::DETAILS, $end->getAttribute('data-mh-target'), 'End now redraws the head and the form, which asks first where it holds changes.');
 
         $this->post(self::page().'/end', ['etag' => self::TAG])->assertRedirect(self::page());
-        $this->assertSame(['endNow' => true], $this->api->callsTo('PATCH', self::path())[0]['body']);
+        $this->assertNull($this->api->callsTo('DELETE', self::path())[0]['body'], 'End now ends the code, and sends nothing but its address.');
+        $this->assertSame(self::TAG, $this->api->callsTo('DELETE', self::path())[0]['headers']['If-Match'] ?? null);
         $ended = self::dom((string) $this->get(self::page())->getContent());
 
         $this->assertNull($ended->querySelector('[data-testid="endCode"]'), 'An ended code has no End now.');
@@ -254,7 +256,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
-        $this->api->respond('PATCH', self::path(), 412, A::refusal('changedSinceRead', ChangeDiscountCode::CHANGED_SINCE));
+        $this->api->respond('DELETE', self::path(), 412, A::refusal('changedSinceRead', ChangeDiscountCode::CHANGED_SINCE));
         $page = 'http://localhost'.self::page();
 
         $this->call('POST', $page.'/end', ['etag' => self::TAG], [], [], InPlace::pressed(ShowDiscountCode::DETAILS, $page))->assertRedirect($page);

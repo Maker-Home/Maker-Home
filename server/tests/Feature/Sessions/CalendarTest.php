@@ -127,7 +127,7 @@ final class CalendarTest extends SessionsTestCase
         $away = $this->sessions->event('Members away', [$category], self::elsewhere(), $this->at(3), ['audience' => ProgramAudience::Members, 'registration' => SessionRegistration::None]);
         [, $admin] = $this->admin();
         $later = ['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20)), 'areas' => [['areaId' => $area->id]], 'place' => ['type' => 'area'], 'reason' => 'The room is being painted.'];
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$social->public_id, $later, $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$social->public_id.'/move', $later, $admin)->assertStatus(200);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $outsider] = $this->signedIn();
 

@@ -14,7 +14,7 @@ use Tests\Support\Standards\StandardsChecker;
  */
 final class VerbCatalogueTest extends TestCase
 {
-    public function test_the_catalogue_holds_the_88_verbs_in_order_each_named_for_its_value(): void
+    public function test_the_catalogue_holds_the_89_verbs_in_order_each_named_for_its_value(): void
     {
         $this->assertSame(['sendEmailConfirmationLink', 'requestReauthentication', 'reset', 'changeSignInAddress', 'identify', 'merge', 'mergeWithSignIn', 'suspend', 'reinstate', 'accept',
             'decline', 'cancel', 'changePricingLevel', 'reactivate', 'end', 'sendSetUpLink', 'setTemporaryPassword', 'preview', 'previewNeeds', 'take', 'release', 'resolve', 'sendTest', 'answer', 'replace', 'enable', 'disable', 'test', 'refuse',
@@ -22,7 +22,7 @@ final class VerbCatalogueTest extends TestCase
             'recordHandedOverMethods', 'switchBiller', 'complete', 'save', 'quotePrice', 'pause', 'resume', 'subscribe', 'unsubscribe', 'exportPersonalData', 'confirmEmpty', 'previewTake',
             'renew', 'chargeDue', 'close', 'hold', 'sendReminder', 'assign', 'send', 'cancelSend', 'installRelease', 'unlock', 'lock', 'takeOutOfService',
             'returnToService', 'publish', 'repeat', 'message', 'markPosted', 'resetUrl', 'confirmAddress', 'acknowledgeNoShow', 'reissuePass', 'submitAttendance', 'approve',
-            'excuseNoShow', 'clearNoShowExcuse', 'lift', 'correct', 'start', 'void', 'rebuild', 'revoke', 'check', 'reopen', 'submit', 'withdraw', 'retire', 'review'], array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()));
+            'excuseNoShow', 'clearNoShowExcuse', 'lift', 'correct', 'start', 'void', 'rebuild', 'revoke', 'check', 'reopen', 'submit', 'withdraw', 'retire', 'move', 'review'], array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()));
         foreach (Verb::cases() as $verb) {
             $this->assertSame(ucfirst($verb->value), $verb->name, 'A case\'s name is its value in UpperCamelCase.');
         }

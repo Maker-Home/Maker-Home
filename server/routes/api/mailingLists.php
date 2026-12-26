@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\MailingLists\ReadAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Controllers\Api\MailingLists\ReadMailingListNeighbors;
 use App\Http\Controllers\Api\MailingLists\ReadPersonMailingListSubscriptions;
+use App\Http\Controllers\Api\MailingLists\RetireMailingList;
 use App\Http\Controllers\Api\MailingLists\SetAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\SetPersonMailingListSubscription;
 use App\Http\Controllers\Api\MailingLists\SubscribeToMailingList;
@@ -156,6 +157,11 @@ Route::get('/mailingLists/{mailingListId}/neighbors', [ReadMailingListNeighbors:
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ])->missing(static fn (Request $request): Response => new RefusalResponse(app(ReadMailingListNeighbors::class)->unknownId(Caller::of($request))));
 Route::patch('/mailingLists/{mailingListId}', [ChangeMailingList::class, '__invoke'])->middleware([
+    ...$manage,
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+    RequireIfMatch::of('mailingListId'),
+]);
+Route::delete('/mailingLists/{mailingListId}', [RetireMailingList::class, '__invoke'])->middleware([
     ...$manage,
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
     RequireIfMatch::of('mailingListId'),

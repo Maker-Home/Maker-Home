@@ -86,7 +86,7 @@ final class RecurrenceWithNoEndTest extends SessionsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/sessions/'.$source.'/links', ['links' => $links], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$source, ['access' => ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false]], $as)->assertStatus(200);
         $moving = (array) $made[2];
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$source, ['startsAt' => $moving['startsAt'], 'endsAt' => $moving['endsAt'], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$source.'/move', ['startsAt' => $moving['startsAt'], 'endsAt' => $moving['endsAt'], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$made[3]['id'].'/cancel', ['reason' => 'A holiday.'], $as)->assertStatus(200);
 
         $this->travelTo(CarbonImmutable::now()->addDays(7));

@@ -11,6 +11,9 @@ use App\ApiClient\CreateProgramRequest;
 use App\ApiClient\CreateSessionRequest;
 use App\ApiClient\CreateSessionRequestAreas;
 use App\ApiClient\CreateSessionRequestPlace;
+use App\ApiClient\MoveSessionRequest;
+use App\ApiClient\MoveSessionRequestAreas;
+use App\ApiClient\MoveSessionRequestPlace;
 use App\ApiClient\Omitted;
 use App\ApiClient\PricingLevelInput;
 use App\ApiClient\ProgramAudience;
@@ -117,6 +120,9 @@ final readonly class SessionInput
 
     /** The times, the areas and the place where none of them is sent. */
     private const array NO_TIMES = ['startsAt' => Omitted::Field, 'endsAt' => Omitted::Field, 'areas' => Omitted::Field, 'place' => Omitted::Field, 'reason' => Omitted::Field, 'allowDoubleBooking' => Omitted::Field];
+
+    /** Where the drawn values carry that the session was published as the page drew it, so its times go by a move. */
+    public const string PUBLISHED = 'published';
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what was entered needs another look.';
@@ -322,8 +328,9 @@ final readonly class SessionInput
      * of a run which of its sessions take them, as the form's choice sent it (EVT-15). Where a run is
      * posted is set on its first session alone, so it is sent only for this session. What its
      * registrations open, where given, goes with them and follows the same choice. Where the form drew its
-     * times and they, its areas or its place changed, they go with them too, with the reason for a move and a
-     * double booking allowed. Its program's facts are never sent: they are changed on the program.
+     * times and they, its areas or its place changed, they go with them too for a session not published, with
+     * a double booking allowed; a published session's go by its move ({@see toMove()}). Its program's facts are
+     * never sent: they are changed on the program.
      *
      * @param  SessionAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
      * @param  bool  $withTimes  Whether the form's times and location are read: the page drew them open to the person.
@@ -343,7 +350,7 @@ final readonly class SessionInput
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
         $terms = $this->ownTerms($programTerms, $faults);
-        $times = $withTimes && $this->timesChanged() ? $this->changedTimes($faults) : self::NO_TIMES;
+        $times = $withTimes && ! $this->drawnPublished() && $this->timesChanged() ? $this->changedTimes($faults, false) : self::NO_TIMES;
         if ($times instanceof Refusal) {
             return $times;
         }
@@ -364,13 +371,60 @@ final readonly class SessionInput
             endsAt: $times['endsAt'],
             areas: $times['areas'],
             place: $times['place'],
-            reason: $times['reason'],
             allowDoubleBooking: $times['allowDoubleBooking'],
             range: $range ?? Omitted::Field,
         );
 
         // The choice of sessions alone is no change.
         return array_diff_key($change->toArray(), ['range' => true]) === [] ? null : $change;
+    }
+
+    /**
+     * A published session's move: its times, its areas and its place, each where it changed from what the page
+     * drew, with the reason and a double booking allowed, to the sessions of its run the form's choice sent
+     * (EVT-8, EVT-15, EVT-25). Null where the form did not draw its times, the session was not published as the
+     * page drew it, or nothing of them changed.
+     *
+     * @param  bool  $withTimes  Whether the form's times and location are read: the page drew them open to the person.
+     * @return MoveSessionRequest|Refusal|null Malformed, on the field, for a choice, a time that cannot be sent or a
+     *                                         place not chosen; unavailable when the zone could not be read.
+     */
+    public function toMove(bool $withTimes): MoveSessionRequest|Refusal|null
+    {
+        if (! $withTimes || ! $this->drawnPublished() || ! $this->timesChanged()) {
+            return null;
+        }
+        $faults = [];
+        $range = $this->choice(self::RANGE, SessionRange::class, $faults);
+        $times = $this->changedTimes($faults, true);
+        if ($times instanceof Refusal) {
+            return $times;
+        }
+        if ($faults !== []) {
+            return self::invalidArgument($faults);
+        }
+
+        $areas = $times['areas'];
+        $place = $times['place'];
+
+        return new MoveSessionRequest(
+            startsAt: $times['startsAt'],
+            endsAt: $times['endsAt'],
+            areas: $areas instanceof Omitted ? $areas : array_map(static fn (ChangeSessionRequestAreas $area): MoveSessionRequestAreas => new MoveSessionRequestAreas($area->areaId, $area->startsAt, $area->endsAt), $areas),
+            place: $place instanceof Omitted ? $place : new MoveSessionRequestPlace($place->type, $place->onlineLink, $place->words),
+            reason: $times['reason'],
+            allowDoubleBooking: $times['allowDoubleBooking'],
+            range: $range ?? Omitted::Field,
+        );
+    }
+
+    /**
+     * Whether the page drew the session published, which the drawn values carry beside its place: its times and
+     * location then go by a move, with its reason.
+     */
+    public function drawnPublished(): bool
+    {
+        return $this->request->input(self::DRAWN.'.'.self::PUBLISHED) === '1';
     }
 
     /**
@@ -384,8 +438,8 @@ final readonly class SessionInput
     }
 
     /**
-     * The times, the areas and the place to send with the facts, each where it changed from what the page
-     * drew, with the reason for a move and a double booking allowed (EVT-15, EVT-25). A start typed otherwise
+     * The times, the areas and the place to send with the facts or by a move, each where it changed from what
+     * the page drew, with the reason for a move and a double booking allowed (EVT-15, EVT-25). A start typed otherwise
      * than drawn is sent; an end typed otherwise is sent, and an end left as drawn after a start that moved,
      * or left empty, is not, so the session keeps its length. A session in areas sends its areas where they or
      * the place changed, and where they did not the server moves each part as far as the start moves. A
@@ -393,10 +447,11 @@ final readonly class SessionInput
      * the moment it showed.
      *
      * @param  array<string, string>  $faults  The fields at fault, which a time that cannot be read, a start left empty or a place not chosen joins.
+     * @param  bool  $byMove  Whether they are sent by a move, with its reason; false for a change, which takes no reason.
      * @return array{startsAt: \DateTimeImmutable|Omitted, endsAt: \DateTimeImmutable|Omitted, areas: list<ChangeSessionRequestAreas>|Omitted, place: ChangeSessionRequestPlace|Omitted, reason: string|Omitted, allowDoubleBooking: true|Omitted}|Refusal
      *                                                                                                                                                                                                                                                     Unavailable when the zone could not be read.
      */
-    private function changedTimes(array &$faults): array|Refusal
+    private function changedTimes(array &$faults, bool $byMove): array|Refusal
     {
         $starts = $this->time->fromFieldKeeping($this->text('startsAt'), 'startsAt', $this->text('shownStartsAt'));
         $ends = $this->text('endsAt') === '' ? null : $this->time->fromFieldKeeping($this->text('endsAt'), 'endsAt', $this->text('shownEndsAt'));
@@ -429,7 +484,7 @@ final readonly class SessionInput
             'endsAt' => $ends instanceof \DateTimeImmutable && $this->timeChanged('endsAt') ? $ends : Omitted::Field,
             'areas' => $areas,
             'place' => $type !== null && $placeChanged ? new ChangeSessionRequestPlace($type, ...$this->getPlaceDetails($type)) : Omitted::Field,
-            'reason' => $reason === '' ? Omitted::Field : $reason,
+            'reason' => $reason === '' || ! $byMove ? Omitted::Field : $reason,
             'allowDoubleBooking' => $this->doubleBooking(),
         ];
     }

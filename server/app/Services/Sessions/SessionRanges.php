@@ -118,7 +118,7 @@ final readonly class SessionRanges
      * refused what is set on its program. What its registrations open, where sent, is then given to each session
      * of the range whole ({@see SessionRepository::setAccess()}), written apart from its other facts; sent with
      * no fact, it is set alone, and the facts as they stand are not judged again. Its times and place, where
-     * sent, are given last ({@see move()}). A session named that is canceled is refused as its own change is.
+     * sent, are given last ({@see scheduled()}). A session named that is canceled is refused as its own change is.
      * One refusal changes no session, neither its facts, its access nor its times.
      *
      * @param  Session  $session  The session named; it is given the stored values after the change.
@@ -136,7 +136,7 @@ final readonly class SessionRanges
      * @param  ?SessionSchedule  $schedule  The session named's times, place and reason, each as sent; null, or one that sends none of them, to leave them as they are.
      * @param  bool  $allowDoubleBooking  Whether a session at a time an area it books is held is saved all the same.
      * @return Session|Refusal A refusal as {@see SessionRepository::change()}, {@see SessionRepository::setAccess()} or
-     *                         {@see move()} gives one for any session of the range; `invalidArgument` naming `range` for
+     *                         {@see scheduled()} gives one for any session of the range; `invalidArgument` naming `range` for
      *                         a session of no run, or a range of more than {@see MOST_EVENTS} sessions.
      */
     public function change(Session $session, SessionRange $range, SessionInput $input, ?\Closure $reaches = null, ?SessionAccess $access = null, ?\Closure $keep = null, ?SessionSchedule $schedule = null, bool $allowDoubleBooking = false): Session|Refusal
@@ -163,7 +163,7 @@ final readonly class SessionRanges
                     }
                 }
                 if ($moves) {
-                    $moved = $this->move($session, $range, $schedule, $allowDoubleBooking);
+                    $moved = $this->scheduled($session, $range, $schedule, $allowDoubleBooking);
                     if ($moved instanceof Refusal) {
                         throw new SessionRangeRefused($moved);
                     }
@@ -174,6 +174,23 @@ final readonly class SessionRanges
         } catch (SessionRangeRefused $refused) {
             return $refused->refusal;
         }
+    }
+
+    /**
+     * Move an event, or a range of its run: give it the times and place sent, as {@see scheduled()} gives them, and
+     * nothing else.
+     *
+     * @param  Session  $session  The session named; it is given the stored values after the move.
+     * @param  SessionRange  $range  Which sessions.
+     * @param  SessionSchedule  $schedule  The session named's times, place and reason, each as sent.
+     * @param  bool  $allowDoubleBooking  Whether a session at a time an area it books is held is saved all the same.
+     * @return Session|Refusal A refusal as {@see scheduled()} gives one.
+     */
+    public function move(Session $session, SessionRange $range, SessionSchedule $schedule, bool $allowDoubleBooking): Session|Refusal
+    {
+        $moved = $this->scheduled($session, $range, $schedule, $allowDoubleBooking);
+
+        return $moved instanceof Refusal ? $moved : $this->asStored($session);
     }
 
     /**
@@ -194,7 +211,7 @@ final readonly class SessionRanges
      *                         or a range of more than {@see MOST_EVENTS} sessions; `invalidArgument` naming `startsAt`
      *                         for a move the run's repeat cannot be said on.
      */
-    private function move(Session $session, SessionRange $range, SessionSchedule $schedule, bool $allowDoubleBooking): Session|Refusal
+    private function scheduled(Session $session, SessionRange $range, SessionSchedule $schedule, bool $allowDoubleBooking): Session|Refusal
     {
         if ($range === SessionRange::ThisSession) {
             return $this->repository->schedule($session, $schedule, $allowDoubleBooking);

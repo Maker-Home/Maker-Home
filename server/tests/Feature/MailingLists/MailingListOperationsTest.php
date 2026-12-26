@@ -93,14 +93,16 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
     public function test_a_retired_list_is_changed_no_more_and_not_brought_back(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit, Permission::MessagesMailingListDelete]);
         $list = $this->lists->subscribed();
         $path = '/api/v1/mailingLists/'.$list->public_id;
 
-        $this->callOperationFromRead('PATCH', $path, ['retired' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
+        $this->callOperationFromRead('PATCH', $path, ['retired' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
         $this->callOperationFromRead('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperationFromRead('PATCH', $path, ['retired' => true], $as)->assertStatus(200);
-        $this->callOperationFromRead('PATCH', $path, ['description' => 'Later'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
+        $retired = $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200);
+        $this->assertIsString($retired->json('retiredAt'));
+        $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200)->assertJsonPath('retiredAt', $retired->json('retiredAt'));
+        $this->callOperationFromRead('PATCH', $path, ['description' => 'Later'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNotNull(DB::table('mailing_lists')->where('id', $list->id)->value('retired_at'));
         $this->assertNotContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/mailingLists?limit=200')->json('items'), 'id'));
     }

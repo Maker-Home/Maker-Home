@@ -193,6 +193,8 @@ enum Verb: string
 
     case Retire = 'retire';
 
+    case Move = 'move';
+
     case Review = 'review';
 
     /**

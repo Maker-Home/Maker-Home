@@ -398,6 +398,9 @@ enum Permission: string
     /** View the sessions they may come to. */
     case EventsSessionMineView = 'events.session.mine.view';
 
+    /** Move a session. */
+    case EventsSessionMove = 'events.session.move';
+
     /** Publish a session. */
     case EventsSessionPublish = 'events.session.publish';
 
@@ -1058,6 +1061,9 @@ enum Permission: string
     /** Create mailing lists. */
     case MessagesMailingListCreate = 'messages.mailingList.create';
 
+    /** Delete mailing lists. */
+    case MessagesMailingListDelete = 'messages.mailingList.delete';
+
     /** Edit mailing lists. */
     case MessagesMailingListEdit = 'messages.mailingList.edit';
 
@@ -1183,6 +1189,9 @@ enum Permission: string
 
     /** Create discount codes. */
     case MoneyDiscountCodeCreate = 'money.discountCode.create';
+
+    /** Delete discount codes. */
+    case MoneyDiscountCodeDelete = 'money.discountCode.delete';
 
     /** Edit discount codes. */
     case MoneyDiscountCodeEdit = 'money.discountCode.edit';

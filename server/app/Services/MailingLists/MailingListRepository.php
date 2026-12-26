@@ -90,7 +90,7 @@ final readonly class MailingListRepository
      * @return MailingList|Refusal The list as it stands after; a refusal with code `inChargeElsewhere` for a
      *                             change of a list the import source is in charge of, and `invalidArgument`
      *                             naming `openToPublic` for opening a computed list to the public, or
-     *                             naming the list for a change of a retired list.
+     *                             naming no field for a change of a retired list.
      */
     public function change(MailingList $list, MailingListChange $change): MailingList|Refusal
     {
@@ -103,7 +103,7 @@ final readonly class MailingListRepository
                 return self::inChargeElsewhere();
             }
             if ($change->changesTheList() && $locked->retired_at !== null) {
-                return new Refusal(RefusalCode::InvalidArgument, 'A deleted list is not changed.', 'The list is retired.', ['retired' => 'The list is deleted already.']);
+                return new Refusal(RefusalCode::InvalidArgument, 'A retired list is not changed.', 'The list is retired.');
             }
             if ($change->openToPublic === true && $locked->type !== MailingListType::Subscribed) {
                 return new Refusal(RefusalCode::InvalidArgument, 'Only a list people join can be open to the public.', 'openToPublic is for a subscribed list.', ['openToPublic' => 'A computed list follows the roll, and nobody asks to join it.']);
@@ -113,10 +113,33 @@ final readonly class MailingListRepository
                 'description' => $change->description,
                 'open_to_public' => $change->openToPublic,
             ], static fn (string|bool|null $value): bool => $value !== null));
-            if ($change->retire) {
-                $locked->retired_at = CarbonImmutable::instance($this->clock->now());
-            }
             if ($locked->isDirty()) {
+                $locked->save();
+            }
+            $list->setRawAttributes($locked->getAttributes(), true);
+
+            return $list;
+        });
+    }
+
+    /**
+     * Retire a list: it is kept, sent nothing and changed no more, and it is never brought back. One retired
+     * already is answered as it stands. A list the import source is in charge of is retired only once this
+     * system has taken it into its charge.
+     *
+     * @param  MailingList  $list  The list; it is given the stored values after.
+     * @return MailingList|Refusal The list as it stands after; a refusal with code `inChargeElsewhere` for a list
+     *                             the import source is in charge of.
+     */
+    public function retire(MailingList $list): MailingList|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($list): MailingList|Refusal {
+            $locked = MailingList::query()->whereKey($list->id)->lockForUpdate()->firstOrFail();
+            if ($locked->in_charge === MailingListCharge::Source) {
+                return self::inChargeElsewhere();
+            }
+            if ($locked->retired_at === null) {
+                $locked->retired_at = CarbonImmutable::instance($this->clock->now());
                 $locked->save();
             }
             $list->setRawAttributes($locked->getAttributes(), true);

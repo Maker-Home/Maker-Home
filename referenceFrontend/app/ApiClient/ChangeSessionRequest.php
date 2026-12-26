@@ -24,13 +24,12 @@ final readonly class ChangeSessionRequest
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, it stays as it is.
      * @param  list<ChangeSessionRequestListingChoices>|Omitted  $listingChoices  Where it is posted when it is published: a choice for each place listSessionPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of program. Once the session is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the session is refused with unknownReference, and a repeat, which is posted with the first session of its run, is refused with invalidArgument. Left out, the choices stay as they are.
      * @param  SessionAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around the session, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, it is unchanged.
-     * @param  \DateTimeImmutable|Omitted  $startsAt  Its start. Left out, it stays. A session that holds attendance keeps its start and its end: another is refused with attendanceTaken.
-     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start. Left out, it stays, or keeps the session's length after a start sent.
-     * @param  list<ChangeSessionRequestAreas>|Omitted  $areas  The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Left out, they stay, each part moved as far as the start moves.
-     * @param  ChangeSessionRequestPlace|Omitted  $place  Where it is: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays.
-     * @param  string|Omitted  $reason  Why it moved, as its registrants are told and as people will read it on the calendar. A published session given another start, end, area or place gives one.
+     * @param  \DateTimeImmutable|Omitted  $startsAt  Its start, while it is not published: a published session is moved, and one sent here is refused with invalidArgument. Left out, it stays.
+     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start, while it is not published. Left out, it stays, or keeps the session's length after a start sent.
+     * @param  list<ChangeSessionRequestAreas>|Omitted  $areas  The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Sent while it is not published. Left out, they stay, each part moved as far as the start moves.
+     * @param  ChangeSessionRequestPlace|Omitted  $place  Where it is, while it is not published: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although it is at a time another session holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
-     * @param  SessionRange|Omitted  $range  Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each is given the facts sent as one session is, and each other session of the range the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place and reason; where this session's start moves to another day the run's recurrence starts again from it. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run, and with listingChoices, which are set on the first session of the run. A range with no fact is refused.
+     * @param  SessionRange|Omitted  $range  Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each is given the facts sent as one session is, and each other session of the range the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place; where this session's start moves to another day the run's recurrence starts again from it. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run, and with listingChoices, which are set on the first session of the run. A range with no fact is refused.
      */
     public function __construct(
         public string|Omitted $programId = Omitted::Field,
@@ -47,7 +46,6 @@ final readonly class ChangeSessionRequest
         public \DateTimeImmutable|Omitted $endsAt = Omitted::Field,
         public array|Omitted $areas = Omitted::Field,
         public ChangeSessionRequestPlace|Omitted $place = Omitted::Field,
-        public string|Omitted $reason = Omitted::Field,
         public bool|Omitted $allowDoubleBooking = Omitted::Field,
         public SessionRange|Omitted $range = Omitted::Field,
     ) {}
@@ -76,7 +74,6 @@ final readonly class ChangeSessionRequest
             endsAt: array_key_exists('endsAt', $data) ? (Decode::asMoment($data['endsAt'])) : Omitted::Field,
             areas: array_key_exists('areas', $data) ? (array_map(static fn (mixed $item): ChangeSessionRequestAreas => ChangeSessionRequestAreas::fromArray(Decode::asObject($item)), Decode::asList($data['areas']))) : Omitted::Field,
             place: array_key_exists('place', $data) ? (ChangeSessionRequestPlace::fromArray(Decode::asObject($data['place']))) : Omitted::Field,
-            reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
             allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
             range: array_key_exists('range', $data) ? (Decode::case(SessionRange::class, Decode::asString($data['range']))) : Omitted::Field,
         );
@@ -131,9 +128,6 @@ final readonly class ChangeSessionRequest
         }
         if ($this->place !== Omitted::Field) {
             $fields['place'] = $this->place->toArray();
-        }
-        if ($this->reason !== Omitted::Field) {
-            $fields['reason'] = $this->reason;
         }
         if ($this->allowDoubleBooking !== Omitted::Field) {
             $fields['allowDoubleBooking'] = $this->allowDoubleBooking;

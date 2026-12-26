@@ -204,7 +204,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
 
         return [...$details, 'categoryIds' => [self::CATEGORY], 'type' => 'class', 'etag' => $session['etag'], 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
             'startsAt' => self::typed($session['startsAt']), 'endsAt' => self::typed($session['endsAt']), 'shownStartsAt' => $session['startsAt'], 'shownEndsAt' => $session['endsAt'],
-            'areas' => $areas, 'place' => $place, 'drawn' => [...$details, 'place' => $place, 'areas' => $signature]];
+            'areas' => $areas, 'place' => $place, 'drawn' => [...$details, 'place' => $place, 'areas' => $signature, ...(($session['state'] ?? null) === 'published' ? ['published' => '1'] : [])]];
     }
 
     /**

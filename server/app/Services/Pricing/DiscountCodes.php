@@ -137,9 +137,8 @@ final readonly class DiscountCodes
     }
 
     /**
-     * Change a code's words and limits: each sent, and nothing else; and end it at once where asked, for
-     * good. A change that changes nothing writes nothing, and ending a code ended already keeps the moment
-     * it was ended.
+     * Change a code's words and limits: each sent, and nothing else. A change that changes nothing writes
+     * nothing.
      *
      * @param  DiscountCode  $code  The code; it is given the stored values after the change.
      * @param  DiscountCodeChange  $change  What changes.
@@ -172,10 +171,28 @@ final readonly class DiscountCodes
             if ($refusal !== null) {
                 return $refusal;
             }
-            if ($change->endsNow && $stored->ended_at === null) {
-                $stored->ended_at = CarbonImmutable::instance($this->clock->now());
-            }
             if ($stored->isDirty()) {
+                $stored->save();
+            }
+            $code->setRawAttributes($stored->getAttributes(), true);
+
+            return $code;
+        });
+    }
+
+    /**
+     * End a code at once and for good, as a code that leaked is stopped: no quote or claim takes it from then on,
+     * whatever its days say, and the uses claimed stand. An ended code is never begun again, and ending one ended
+     * already keeps the moment it was ended.
+     *
+     * @param  DiscountCode  $code  The code; it is given the stored values after.
+     */
+    public function end(DiscountCode $code): DiscountCode
+    {
+        return $this->connections->connection()->transaction(function () use ($code): DiscountCode {
+            $stored = DiscountCode::query()->whereKey($code->id)->lockForUpdate()->firstOrFail();
+            if ($stored->ended_at === null) {
+                $stored->ended_at = CarbonImmutable::instance($this->clock->now());
                 $stored->save();
             }
             $code->setRawAttributes($stored->getAttributes(), true);

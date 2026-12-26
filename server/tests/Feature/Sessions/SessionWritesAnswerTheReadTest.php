@@ -26,7 +26,7 @@ final class SessionWritesAnswerTheReadTest extends InstructorSessionActsTestCase
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $online = ['startsAt' => $this->at(10)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(10)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.'];
 
-        $changed = $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, $online, $admin)->assertStatus(200);
+        $changed = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', $online, $admin)->assertStatus(200);
         $this->assertSame($this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $admin)->assertStatus(200)->json(), $changed->json(), 'The admin is answered what the read answers them.');
         $changed->assertJsonPath('onlineLink', 'https://meet.example.org/night')->assertJsonPath('state', 'published');
         $this->assertArrayNotHasKey('payArrangement', (array) $changed->json(), 'An admin who does not see money is not given the pay of its instructors.');

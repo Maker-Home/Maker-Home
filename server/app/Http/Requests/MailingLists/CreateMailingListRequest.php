@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MailingLists;
 
+use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
@@ -18,7 +19,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of making a mailing list (MSG-3): its name, what it is for, its type, the set of
- * people a computed list is, and whether the public may ask to join a subscribed one.
+ * people a computed list is, whether the public may ask to join a subscribed one, and who is in charge of
+ * it, which for a list made here is this system.
  */
 #[Describes('What the list is called, one line.', field: 'name')]
 #[Describes('What the list is for, shown to people choosing it.', field: 'description')]
@@ -29,6 +31,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The id of the plan, role, certification or session in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
 #[Describes('Whether the public may ask to join it: a subscribed list only.', field: 'openToPublic', checkedBeyondRules: true)]
 #[InputDefault('openToPublic', false)]
+#[Describes('system, the one value: a list made here is in this system\'s charge.', field: 'inCharge')]
+#[InputDefault('inCharge', 'system')]
 #[Example(['name' => 'Newsletter', 'description' => 'News once a month.', 'type' => 'subscribed', 'openToPublic' => true])]
 #[IdTypedBy('peopleSet.recordId', 'peopleSet.key')]
 final class CreateMailingListRequest extends ApiRequest
@@ -49,6 +53,7 @@ final class CreateMailingListRequest extends ApiRequest
             'peopleSet.set' => ['required_with:peopleSet', Rule::enum(PeopleSetKey::class)->except([...PeopleSetKey::documentsAlone(), ...PeopleSetKey::sessionsAlone()])],
             'peopleSet.recordId' => ['sometimes', 'string', MailingListFields::ID_PATTERN],
             'openToPublic' => ['sometimes', 'boolean:strict'],
+            'inCharge' => ['sometimes', 'string', 'in:'.MailingListCharge::System->value],
         ];
     }
 

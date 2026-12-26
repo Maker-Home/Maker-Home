@@ -30,10 +30,10 @@ use Illuminate\Database\ConnectionResolverInterface;
  * their powers over it last.
  *
  * Only what is sent changes, and the facts and the access are one change: a refusal of either changes
- * neither. A published session given another start, end, area or place keeps the move with its reason, which
- * its registrants are told, and announces `session.changed` with the fields that changed; a session that
- * holds attendance keeps its start and its end; a published session is never made private, and a canceled
- * one changes no more. A draft given a program is refused while anyone named on it is not on that program's
+ * neither. Its start, end, areas and place change here only while it is not published: a published session is
+ * moved, with its reason ({@see MoveSession}). A published session announces `session.changed` with the fields
+ * that changed; a session that holds attendance keeps its start and its end; a published session is never made
+ * private, and a canceled one changes no more. A draft given a program is refused while anyone named on it is not on that program's
  * list of instructors (CERT-11), the refusal naming them only where the caller may see each (SEC-10). Where
  * it is posted and what its registrations open are each sent whole and replace what stood (EVT-13, EVT-38):
  * each area and tool of the access is one the caller may see, or one already on the session sent as it stands
@@ -89,7 +89,8 @@ final readonly class ChangeSession
      *                                 `unknownReference` naming the choice of a place that is no option of it;
      *                                 `invalidArgument` naming `range` for a session of no run, or a range of more
      *                                 than 400 sessions; `sessionEnded` for times given to a session that is over;
-     *                                 `invalidArgument` naming `reason` for a published session moved with none;
+     *                                 `invalidArgument` naming each of `startsAt`, `endsAt`, `areas` and `place` sent
+     *                                 for a published session;
      *                                 `attendanceTaken` for a session that holds attendance given another start or
      *                                 end; `areaClash`, unless a double booking is allowed.
      */

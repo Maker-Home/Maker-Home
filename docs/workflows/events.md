@@ -335,7 +335,7 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 **Needs:** EVT-22, EVT-21, QUE-3, SEC-32.
 
 ### W-49 The hackerspace moves or cancels a session
-1. Admins change the time or the place, or cancel, and give a reason each time. An instructor asks the events role for any of these (W-94).
+1. Admins move a published session, its time, its areas or its place, or cancel it, and give a reason each time. A draft's time and place are changed with its other facts, and need no reason. An instructor asks the events role for any of these (W-94).
 2. A canceled session stays on the calendar, marked canceled with its reason, until it is over: nobody is registered for a drop-in, and the calendar is how they learn. A session that is moved after it was published keeps when it was moved and why, and the calendar shows both.
 3. Everyone registered is told. For a cancellation, every registration is canceled and refunded in full, with nobody asked, whatever becomes of its refund. Money that cannot go back, a refund refused or failed or a payment made outside the site, stays on the registration, and the payment waits on the treasurer's "Payments with no member" list with what is owed, why and the lines it is owed on, until the treasurer refunds it, records it as refunded outside, or voids it; the notice says the treasurer will refund it. For a move, each person keeps their seat, and whoever cannot make the new time cancels for a full refund until the session, as moved, starts.
 4. Outside listings and calendar feeds update. A listing that was posted by hand waits on the "Listings to post" list to be changed by hand.

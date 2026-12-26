@@ -10,8 +10,7 @@ use App\Models\People\Person;
 /**
  * A change to a discount code's words, limits and end (PAY-17), never to what it takes
  * off. The affiliation type it is limited to is one of its limits, and whether it applies
- * by itself is changed where it is sent (MEM-23). Each limit that is sent is set, null lifting it; each that is not sent is kept. A code can also be
- * ended at once, and is then never usable again.
+ * by itself is changed where it is sent (MEM-23). Each limit that is sent is set, null lifting it; each that is not sent is kept.
  */
 final readonly class DiscountCodeChange
 {
@@ -26,7 +25,6 @@ final readonly class DiscountCodeChange
      * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
      * @param  ?string  $startsOn  The first day it may be used, `Y-m-d`; never null where it is sent.
      * @param  ?string  $endsOn  The last day it may be used, `Y-m-d`; null for no end.
-     * @param  bool  $endsNow  Whether the code is ended at once, for good.
      * @param  ?AffiliationType  $affiliationType  The affiliation type it is limited to, as the step that resolves input ids found it; null for anyone.
      * @param  ?bool  $appliesByItself  Whether it applies to people with that affiliation with no code typed; null to keep it.
      *
@@ -40,7 +38,6 @@ final readonly class DiscountCodeChange
         public ?int $usesPerPerson = null,
         public ?string $startsOn = null,
         public ?string $endsOn = null,
-        public bool $endsNow = false,
         public ?AffiliationType $affiliationType = null,
         public ?bool $appliesByItself = null,
     ) {

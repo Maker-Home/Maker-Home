@@ -13,7 +13,6 @@ use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Services\MailingLists\MailingListRepository;
 use App\Services\Notifications\SuppressionListService;
-use App\Support\MailingLists\MailingListChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +105,7 @@ final class RecipientsTest extends MailingListsTestCase
         $this->assertSame(1, $recipients->size($newsletter));
         $this->assertSame([$newsletter->id => 1, $good->id => count($sent)], $recipients->sizes([$good, $newsletter]), 'A page\'s sizes count each list as its recipients are, the do-not-send list left out.');
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListRepository::class)->change($newsletter, new MailingListChange(retire: true)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListRepository::class)->retire($newsletter));
         $this->assertSame([], $recipients->of([$newsletter]));
         $this->assertSame(0, $recipients->size($newsletter->refresh()));
     }

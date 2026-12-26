@@ -41,7 +41,7 @@
                         </x-confirm-action>
                     </x-permitted-action>
                 @else
-                    <x-permitted-action item operation="changeMailingList" label="Delete" testid="retireMailingList">
+                    <x-permitted-action item operation="retireMailingList" label="Delete" testid="retireMailingList">
                         <x-confirm-action item id="retireMailingList" testid="retireMailingList" label="Delete" :title="'Delete '.$list->name.'?'" confirm="Delete" :target="\App\Http\Controllers\Admin\MailingLists\ShowMailingList::PARTS"
                                           :action="route('admin.mailingLists.retire', ['mailingListId' => $list->id, ...$kept])" :etag="RecordTags::forForm(request(), null, $list->etag)">
                             <p class="mb-0">Nothing more is sent to it. It stays in the list as retired.</p>

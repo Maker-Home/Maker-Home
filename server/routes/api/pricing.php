@@ -15,6 +15,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Pricing\AddTaxRate;
 use App\Http\Controllers\Api\Pricing\ChangeDiscountCode;
 use App\Http\Controllers\Api\Pricing\CreateDiscountCode;
+use App\Http\Controllers\Api\Pricing\EndDiscountCode;
 use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
 use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
@@ -119,6 +120,13 @@ Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__i
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('discountCodeId'),
+]);
+Route::delete('/discountCodes/{discountCodeId}', [EndDiscountCode::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('discountCodeId'),
 ]);
 Route::post('/quotePrice', [QuotePrice::class, '__invoke'])->middleware([
