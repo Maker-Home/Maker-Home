@@ -12,6 +12,7 @@ use App\Models\People\Person as PersonRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * so its fields are of the class `account`, judged for the person of the household through whom the
  * caller reached it, so a person under 18 on it reads who is on it, who pays and which plan it is.
  */
+#[Example(['id' => 'Bs5kD8tL'])]
 final readonly class Household implements PersonRecordResource
 {
     /**

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Pricing;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\Ledger\PriceAdjustment;
 
 /**
  * One change a price rule made to a line's price before tax, as the API gives it (PAY-17,
  * INT-10): a discount is below nothing.
  */
+#[Example(['reason' => 'Code MAKER10'])]
 final readonly class PricingAdjustment
 {
     /**

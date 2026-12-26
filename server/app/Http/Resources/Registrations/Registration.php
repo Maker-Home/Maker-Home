@@ -22,6 +22,7 @@ use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -45,6 +46,7 @@ use App\Support\PublicId;
  * they are given it as their own, whether or not they are related to its person now (PRM-15, EVT-3), and
  * nothing else of that person.
  */
+#[Example(['id' => 'Bs5kD8tL', 'sessionStartsAt' => '2030-05-11T18:00:00Z', 'state' => 'confirmed', 'priceFor' => 'member', 'invoiceId' => 'Zr2gY6nB', 'withoutCharge' => false, 'reason' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'confirmedAt' => '2030-05-04T18:31:00Z', 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true, 'mayCancelUntil' => '2030-05-11T18:00:00Z', 'fullRefundUntil' => '2030-05-10T18:00:00Z', 'guestCount' => 0, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null, 'completionNote' => null, 'mayChangePricingLevel' => true, 'pricingLevelChangeUntil' => '2030-05-10T18:00:00Z', 'itemIds' => ['Lt4wQ9zN'], 'materialsFeeKeptFrom' => '2030-05-10T18:00:00Z', 'mayMessage' => true, 'mayMessageUntil' => '2030-05-12T18:00:00Z', 'messageCount' => 2, 'includable' => ['messages'], 'includeWaiting' => []])]
 final readonly class Registration implements BilledRecordResource, ShownForRecord
 {
     /**

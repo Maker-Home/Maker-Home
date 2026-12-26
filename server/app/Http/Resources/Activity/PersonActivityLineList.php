@@ -6,12 +6,14 @@ namespace App\Http\Resources\Activity;
 
 use App\Enums\Activity\ActivityType;
 use App\Support\Activity\ActivityPage;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
  * One page of a person's activity, newest first (ADM-2, API-5), with the types the
  * caller is offered and the types held back for want of a reauthentication.
  */
+#[Example(['offeredTypes' => ['scan', 'toolSession', 'message', 'invoice', 'payment', 'membership'], 'waitingOnReauthentication' => []])]
 final readonly class PersonActivityLineList
 {
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Resources\Memberships;
 use App\Enums\Memberships\MembershipInvitationState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Memberships\InvitationView;
 use App\Support\PublicId;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * reads it alone. The link's own read and answer say, in ownMembership, the membership of their own that the
  * person who signs in with the address ends by accepting, and what of it is given back.
  */
+#[Example(['id' => 'Bs5kD8tL', 'membershipId' => 'Jx4pS9mC', 'legalName' => 'Sample Q. Partner', 'email' => 'partner@example.org', 'ageBand' => 18, 'state' => 'pending', 'expiresAt' => '2030-06-04T18:30:00Z', 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class MembershipInvitation
 {
     /**

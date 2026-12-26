@@ -6,6 +6,7 @@ namespace App\Http\Resources\People;
 
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\People\PrivatePhotoView;
@@ -14,6 +15,7 @@ use App\Support\People\PrivatePhotoView;
  * A person's private photo on record, as their record gives it (MEM-13, MEM-22): when
  * the picture was taken, by whom, and the address of its read. Never the picture, which is its own read.
  */
+#[Example(['takenAt' => '2030-05-04T18:30:00Z', 'url' => 'https://server.example.org/api/v1/people/Bs5kD8tL/privatePhoto?v=8b1c2d3e4f5a6b7c'])]
 final readonly class PrivatePhoto
 {
     /**

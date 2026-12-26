@@ -6,6 +6,7 @@ namespace App\Http\Resources\Roles;
 
 use App\Enums\Contract\StringFormat;
 use App\Enums\Permissions\UnmetNeedReason;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Permissions\UnmetNeed as Unmet;
 use App\Support\PublicId;
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * PRM-8), so the holding gives nothing until it is renewed, unless its role carries the global admin
  * permission, which keeps working.
  */
+#[Example(['certificationId' => 'Jx4pS9mC', 'name' => 'CNC router', 'since' => '2030-04-01', 'reason' => 'expired'])]
 final readonly class UnmetNeed
 {
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Resources\FrontendSignInLinks;
 
 use App\Enums\FrontendSignIn\FrontendLinkType;
 use App\Enums\SignInPages\LinkType;
+use App\Support\Contract\Example;
 use App\Support\SignInPages\LinkDetails;
 
 /**
@@ -19,6 +20,7 @@ use App\Support\SignInPages\LinkDetails;
  * whether the person's second factor is asked first; and the id of this opening, which the press names,
  * so it acts on this link and not on one opened in the browser after. Opening a link changes nothing.
  */
+#[Example(['type' => 'passwordReset', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org', 'replaces' => null, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'secondFactorFirst' => false, 'address' => null, 'messagesMove' => false, 'openingId' => 'Zr2gY6nB'])]
 final readonly class OpenedSignInLink
 {
     /**

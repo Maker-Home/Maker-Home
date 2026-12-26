@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Certifications;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * The revocation of a holding of a certification, as the API gives it (CERT-9): when, by
  * whom and why.
  */
+#[Example(['revokedAt' => '2030-05-04T18:30:00Z', 'reason' => 'Ran the CNC router unattended.'])]
 final readonly class CertificationRevocation
 {
     /**

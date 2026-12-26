@@ -7,12 +7,14 @@ namespace App\Http\Resources\SignIn;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\TokenScope;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 
 /**
  * One value a person may choose for a personal token as they make it (API-18, API-24):
  * everything they can do, or an entry of the choice, with whether this person could use it now. The words
  * and the other facts of each are its row of `x-catalogues.scopes`.
  */
+#[Example(['scope' => 'everything', 'area' => null, 'changes' => true, 'usable' => true, 'meaning' => 'Everything the person can do.'])]
 final readonly class PersonalTokenScope
 {
     /**

@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * keys, each by id and name, how many of their recovery codes are still unused, and whether they are to
  * set one up now, each of the person's sign-in class. No secret and no code is in it.
  */
+#[Example(['unusedRecoveryCodes' => 8, 'setUpDue' => false])]
 final readonly class OwnSecondFactors implements PersonRecordResource
 {
     /**

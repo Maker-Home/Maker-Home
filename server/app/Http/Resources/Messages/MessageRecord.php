@@ -12,6 +12,7 @@ use App\Enums\Notifications\MessageState;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -23,6 +24,7 @@ use App\Support\PublicId;
  * was a message of, for a caller who may read broadcasts, and the registration whose thread it is of. Its read
  * gives its text as it was sent as well. It never gives the address it went to.
  */
+#[Example(['id' => 'Bs5kD8tL', 'source' => 'system', 'sender' => null, 'notificationKey' => 'registrationConfirmed', 'channel' => 'email', 'subject' => 'You are registered for CNC router basics', 'createdAt' => '2030-01-15T14:05:00Z', 'sentAt' => '2030-05-04T18:30:00Z', 'state' => 'sent', 'test' => false, 'registrationId' => null, 'body' => 'You are registered for CNC router basics on Saturday at 2 PM.'])]
 final readonly class MessageRecord implements PersonRecordResource
 {
     /**

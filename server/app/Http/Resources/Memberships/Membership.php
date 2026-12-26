@@ -15,6 +15,7 @@ use App\Models\Memberships\Membership as MembershipRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -32,6 +33,7 @@ use App\Support\PublicId;
  * did it are the admin class (SEC-10), and so are why an admin ended it early, why its renewal is held (PAY-6) and an admin's extension of its grace (PAY-26); how it renews, by invoice or charged, is money (PAY-13). Its
  * plan is the plan it is on today, as the changes of plan in effect make it (MEM-7).
  */
+#[Example(['id' => 'Bs5kD8tL', 'householdId' => null, 'startedOn' => '2030-01-15', 'paidThrough' => '2030-06-14', 'firstTermStartsBy' => null, 'endsOn' => null, 'canceledAt' => null, 'status' => 'good', 'assignedWithoutCharge' => false, 'endReason' => null, 'inChargeElsewhere' => false, 'lastBroughtAt' => null, 'renewalHoldReasons' => [], 'renewsByInvoice' => false, 'freeMonthsLeft' => 0, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class Membership implements PersonRecordResource, ShownForRecord
 {
     /**

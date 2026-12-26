@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\People\GuardianView;
 use App\Support\PublicId;
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * to reach them. Its fields belong to the guardian and are judged for the guardian, so their child sees
  * the name and the contact details, and a caller who may see neither of the guardian sees no entry.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Sample Guardian', 'email' => 'guardian@example.org', 'phone' => '+1 813 555 0142'])]
 final readonly class Guardian implements PersonRecordResource
 {
     /**

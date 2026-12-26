@@ -10,6 +10,7 @@ use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,7 @@ use Illuminate\Validation\Rule;
  * move down that needs `takesEffect`, and whether that day is still the day it takes effect, are the
  * operation's to answer.
  */
+#[Example(['planId' => 'Pm3xR7cV', 'effectiveOn' => '2030-05-04', 'expectedTotal' => ['amount' => 1250, 'currency' => 'USD']])]
 #[Describes('The plan to move to: one sold online, or any plan for a caller who may assign memberships.', field: 'planId')]
 #[Describes('How a move down takes effect, as the caller who may make one chose: `termEnd` the day after the paid-through day with nothing given back, or `now`. Required for a move down, and refused for any other change, which takes effect at once.', field: 'takesEffect')]
 #[Describes('The day the change takes effect, as previewMembershipPlanChange gave it: today for a change made now, the preview\'s atTermEnd for a move down at the end of the paid term. Checked against the clock: a day that is no longer the one the change takes effect on is refused as invalidArgument.', field: 'effectiveOn')]

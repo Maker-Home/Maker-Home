@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Purchases;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Purchases\PurchaseAgreementState;
 
@@ -11,6 +12,7 @@ use App\Support\Purchases\PurchaseAgreementState;
  * An agreement a purchase asks, as the API gives it (AGR-2): the version to read and sign,
  * for whom, whether paying waits for it, whether a parent or guardian signs it, and whether it is signed.
  */
+#[Example(['documentId' => 'Jx4pS9mC', 'versionNumber' => 1, 'title' => 'Shop safety agreement', 'attendee' => 0, 'required' => true, 'signed' => false, 'guardianSigns' => false])]
 final readonly class PurchaseAgreement
 {
     /**

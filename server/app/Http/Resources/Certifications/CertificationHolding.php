@@ -11,6 +11,7 @@ use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
@@ -27,6 +28,7 @@ use App\Support\PublicId;
  * holder's roles, as a role held is (SEC-10). The documents its certification carries come with it while it
  * can still be the holder's (CNT-7). One shape for its read, a row of a list and every write to it.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'current', 'validFrom' => '2030-01-15', 'validUntil' => '2031-01-14', 'renewableFrom' => '2030-12-15', 'renewableUntil' => '2031-02-13', 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z', 'lastUsedAt' => '2030-05-04T18:30:00Z', 'carries' => ['access.tool.use']])]
 final readonly class CertificationHolding implements ShownForRecord
 {
     /**

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Imports;
 
+use App\Support\Contract\Example;
 use App\Support\Imports\ImportComparisonLine;
 
 /**
  * One line of a run's comparison, as the API gives it (MIG-3, MIG-6).
  */
+#[Example(['measure' => 'Members on Individual in good standing', 'source' => 212, 'here' => 212])]
 final readonly class ImportComparisonRow
 {
     /**

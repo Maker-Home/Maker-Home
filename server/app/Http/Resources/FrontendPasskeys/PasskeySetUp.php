@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendPasskeys;
 
+use App\Support\Contract\Example;
 use App\Support\SecondFactor\PasskeyCeremony;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * leave out the passkeys the person has there already, and the set-up's id, which registering names. The
  * set-up waits in this browser for its one answer, for ten minutes, until a newer one replaces it.
  */
+#[Example(['setUpId' => 'Vc9hM4pQ', 'options' => '{"challenge":"c2FtcGxlLWNoYWxsZW5nZQ","rp":{"id":"frontend.example.org","name":"Sample Workshop"},"user":{"id":"S3E3bThI","name":"member@example.org","displayName":"Sample Member"},"pubKeyCredParams":[{"type":"public-key","alg":-7}]}'])]
 final readonly class PasskeySetUp
 {
     /**

@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * back. Each free month covers one renewal, and a free month is never money. Its payer and holder see it;
  * who gave it and who took it back are the admin class, and neither is given where the system gave it.
  */
+#[Example(['id' => 'Bs5kD8tL', 'membershipId' => 'Jx4pS9mC', 'months' => 1, 'reason' => 'Thanks for running the open house.', 'monthsUsed' => 0, 'grantedAt' => '2030-01-15T14:05:00Z', 'takenBackAt' => null])]
 final readonly class FreeMonthGrant implements PersonRecordResource
 {
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Resources\FrontendSecondFactorStep;
 
 use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\FrontendSignInState;
+use App\Support\Contract\Example;
 use App\Support\SecondFactorPages\StepOffer;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\SecondFactorPages\StepOffer;
  * ways, for a set-up or reset link whose person has no second factor to give: such a link needs no step,
  * and the frontend goes on to the page that chooses the password.
  */
+#[Example(['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false])]
 final readonly class SecondFactorStep
 {
     /**

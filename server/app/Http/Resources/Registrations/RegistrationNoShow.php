@@ -7,6 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Enums\Catalogue\Permission;
 use App\Models\Registrations\Registration;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\NoShows\NoShow;
@@ -21,6 +22,7 @@ use App\Support\NoShows\NoShowAppealStanding;
  * the registration, who still sees that it is a no-show. Until when it may be appealed, and the appeal,
  * are given to them and to the token of the link that appeals it, which reads no step.
  */
+#[Example(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => '2030-05-18T04:00:00Z'])]
 final readonly class RegistrationNoShow implements ShownForRecord
 {
     /**

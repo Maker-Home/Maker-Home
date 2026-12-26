@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -25,6 +26,7 @@ use App\Support\PublicId;
  * given to a caller who may see that person's name, or not at all. The name as signed is the legal name as
  * typed or written (MEM-13), so it is given only to a caller who also sees the person's profile.
  */
+#[Example(['id' => 'Bs5kD8tL', 'personId' => 'Lt4wQ9zN', 'documentId' => 'Jx4pS9mC', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'joining', 'credentialType' => null, 'nameAsSigned' => 'Sample Q. Member', 'signedAt' => '2030-01-15T14:20:00Z', 'voided' => false, 'hasScan' => false, 'counts' => true])]
 final readonly class AgreementSignature implements PersonRecordResource
 {
     /**

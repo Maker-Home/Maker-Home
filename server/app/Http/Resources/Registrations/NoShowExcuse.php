@@ -7,11 +7,13 @@ namespace App\Http\Resources\Registrations;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * Why an admin excused a registration that is a no-show, and who did (EVT-21).
  */
+#[Example(['reason' => 'Car trouble on the way; called ahead.'])]
 final readonly class NoShowExcuse
 {
     /**

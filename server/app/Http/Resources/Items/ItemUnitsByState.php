@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Items;
 
 use App\Enums\Items\UnitState;
+use App\Support\Contract\Example;
 
 /**
  * How many units of an item stand in each state today (SVC-14), as the units board heads each
  * item with them. The six add up to every unit of the item, retired ones included.
  */
+#[Example(['paid' => 18, 'overdue' => 2, 'toClear' => 1, 'offered' => 0, 'free' => 3, 'outOfUse' => 0])]
 final readonly class ItemUnitsByState
 {
     /**

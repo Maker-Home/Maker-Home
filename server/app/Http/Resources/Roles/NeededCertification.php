@@ -6,12 +6,14 @@ namespace App\Http\Resources\Roles;
 
 use App\Models\Certifications\Certification;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A certification a role needs (PRM-7): a holding of the role counts only while the
  * holder's holding of it counts.
  */
+#[Example(['certificationId' => 'Jx4pS9mC', 'name' => 'CNC router'])]
 final readonly class NeededCertification
 {
     /**

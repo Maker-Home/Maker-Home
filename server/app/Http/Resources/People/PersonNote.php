@@ -11,6 +11,7 @@ use App\Models\People\PersonNote as PersonNoteRecord;
 use App\Services\People\PersonNotes;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * own work, given only with the note's own permission and never to the person, whose own reads and tokens are
  * given none of it.
  */
+#[Example(['personId' => 'Lt4wQ9zN', 'text' => 'Prefers to be called Sam. Helps run the electronics night.', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class PersonNote implements PersonRecordResource
 {
     /**

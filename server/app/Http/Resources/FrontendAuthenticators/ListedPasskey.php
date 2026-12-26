@@ -12,6 +12,7 @@ use App\Models\SecondFactor\Passkey;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -23,6 +24,7 @@ use App\Support\PublicId;
  * be removed there. Whether it signs the person in by itself is said beside it (SEC-70): one whose record
  * does not say so, or that was registered without user verification, is a second factor alone.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Security key', 'origin' => 'https://frontend.example.org', 'worksHere' => true, 'signsIn' => true, 'createdAt' => '2030-01-15T14:05:00Z', 'lastUsedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class ListedPasskey implements PersonRecordResource
 {
     /**

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Memberships;
 
 use App\Enums\Memberships\PlanChangeRefundTo;
+use App\Support\Contract\Example;
 
 /**
  * What a move down made now gives back, as the API gives it (PAY-39, PAY-41): the amount, tax
  * included, where it goes, and how much of it is refunded to the payment method that paid the present term.
  */
+#[Example(['refundTo' => 'paymentMethod'])]
 final readonly class PlanChangeRefund
 {
     /**

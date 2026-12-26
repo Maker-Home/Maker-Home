@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Sessions\TermsInForce;
 
@@ -13,6 +14,7 @@ use App\Support\Sessions\TermsInForce;
  * session's terms in force. A program or a session that states none follows them, and a new program starts
  * from them.
  */
+#[Example(['registrationClosesSecondsBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => true])]
 final readonly class OrganizationSessionTerms
 {
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Resources\People;
 
 use App\Contracts\Permissions\ProgramFieldDecider;
 use App\Http\Resources\Programs\EditableField;
+use App\Support\Contract\Example;
 use App\Support\Permissions\ProgramFieldAccess;
 use App\Support\Programs\EditableFieldItem;
 
@@ -15,6 +16,7 @@ use App\Support\Programs\EditableFieldItem;
  * ({@see ProgramFieldDecider::getSettableAccess()}), which the set through the program
  * asks again. It names fields and never their values.
  */
+#[Example(['program' => 'Jx4pS9mC'])]
 final readonly class PersonProgramFields
 {
     /**

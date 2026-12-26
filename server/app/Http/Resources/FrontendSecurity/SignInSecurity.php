@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * the address they sign in with, whether they have a password, how long a new one must be, and until
  * when a further change of their own sign-in address waits for the undo of their last one.
  */
+#[Example(['signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null])]
 final readonly class SignInSecurity implements PersonRecordResource
 {
     /**

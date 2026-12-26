@@ -8,6 +8,7 @@ use App\Enums\Items\ItemTakenBy;
 use App\Http\Requests\ApiRequest;
 use App\Services\Items\ItemPictures;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NotARecord;
 use App\Support\Contract\PartOf;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Validator;
  * then, whole, and so are its included units (SVC-11). Whether it hands out numbered units and whether it
  * is a donation are never changed, and its tax class is set by the tax table's own operation.
  */
+#[Example(['description' => 'A shared locker in the wood shop, big enough for a toolbox.', 'prices' => [['term' => 'monthly', 'price' => 2500]], 'includedUnits' => [['type' => 'plan', 'planId' => 'Pm3xR7cV', 'units' => 1]]])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. Whether an item hands out numbered units, and whether it is a donation, are never changed.')]
 #[Describes('What the item is called; an item always has a name.', field: 'name', checkedBeyondRules: true)]

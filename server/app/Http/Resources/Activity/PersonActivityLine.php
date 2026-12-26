@@ -6,12 +6,14 @@ namespace App\Http\Resources\Activity;
 
 use App\Enums\Activity\ActivityType;
 use App\Support\Activity\ActivityEntry;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * One line of a person's activity, as the API gives it (ADM-2): read from a record
  * its part already keeps, never stored as a line.
  */
+#[Example(['type' => 'scan', 'what' => 'allowed', 'at' => '2030-05-04T18:30:00Z', 'recordId' => 'Qe6tH2vZ', 'details' => ['credentialType' => 'accessCard'], 'place' => 'Wd8fJ5kE', 'byKey' => 'Hn6bT2sW'])]
 final readonly class PersonActivityLine
 {
     /**

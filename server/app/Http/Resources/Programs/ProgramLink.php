@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Programs;
 
+use App\Support\Contract\Example;
+
 /**
  * One link a program lists of its own (EVT-11), such as a video every session of it uses or a page
  * to read before coming: a title, a description and a URL, which a person opens from a session's page or their registration,
  * after the program's documents and before the session's own links. Nothing fetches it.
  */
+#[Example(['title' => 'Before you come', 'description' => 'What to wear and what to bring.', 'url' => 'https://www.example.org/cnc-router/before-you-come'])]
 final readonly class ProgramLink
 {
     /**

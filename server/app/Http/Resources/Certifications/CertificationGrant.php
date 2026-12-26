@@ -8,6 +8,7 @@ use App\Enums\Certifications\GrantMethod;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
 use App\Models\Certifications\CertificationGrant as GrantRecord;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * CERT-13, CERT-3, CERT-15): how it was made, by whom, its note, when, the first day of the period it gives,
  * the session it came from, and the requirements a grant by hand was made past. Grants are only ever added to.
  */
+#[Example(['id' => 'Bs5kD8tL', 'method' => 'session', 'note' => 'Cut the test piece on the CNC router.', 'grantedAt' => '2030-01-15T14:05:00Z', 'periodStartsOn' => '2030-01-15'])]
 final readonly class CertificationGrant
 {
     /**

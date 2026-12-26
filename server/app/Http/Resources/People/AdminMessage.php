@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordResource;
 use App\Enums\Notifications\AdminMessageSentAs;
 use App\Http\Resources\Reference;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * and when. Its deliveries are messages to the person, read in the one list of messages, where each names
  * this message's writer. Its writer is a reference to a person, given as every reference is (SEC-10).
  */
+#[Example(['id' => 'Bs5kD8tL', 'personId' => 'Lt4wQ9zN', 'text' => 'Your locker in the wood shop is ready. The key is at the front desk.', 'sentAs' => 'organization', 'senderShown' => 'The admins', 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class AdminMessage implements PersonRecordResource
 {
     /**

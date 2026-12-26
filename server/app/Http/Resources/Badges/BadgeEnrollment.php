@@ -6,12 +6,14 @@ namespace App\Http\Resources\Badges;
 
 use App\Models\Badges\BadgeEnrollment as BadgeEnrollmentRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A phone enrolled for a person's badge, as the API gives it (ACC-5, POR-5): its name, when
  * it was enrolled, when its badge was last accepted and, once revoked, when that was. Never its key.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Pixel phone', 'createdAt' => '2030-01-15T14:05:00Z', 'lastUsedAt' => null, 'revokedAt' => null])]
 final readonly class BadgeEnrollment
 {
     /**

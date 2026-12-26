@@ -8,6 +8,7 @@ use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Imports\ImportRunView;
 use App\Support\PublicId;
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * mention of a person is (SEC-10): to a person signed in and an integration key, and null for a caller not
  * signed in.
  */
+#[Example(['id' => 'Bs5kD8tL', 'pluginId' => 'Pm3xR7cV', 'dryRun' => false, 'personId' => null, 'state' => 'finished', 'startedByPersonId' => null, 'startedAt' => '2030-05-04T06:00:00Z', 'finishedAt' => '2030-05-04T06:03:12Z', 'unplacedCount' => 0, 'possibleDuplicateCount' => 2, 'failure' => null, 'madeCount' => 3, 'changedCount' => 41, 'unchangedCount' => 968, 'refusedCount' => 0, 'settledCount' => 0, 'type' => 'incremental', 'changedSince' => '2030-05-03T06:00:00Z'])]
 final readonly class ImportRun
 {
     /**

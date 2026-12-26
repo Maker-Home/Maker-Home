@@ -6,6 +6,7 @@ namespace App\Http\Resources\Pricing;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\Ledger\PricedLine;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\Ledger\PricedLine;
  * list price, what the rules took off, its price before tax, which is the price shown, its taxes by name
  * and its total.
  */
+#[Example(['type' => 'membershipTerm', 'forId' => 'Pm3xR7cV', 'words' => 'Individual membership, one month'])]
 final readonly class PricingQuoteLine
 {
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Requests\SignIn;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\CatalogueId;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NotARecord;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\Contract\NotARecord;
  * value to send back with it. Whether the operation asks for a reauthentication, and whether the address is the
  * client's, are the operation's to answer.
  */
+#[Example(['operationId' => 'changeRoleGrant', 'pathParameters' => ['roleGrantId' => 'Bs5kD8tL'], 'redirectUri' => 'https://frontend.example.org/admin/roles', 'state' => 'q8Zr2mX7kP5wR8tB'])]
 #[Describes('The operationId of the operation the reauthentication is for.', field: 'operationId')]
 #[Describes('The record the reauthentication is for, as the path parameters of that operation, by name. Empty where the operation has none.', field: 'pathParameters')]
 #[Describes('Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no reauthentication given when it was not signed in to the session that asked.', field: 'redirectUri')]

@@ -6,6 +6,7 @@ namespace App\Http\Resources\Certifications;
 
 use App\Models\Permissions\Role;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * counts for them only while the holding does, unless it carries the global admin permission, which keeps
  * working.
  */
+#[Example(['roleId' => 'Lt4wQ9zN', 'name' => 'Shop steward'])]
 final readonly class CertificationNeededBy
 {
     /**

@@ -11,6 +11,7 @@ use App\Models\SecondFactor\Authenticator;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * its id, what they call it, when it was set up and when it was last used, each of the person's sign-in class. Its secret never
  * leaves the server again.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Work phone', 'createdAt' => '2030-01-15T14:05:00Z', 'lastUsedAt' => null])]
 final readonly class AuthenticatorApp implements PersonRecordResource
 {
     /**

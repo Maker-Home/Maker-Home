@@ -7,6 +7,7 @@ namespace App\Http\Resources\People;
 use App\Enums\People\ProfileFieldType;
 use App\Models\People\ProfileField as ProfileFieldRecord;
 use App\Models\People\ProfileFieldValue as ProfileFieldValueRecord;
+use App\Support\Contract\Example;
 
 /**
  * One of a person's values of a field the organization defines (MEM-13): the field's key,
@@ -14,6 +15,7 @@ use App\Models\People\ProfileFieldValue as ProfileFieldValueRecord;
  * directory is not here: only the person reads their choices, in their own listing (DIR-1), and others who
  * see the value do not.
  */
+#[Example(['fieldKey' => 'tShirtSize', 'name' => 'T-shirt size', 'type' => 'choice', 'value' => 'L'])]
 final readonly class ProfileFieldValue
 {
     /**

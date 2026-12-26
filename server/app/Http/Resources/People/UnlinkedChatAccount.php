@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\People;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\People\UnlinkedChatAccountView;
 
@@ -13,6 +14,7 @@ use App\Support\People\UnlinkedChatAccountView;
  * match by email never ties it to them again, and tying the same account by hand (tieChatAccount) is
  * what clears it.
  */
+#[Example(['account' => 'U0SAMPLE42'])]
 final readonly class UnlinkedChatAccount
 {
     /**

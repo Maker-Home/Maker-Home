@@ -11,6 +11,7 @@ use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Http\Resources\Reference;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
@@ -24,6 +25,7 @@ use App\Support\PublicId;
  * where each stands is given to a caller who reads every registration; the person and an instructor are given
  * none of it, so neither side learns the other's address or channels.
  */
+#[Example(['id' => 'Bs5kD8tL', 'registrationId' => 'Wd8fJ5kE', 'writtenAs' => 'student', 'arrivedBy' => 'portal', 'text' => 'Do I need to bring my own safety glasses?', 'attachmentsDropped' => 0, 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class RegistrationMessage implements PersonRecordResource, ShownForRecord
 {
     /**

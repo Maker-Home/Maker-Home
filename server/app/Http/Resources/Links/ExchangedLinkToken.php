@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Links;
 
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\SignIn\ExchangedLink;
 
@@ -13,6 +14,7 @@ use App\Support\SignIn\ExchangedLink;
  * never again, good only for the operations of its type's scope and only for the record it is for and
  * what is under it.
  */
+#[Example(['token' => 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJzYW1wbGUifQ.c2FtcGxlLXNpZ25hdHVyZQ', 'expiresAt' => '2030-05-04T19:30:00Z', 'type' => 'payOverdue', 'recordId' => 'Qe6tH2vZ'])]
 final readonly class ExchangedLinkToken
 {
     /**

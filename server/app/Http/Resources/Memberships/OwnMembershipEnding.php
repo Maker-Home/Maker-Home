@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Memberships;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Memberships\OwnMembershipEnding as EndingView;
 use App\Support\PublicId;
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * later. No choice is offered between the two. Read before accepting, it says what accepting does; in the
  * answer to an accept, what it did.
  */
+#[Example(['membershipId' => 'Jx4pS9mC'])]
 final readonly class OwnMembershipEnding
 {
     /**

@@ -10,6 +10,7 @@ use App\Enums\Purchases\PurchaseType;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\PricingQuote;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
 use App\Support\Purchases\PurchaseView;
@@ -20,6 +21,7 @@ use App\Support\Purchases\PurchaseView;
  * begun for it and what completing it made. It carries no field of a person, so it is read with its secret
  * alone. A read, a write's answer and the answer that made it are this one type.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'registration', 'state' => 'open', 'expiresAt' => '2030-05-04T18:45:00Z', 'quantity' => 1, 'discountCodeApplied' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments', 'checkoutId' => null, 'unfulfilledReason' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'completedAt' => null, 'canceledAt' => null, 'paymentUnderWay' => false])]
 final readonly class Purchase
 {
     /**

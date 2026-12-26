@@ -6,6 +6,7 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * An earlier registration of the same person that gives a certification a registration needs before its
  * session starts (CERT-5).
  */
+#[Example(['id' => 'Bs5kD8tL', 'endsOn' => '2030-04-20'])]
 final readonly class EarlierRegistration
 {
     /**

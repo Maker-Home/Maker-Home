@@ -7,6 +7,7 @@ namespace App\Http\Requests\People;
 use App\Enums\People\StatedAge;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\People\UpdateDetailsRequest;
@@ -17,6 +18,7 @@ use Illuminate\Validation\Rule;
  * (AGE-1, PRM-10), the age saved where no date of birth is known (AGR-8, MEM-22), and the person's switch of their Gravatar: only the fields sent are changed, a
  * detail sent as null is removed, and at least one field is sent. A name is never removed.
  */
+#[Example(['displayName' => 'Sam Member', 'legalName' => 'Sample Q. Member', 'email' => 'member@example.org', 'phone' => '+1 813 555 0142', 'dateOfBirth' => '1988-06-14', 'statedAge' => null, 'useGravatar' => true])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('postalAddress', 'postalAddressInput')]

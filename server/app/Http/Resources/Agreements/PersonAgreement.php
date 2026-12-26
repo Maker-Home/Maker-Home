@@ -9,6 +9,7 @@ use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Contract\StringFormat;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * counting from the day a later version requires everyone to sign again; and a person under 18 needs
  * both their own and a guardian's, while an adult needs their own, given as an adult.
  */
+#[Example(['personId' => 'Lt4wQ9zN', 'documentId' => 'Jx4pS9mC', 'title' => 'Shop safety agreement', 'currentVersionNumber' => 2, 'asked' => true, 'current' => false, 'stillToSign' => ['person'], 'signers' => ['person'], 'signAgainBy' => null])]
 final readonly class PersonAgreement implements PersonRecordResource
 {
     /**

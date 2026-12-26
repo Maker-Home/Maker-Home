@@ -9,6 +9,7 @@ use App\Enums\Memberships\PlanChangeDirection;
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Http\Resources\Pricing\PricingQuote;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Memberships\Money as MoneyValue;
@@ -23,6 +24,7 @@ use App\Support\Memberships\PlanChangePreview;
  * charges, and what the saved method is charged for the rest (PAY-32). It holds nothing: the same ask on
  * another day can be answered otherwise.
  */
+#[Example(['direction' => 'up', 'takesEffect' => 'now', 'effectiveOn' => '2030-05-04', 'atTermEnd' => '2030-06-15', 'renewalOn' => '2030-06-15'])]
 final readonly class MembershipPlanChangePreview
 {
     /**

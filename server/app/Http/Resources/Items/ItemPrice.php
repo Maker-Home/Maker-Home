@@ -9,6 +9,7 @@ use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * what a take names. A price offered, read in the Store's list or in an item's read, also says what the
  * checkout of a purchase at it will ask, for the caller of that read (PAY-4).
  */
+#[Example(['id' => 'Bs5kD8tL', 'term' => 'monthly', 'offered' => true, 'checkoutUse' => 'recurringCharges', 'savesMethod' => false])]
 final readonly class ItemPrice
 {
     /**

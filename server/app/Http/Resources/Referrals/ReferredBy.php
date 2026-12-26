@@ -6,6 +6,7 @@ namespace App\Http\Resources\Referrals;
 
 use App\Enums\Referrals\ReferralState;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 use App\Support\Referrals\PersonReferralDetails;
@@ -14,6 +15,7 @@ use App\Support\Referrals\PersonReferralDetails;
  * The referral a person joined by, as the API gives it on their record (REF-1, REF-4): the
  * referral, the member who referred them and where it stands now, worked out at each read.
  */
+#[Example(['referralId' => 'Hn6bT2sW', 'state' => 'pending'])]
 final readonly class ReferredBy
 {
     /**

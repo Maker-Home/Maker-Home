@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Violations;
 
 use App\Models\Violations\ViolationType as ViolationTypeRecord;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * violation of it adds, how many days one counts, whether the person is told, what usually follows, and
  * whether it is retired. A change to a type changes nothing recorded.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Safety violation', 'description' => 'Using a tool in a way that puts someone at risk.', 'points' => 2, 'countsForDays' => 90, 'personIsTold' => true, 'usualConsequence' => 'A talk with the shop steward.', 'retiredAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class ViolationType
 {
     /**

@@ -6,12 +6,14 @@ namespace App\Http\Requests\Memberships;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 
 /**
  * The input of ending a membership early (MEM-9, MEM-11): the admin's reason, and the
  * new last day where it is not yesterday. Whether that day is one the membership can end on is the
  * operation's to answer; the input is well formed either way.
  */
+#[Example(['reason' => 'Asked to end the membership at the front desk.', 'endsOn' => '2030-05-04'])]
 #[Describes('The new last day it runs, from yesterday on and no later than the end it has. Left out or null, yesterday, so it ends at once.', field: 'endsOn')]
 final class EndMembershipRequest extends ApiRequest
 {

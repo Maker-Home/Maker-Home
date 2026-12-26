@@ -10,6 +10,7 @@ use App\Http\Resources\Reference;
 use App\Models\IdentityChecks\IdentityCheck as IdentityCheckRecord;
 use App\Models\People\Person;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * see that person's name, or not at all. Who checked it is named where the caller may see that person's
  * name too, and is left out otherwise.
  */
+#[Example(['id' => 'Bs5kD8tL', 'personId' => 'Lt4wQ9zN', 'documentType' => 'drivingLicense', 'checkedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class IdentityCheck implements PersonRecordResource
 {
     /**

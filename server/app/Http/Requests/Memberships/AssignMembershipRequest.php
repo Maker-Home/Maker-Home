@@ -7,6 +7,7 @@ namespace App\Http\Requests\Memberships;
 use App\Http\Requests\ApiRequest;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\JudgedAsPath;
 use Illuminate\Validation\Validator;
 
@@ -16,6 +17,7 @@ use Illuminate\Validation\Validator;
  * end date, which is today or later; one to be paid takes neither. Whether the person and the plan exist
  * is the operation's to answer, with `unknownReference`; the input is well formed either way.
  */
+#[Example(['personId' => 'Lt4wQ9zN', 'planId' => 'Pm3xR7cV', 'withoutCharge' => true, 'reason' => 'Volunteer coordinator for the open house.', 'endsOn' => '2030-12-31'])]
 #[Describes('The person given it.', field: 'personId')]
 #[Describes('The plan, any plan, one the public cannot buy included.', field: 'planId')]
 #[Describes('True for a sponsored membership: without charge, started today, never invoiced and not renewed. False for one to be paid: pending, with an invoice for its first term from today raised to whoever pays for the person, and nothing charged.', field: 'withoutCharge')]

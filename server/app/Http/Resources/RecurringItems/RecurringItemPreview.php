@@ -7,6 +7,7 @@ namespace App\Http\Resources\RecurringItems;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Items\IncludedWith;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Items\ItemTakePrice;
 use App\Support\Memberships\Money as MoneyAmount;
@@ -20,6 +21,7 @@ use App\Support\Memberships\Money as MoneyAmount;
  * method would be charged for the rest (PAY-32). An assignment given without charge totals nothing and orders
  * no charge, over the days it is given. Nothing is written.
  */
+#[Example(['startsOn' => '2030-05-04', 'endsOn' => '2030-05-14', 'charges' => true, 'freeUnits' => 3])]
 final readonly class RecurringItemPreview
 {
     /**

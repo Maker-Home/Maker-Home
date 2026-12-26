@@ -8,12 +8,14 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\LinkedBy;
 use App\Enums\People\SuppressionReason;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\People\ReachablePoint;
 
 /**
  * One way the person can be reached, and whether it works (MSG-6, SLK-2).
  */
+#[Example(['channel' => 'email', 'address' => 'member@example.org', 'working' => true, 'suppressionReason' => null, 'linkedBy' => null])]
 final readonly class ContactPoint
 {
     /**

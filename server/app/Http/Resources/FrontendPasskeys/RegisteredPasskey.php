@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * of the person's sign-in class. Every factor set up comes with a new set of codes, which replaces the set
  * before it; they are in this answer and nowhere else, and are never shown again.
  */
+#[Example(['recoveryCodes' => ['7kq2-m9xd', 'p4tw-z8hn', 'c6vr-b3sy']])]
 final readonly class RegisteredPasskey implements PersonRecordResource
 {
     /**

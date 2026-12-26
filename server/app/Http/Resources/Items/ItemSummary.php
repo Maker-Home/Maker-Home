@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Items;
 
 use App\Models\Items\Item as ItemRecord;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * Enough of an item to name it (SVC-1): its id, its name and whether it is a donation.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Wood shop locker', 'donation' => false])]
 final readonly class ItemSummary
 {
     /**

@@ -6,12 +6,14 @@ namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\PresentedCredentialInput;
 
 /**
  * The input of finding a person by a scan of their badge (MEM-22, ACC-5): the text a
  * scanner read, a secret taken exactly as sent.
  */
+#[Example(['code' => 'MH1.Kq7m8sHd.Zr2gY6nB.429913'])]
 #[Describes('The text a scanner read from the person\'s badge, on their phone. It is used once.', field: 'code')]
 #[PresentedCredentialInput('code')]
 final class IdentifyPersonRequest extends ApiRequest

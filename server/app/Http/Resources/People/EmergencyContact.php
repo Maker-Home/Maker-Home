@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\People\EmergencyContact as EmergencyContactValue;
 
 /**
  * Who to call for a person in an emergency, as the API gives it (MEM-13).
  */
+#[Example(['name' => 'Sample Contact', 'phone' => '+1 813 555 0142', 'relationship' => 'Parent'])]
 final readonly class EmergencyContact
 {
     /**

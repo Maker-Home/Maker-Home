@@ -6,11 +6,13 @@ namespace App\Http\Resources\Purchases;
 
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Models\Purchases\Purchase;
+use App\Support\Contract\Example;
 
 /**
  * What a purchase buys from, as the API gives it (PAY-2, POR-20): a session, a plan or an
  * item, by its id, with its name as it was when the purchase was made.
  */
+#[Example(['type' => 'event', 'id' => 'Vc9hM4pQ', 'name' => 'CNC router basics'])]
 final readonly class PurchaseSubject
 {
     /**

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Referrals;
 
 use App\Enums\Referrals\ReferralState;
+use App\Support\Contract\Example;
 use App\Support\Referrals\PersonReferralDetails;
 
 /**
  * How many of the referrals a person made stand each way now, as the API gives it on their record
  * (REF-4): worked out at each read.
  */
+#[Example(['pending' => 1, 'rewarded' => 2, 'noReward' => 0])]
 final readonly class ReferralCounts
 {
     /**

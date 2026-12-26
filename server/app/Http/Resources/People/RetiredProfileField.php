@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
+use App\Support\Contract\Example;
+
 /**
  * A field the organization defined, as it was retired (MEM-13): its key, which stays
  * taken, and how many people's values of it were removed with it.
  */
+#[Example(['key' => 'tShirtSize', 'valuesRemoved' => 57])]
 final readonly class RetiredProfileField
 {
     /**

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendReauthentication;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A reauthentication's emailed link, opened in the browser signed in to the session that asked
  * (SEC-59, SEC-20): the reauthentication it gives and what is about to be done. Opening gives nothing; a press does.
  */
+#[Example(['reauthenticationId' => 'Qe6tH2vZ', 'action' => 'Change the role grants of Sample Member.', 'records' => ['Sample Member']])]
 final readonly class OpenedReauthenticationLink
 {
     /**

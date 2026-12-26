@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Programs;
 
 use App\Enums\Programs\InstructorEditableField;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Programs\EditableFieldItem;
 
 /**
  * One field a program lets its instructors set for its students, as the API gives it (EVT-1, MEM-13).
  */
+#[Example(['field' => 'profileField', 'profileFieldKey' => 'tShirtSize'])]
 final readonly class EditableField
 {
     /**

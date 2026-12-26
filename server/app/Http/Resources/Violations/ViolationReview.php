@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Violations;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * The board's review of a violation (VIO-5): its words, and who recorded it and when.
  */
+#[Example(['words' => 'Spoke with the person; no further act.', 'reviewedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class ViolationReview
 {
     /**

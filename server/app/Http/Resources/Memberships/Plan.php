@@ -11,6 +11,7 @@ use App\Models\Areas\Area;
 use App\Models\Memberships\Plan as PlanRecord;
 use App\Models\Programs\Program;
 use App\Services\Memberships\PlanResources;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Hours\WeeklyHours;
 use App\Support\PublicId;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * program its first term starts after among it.
  * What a plan grants in another part is added with that part. Built by {@see PlanResources}.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Individual', 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 604800, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => 'Round-the-clock access to every shop for one member.', 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class Plan
 {
     /**

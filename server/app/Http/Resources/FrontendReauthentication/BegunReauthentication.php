@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\FrontendReauthentication;
 
 use App\Enums\FrontendSignIn\AuthenticationWay;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * theirs belongs to the frontend's address, and a recovery code while they have one unused. A person who
  * has none is offered their password, where they have one, and an emailed link.
  */
+#[Example(['id' => 'Bs5kD8tL', 'action' => 'Change the role grants of Sample Member.', 'records' => ['Sample Member'], 'ways' => ['password'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => '2030-05-04T18:40:00Z'])]
 final readonly class BegunReauthentication
 {
     /**

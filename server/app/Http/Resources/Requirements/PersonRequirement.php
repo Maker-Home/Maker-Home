@@ -9,6 +9,7 @@ use App\Enums\Requirements\RequirementType;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\Contract\References;
  * behind it is given, and whether it is met is not given to an onboarding tool's caller who may not act on its step
  * and reads the person only through a program.
  */
+#[Example(['type' => 'agreement', 'accepts' => null, 'met' => true])]
 final readonly class PersonRequirement
 {
     /**

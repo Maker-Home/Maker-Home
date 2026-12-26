@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Purchases;
 
+use App\Support\Contract\Example;
 use App\Support\Purchases\StartedPurchase;
 
 /**
@@ -11,6 +12,7 @@ use App\Support\Purchases\StartedPurchase;
  * the credential with which it is read, signed for, paid and completed, and is kept by the client that
  * made it: the server keeps only its fingerprint.
  */
+#[Example(['secret' => 'pK7xQ2mW9zR4tB8nD1vC6hJ3sF5gL0yE'])]
 final readonly class PurchaseStarted
 {
     /**

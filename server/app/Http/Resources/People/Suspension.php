@@ -7,11 +7,13 @@ namespace App\Http\Resources\People;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\People\Suspension as SuspensionRecord;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * The suspension of a person that holds now, as the API gives it (MEM-10).
  */
+#[Example(['reason' => 'Left the shop doors open overnight twice.', 'suspendedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class Suspension
 {
     /**

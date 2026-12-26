@@ -12,6 +12,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -22,6 +23,7 @@ use App\Support\PublicId;
  * offers it let run out. It is its person's account, given only to a caller who may see that class of the
  * person (SEC-10). Its state and its position are worked out when asked.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'waiting', 'position' => 2, 'offerExpiresAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'endedAt' => null, 'recurringItemId' => null, 'offersMissed' => 0])]
 final readonly class ItemWaitlistEntry implements PersonRecordResource
 {
     /**

@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\People\Affiliations;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
@@ -27,6 +28,7 @@ use App\Support\PublicId;
  * person's name, or not at all. Who recorded it, who ended it and why are given only to a caller who
  * reads people's affiliations, so a person reading their own is not given them.
  */
+#[Example(['id' => 'Bs5kD8tL', 'personId' => 'Lt4wQ9zN', 'expiresOn' => '2030-12-31', 'holds' => true, 'recordedAt' => '2030-01-15T14:05:00Z', 'endedAt' => null, 'endReason' => null])]
 final readonly class Affiliation implements PersonRecordResource, ShownForRecord
 {
     /**

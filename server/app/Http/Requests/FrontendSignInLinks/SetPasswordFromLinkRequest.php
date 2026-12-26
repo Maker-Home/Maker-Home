@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Services\SignInPages\Passwords;
 use App\Support\Challenges\SentChallengeAnswer;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NotARecord;
 use App\Support\Contract\SecretInput;
 use App\Support\PublicId;
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * from that link and from no link opened in the browser since. How long it must be is the person's, so it is checked by
  * {@see Passwords} once the link names the person, and answered `invalidArgument` naming `password`.
  */
+#[Example(['password' => 'correct horse battery staple', 'openingId' => 'Zr2gY6nB'])]
 #[SecretInput('password')]
 #[Describes('The new password. Its least length is the person\'s, which opening the link answers.', field: 'password')]
 #[Describes('The id of the opening the page that is pressed showed, as `openSignInLink` answered it. A password sent for an opening the browser no longer holds, another link having been opened in it since, is refused `anotherLinkOpened` and nothing is changed.', field: 'openingId')]

@@ -9,6 +9,7 @@ use App\Enums\Items\UnitState;
 use App\Http\Resources\Reference;
 use App\Models\Items\ItemUnit as ItemUnitRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Items\UnitStateView;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * and whether it is retired. Who holds it is given only to a caller who may read the holding that holds it;
  * the holding itself is read with the unit's own read.
  */
+#[Example(['id' => 'Bs5kD8tL', 'itemId' => 'Lt4wQ9zN', 'number' => '12', 'location' => 'Wood shop, east wall', 'state' => 'paid', 'clearBy' => null, 'retiredAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class ItemUnit
 {
     /**

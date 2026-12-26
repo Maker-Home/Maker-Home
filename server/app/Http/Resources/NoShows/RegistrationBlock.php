@@ -9,6 +9,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * and its end are what an approval would write now. It is its person's record, given only to a caller who
  * may see that person's name (SEC-10).
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'pending', 'noShowCount' => 3, 'days' => 30, 'startsAt' => '2030-05-04T18:30:00Z', 'endsAt' => '2030-06-03T04:00:00Z', 'decidedAt' => null, 'declineReason' => null, 'endReason' => null])]
 final readonly class RegistrationBlock implements PersonRecordResource
 {
     /**

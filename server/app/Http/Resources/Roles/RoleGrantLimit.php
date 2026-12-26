@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Roles;
 
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Support\Contract\Example;
 use App\Support\Permissions\GrantLimit;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Permissions\GrantLimit;
  * permissions of the role that may be limited to that type are given on that record and what is under it,
  * and nowhere else.
  */
+#[Example(['type' => 'mailingList', 'recordId' => 'Vc9hM4pQ'])]
 final readonly class RoleGrantLimit
 {
     /**

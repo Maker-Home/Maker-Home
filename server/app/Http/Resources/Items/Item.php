@@ -11,6 +11,7 @@ use App\Enums\Items\ItemTakenBy;
 use App\Models\Items\Item as ItemRecord;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
@@ -27,6 +28,7 @@ use App\Support\PublicId;
  * prices it is offered at and never its tax class or its included units. Its units themselves, and where each is, are listed
  * under a permission of their own.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Wood shop locker', 'description' => 'A shared locker in the wood shop, big enough for a toolbox.', 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 604800, 'clearDays' => 14, 'taxClassKey' => 'standard', 'offered' => true, 'shownInStore' => true, 'units' => 24, 'freeUnits' => 3, 'waitlistLength' => 0, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z', 'includable' => ['units', 'waitlistEntries'], 'includeWaiting' => []])]
 final readonly class Item
 {
     /**

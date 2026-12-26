@@ -14,6 +14,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Payments\ChargeView;
 use App\Support\PublicId;
@@ -27,6 +28,7 @@ use App\Support\PublicId;
  * charge names its purchase, and names no payer until the purchase's buyer is on record: such a charge is
  * read only by a caller who may read any charge, and each field is given as that caller sees every person's.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'succeeded', 'stuck' => false, 'description' => 'Sample Workshop membership', 'paymentMethodId' => 'Hn6bT2sW', 'orderedAt' => '2030-05-04T18:30:00Z', 'settledAt' => '2030-05-04T18:30:04Z', 'paymentId' => 'Fy7nG3wR', 'failureReason' => null, 'orderedByPersonId' => null, 'reportedOutcome' => null, 'purchaseId' => null])]
 final readonly class PaymentsCharge implements PersonRecordResource
 {
     /**

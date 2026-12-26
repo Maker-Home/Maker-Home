@@ -7,6 +7,7 @@ namespace App\Http\Requests\People;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\People\ProfileFieldChange;
 use Illuminate\Validation\Rule;
@@ -18,6 +19,7 @@ use Illuminate\Validation\Rule;
  * operation does not take.
  * Only the fields sent are changed, and a change that sends none is refused.
  */
+#[Example(['name' => 'T-shirt size', 'visibility' => 'admin', 'inWebsiteDirectory' => false, 'choices' => ['S', 'M', 'L', 'XL']])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[Describes('Its name, as a person reads it.', field: 'name')]

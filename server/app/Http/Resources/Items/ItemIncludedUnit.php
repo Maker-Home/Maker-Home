@@ -9,6 +9,7 @@ use App\Http\Resources\Reference;
 use App\Models\Certifications\Certification;
 use App\Models\Memberships\Plan;
 use App\Models\Permissions\Role;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\Items\IncludedWith as IncludedWithRow;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * many. A plan's units are for the membership on it as a whole, however many people it covers; a role's
  * or a certification's are for each person who holds it.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'plan', 'units' => 1])]
 final readonly class ItemIncludedUnit
 {
     /**

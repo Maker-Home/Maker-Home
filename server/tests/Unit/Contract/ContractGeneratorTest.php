@@ -13,6 +13,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Services\Contract\CatalogueBlock;
+use App\Services\Contract\ComposedExamples;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\TypeSchemas;
@@ -234,7 +235,7 @@ final class ContractGeneratorTest extends TestCase
             'x-personRecord' => true,
             'required' => ['id', 'etag', 'name'],
             'description' => 'The person who drew a sketch: a person\'s record, every field with its visibility class, and the id and the name, which every caller of a sketch sees, always there.',
-            'examples' => [['id' => 'Kq7m8sHd', 'etag' => '"r0b79db94d56207814e4f56d8e753c296"', 'name' => 'Example Person']],
+            'examples' => [['id' => 'Kq7m8sHd', 'etag' => ComposedExamples::TAG, 'name' => 'Example Person']],
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.'],
                 'etag' => ['type' => 'string', 'description' => 'The record\'s version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.'],

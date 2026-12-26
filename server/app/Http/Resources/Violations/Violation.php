@@ -11,6 +11,7 @@ use App\Http\Resources\Reference;
 use App\Models\Violations\Violation as ViolationRecord;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
@@ -25,6 +26,7 @@ use App\Support\PublicId;
  * told, who withdrew it and why, and the review. A person reading their own told violations is given the rest
  * alone.
  */
+#[Example(['id' => 'Bs5kD8tL', 'personId' => 'Lt4wQ9zN', 'occurredAt' => '2030-05-04T18:30:00Z', 'wordsForPerson' => null, 'state' => 'counting', 'countsUntil' => '2030-08-02T18:30:00Z', 'withdrawnAt' => null, 'points' => 2, 'personIsTold' => true, 'happened' => 'Left the CNC router running unattended.', 'consequence' => 'A talk with the shop steward.', 'links' => ['https://www.example.org/safety-rules'], 'recordedAt' => '2030-05-04T19:00:00Z', 'withdrawReason' => null])]
 final readonly class Violation implements PersonRecordResource, ShownForRecord
 {
     /**

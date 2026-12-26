@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\RecurringItems;
 
+use App\Support\Contract\Example;
+
 /**
  * What a recurring item is to the caller (SVC-4, SVC-8, SEC-10): whether ending it would
  * take them, and what renewing it would charge them, each as the permission function answers for this
  * holding and as the scope of their token reaches the operation. Whether it may be ended is not asked of
  * where it stands: a holding that is ended already says so by its own state.
  */
+#[Example(['mayEnd' => true])]
 final readonly class RecurringItemYours
 {
     /**

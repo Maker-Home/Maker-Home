@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
 use App\Services\SignInPages\Passwords;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -19,6 +20,7 @@ use Illuminate\Validation\Validator;
  *
  * Beyond the rules, a password is held to a password's greatest length.
  */
+#[Example(['way' => 'authenticatorCode', 'answer' => '492817'])]
 #[SecretInput('answer')]
 #[Describes('The way the person answers, one of the `ways` the step was begun with. A link is not a way here.', field: 'way')]
 #[Describes('The code from the authenticator app as typed, a recovery code as typed, the browser\'s answer to the passkey challenge as JSON, or the person\'s password on a development machine. A password is at most 1000 characters.', field: 'answer', checkedBeyondRules: true)]

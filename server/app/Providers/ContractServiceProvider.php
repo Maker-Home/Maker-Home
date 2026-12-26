@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Services\Contract\BreakingChanges;
 use App\Services\Contract\CallerView;
 use App\Services\Contract\CatalogueBlock;
+use App\Services\Contract\ComposedExamples;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\DeclaredTypes;
@@ -54,6 +55,7 @@ final class ContractServiceProvider extends ServiceProvider
         $this->app->singleton(BreakingChanges::class);
         $this->app->singleton(CallerView::class);
         $this->app->singleton(CatalogueBlock::class);
+        $this->app->singleton(ComposedExamples::class);
         $this->app->singleton(ListFilterSchemas::class);
         $this->app->singleton(OperationDescriber::class);
         $this->app->singleton(QueryBoolean::class);

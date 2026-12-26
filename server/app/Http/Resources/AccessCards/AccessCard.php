@@ -7,6 +7,7 @@ namespace App\Http\Resources\AccessCards;
 use App\Http\Resources\Reference;
 use App\Models\AccessCards\AccessCard as AccessCardRecord;
 use App\Models\People\Person;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * name, when it was assigned and by whom, and, once unassigned, when that was. Never its number, which no
  * answer shows.
  */
+#[Example(['id' => 'Bs5kD8tL', 'personId' => 'Lt4wQ9zN', 'name' => 'Blue key fob', 'assignedAt' => '2030-01-15T14:05:00Z', 'unassignedAt' => null])]
 final readonly class AccessCard
 {
     /**

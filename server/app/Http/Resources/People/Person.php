@@ -26,6 +26,7 @@ use App\Support\Api\Visibility;
 use App\Support\Api\VisibleOutsideClass;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
@@ -55,6 +56,7 @@ use App\Support\PublicId;
  * private photo's record, and nothing else by that (EVT-1); one who may set a field a program lists for
  * them is given, read alone, that field's present value and no other field of its class.
  */
+#[Example(['id' => 'Bs5kD8tL', 'displayName' => 'Sam Member', 'legalName' => 'Sample Q. Member', 'legalNameLocked' => false, 'email' => 'member@example.org', 'emailConfirmed' => true, 'phone' => '+1 813 555 0142', 'inChargeElsewhere' => false, 'importedAt' => null, 'photoUrl' => 'https://server.example.org/api/v1/people/Bs5kD8tL/photo?v=3f9a1c2b7d4e5f60', 'useGravatar' => true, 'dateOfBirth' => '1988-06-14', 'statedAge' => null, 'under18' => false, 'signInAddress' => 'member@example.org', 'secondFactorSetUp' => true, 'householdId' => null, 'suspended' => false, 'status' => 'good', 'paidThrough' => '2030-06-14', 'registrationBlockedUntil' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z', 'mayBeTexted' => false, 'includable' => ['messages', 'note', 'registrations'], 'includeWaiting' => []])]
 final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowResource
 {
     /** @var PublicId The person's one stable id (SSO-12). */

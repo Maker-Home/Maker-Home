@@ -9,6 +9,7 @@ use App\Http\Resources\Reference;
 use App\Models\Certifications\Certification;
 use App\Models\Memberships\Plan;
 use App\Models\Permissions\Role;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\Items\IncludedWith as IncludedWithRow;
@@ -18,6 +19,7 @@ use App\Support\Items\IncludedWith as IncludedWithRow;
  * the item's included units it is given under, with that record in the property the type names, as a row
  * of an item's included units names it.
  */
+#[Example(['type' => 'plan'])]
 final readonly class IncludedWith
 {
     /**

@@ -12,6 +12,7 @@ use App\Models\SignIn\SignInSession;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * token, which is shown once when it is made, with whose it is and what it may do as its person chose it
  * then.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Inventory script', 'createdAt' => '2030-01-15T14:05:00Z', 'lastUsedAt' => '2030-05-04T18:30:00Z', 'expiresAt' => '2030-06-04T18:30:00Z', 'scopes' => ['everything']])]
 final readonly class PersonalToken implements PersonRecordResource
 {
     /**

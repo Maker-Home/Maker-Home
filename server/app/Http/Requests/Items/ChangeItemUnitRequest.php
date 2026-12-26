@@ -6,6 +6,7 @@ namespace App\Http\Requests\Items;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use Illuminate\Validation\Validator;
 
@@ -13,6 +14,7 @@ use Illuminate\Validation\Validator;
  * The input of changing a unit of an item (SVC-1): its number or where it is. Only
  * the fields sent are changed, and a change that sends none is refused.
  */
+#[Example(['number' => '12', 'location' => 'Wood shop, east wall'])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[Describes('The number it is known by, its own within the service among the units not retired, compared without regard to case: letters and digits, with spaces, dots and dashes inside it.', field: 'number')]

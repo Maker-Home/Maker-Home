@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * server stores and gives back and reads no meaning into. Only the person reads it, through that app,
  * or through a personal token. It is no part of the person's record.
  */
+#[Example(['personId' => 'Lt4wQ9zN', 'data' => ['theme' => 'dark', 'pinnedTools' => ['Lt4wQ9zN']]])]
 final readonly class AppData implements PersonRecordResource
 {
     /**

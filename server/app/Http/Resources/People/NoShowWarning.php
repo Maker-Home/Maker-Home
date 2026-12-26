@@ -6,6 +6,7 @@ namespace App\Http\Resources\People;
 
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\People\NoShowWarningView;
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * no-show of the ladder that the person, or their guardian, has not acknowledged yet (acknowledgeNoShow).
  * It holds nothing back.
  */
+#[Example(['registrationId' => 'Wd8fJ5kE', 'endsOn' => '2030-04-20'])]
 final readonly class NoShowWarning
 {
     /**

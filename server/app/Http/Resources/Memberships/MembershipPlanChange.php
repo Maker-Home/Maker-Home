@@ -11,6 +11,7 @@ use App\Enums\Memberships\PlanChangeState;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -29,6 +30,7 @@ use App\Support\PublicId;
  * class, which the payer and an admin who may see it read. The answer of the change itself holds the membership
  * as its read gives it, with its new tag.
  */
+#[Example(['id' => 'Bs5kD8tL', 'membershipId' => 'Jx4pS9mC', 'state' => 'applied', 'effectiveOn' => '2030-05-04', 'invoiceId' => 'Zr2gY6nB', 'chargeId' => 'Wd8fJ5kE', 'refundOrderId' => null, 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class MembershipPlanChange implements PersonRecordResource
 {
     /**

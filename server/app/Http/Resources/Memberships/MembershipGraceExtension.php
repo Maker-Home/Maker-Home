@@ -10,6 +10,7 @@ use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Memberships\GraceExtensionView;
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * member for their own work, so it is part of the member's record and only those who see the admin class
  * of the member see it; the member is never given it.
  */
+#[Example(['until' => '2030-06-30', 'reason' => 'Card replaced; paying at the next open night.', 'extendedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class MembershipGraceExtension implements PersonRecordResource
 {
     /**

@@ -10,6 +10,7 @@ use App\Enums\Referrals\ReferralDetail;
 use App\Enums\Referrals\ReferralState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
@@ -23,6 +24,7 @@ use App\Support\PublicId;
  * reward it gave are given only to a caller who lists every membership, so a member never dates what befell
  * the person who joined: the referring member is given the status and the name of the person who joined.
  */
+#[Example(['id' => 'Bs5kD8tL', 'code' => '7KQ2M9XD', 'joinedOn' => '2030-03-02', 'state' => 'pending', 'detail' => null, 'qualifiesOn' => '2030-06-02', 'settledAt' => null])]
 final readonly class Referral
 {
     /**

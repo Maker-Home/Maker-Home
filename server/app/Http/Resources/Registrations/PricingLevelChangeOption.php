@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * registration's seat and materials fee stand at, tax included, so a client can say it before the change is
  * asked.
  */
+#[Example(['pricingLevelId' => 'Qe6tH2vZ', 'soldOut' => false])]
 final readonly class PricingLevelChangeOption
 {
     /**

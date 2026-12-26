@@ -11,6 +11,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
 use App\Models\Files\StoredFile;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * read and sign, its title, and its text, with how the text is drawn, or the PDF it is given as, and the
  * files the version held, so a client draws the version as it is signed, with its own files (CNT-4).
  */
+#[Example(['documentId' => 'Jx4pS9mC', 'versionNumber' => 2, 'title' => 'Shop safety agreement', 'body' => 'I will wear eye protection in every shop and ask a steward before using a tool I am not certified on.', 'bodyFormat' => 'markdown'])]
 final readonly class SignatureRequestAgreement
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hours;
 
 use App\Enums\SessionRequests\Weekday;
+use App\Support\Contract\Example;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 
@@ -13,6 +14,7 @@ use App\Support\Hours\WeeklyPeriod;
  * the times it opens and closes, in wall-clock time in the organization's time zone, as `HH:MM` in 24-hour
  * time. `24:00` is the end of the day, and a period past midnight is two, one on each day.
  */
+#[Example(['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '22:00'])]
 final readonly class HoursPeriod
 {
     /**

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Challenges;
 
+use App\Support\Contract\Example;
+
 /**
  * A challenge to draw on a public form before it is sent (SEC-15): a checkout's, or a step
  * of signing in.
  */
+#[Example(['challengeId' => 'Fy7nG3wR', 'parameters' => ['sitekey' => '1x00000000000000000000AA']])]
 final readonly class Challenge
 {
     /**

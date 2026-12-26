@@ -11,6 +11,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Memberships\PlanPersonView;
 use App\Support\PublicId;
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * who has not signed in yet comes in with the payer and is given no access card. It is part of the record of
  * the person the membership belongs to: the account class, which the payer and an admin who may see it read.
  */
+#[Example(['ageBand' => 18, 'state' => 'signedIn'])]
 final readonly class MembershipPerson implements PersonRecordResource
 {
     /**

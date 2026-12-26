@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\SessionReviews\SessionReviewState;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * The session review a registration's person was asked for (EVT-47): its id, where it stands, when it
  * closes, and whether its words may be quoted, which its person may withdraw.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'answered', 'closesAt' => '2030-05-25T18:00:00Z', 'quotable' => true])]
 final readonly class RegistrationSessionReview
 {
     /**

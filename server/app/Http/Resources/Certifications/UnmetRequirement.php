@@ -6,6 +6,7 @@ namespace App\Http\Resources\Certifications;
 
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * (CERT-15), as it stood then: its type, the agreement for an agreement, and which credential meets it for a
  * credential. Nothing of the person's records.
  */
+#[Example(['type' => 'agreement', 'accepts' => null])]
 final readonly class UnmetRequirement
 {
     /**

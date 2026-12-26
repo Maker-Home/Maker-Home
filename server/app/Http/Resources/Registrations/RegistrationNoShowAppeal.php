@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\NoShows\NoShowAppealState;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * The appeal of a no-show, as the registration gives it (EVT-22): its id, to read it whole,
  * and where it stands now.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'pending'])]
 final readonly class RegistrationNoShowAppeal
 {
     /**

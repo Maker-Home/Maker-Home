@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Resources\Purchases;
 
 use App\Enums\Purchases\PurchaseMadeType;
+use App\Support\Contract\Example;
 use App\Support\Purchases\PurchaseMadeItem;
 
 /** One thing completing a purchase made, as the API gives it (PAY-2). */
+#[Example(['type' => 'invoice', 'id' => 'Zr2gY6nB'])]
 final readonly class PurchaseMade
 {
     /**

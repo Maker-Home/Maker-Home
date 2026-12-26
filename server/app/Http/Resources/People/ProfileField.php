@@ -9,6 +9,7 @@ use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileField as ProfileFieldRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
 
@@ -18,6 +19,7 @@ use App\Support\Contract\ShownWith;
  * show their value in the website directory, and, to a caller who manages the fields, how many people have
  * a value of it.
  */
+#[Example(['key' => 'tShirtSize', 'name' => 'T-shirt size', 'type' => 'choice', 'choices' => ['S', 'M', 'L', 'XL'], 'visibility' => 'admin', 'inWebsiteDirectory' => false, 'valueCount' => 57, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class ProfileField
 {
     /**

@@ -527,7 +527,7 @@ final readonly class TypeSchemas
             $schema['description'] = $description;
         }
         foreach ($class->getAttributes(Example::class) as $example) {
-            $schema['examples'] = [$this->exampleWithTags($class, $example->newInstance()->value)];
+            $schema['examples'] = [$example->newInstance()->value];
         }
         $schema['properties'] = $properties === [] ? new \stdClass : $properties;
 
@@ -618,53 +618,6 @@ final readonly class TypeSchemas
         }
 
         return [$placedProperties, $placedRequired];
-    }
-
-    /**
-     * A record's example with the version tag of each record in it, where the answer writer writes it: the
-     * tag an answer of exactly those fields would carry ({@see RecordTag}), so an example is a body its
-     * schema takes, and a resource's example declares its fields alone.
-     *
-     * @param  \ReflectionClass<covariant object>  $class  The resource class.
-     * @param  array<array-key, mixed>  $example  Its example, or a nested record's.
-     * @return array<array-key, mixed>
-     */
-    private function exampleWithTags(\ReflectionClass $class, array $example): array
-    {
-        foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
-            $name = $property->getName();
-            if ($property->isStatic() || ! is_array($example[$name] ?? null)) {
-                continue;
-            }
-            $type = $property->getType();
-            if ($type instanceof \ReflectionNamedType && ! $type->isBuiltin() && class_exists($type->getName()) && ! is_a($type->getName(), \UnitEnum::class, true)) {
-                $example[$name] = $this->exampleWithTags(new \ReflectionClass($type->getName()), $example[$name]);
-
-                continue;
-            }
-            $doc = $this->types->property($property);
-            $constructor = $class->getConstructor();
-            if ($doc === null && $constructor !== null && $property->isPromoted()) {
-                $doc = $this->types->parameter($constructor, $name);
-            }
-            $item = null;
-            foreach ($doc === null ? [] : $this->parse($doc['type'], $property->getDeclaringClass(), $class->getName().'::$'.$name) as $alternative) {
-                $last = $alternative->arguments === [] ? [] : $alternative->arguments[array_key_last($alternative->arguments)];
-                foreach (in_array($alternative->name, ['list', 'array'], true) ? $last : [] as $one) {
-                    $item = ! $one->isKeyword() && class_exists($one->name) && ! is_a($one->name, \UnitEnum::class, true) && ! is_a($one->name, \DateTimeInterface::class, true) && $one->name !== PublicId::class ? $one->name : $item;
-                }
-            }
-            if ($item !== null) {
-                $nested = new \ReflectionClass($item);
-                $example[$name] = array_map(fn (mixed $one): mixed => is_array($one) ? $this->exampleWithTags($nested, $one) : $one, $example[$name]);
-            }
-        }
-        if (! $this->tags->carries($class->getName())) {
-            return $example;
-        }
-
-        /** @var array<string, mixed> $example */
-        return $this->tags->placed($class->getName(), $example, $this->tags->tag($example, false));
     }
 
     /**

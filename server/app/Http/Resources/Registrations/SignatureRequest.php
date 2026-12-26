@@ -11,6 +11,7 @@ use App\Enums\Registrations\SignatureRequestState;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
@@ -26,6 +27,7 @@ use App\Support\PublicId;
  * given only to a caller who reads the session's roster or records paper signatures, asked of the session
  * for a check-in's request and of the person for a request made for a person.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'open', 'expiresAt' => '2030-05-04T19:30:00Z', 'forName' => 'Sample Member', 'stillToSign' => ['person'], 'signers' => ['person'], 'checkInId' => null, 'delivery' => 'email', 'createdAt' => '2030-01-15T14:05:00Z', 'addressHint' => 'm•••@•••.org', 'addressTyped' => false, 'signedAt' => null])]
 final readonly class SignatureRequest implements ShownForRecord
 {
     /**

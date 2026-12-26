@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * set they had and are answered this once and never again: a second press of the same set-up within
  * seconds is answered with the same app and none.
  */
+#[Example(['recoveryCodes' => ['7kq2-m9xd', 'p4tw-z8hn', 'c6vr-b3sy']])]
 final readonly class ConfirmedAuthenticator implements PersonRecordResource
 {
     /**

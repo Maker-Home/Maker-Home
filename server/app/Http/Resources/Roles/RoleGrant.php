@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Permissions\GrantLimit;
@@ -31,6 +32,7 @@ use App\Support\PublicId;
  * worked out at each read (PRM-7). A holding limited to a type of record the catalogue does not hold gives
  * nothing, and answers no limit.
  */
+#[Example(['id' => 'Bs5kD8tL', 'grantedByPersonId' => 'Vc9hM4pQ', 'grantedAt' => '2030-01-15T14:05:00Z', 'endsAt' => null, 'lastUsedAt' => '2030-05-04T18:30:00Z', 'state' => 'counting', 'stopsOn' => null])]
 final readonly class RoleGrant implements PersonRecordResource
 {
     /**

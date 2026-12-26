@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Calendar;
 
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * back, and it is named until they sign it. It is shown to whoever must sign it, and to a caller who reads that person's
  * registration.
  */
+#[Example(['documentId' => 'Jx4pS9mC', 'versionNumber' => 2, 'title' => 'Shop safety agreement'])]
 final readonly class SessionToSign
 {
     /**

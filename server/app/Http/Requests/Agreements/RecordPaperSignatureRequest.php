@@ -7,6 +7,7 @@ namespace App\Http\Requests\Agreements;
 use App\Http\Requests\ApiRequest;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use Illuminate\Validation\Validator;
 
 /**
@@ -18,6 +19,7 @@ use Illuminate\Validation\Validator;
  * part it is, and at least one is given. Whether the agreement, the version and the guardian exist is the
  * operation's to answer, with `unknownReference`.
  */
+#[Example(['documentId' => 'Jx4pS9mC', 'versionNumber' => 2, 'signedOn' => '2030-05-02', 'nameAsSigned' => 'Sample Q. Member'])]
 #[Describes('The id of the document that must be signed, the agreement signed.', field: 'documentId')]
 #[Describes('The number of the version on the paper: any version of the agreement, the current one or an earlier one.', field: 'versionNumber')]
 #[Describes('The day it was signed, in the organization\'s time zone: today or earlier.', field: 'signedOn', checkedBeyondRules: true)]

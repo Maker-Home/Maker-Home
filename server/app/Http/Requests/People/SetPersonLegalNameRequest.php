@@ -7,11 +7,13 @@ namespace App\Http\Requests\People;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\OneLine;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 
 /**
  * The input of setting a person's legal name (MEM-1, MEM-13): the name as one line of
  * text, and why it changes, one line too, which is required once an ID check has accepted the name.
  */
+#[Example(['legalName' => 'Samantha Q. Member', 'reason' => 'Name changed; ID checked at the front desk.'])]
 #[Describes('The name as the person\'s government ID shows it, used on agreements, invoices and receipts. The display name changes with it while the two are the same.', field: 'legalName')]
 #[Describes('Why the legal name changes, kept with the change in the person\'s history and given by no answer. Optional until an ID check has accepted the legal name (legalNameLocked on the person); then required to change it.', field: 'reason')]
 final class SetPersonLegalNameRequest extends ApiRequest

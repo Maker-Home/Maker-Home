@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\People;
 
 use App\Models\People\AffiliationType as AffiliationTypeRecord;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * is retired. A retired type is offered to no new affiliation or discount, and the affiliations and discounts that
  * name it go on showing its name.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Student', 'retiredAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class AffiliationType
 {
     /**

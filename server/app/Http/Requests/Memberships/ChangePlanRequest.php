@@ -8,6 +8,7 @@ use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Hours\HoursFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Rule;
  * currency; the areas the plan grants and its hours, each sent whole; the program its first term starts
  * after, or none (MEM-24).
  */
+#[Example(['name' => 'Individual', 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 604800, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => 'Round-the-clock access to every shop for one member.', 'areaIds' => [], 'firstTermStartsAfterProgramId' => 'Jx4pS9mC'])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('price', 'moneyInput')]

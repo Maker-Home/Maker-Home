@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\RecurringItems;
 
 use App\Models\Items\ItemUnit;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * The unit a recurring item hands out, as a holding names it (SVC-2, SVC-12):
  * its id, its number and where it is.
  */
+#[Example(['id' => 'Bs5kD8tL', 'number' => '12', 'location' => 'Wood shop, east wall'])]
 final readonly class RecurringItemUnit
 {
     /**

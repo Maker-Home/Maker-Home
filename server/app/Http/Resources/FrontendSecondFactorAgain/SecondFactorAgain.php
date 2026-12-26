@@ -6,11 +6,13 @@ namespace App\Http\Resources\FrontendSecondFactorAgain;
 
 use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
+use App\Support\Contract\Example;
 
 /**
  * What a signed-in browser's person is to do to bring a role's powers back (SEC-21, SEC-2,
  * API-13): give their second factor again in one of the ways listed, or set one up first.
  */
+#[Example(['state' => 'ask', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false])]
 final readonly class SecondFactorAgain
 {
     /**

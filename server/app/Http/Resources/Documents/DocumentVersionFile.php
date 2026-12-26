@@ -6,6 +6,7 @@ namespace App\Http\Resources\Documents;
 
 use App\Enums\Files\StoredFileType;
 use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * type and its size when the version was made. A version keeps its files whole: the bytes it held are read
  * through the version (readDocumentVersionFile), whatever the document holds now.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'router-settings.png', 'type' => 'png', 'sizeBytes' => 48213])]
 final readonly class DocumentVersionFile
 {
     /**

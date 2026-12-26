@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Documents;
 
 use App\Models\Files\StoredFile;
+use App\Support\Contract\Example;
 
 /**
  * The PDF of a version of an agreement given as one, as the API gives it (AGR-1, AGR-2): its size
@@ -12,6 +13,7 @@ use App\Models\Files\StoredFile;
  * before it fetches it, and anyone who holds a copy can check it is exactly what was published and signed. The file
  * itself is fetched by readDocumentVersionPdf.
  */
+#[Example(['sizeBytes' => 182044, 'sha256' => '9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f'])]
 final readonly class DocumentVersionPdf
 {
     /**

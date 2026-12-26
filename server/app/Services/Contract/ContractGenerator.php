@@ -36,7 +36,8 @@ use Illuminate\Routing\Router;
  * record's schema of its includes, `<record>Included`, is written with the record ({@see TypeSchemas}),
  * and what each list's filters and orders ask of a caller on its query fields from what its form request
  * declares ({@see ListFilterSchemas}); each write's `x-ifMatch` names the read that gives the tag it takes
- * ({@see TagReads}). Only a contract of some routes, made so on purpose, carries just
+ * ({@see TagReads}); and each record's example is composed from the examples its classes declare
+ * ({@see ComposedExamples}). Only a contract of some routes, made so on purpose, carries just
  * the webhooks of the tags its operations carry and none of the catalogues of the permissions.
  */
 final readonly class ContractGenerator
@@ -55,6 +56,7 @@ final readonly class ContractGenerator
      * @param  PermissionCatalogue  $permissions  Gathers the permissions the operations declare.
      * @param  TagReads  $tagReads  Writes the read that gives each tag a write takes.
      * @param  Router  $router  The application's routes, against which a contract of a part is told from the whole.
+     * @param  ComposedExamples  $examples  Composes each record's example.
      */
     public function __construct(
         private OperationDeclarations $declarations,
@@ -67,6 +69,7 @@ final readonly class ContractGenerator
         private PermissionCatalogue $permissions,
         private TagReads $tagReads,
         private Router $router,
+        private ComposedExamples $examples,
     ) {}
 
     /**
@@ -405,7 +408,7 @@ final readonly class ContractGenerator
                 'parameters' => $parameters,
                 'headers' => $headers,
                 'responses' => $responses,
-                'schemas' => $registry->all(),
+                'schemas' => $this->examples->written($registry),
             ],
         ];
     }

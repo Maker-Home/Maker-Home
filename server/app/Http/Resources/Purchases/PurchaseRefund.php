@@ -6,6 +6,7 @@ namespace App\Http\Resources\Purchases;
 
 use App\Enums\Purchases\PurchaseRefundState;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\Purchases\PurchaseRefund as PurchaseRefundValue;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Purchases\PurchaseRefund as PurchaseRefundValue;
  * `heldAsCredit` where it could not be refunded now and an admin decides whether to refund it or let the
  * buyer spend it, and `releasedAsCredit` once an admin let the buyer spend it.
  */
+#[Example(['state' => 'underWay'])]
 final readonly class PurchaseRefund
 {
     /**

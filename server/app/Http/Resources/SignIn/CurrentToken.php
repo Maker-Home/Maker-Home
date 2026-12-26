@@ -15,6 +15,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\References;
@@ -32,6 +33,7 @@ use App\Support\PublicId;
  * the only caller who reaches it is the person the token stands for. A personal token names no client and no
  * sign-in session, only itself, and proves no factor. The token itself is never in an answer.
  */
+#[Example(['signInAddress' => 'member@example.org', 'grantedPermissions' => ['members.person.view'], 'clientId' => 'Fy7nG3wR', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => '2030-05-04T18:00:00Z', 'expiresAt' => '2030-05-04T19:00:00Z', 'signInSessionId' => 'Bs5kD8tL', 'rolePowersLive' => true, 'rolePowersUntil' => '2030-05-04T22:00:00Z', 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => true, 'photoUrl' => 'https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60', 'includable' => ['appData'], 'includeWaiting' => ['appData']])]
 final readonly class CurrentToken implements PersonRecordResource
 {
     /**

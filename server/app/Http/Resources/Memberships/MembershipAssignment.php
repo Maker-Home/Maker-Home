@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * those who see the admin class of the holder see them; the holder and their household read only that it
  * is sponsored, from the membership's `assignedWithoutCharge`.
  */
+#[Example(['reason' => 'Volunteer coordinator for the open house.', 'assignedByPersonId' => 'Wd8fJ5kE'])]
 final readonly class MembershipAssignment implements PersonRecordResource
 {
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Requests\People;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Programs\ProgramFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\People\AnyProfileFieldValue;
@@ -18,6 +19,7 @@ use App\Support\People\ProfileFieldValueToSet;
  * and at least one of the date of birth, the emergency contact and values of the organization's fields,
  * each with the rules of its own set. Only what is sent is set.
  */
+#[Example(['program' => 'Jx4pS9mC', 'dateOfBirth' => '2012-06-14', 'profileFields' => [['fieldKey' => 'tShirtSize', 'value' => 'L']]])]
 #[MinimumFields(2)]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
 #[Describes('The program, and only the fields it lists are set. The program is sent with at least one field.')]

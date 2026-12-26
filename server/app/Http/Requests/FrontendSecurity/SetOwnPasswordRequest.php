@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 use Illuminate\Contracts\Validation\Validator;
 
@@ -16,6 +17,7 @@ use Illuminate\Contracts\Validation\Validator;
  * judged here, before the reauthentication is looked at, by the one judge of a password chosen, so a password
  * refused uses up no reauthentication.
  */
+#[Example(['password' => 'correct horse battery staple'])]
 #[SecretInput('password')]
 #[Describes('The new password. It has at least the least length the person\'s sign-in security answers and is not one that has been made public; any characters will do.', field: 'password', checkedBeyondRules: true)]
 final class SetOwnPasswordRequest extends ApiRequest

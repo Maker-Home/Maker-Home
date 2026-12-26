@@ -7,6 +7,7 @@ namespace App\Http\Resources\Documents;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Models\Documents\Document as DocumentRecord;
 use App\Models\Documents\DocumentVersion;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * address of a link where the caller may read it; its body and its files are read by its own operation, which
  * asks who may read it.
  */
+#[Example(['id' => 'Bs5kD8tL', 'title' => 'Shop safety agreement', 'description' => 'What every member agrees to before using the shops.', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null])]
 final readonly class DocumentSummary
 {
     /**

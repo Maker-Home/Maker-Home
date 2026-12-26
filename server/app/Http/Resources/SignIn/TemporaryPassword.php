@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\SignIn;
 
+use App\Support\Contract\Example;
 use App\Support\SignInPages\MadeTemporaryPassword;
 
 /**
  * A temporary password just set for a person (SEC-69): the one answer that ever carries it.
  * The person signs in with it once, and is led straight to choosing a new password.
  */
+#[Example(['password' => 'k7q2m9xdp4twz8hn', 'expiresAt' => '2030-06-04T18:30:00Z'])]
 final readonly class TemporaryPassword
 {
     /**

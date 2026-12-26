@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Agreements\AgreementSigner;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * program asks, by its id and the title of the version it stands at, the parts it takes for the person and who
  * of them still signs. The person is checked in once nothing is left.
  */
+#[Example(['documentId' => 'Jx4pS9mC', 'title' => 'Shop safety agreement', 'stillToSign' => ['person'], 'signers' => ['person']])]
 final readonly class CheckInToSign
 {
     /**

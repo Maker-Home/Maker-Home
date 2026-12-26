@@ -6,6 +6,7 @@ namespace App\Http\Resources\Referrals;
 
 use App\Enums\Referrals\ReferralRewardType;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Referrals\ReferralReward as RewardView;
 
@@ -13,6 +14,7 @@ use App\Support\Referrals\ReferralReward as RewardView;
  * The reward a referral gave the referring member, as the API gives it (REF-2, REF-4): free
  * months, by the grant that gave them, or credit, by the credit given. Never cash.
  */
+#[Example(['type' => 'freeMonths', 'months' => 1, 'freeMonthGrantId' => 'Lt4wQ9zN', 'membershipId' => 'Jx4pS9mC', 'creditId' => null])]
 final readonly class ReferralReward
 {
     /**

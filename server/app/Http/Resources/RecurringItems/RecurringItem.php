@@ -17,6 +17,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -37,6 +38,7 @@ use App\Support\PublicId;
  * given as every reference to a person is (SEC-10). The person it is billed to
  * is given it as their own, whether or not they still pay for the holder (SVC-8).
  */
+#[Example(['id' => 'Bs5kD8tL', 'term' => 'monthly', 'state' => 'active', 'startedOn' => '2030-01-15', 'paidThrough' => '2030-06-14', 'nextDueOn' => '2030-06-15', 'endingAskedAt' => null, 'unitReleasedAt' => null, 'unitReleaseNote' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z', 'graceEndsOn' => '2030-06-21', 'renewable' => false])]
 final readonly class RecurringItem implements BilledRecordResource
 {
     /**

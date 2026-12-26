@@ -9,12 +9,14 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * One browser a person is signed in on (SEC-21, POR-16): the device, when it was first
  * seen and last used, and whether it is the one the call was made from.
  */
+#[Example(['id' => 'Bs5kD8tL', 'device' => 'Firefox on Linux', 'firstSeenAt' => '2030-01-15T14:05:00Z', 'lastUsedAt' => '2030-05-04T18:30:00Z', 'current' => true])]
 final readonly class SignInSession implements PersonRecordResource
 {
     /**
