@@ -140812,6 +140812,7 @@
                         "items": {
                             "$ref": "#/components/schemas/accountInclude"
                         },
+                        "maxItems": 3,
                         "x-visibility": "money"
                     },
                     "includeWaiting": {
@@ -140819,6 +140820,7 @@
                         "items": {
                             "$ref": "#/components/schemas/accountInclude"
                         },
+                        "maxItems": 3,
                         "x-visibility": "money"
                     }
                 }
@@ -142593,13 +142595,15 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/certificationInclude"
-                        }
+                        },
+                        "maxItems": 1
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/certificationInclude"
-                        }
+                        },
+                        "maxItems": 1
                     }
                 }
             },
@@ -149475,6 +149479,7 @@
                         "items": {
                             "$ref": "#/components/schemas/currentTokenInclude"
                         },
+                        "maxItems": 1,
                         "x-visibility": "private"
                     },
                     "includeWaiting": {
@@ -149482,6 +149487,7 @@
                         "items": {
                             "$ref": "#/components/schemas/currentTokenInclude"
                         },
+                        "maxItems": 1,
                         "x-visibility": "private"
                     }
                 }
@@ -150626,13 +150632,15 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/documentInclude"
-                        }
+                        },
+                        "maxItems": 1
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/documentInclude"
-                        }
+                        },
+                        "maxItems": 1
                     }
                 }
             },
@@ -155065,13 +155073,15 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/itemInclude"
-                        }
+                        },
+                        "maxItems": 2
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/itemInclude"
-                        }
+                        },
+                        "maxItems": 2
                     }
                 }
             },
@@ -164532,6 +164542,7 @@
                         "items": {
                             "$ref": "#/components/schemas/personInclude"
                         },
+                        "maxItems": 17,
                         "description": "Every include this caller may be given for this person, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
@@ -164539,6 +164550,7 @@
                         "items": {
                             "$ref": "#/components/schemas/personInclude"
                         },
+                        "maxItems": 17,
                         "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`."
                     }
                 }
@@ -166766,6 +166778,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pluginInterface"
                         },
+                        "maxItems": 22,
                         "description": "The interfaces: what every plugin implements, then each capability's in the order of the capabilities, then the receiver of calls, then the rules, then what the core hands a plugin."
                     },
                     "objects": {
@@ -166780,6 +166793,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pluginManifestField"
                         },
+                        "maxItems": 27,
                         "description": "The fields of a plugin's `manifest.json`, as the server reads them."
                     },
                     "allowedServices": {
@@ -166787,6 +166801,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "maxItems": 9,
                         "description": "The core services a manifest may name, which a plugin's classes may then take beside their context, each by its fully qualified class or PHP interface name (SEC-25)."
                     },
                     "steps": {
@@ -166794,6 +166809,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "maxItems": 6,
                         "description": "What adding a plugin looks like, in order, one sentence each."
                     }
                 }
@@ -169024,13 +169040,15 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/programInclude"
-                        }
+                        },
+                        "maxItems": 2
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/programInclude"
-                        }
+                        },
+                        "maxItems": 2
                     }
                 }
             },
@@ -170910,6 +170928,7 @@
                         "items": {
                             "$ref": "#/components/schemas/recoveryCaseInclude"
                         },
+                        "maxItems": 2,
                         "x-visibility": "money"
                     },
                     "includeWaiting": {
@@ -170917,6 +170936,7 @@
                         "items": {
                             "$ref": "#/components/schemas/recoveryCaseInclude"
                         },
+                        "maxItems": 2,
                         "x-visibility": "money"
                     }
                 }
@@ -173613,6 +173633,7 @@
                         "items": {
                             "$ref": "#/components/schemas/registrationInclude"
                         },
+                        "maxItems": 1,
                         "description": "Every include this caller may be given for this registration, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
@@ -173620,6 +173641,7 @@
                         "items": {
                             "$ref": "#/components/schemas/registrationInclude"
                         },
+                        "maxItems": 1,
                         "description": "The includes asked for that are held back until the caller confirms it is them (API-25). Given only by a read that sent `include`."
                     }
                 }
@@ -174038,6 +174060,7 @@
                         "items": {
                             "$ref": "#/components/schemas/registrationMatch"
                         },
+                        "maxItems": 5,
                         "description": "The matches, at most five, by name."
                     }
                 }
@@ -178653,13 +178676,15 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionInclude"
-                        }
+                        },
+                        "maxItems": 8
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionInclude"
-                        }
+                        },
+                        "maxItems": 8
                     }
                 }
             },
@@ -185643,6 +185668,7 @@
                         "items": {
                             "$ref": "#/components/schemas/lineTypeTaxClass"
                         },
+                        "maxItems": 8,
                         "description": "Every type of line, in the catalogue's order."
                     }
                 }

@@ -22,6 +22,7 @@ use App\Support\Api\ServedDocument;
 use App\Support\Api\Visibility;
 use App\Support\Api\VisibleOutsideClass;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\DocType;
@@ -756,6 +757,10 @@ final readonly class TypeSchemas
                 throw new ContractError(["{$where}: a format is declared on text alone, or on a list of text, where it is each item's"]);
             }
         }
+        $cap = self::capOf($property, $schema, $where);
+        if ($cap !== null) {
+            $schema['maxItems'] = $cap;
+        }
         if ($property->getAttributes(ReadAlone::class) !== [] || $property->getAttributes(IncludeDependent::class) !== []) {
             // A field read alone is null in PHP in a row, which leaves it out: its `@var` says what an answer holds.
             if ($this->types->property($property) === null) {
@@ -772,6 +777,34 @@ final readonly class TypeSchemas
         }
 
         return $schema;
+    }
+
+    /**
+     * The most items a list field holds, as its `maxItems`: what its `#[AtMost]` adds up to, or, for a list of
+     * the includes of a record, the count of the record's includes, each named once.
+     *
+     * @param  array<string, mixed>  $schema  The field's schema, before null is allowed.
+     * @return ?int Null where the field states no cap.
+     *
+     * @throws ContractError When a cap is declared on a field that is no list.
+     */
+    private static function capOf(\ReflectionProperty $property, array $schema, string $where): ?int
+    {
+        $declared = $property->getAttributes(AtMost::class);
+        $isList = ($schema['type'] ?? null) === 'array';
+        if ($declared !== []) {
+            if (! $isList) {
+                throw new ContractError(["{$where}: a cap of its items is declared on a list alone"]);
+            }
+
+            return $declared[0]->newInstance()->count();
+        }
+        $includes = $property->getAttributes(IncludeDependent::class);
+        if ($includes !== [] && $isList) {
+            return count($includes[0]->newInstance()->names::cases());
+        }
+
+        return null;
     }
 
     /**

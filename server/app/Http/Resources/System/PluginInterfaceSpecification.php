@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Enums\Integrations\Capability;
+use App\Services\Integrations\PluginFolders;
+use App\Services\System\PluginInterfaces;
+use App\Support\Contract\AtMost;
+use App\Support\Integrations\PluginManifest;
+
 /**
  * The server's plugin interfaces (INT-19), read from the code: what every plugin implements,
  * each capability's interface, the interfaces a plugin implements beside its capability, what the core hands
@@ -21,10 +27,10 @@ final readonly class PluginInterfaceSpecification
      * @param  list<string>  $steps  What adding a plugin looks like, in order, one sentence each.
      */
     public function __construct(
-        public array $interfaces,
+        #[AtMost(1, Capability::class, PluginInterfaces::BESIDE)] public array $interfaces,
         public array $objects,
-        public array $manifestFields,
-        public array $allowedServices,
-        public array $steps,
+        #[AtMost(PluginManifest::FIELDS)] public array $manifestFields,
+        #[AtMost(PluginFolders::SERVICES)] public array $allowedServices,
+        #[AtMost(PluginInterfaces::STEPS)] public array $steps,
     ) {}
 }
