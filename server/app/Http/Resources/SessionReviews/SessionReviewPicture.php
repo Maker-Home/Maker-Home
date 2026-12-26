@@ -6,6 +6,7 @@ namespace App\Http\Resources\SessionReviews;
 
 use App\Enums\Contract\StringFormat;
 use App\Models\SessionReviews\SessionReviewPicture as SessionReviewPictureRecord;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * the URL of its read, with its id, its width and height, as its header gave them, and when an admin approved
  * it for the program's page. Its bytes never change under its id. It names nobody.
  */
+#[Example(['id' => 'Bs5kD8tL', 'url' => 'https://server.example.org/api/v1/sessionReviews/Bs5kD8tL/pictures/Hn6bT2sW', 'width' => 1200, 'height' => 900, 'approvedAt' => null])]
 final readonly class SessionReviewPicture
 {
     /**

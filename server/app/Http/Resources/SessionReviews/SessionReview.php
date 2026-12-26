@@ -10,6 +10,7 @@ use App\Http\Resources\Reference;
 use App\Http\Resources\SessionRequests\SessionSummary;
 use App\Models\SessionReviews\SessionReview as SessionReviewRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
@@ -23,6 +24,7 @@ use App\Support\PublicId;
  * read by the person it is for, by the link that asks for it, and by an admin who views every review; an
  * instructor reads no review, only the summary of their program, which names nobody.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'answered', 'askedAt' => '2030-05-11T21:30:00Z', 'closesAt' => '2030-05-25T21:30:00Z', 'answeredAt' => '2030-05-12T10:15:00Z', 'quotable' => true, 'quoteAnsweredAt' => '2030-05-12T10:15:00Z'])]
 final readonly class SessionReview implements ShownForRecord
 {
     /**

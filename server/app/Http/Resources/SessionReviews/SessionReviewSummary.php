@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionReviews;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\Contract\References;
  * words, newest first. A session with fewer answered reviews than the organization's fewest gives its counts
  * alone, and counts toward no figure of the program, so a small session tells nothing of who wrote what.
  */
+#[Example(['minimum' => 3, 'answered' => 12])]
 final readonly class SessionReviewSummary
 {
     /**

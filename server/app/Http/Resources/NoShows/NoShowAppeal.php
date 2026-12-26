@@ -11,6 +11,7 @@ use App\Http\Resources\Reference;
 use App\Models\Registrations\Registration;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
@@ -22,6 +23,7 @@ use App\Support\PublicId;
  * why, and the block the no-show called for, which only a caller who reads blocks is given. It is its
  * person's record, given only to a caller who may see that person's name (SEC-10).
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'pending', 'reason' => 'I canceled by phone the day before.', 'appealedAt' => '2030-05-04T18:30:00Z', 'declinedAt' => null, 'declineReason' => null])]
 final readonly class NoShowAppeal implements PersonRecordResource, ShownForRecord
 {
     /**

@@ -14,6 +14,7 @@ use App\Http\Requests\Sessions\PricingLevelFields;
 use App\Http\Requests\Sessions\SessionAccessFields;
 use App\Http\Requests\Sessions\SessionTermsFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Contract\NotARecord;
@@ -29,6 +30,7 @@ use Illuminate\Validation\Validator;
  * are changed, and a change that sends none is refused. The pricing levels, where sent, are given whole. The length or the seats sent as
  * null is taken away, which is never the same as zero. Who can come and the categories, where sent, replace the program's whole.
  */
+#[Example(['name' => 'CNC router basics', 'description' => "Learn to set up and run the CNC router safely.\n", 'lengthSeconds' => 10800, 'seats' => 8, 'categoryIds' => ['Fy7nG3wR'], 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 50])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. Its name, description, categories, who can come, whether the agreements of its place are asked, the pricing levels, the length and the seats hold for every session of it from now, those on the calendar included. A person already registered keeps their seat and what they paid, and a purchase already open pays the price it opened with.')]
 #[Describes('What the program is called; a program always has a name.', field: 'name', checkedBeyondRules: true)]

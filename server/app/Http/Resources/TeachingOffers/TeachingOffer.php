@@ -7,6 +7,7 @@ namespace App\Http\Resources\TeachingOffers;
 use App\Enums\TeachingOffers\TeachingOfferState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionRequests\SessionSummary;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * where it stands, and when it was made and ended. Its status is worked out from how it ended. It names
  * nobody who asked for the program.
  */
+#[Example(['id' => 'Bs5kD8tL', 'starts' => ['2030-05-18T18:00:00Z', '2030-05-25T18:00:00Z'], 'note' => 'I can bring my own bits.', 'state' => 'open', 'createdAt' => '2030-01-15T14:05:00Z', 'endedAt' => null])]
 final readonly class TeachingOffer
 {
     /**

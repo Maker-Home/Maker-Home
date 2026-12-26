@@ -6,6 +6,7 @@ namespace App\Http\Resources\Programs;
 
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Contract\References;
  * instructor is told when the program or a session of it needs a teacher; one who is not still schedules a
  * session of it and offers to teach.
  */
+#[Example(['active' => true])]
 final readonly class ProgramInstructor
 {
     /**

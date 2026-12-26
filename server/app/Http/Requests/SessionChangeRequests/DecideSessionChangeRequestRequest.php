@@ -7,11 +7,13 @@ namespace App\Http\Requests\SessionChangeRequests;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 
 /**
  * The input of approving a request to move or cancel a session (EVT-11, EVT-25): whether a
  * move to a time its area is held is made all the same, and what everyone registered is told.
  */
+#[Example(['reason' => 'The shop is closed that day for a repair.'])]
 #[Describes(SessionFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Describes('Why the session moves or is canceled, as everyone registered is told and as the calendar shows it. Left out, the reason the instructor gave is used. The request keeps the instructor\'s words as they were.', field: 'reason')]
 final class DecideSessionChangeRequestRequest extends ApiRequest

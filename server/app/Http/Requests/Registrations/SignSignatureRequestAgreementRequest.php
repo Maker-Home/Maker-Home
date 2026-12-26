@@ -9,6 +9,7 @@ use App\Http\Requests\Agreements\AgreementFields;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Purchases\SignPurchaseAgreementRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 use Illuminate\Validation\Rule;
 
@@ -17,6 +18,7 @@ use Illuminate\Validation\Rule;
  * secret, or none with the emailed link's token, the agreement and the version read, the name as typed, and
  * whose part it is (AGR-8).
  */
+#[Example(['secret' => 'pK7xQ2mW9zR4tB8nD1vC6hJ3sF5gL0yEpK7xQ2mW9zR4', 'documentId' => 'Jx4pS9mC', 'versionNumber' => 2, 'nameAsSigned' => 'Sample Q. Member', 'signer' => 'person'])]
 #[Describes('The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for.', field: 'secret')]
 #[Describes('The id of the document that must be signed, the agreement signed: the one the request asks.', field: 'documentId')]
 #[Describes('The version read and signed, which is the current one.', field: 'versionNumber')]

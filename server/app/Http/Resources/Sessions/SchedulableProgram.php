@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Sessions;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Sessions\ProgramDetails;
 
 /**
  * A program a person may schedule a session of (EVT-11, EVT-1): its id, its name, and its length.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'CNC router basics', 'lengthSeconds' => 10800])]
 final readonly class SchedulableProgram
 {
     /**

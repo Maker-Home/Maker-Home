@@ -7,6 +7,7 @@ namespace App\Http\Requests\Sessions;
 use App\Enums\Sessions\SessionRange;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\SessionListings\ListingChoice;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Validator;
  * change here too, each where sent, while the session is not published; a published session is moved, with
  * its reason. Which sessions of its run it changes is a choice beside the facts, and no fact.
  */
+#[Example(['note' => 'Bring closed-toe shoes.', 'guestLimit' => 0, 'waitlistMode' => 'inTurn', 'startsAt' => '2030-05-11T18:00:00Z', 'endsAt' => '2030-05-11T21:00:00Z', 'range' => 'thisSession'])]
 #[MinimumFields(1)]
 #[Describes('Only the facts sent are changed.')]
 #[Describes('The program it is a session of. It changes only while the session is not published and not over, or it is refused with programFixed. A session of a class given a program while someone named on it is not on that program\'s list of instructors is refused with notProgramInstructor.', field: 'programId')]

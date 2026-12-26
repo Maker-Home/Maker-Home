@@ -138314,6 +138314,11 @@
                 "required": [
                     "personId"
                 ],
+                "examples": [
+                    {
+                        "personId": "Lt4wQ9zN"
+                    }
+                ],
                 "properties": {
                     "personId": {
                         "type": "string",
@@ -139651,6 +139656,11 @@
             "approveSessionChangeRequestRequest": {
                 "type": "object",
                 "additionalProperties": false,
+                "examples": [
+                    {
+                        "reason": "The shop is closed that day for a repair."
+                    }
+                ],
                 "properties": {
                     "allowDoubleBooking": {
                         "type": "boolean",
@@ -139689,6 +139699,19 @@
                     "day"
                 ],
                 "description": "A time an area is taken by a private use, which a calendar shows as taken, with nothing of the session: the area, by its id and name, and the start and end it is held for, moments in UTC, with the day it starts on where the organization is.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "area": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "startsAt": "2030-05-12T14:00:00Z",
+                        "endsAt": "2030-05-12T17:00:00Z",
+                        "day": "2030-05-12"
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -139754,7 +139777,26 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "startsAt": "2030-05-12T14:00:00Z",
+                                "endsAt": "2030-05-12T17:00:00Z",
+                                "day": "2030-05-12"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "areaHoursAbove": {
                 "type": "object",
@@ -143575,6 +143617,12 @@
                     "createdAt"
                 ],
                 "description": "The secret URL of a person's own calendar feed, just made: the one answer that ever carries it.",
+                "examples": [
+                    {
+                        "url": "https://server.example.org/api/v1/calendarFeeds/Bs5kD8tL.ics?secret=c2FtcGxlLWZlZWQtc2VjcmV0",
+                        "createdAt": "2030-01-15T14:05:00Z"
+                    }
+                ],
                 "properties": {
                     "url": {
                         "type": "string",
@@ -143663,6 +143711,21 @@
                     "sessionTitle"
                 ],
                 "description": "One registration a cancel canceled, as the API gives it: the one asked for, or a registration of the same person linked to it and canceled with it, by its id and its session's title, with what its cancel gives back under its own session's terms; nothing where nothing was paid or the terms give nothing back; and what of it is held as credit the payer can spend, where it could not go back to the method that paid.",
+                "examples": [
+                    {
+                        "registrationId": "Wd8fJ5kE",
+                        "sessionTitle": "CNC router basics",
+                        "givenBack": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        },
+                        "refundOrderId": "Hn6bT2sW",
+                        "heldAsCredit": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        }
+                    }
+                ],
                 "properties": {
                     "registrationId": {
                         "$ref": "#/components/schemas/id",
@@ -143776,6 +143839,16 @@
                     "updatedAt"
                 ],
                 "description": "A category of program, as the API gives it to the admins who manage categories: its name and whether it is retired.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Woodworking",
+                        "retiredAt": null,
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "updatedAt": "2030-03-02T19:40:00Z"
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -143819,6 +143892,14 @@
                     "comingSessionCount"
                 ],
                 "description": "A category of program in the list anyone reads: its id, which the calendar is filtered by, its name, and how many coming sessions name it, by which a calendar puts the most used first.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Woodworking",
+                        "comingSessionCount": 7
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -143877,7 +143958,21 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Woodworking",
+                                "comingSessionCount": 7
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "certification": {
                 "type": "object",
@@ -146435,6 +146530,19 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the properties sent are changed. Its name, description, categories, who can come, whether the agreements of its place are asked, the pricing levels, the length and the seats hold for every session of it from now, those on the calendar included. A person already registered keeps their seat and what they paid, and a purchase already open pays the price it opened with.",
+                "examples": [
+                    {
+                        "name": "CNC router basics",
+                        "description": "Learn to set up and run the CNC router safely.\n",
+                        "lengthSeconds": 10800,
+                        "seats": 8,
+                        "categoryIds": [
+                            "Fy7nG3wR"
+                        ],
+                        "cancelSecondsBefore": 86400,
+                        "cancellationFeePercent": 50
+                    }
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -146806,6 +146914,16 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the facts sent are changed.",
+                "examples": [
+                    {
+                        "note": "Bring closed-toe shoes.",
+                        "guestLimit": 0,
+                        "waitlistMode": "inTurn",
+                        "startsAt": "2030-05-11T18:00:00Z",
+                        "endsAt": "2030-05-11T21:00:00Z",
+                        "range": "thisSession"
+                    }
+                ],
                 "properties": {
                     "programId": {
                         "type": "string",
@@ -148915,6 +149033,40 @@
                     "createdAt"
                 ],
                 "description": "A closure, as the API gives it: its period, why, the announcement posted with it, where it stands, who declared it and when, and, once lifted, who lifted it, when and the reopening announcement posted then.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "startsAt": "2030-07-04T04:00:00Z",
+                        "endsAt": "2030-07-05T04:00:00Z",
+                        "reason": "Closed for the holiday.",
+                        "announcementId": "Qe6tH2vZ",
+                        "state": "declared",
+                        "declaredBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "declaredByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "liftedBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "liftedByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -149087,7 +149239,47 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "startsAt": "2030-07-04T04:00:00Z",
+                                "endsAt": "2030-07-05T04:00:00Z",
+                                "reason": "Closed for the holiday.",
+                                "announcementId": "Qe6tH2vZ",
+                                "state": "declared",
+                                "declaredBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "declaredByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "liftedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "liftedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "closureSessionAction": {
                 "type": "string",
@@ -150183,6 +150375,11 @@
                 "additionalProperties": false,
                 "required": [
                     "credential"
+                ],
+                "examples": [
+                    {
+                        "credential": "MH1.Kq7m8sHd.Zr2gY6nB.429913"
+                    }
                 ],
                 "properties": {
                     "credential": {
@@ -167011,6 +167208,49 @@
                     "declineReason"
                 ],
                 "description": "An appeal of a no-show, as the API gives it: the person, the no-show and its session, where the appeal stands, the person's words and when they appealed, who declined it, when and why, and the block the no-show called for, which only a caller who reads blocks is given.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "person": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "registration": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "session": {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            },
+                            "endsOn": "2030-04-20"
+                        },
+                        "state": "pending",
+                        "reason": "I canceled by phone the day before.",
+                        "appealedAt": "2030-05-04T18:30:00Z",
+                        "declinedBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "declinedByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "declinedAt": null,
+                        "declineReason": null,
+                        "block": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "state": "pending"
+                        }
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -177009,6 +177249,11 @@
                 "required": [
                     "hardwareId"
                 ],
+                "examples": [
+                    {
+                        "hardwareId": "Jx4pS9mC"
+                    }
+                ],
                 "properties": {
                     "hardwareId": {
                         "type": "string",
@@ -179850,6 +180095,18 @@
                     "active"
                 ],
                 "description": "A person on a program's list of instructors, as the API gives it: who they are, and whether they are active for the program, which every caller who reads the row is given.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "person": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "active": true
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -179904,7 +180161,25 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "person": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "active": true
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "programLink": {
                 "type": "object",
@@ -186508,6 +186783,12 @@
                     "account"
                 ],
                 "description": "What the press that confirms a registration's address came to, as the API gives it: when the address was first proven, and what was done with the account.",
+                "examples": [
+                    {
+                        "confirmedAt": "2030-05-04T18:30:00Z",
+                        "account": "created"
+                    }
+                ],
                 "properties": {
                     "confirmedAt": {
                         "type": [
@@ -186878,6 +187159,234 @@
                     "registration"
                 ],
                 "description": "A registration canceled, as the API gives it: the registration, and what its cancel gives back under the session's terms, ordered at the payment company and on its way; nothing where nothing was paid or the terms give nothing back.",
+                "examples": [
+                    {
+                        "registration": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "session": {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            },
+                            "sessionStartsAt": "2030-05-11T18:00:00Z",
+                            "person": {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name",
+                                "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                            },
+                            "registeredBy": {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name",
+                                "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                            },
+                            "registeredByIntegrationKey": {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            },
+                            "state": "confirmed",
+                            "priceFor": "member",
+                            "price": {
+                                "amount": 2500,
+                                "currency": "USD"
+                            },
+                            "invoiceId": "Zr2gY6nB",
+                            "withoutCharge": false,
+                            "reason": null,
+                            "createdAt": "2030-01-15T14:05:00Z",
+                            "confirmedAt": "2030-05-04T18:31:00Z",
+                            "canceledAt": null,
+                            "cancelReason": null,
+                            "mayCancel": true,
+                            "mayCancelUntil": "2030-05-11T18:00:00Z",
+                            "fullRefundUntil": "2030-05-10T18:00:00Z",
+                            "guestCount": 0,
+                            "passIssuedAt": null,
+                            "checkedInAt": null,
+                            "attendance": null,
+                            "completedAt": null,
+                            "notCompletedAt": null,
+                            "completionNote": null,
+                            "restsOn": [
+                                {
+                                    "certification": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    },
+                                    "registration": {
+                                        "id": "Bs5kD8tL",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "session": {
+                                            "id": "Kq7m8sHd",
+                                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                            "name": "Example Name"
+                                        },
+                                        "endsOn": "2030-04-20"
+                                    }
+                                }
+                            ],
+                            "linked": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "session": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    },
+                                    "startsOn": "2030-05-11",
+                                    "link": "restsOnThis"
+                                }
+                            ],
+                            "noShow": {
+                                "counts": true,
+                                "step": 1,
+                                "acknowledgedAt": null,
+                                "excusedAt": null,
+                                "appealUntil": "2030-05-18T04:00:00Z",
+                                "appeal": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "state": "pending"
+                                }
+                            },
+                            "noShowExcuse": {
+                                "reason": "Car trouble on the way; called ahead.",
+                                "excusedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "excusedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            },
+                            "refundOwed": {
+                                "amount": 2500,
+                                "currency": "USD"
+                            },
+                            "program": {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            },
+                            "documents": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "Shop safety agreement",
+                                    "description": "What every member agrees to before using the shops.",
+                                    "version": 1,
+                                    "bodyFormat": "markdown",
+                                    "mustBeSigned": true,
+                                    "linkUrl": null
+                                }
+                            ],
+                            "toSign": [
+                                {
+                                    "documentId": "Jx4pS9mC",
+                                    "versionNumber": 2,
+                                    "title": "Shop safety agreement"
+                                }
+                            ],
+                            "links": [
+                                {
+                                    "title": "Slides",
+                                    "description": "The slides from the class.",
+                                    "url": "https://www.example.org/cnc-router/slides"
+                                }
+                            ],
+                            "programLinks": [
+                                {
+                                    "title": "Before you come",
+                                    "description": "What to wear and what to bring.",
+                                    "url": "https://www.example.org/cnc-router/before-you-come"
+                                }
+                            ],
+                            "pricingLevel": {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            },
+                            "mayChangePricingLevel": true,
+                            "pricingLevelChangeUntil": "2030-05-10T18:00:00Z",
+                            "pricingLevelChanges": [
+                                {
+                                    "pricingLevelId": "Qe6tH2vZ",
+                                    "cost": {
+                                        "amount": 2500,
+                                        "currency": "USD"
+                                    },
+                                    "givenBack": {
+                                        "amount": 2500,
+                                        "currency": "USD"
+                                    },
+                                    "soldOut": false,
+                                    "amountDue": {
+                                        "amount": 2500,
+                                        "currency": "USD"
+                                    }
+                                }
+                            ],
+                            "itemIds": [
+                                "Lt4wQ9zN"
+                            ],
+                            "materialsFeeKeptFrom": "2030-05-10T18:00:00Z",
+                            "mayMessage": true,
+                            "mayMessageUntil": "2030-05-12T18:00:00Z",
+                            "messageCount": 2,
+                            "areas": [
+                                {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            ],
+                            "sessionReview": {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "state": "answered",
+                                "closesAt": "2030-05-25T18:00:00Z",
+                                "quotable": true
+                            },
+                            "includable": [
+                                "messages"
+                            ],
+                            "includeWaiting": []
+                        },
+                        "givenBack": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        },
+                        "refundOrderId": null,
+                        "canceled": [
+                            {
+                                "registrationId": "Wd8fJ5kE",
+                                "sessionTitle": "CNC router basics",
+                                "givenBack": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                },
+                                "refundOrderId": "Hn6bT2sW",
+                                "heldAsCredit": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                }
+                            }
+                        ],
+                        "heldAsCredit": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        }
+                    }
+                ],
                 "properties": {
                     "registration": {
                         "$ref": "#/components/schemas/registration",
@@ -191608,6 +192117,13 @@
                     "name"
                 ],
                 "description": "A roster type, as the API gives it: which page a session's instructors use for its people, which a program chooses.",
+                "examples": [
+                    {
+                        "key": "standard",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Standard roster"
+                    }
+                ],
                 "properties": {
                     "key": {
                         "type": "string",
@@ -191661,7 +192177,20 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "key": "standard",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Standard roster"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "runReportRequest": {
                 "type": "object",
@@ -192013,6 +192542,14 @@
                     "lengthSeconds"
                 ],
                 "description": "A program a person may schedule a session of: its id, its name, and its length.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "CNC router basics",
+                        "lengthSeconds": 10800
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -194625,6 +195162,54 @@
                     "createdAt"
                 ],
                 "description": "A request to move or cancel a session, as the API gives it: the session, who asked, what is asked and why, where it stands, whether it was made at once with no admin deciding it, when it was made, and, once decided, who decided it, when, and an admin's words for one declined.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "session": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "requestedBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "type": "move",
+                        "move": {
+                            "startsAt": "2030-05-18T18:00:00Z",
+                            "endsAt": "2030-05-18T21:00:00Z",
+                            "areas": [
+                                {
+                                    "area": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    },
+                                    "startsAt": null,
+                                    "endsAt": null
+                                }
+                            ]
+                        },
+                        "reason": "I am away that weekend.",
+                        "state": "pending",
+                        "automatic": false,
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "decidedBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "decidedByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -194736,7 +195321,61 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "session": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "requestedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "type": "move",
+                                "move": {
+                                    "startsAt": "2030-05-18T18:00:00Z",
+                                    "endsAt": "2030-05-18T21:00:00Z",
+                                    "areas": [
+                                        {
+                                            "area": {
+                                                "id": "Kq7m8sHd",
+                                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                                "name": "Example Name"
+                                            },
+                                            "startsAt": null,
+                                            "endsAt": null
+                                        }
+                                    ]
+                                },
+                                "reason": "I am away that weekend.",
+                                "state": "pending",
+                                "automatic": false,
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "decidedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "decidedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "sessionChangeRequestMove": {
                 "type": "object",
@@ -194747,6 +195386,23 @@
                     "areas"
                 ],
                 "description": "What a request to move a session asks: its start, its end and the areas it would book, as they would stand.",
+                "examples": [
+                    {
+                        "startsAt": "2030-05-18T18:00:00Z",
+                        "endsAt": "2030-05-18T21:00:00Z",
+                        "areas": [
+                            {
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "startsAt": null,
+                                "endsAt": null
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "startsAt": {
                         "type": "string",
@@ -196319,6 +196975,11 @@
                     "peopleTold"
                 ],
                 "description": "What Message the class did: how many people it told.",
+                "examples": [
+                    {
+                        "peopleTold": 7
+                    }
+                ],
                 "properties": {
                     "peopleTold": {
                         "type": "integer",
@@ -196656,6 +197317,17 @@
                     "defaults"
                 ],
                 "description": "A destination a session can be posted to, as the API gives it: its plugin's id and name, and whether it posts each type of program by default.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Sample events board",
+                        "defaults": {
+                            "class": true,
+                            "event": true
+                        }
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -196683,6 +197355,12 @@
                     "event"
                 ],
                 "description": "Whether a place posts the sessions of each type of program by default: where whoever manages a session chose nothing for the place, a session of a class is posted there as `class` says and one of an event as `event` says.",
+                "examples": [
+                    {
+                        "class": true,
+                        "event": true
+                    }
+                ],
                 "properties": {
                     "class": {
                         "type": "boolean",
@@ -196733,7 +197411,24 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Sample events board",
+                                "defaults": {
+                                    "class": true,
+                                    "event": true
+                                }
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "sessionRange": {
                 "type": "string",
@@ -197142,6 +197837,27 @@
                     "createdAt"
                 ],
                 "description": "A message about a program suggestion, as the API gives it: who wrote it and what they were to the suggestion then, its words, and when.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "sessionRequestId": "Hn6bT2sW",
+                        "writtenBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "writtenByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "writtenAs": "steward",
+                        "text": "We could run it on a Saturday afternoon. Would that suit you?",
+                        "createdAt": "2030-01-15T14:05:00Z"
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -197232,7 +197948,34 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "sessionRequestId": "Hn6bT2sW",
+                                "writtenBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "writtenByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "writtenAs": "steward",
+                                "text": "We could run it on a Saturday afternoon. Would that suit you?",
+                                "createdAt": "2030-01-15T14:05:00Z"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "sessionRequestMessageWrittenAs": {
                 "type": "string",
@@ -197270,6 +198013,56 @@
                     "quoteAnsweredAt"
                 ],
                 "description": "A session review, as the API gives it: who wrote it, the session and its program, where it stands, when it was asked, when it closes and when it was answered, its questions as they were asked with the answers, whether the person lets the organization quote their words, and the pictures they added.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "person": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "session": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "title": "CNC router basics",
+                            "startsAt": "2030-05-11T18:00:00Z"
+                        },
+                        "program": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "state": "answered",
+                        "askedAt": "2030-05-11T21:30:00Z",
+                        "closesAt": "2030-05-25T21:30:00Z",
+                        "answeredAt": "2030-05-12T10:15:00Z",
+                        "questions": [
+                            {
+                                "key": "overall",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "text": "How was the class overall?",
+                                "type": "scale",
+                                "rating": 5,
+                                "yes": null,
+                                "words": null
+                            }
+                        ],
+                        "quotable": true,
+                        "quoteAnsweredAt": "2030-05-12T10:15:00Z",
+                        "pictures": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "url": "https://server.example.org/api/v1/sessionReviews/Bs5kD8tL/pictures/Hn6bT2sW",
+                                "width": 1200,
+                                "height": 900,
+                                "approvedAt": null
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -197370,6 +198163,17 @@
                     "words"
                 ],
                 "description": "The words people gave to one question of words of a session's reviews, with no name.",
+                "examples": [
+                    {
+                        "key": "bestPart",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "text": "What was the best part?",
+                        "words": [
+                            "Cutting my own sign.",
+                            "The instructor took time with each of us."
+                        ]
+                    }
+                ],
                 "properties": {
                     "key": {
                         "type": "string",
@@ -197405,6 +198209,17 @@
                     "yesPercent"
                 ],
                 "description": "What the answered reviews say to one question: how many answered it, and the mean of a question on a scale or the share of Yes.",
+                "examples": [
+                    {
+                        "key": "overall",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "text": "How was the class overall?",
+                        "type": "scale",
+                        "answered": 12,
+                        "mean": 4.6,
+                        "yesPercent": null
+                    }
+                ],
                 "properties": {
                     "key": {
                         "type": "string",
@@ -197480,7 +198295,52 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "person": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "session": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "CNC router basics",
+                                    "startsAt": "2030-05-11T18:00:00Z"
+                                },
+                                "program": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "state": "answered",
+                                "askedAt": "2030-05-11T21:30:00Z",
+                                "closesAt": "2030-05-25T21:30:00Z",
+                                "answeredAt": "2030-05-12T10:15:00Z",
+                                "quotable": true,
+                                "quoteAnsweredAt": "2030-05-12T10:15:00Z",
+                                "pictures": [
+                                    {
+                                        "id": "Bs5kD8tL",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "url": "https://server.example.org/api/v1/sessionReviews/Bs5kD8tL/pictures/Hn6bT2sW",
+                                        "width": 1200,
+                                        "height": 900,
+                                        "approvedAt": null
+                                    }
+                                ]
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "sessionReviewPicture": {
                 "type": "object",
@@ -197494,6 +198354,16 @@
                     "approvedAt"
                 ],
                 "description": "A picture the person took at a session, added to their review of it, as the API gives it: the URL of its read, with its id, its width and height, as its header gave them, and when an admin approved it for the program's page.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "url": "https://server.example.org/api/v1/sessionReviews/Bs5kD8tL/pictures/Hn6bT2sW",
+                        "width": 1200,
+                        "height": 900,
+                        "approvedAt": null
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -197547,6 +198417,17 @@
                     "words"
                 ],
                 "description": "One question of a session review as it was asked, with its answer.",
+                "examples": [
+                    {
+                        "key": "overall",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "text": "How was the class overall?",
+                        "type": "scale",
+                        "rating": 5,
+                        "yes": null,
+                        "words": null
+                    }
+                ],
                 "properties": {
                     "key": {
                         "type": "string",
@@ -197617,6 +198498,74 @@
                     "sessions"
                 ],
                 "description": "What the reviews of a program's sessions say, naming nobody: the figures of each question over the sessions enough people answered, and each session with its counts, its figures and its words, newest first.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "program": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "minimum": 3,
+                        "answered": 12,
+                        "figures": [
+                            {
+                                "key": "overall",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "text": "How was the class overall?",
+                                "type": "scale",
+                                "answered": 12,
+                                "mean": 4.6,
+                                "yesPercent": null
+                            }
+                        ],
+                        "sessions": [
+                            {
+                                "session": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "CNC router basics",
+                                    "startsAt": "2030-05-11T18:00:00Z"
+                                },
+                                "asked": 8,
+                                "answered": 5,
+                                "shown": true,
+                                "figures": [
+                                    {
+                                        "key": "overall",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "text": "How was the class overall?",
+                                        "type": "scale",
+                                        "answered": 12,
+                                        "mean": 4.6,
+                                        "yesPercent": null
+                                    }
+                                ],
+                                "comments": [
+                                    {
+                                        "key": "bestPart",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "text": "What was the best part?",
+                                        "words": [
+                                            "Cutting my own sign.",
+                                            "The instructor took time with each of us."
+                                        ]
+                                    }
+                                ],
+                                "pictures": [
+                                    {
+                                        "id": "Bs5kD8tL",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "url": "https://server.example.org/api/v1/sessionReviews/Bs5kD8tL/pictures/Hn6bT2sW",
+                                        "width": 1200,
+                                        "height": 900,
+                                        "approvedAt": null
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -197664,6 +198613,51 @@
                     "pictures"
                 ],
                 "description": "What the reviews of one session of a program say, with no name: how many were asked and answered, and, once at least the organization's fewest were answered, the figures of each question and the words people wrote; and the pictures people added, apart from the words.",
+                "examples": [
+                    {
+                        "session": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "title": "CNC router basics",
+                            "startsAt": "2030-05-11T18:00:00Z"
+                        },
+                        "asked": 8,
+                        "answered": 5,
+                        "shown": true,
+                        "figures": [
+                            {
+                                "key": "overall",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "text": "How was the class overall?",
+                                "type": "scale",
+                                "answered": 12,
+                                "mean": 4.6,
+                                "yesPercent": null
+                            }
+                        ],
+                        "comments": [
+                            {
+                                "key": "bestPart",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "text": "What was the best part?",
+                                "words": [
+                                    "Cutting my own sign.",
+                                    "The instructor took time with each of us."
+                                ]
+                            }
+                        ],
+                        "pictures": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "url": "https://server.example.org/api/v1/sessionReviews/Bs5kD8tL/pictures/Hn6bT2sW",
+                                "width": 1200,
+                                "height": 900,
+                                "approvedAt": null
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "session": {
                         "$ref": "#/components/schemas/sessionSummary",
@@ -197733,7 +198727,27 @@
                         "description": "The areas a session may be held in, not retired, by name; empty where there is no program.",
                         "x-references": "area"
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "programs": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "CNC router basics",
+                                "lengthSeconds": 10800
+                            }
+                        ],
+                        "areas": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ]
+                    }
+                ]
             },
             "sessionSeats": {
                 "type": "object",
@@ -200796,6 +201810,15 @@
                     "versionNumber",
                     "nameAsSigned"
                 ],
+                "examples": [
+                    {
+                        "secret": "pK7xQ2mW9zR4tB8nD1vC6hJ3sF5gL0yEpK7xQ2mW9zR4",
+                        "documentId": "Jx4pS9mC",
+                        "versionNumber": 2,
+                        "nameAsSigned": "Sample Q. Member",
+                        "signer": "person"
+                    }
+                ],
                 "properties": {
                     "secret": {
                         "type": "string",
@@ -203785,6 +204808,37 @@
                     "endedAt"
                 ],
                 "description": "An offer to teach, as the API gives it: the instructor who offers, the program, the session it is for or the session made when it was accepted, the starts offered for a program, the note, where it stands, and when it was made and ended.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "person": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "program": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "session": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "title": "CNC router basics",
+                            "startsAt": "2030-05-11T18:00:00Z"
+                        },
+                        "starts": [
+                            "2030-05-18T18:00:00Z",
+                            "2030-05-25T18:00:00Z"
+                        ],
+                        "note": "I can bring my own bits.",
+                        "state": "open",
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "endedAt": null
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -203888,7 +204942,44 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "person": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "program": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "session": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "CNC router basics",
+                                    "startsAt": "2030-05-11T18:00:00Z"
+                                },
+                                "starts": [
+                                    "2030-05-18T18:00:00Z",
+                                    "2030-05-25T18:00:00Z"
+                                ],
+                                "note": "I can bring my own bits.",
+                                "state": "open",
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "endedAt": null
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "teachingOfferState": {
                 "type": "string",
@@ -207514,6 +208605,11 @@
             "withdrawSessionRequestRequest": {
                 "type": "object",
                 "additionalProperties": false,
+                "examples": [
+                    {
+                        "reason": "The class is already scheduled for next month."
+                    }
+                ],
                 "properties": {
                     "reason": {
                         "type": "string",

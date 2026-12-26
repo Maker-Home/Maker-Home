@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Categories;
 
 use App\Models\Categories\Category as CategoryRecord;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * its name and whether it is retired. A retired category is offered to no new session, and the sessions that
  * name it go on showing its name.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Woodworking', 'retiredAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class Category
 {
     /**

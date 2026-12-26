@@ -6,6 +6,7 @@ namespace App\Http\Resources\Categories;
 
 use App\Models\Categories\Category as CategoryRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * is filtered by, its name, and how many coming sessions name it, by which a calendar puts the most used
  * first.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Woodworking', 'comingSessionCount' => 7])]
 final readonly class CategoryHeading
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\CalendarFeeds;
 
 use App\Enums\Contract\StringFormat;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Contract\Format;
  * the one answer that ever carries it. The server keeps a fingerprint of its secret alone, so it is shown
  * this once, and a new one stops it.
  */
+#[Example(['url' => 'https://server.example.org/api/v1/calendarFeeds/Bs5kD8tL.ics?secret=c2FtcGxlLWZlZWQtc2VjcmV0', 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class CalendarFeedUrl
 {
     /**

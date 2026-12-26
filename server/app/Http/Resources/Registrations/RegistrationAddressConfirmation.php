@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Sessions\RegistrationAccountOutcome;
+use App\Support\Contract\Example;
 use App\Support\Registrations\AddressConfirmed;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Registrations\AddressConfirmed;
  * the address was first proven, and what was done with the account. It names nobody, and a second press
  * answers the same.
  */
+#[Example(['confirmedAt' => '2030-05-04T18:30:00Z', 'account' => 'created'])]
 final readonly class RegistrationAddressConfirmation
 {
     /**

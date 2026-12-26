@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionReviews;
 
 use App\Enums\SessionReviews\SessionReviewQuestionType;
+use App\Support\Contract\Example;
 
 /**
  * What the answered reviews say to one question (EVT-47): how many answered it, and the mean
  * of a question on a scale or the share of Yes. A question of words has no figure; its words are the
  * comments.
  */
+#[Example(['key' => 'overall', 'text' => 'How was the class overall?', 'type' => 'scale', 'answered' => 12, 'mean' => 4.6, 'yesPercent' => null])]
 final readonly class SessionReviewFigure
 {
     /**

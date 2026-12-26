@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionReviews;
 
 use App\Enums\SessionReviews\SessionReviewQuestionType;
+use App\Support\Contract\Example;
 
 /**
  * One question of a session review as it was asked, with its answer (EVT-47). A question on a
@@ -12,6 +13,7 @@ use App\Enums\SessionReviews\SessionReviewQuestionType;
  * takes yes; a question of words takes the person's words. Each answer is null until the review is answered,
  * and stays null for a question left out.
  */
+#[Example(['key' => 'overall', 'text' => 'How was the class overall?', 'type' => 'scale', 'rating' => 5, 'yes' => null, 'words' => null])]
 final readonly class SessionReviewQuestion
 {
     /**

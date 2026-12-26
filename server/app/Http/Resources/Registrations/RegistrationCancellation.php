@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -25,6 +26,7 @@ use App\Support\PublicId;
  * only to one who may see their money, and to the payer it goes back to, as a guardian who paid for a
  * child's seat, where every refund and every credit of the cancel goes to that one payer (SEC-10).
  */
+#[Example(['refundOrderId' => null])]
 final readonly class RegistrationCancellation implements BilledRecordResource
 {
     /**

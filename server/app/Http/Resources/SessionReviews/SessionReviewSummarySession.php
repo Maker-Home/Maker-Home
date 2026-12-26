@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionReviews;
 
 use App\Http\Resources\SessionRequests\SessionSummary;
+use App\Support\Contract\Example;
 
 /**
  * What the reviews of one session of a program say, with no name (EVT-47): how many were asked
  * and answered, and, once at least the organization's fewest were answered, the figures of each question and
  * the words people wrote; and the pictures people added, apart from the words.
  */
+#[Example(['asked' => 8, 'answered' => 5, 'shown' => true])]
 final readonly class SessionReviewSummarySession
 {
     /**

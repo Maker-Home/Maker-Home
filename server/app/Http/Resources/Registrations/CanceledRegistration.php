@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * is given to a caller who may see that person's name, what is given back only to one who may see their
  * money, and to the payer it goes back to, as a guardian who paid for a child's seat.
  */
+#[Example(['registrationId' => 'Wd8fJ5kE', 'sessionTitle' => 'CNC router basics', 'refundOrderId' => 'Hn6bT2sW'])]
 final readonly class CanceledRegistration implements BilledRecordResource
 {
     /**

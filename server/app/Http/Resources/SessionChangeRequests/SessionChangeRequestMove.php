@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionChangeRequests;
 
 use App\Http\Resources\Calendar\CalendarArea;
+use App\Support\Contract\Example;
 
 /**
  * What a request to move a session asks (EVT-11, EVT-25): its start, its end and the areas it
  * would book, as they would stand.
  */
+#[Example(['startsAt' => '2030-05-18T18:00:00Z', 'endsAt' => '2030-05-18T21:00:00Z'])]
 final readonly class SessionChangeRequestMove
 {
     /**

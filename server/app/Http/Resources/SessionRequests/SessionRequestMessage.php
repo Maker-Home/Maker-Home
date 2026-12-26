@@ -6,6 +6,7 @@ namespace App\Http\Resources\SessionRequests;
 
 use App\Enums\SessionRequests\SessionRequestMessageWrittenAs;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * they were to the suggestion then, its words, and when. Its writer is a reference to a person, given as every
  * reference is (SEC-10). Neither side is given the other's address or channels.
  */
+#[Example(['id' => 'Bs5kD8tL', 'sessionRequestId' => 'Hn6bT2sW', 'writtenAs' => 'steward', 'text' => 'We could run it on a Saturday afternoon. Would that suit you?', 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class SessionRequestMessage
 {
     /**

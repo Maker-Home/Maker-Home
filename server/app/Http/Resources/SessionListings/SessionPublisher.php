@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionListings;
 
 use App\Enums\Sessions\ProgramType;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\SessionListings\SessionListingDestination;
 
@@ -12,6 +13,7 @@ use App\Support\SessionListings\SessionListingDestination;
  * A destination a session can be posted to, as the API gives it (EVT-13, EVT-38): its plugin's id
  * and name, and whether it posts each type of program by default.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Sample events board'])]
 final readonly class SessionPublisher
 {
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Resources\Closures;
 use App\Enums\Closures\ClosureState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * announcement posted then. Each announcement is read with readAnnouncement. It names no sessions: the
  * sessions of its period are read with the list of sessions over a span.
  */
+#[Example(['id' => 'Bs5kD8tL', 'startsAt' => '2030-07-04T04:00:00Z', 'endsAt' => '2030-07-05T04:00:00Z', 'reason' => 'Closed for the holiday.', 'announcementId' => 'Qe6tH2vZ', 'state' => 'declared', 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class Closure
 {
     /**

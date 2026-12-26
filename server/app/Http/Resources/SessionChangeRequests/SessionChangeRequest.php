@@ -7,6 +7,7 @@ namespace App\Http\Resources\SessionChangeRequests;
 use App\Enums\SessionChangeRequests\SessionChangeRequestState;
 use App\Enums\SessionChangeRequests\SessionChangeRequestType;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * what is asked and why, where it stands, whether it was made at once with no admin deciding it, when it was
  * made, and, once decided, who decided it, when, and an admin's words for one declined.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'move', 'reason' => 'I am away that weekend.', 'state' => 'pending', 'automatic' => false, 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class SessionChangeRequest
 {
     /**
