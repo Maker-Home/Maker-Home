@@ -23,7 +23,6 @@ use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Support\Memberships\Money;
-use App\Support\Pricing\DiscountCodeChange;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +77,7 @@ final class SessionPurchaseListStatementsTest extends SessionPurchasesTestCase
             $ids[] = $this->forChild($session, $code);
         }
         // The code stops holding, so each purchase is priced again by the quote as it is read.
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($code, new DiscountCodeChange([], endsNow: true)));
+        $this->app->make(DiscountCodes::class)->end($code);
         $page = $this->page($session, 'open');
         $page(1)()->assertJsonCount(1, 'items');
         $one = $this->statementsOf($page(1));
@@ -125,7 +124,7 @@ final class SessionPurchaseListStatementsTest extends SessionPurchasesTestCase
         $holding = $this->forChild($session, $this->pricing->shareCode());
         $ending = $this->pricing->shareCode();
         $stopped = $this->forChild($session, $ending);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($ending, new DiscountCodeChange([], endsNow: true)));
+        $this->app->make(DiscountCodes::class)->end($ending);
         [, $admin] = $this->signedIn(self::LIST_PERMISSIONS);
         $list = '/api/v1/sessions/'.$session->public_id.'/purchases?';
 

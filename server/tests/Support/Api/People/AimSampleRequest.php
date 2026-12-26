@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Api\People;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\InputDefault;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Contract\InputDefault;
  * may be left out and is then taken to be `plain`, and an address a person typed.
  */
 #[InputDefault('type', 'plain')]
+#[Describes('The type of the sample: `plain`, the usual one, or `special`.', field: 'type')]
 final class AimSampleRequest extends ApiRequest
 {
     /**
