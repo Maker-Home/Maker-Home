@@ -14,7 +14,7 @@ final readonly class CreateDiscountCodeRequest
      *
      * @param  string  $code  The code a payer types: six to forty letters, digits and dashes, since a short code is soon guessed. It is kept in capitals, so it may be typed in any case.
      * @param  string  $words  What the code is, as a line it takes something off says it.
-     * @param  CreateDiscountCodeRequestLineType|null|Omitted  $lineType  The type of invoice line it applies to; left out or null for any type but a donation and a line that gives money back, which no code applies to and none is made for.
+     * @param  CreateDiscountCodeRequestLineType|null|Omitted  $lineType  The type of invoice line it applies to; left out or null for any type but a donation and a line that gives money back, which no code applies to and none is made for. - `membershipTerm`: A term of a membership (MEM-3). - `itemTerm`: A term of an extra service (SVC-3). - `classSeat`: A seat in a session. - `materialsFee`: The materials of a session. - `fee`: Any other fee, raised by hand. - `planChangeCharge`: What the new plan costs for the rest of the term when a plan changes (PAY-38, PAY-43).
      * @param  int|Omitted  $shareOffMillionths  The share it takes off each line it applies to, in millionths: 250000 is a quarter. Exactly one of amountOff, which comes off once across the lines it applies to, and shareOffMillionths is sent.
      * @param  string|null|Omitted  $forPersonId  The id of the one person who may use it; left out or null for anyone.
      * @param  int|null|Omitted  $usesAllowed  How many uses it has in all; left out or null for no limit.

@@ -33,7 +33,7 @@ final class MakePersonalTokenRequest extends ApiRequest
         return [
             'name' => ['required', 'string', 'min:1', 'max:100'],
             'scopes' => ['sometimes', 'list', 'min:1', 'max:'.(count(self::choosable()) - 1)],
-            'scopes.*' => ['distinct', Rule::in(array_map(static fn (TokenScope $scope): string => $scope->value, self::choosable()))],
+            'scopes.*' => ['distinct', Rule::enum(TokenScope::class)->only(self::choosable())],
         ];
     }
 

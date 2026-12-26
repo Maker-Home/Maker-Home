@@ -14,6 +14,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\RequestIds;
 use App\Support\System\LogFilter;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -59,7 +60,7 @@ final class ListLogEntriesRequest extends ApiRequest
             'personId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'logEntryId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'fingerprint' => ['sometimes', 'string', 'regex:/^[0-9a-f]{64}$/'],
-            'level' => ['sometimes', 'in:'.implode(',', array_map(static fn (LogLevel $level): string => $level->value, LogLevel::cases()))],
+            'level' => ['sometimes', Rule::enum(LogLevel::class)],
             ...$this->pageRules(),
         ];
     }

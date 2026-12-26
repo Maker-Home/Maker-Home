@@ -13,7 +13,7 @@ final readonly class SetProgramLinksRequestLinks
      * The fields, as the contract names them.
      *
      * @param  string  $title  What the link is called, one line, as a document's title is held.
-     * @param  string  $url  The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.
+     * @param  string  $url  The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it. An http or https address with a host and no user name or password, read as a browser reads it.
      * @param  string|Omitted  $description  What it is, one line of at most 200 characters, shown under its title wherever it is listed: no line feed, tab or control character, and kept without the spaces at its ends. Empty for none.
      */
     public function __construct(

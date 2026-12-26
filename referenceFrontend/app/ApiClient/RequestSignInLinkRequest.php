@@ -13,7 +13,7 @@ final readonly class RequestSignInLinkRequest
      * The fields, as the contract names them.
      *
      * @param  string  $address  The address typed. A link goes to it only where somebody may sign in with it; the answer is the same either way.
-     * @param  RequestSignInLinkRequestType  $type  What the link is to do: sign the browser in, or set a new password.
+     * @param  RequestSignInLinkRequestType  $type  What the link is to do: sign the browser in, or set a new password. - `signIn`: Signs in the browser that presses it. - `passwordReset`: Sets a new password, after the person forgot the one they had.
      * @param  string|Omitted  $challengeAnswer  The answer to the challenge readSignInChallenge gave: the challenge's id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization's challengeRequired says.
      */
     public function __construct(

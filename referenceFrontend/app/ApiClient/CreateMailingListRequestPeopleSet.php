@@ -14,7 +14,7 @@ final readonly class CreateMailingListRequestPeopleSet
     /**
      * The fields, as the contract names them.
      *
-     * @param  ChangeDirectorySyncRequestPeopleSetSet  $set  The set of people.
+     * @param  ChangeDirectorySyncRequestPeopleSetSet  $set  The set of people. - `goodStanding`: Members whose standing is good (MEM-6). - `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6). - `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3). - `roleHolders`: The people who hold one role (PRM-4). - `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7). - `sessionRegistrants`: The people with a confirmed registration for one session, not canceled (EVT-3). - `instructors`: The people on the list of instructors of any program in use (CERT-11). - `completedProgram`: The people who completed a session of one program: their completion took effect, and its mark stands (EVT-10, SLK-12).
      * @param  string|Omitted  $recordId  The id of the plan, role, certification or session in use the set names, sent exactly for a set that names one: its type is the set's recordType.
      */
     public function __construct(

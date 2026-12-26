@@ -110,6 +110,21 @@ final class ResponseSchemaCheckThroughKernelTest extends ApiTestCase
         $this->assertSame(['changeSample (POST /api/v1/samples/{sampleId}/changes) refused with sameRecord under 422, which its contract does not name there'], $this->problemsOf($response));
     }
 
+    public function test_a_header_the_answer_does_not_declare_is_caught_and_those_it_may_carry_pass(): void
+    {
+        $response = $this->call('GET', '/api/v1/sampleStatus');
+        $route = $response->baseRequest instanceof Request ? $response->baseRequest->route() : null;
+        $this->assertInstanceOf(Route::class, $route);
+        $check = $this->app->make(ResponseSchemaCheck::class);
+        $names = array_map('strval', array_keys($response->headers->allPreserveCase()));
+
+        $this->assertSame([], $check->headerProblemsOf($check->describe($route), $response->getStatusCode(), $names), 'The headers the kernel sends on a public answer, the origin rule\'s among them, are declared.');
+        $this->assertSame(
+            ['readSampleStatus (GET /api/v1/sampleStatus) answered 200 with the header X-Powered-By, which it does not declare'],
+            $check->headerProblemsOf($check->describe($route), $response->getStatusCode(), [...$names, 'X-Powered-By']),
+        );
+    }
+
     /**
      * The sample's path.
      */

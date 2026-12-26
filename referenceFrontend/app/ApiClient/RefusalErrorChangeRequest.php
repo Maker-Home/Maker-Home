@@ -15,7 +15,7 @@ final readonly class RefusalErrorChangeRequest
      * The fields, as the contract names them.
      *
      * @param  string  $id  The request's id.
-     * @param  SessionChangeRequestType|string  $type  What it asks: move or cancel.
+     * @param  SessionChangeRequestType|string  $type  What it asks: `move` or `cancel`.
      */
     public function __construct(
         public string $id,

@@ -12,9 +12,9 @@ final readonly class RefusalErrorCertificationsUnmetRequirements
     /**
      * The fields, as the contract names them.
      *
-     * @param  RequirementType|string  $type  What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.
+     * @param  RequirementType|string  $type  What it asks: `agreement`, an agreement the person is current in; `identityCheck`, an ID check on record; or `credential`, a credential of theirs.
      * @param  RefusalErrorCertificationsUnmetRequirementsDocument|null  $document  The agreement, at the version it stands at; null for any other type.
-     * @param  CredentialAccepts|string|null  $accepts  Which credential meets it: an access card, a QR badge, or either; null for any other type.
+     * @param  CredentialAccepts|string|null  $accepts  Which credential meets it: `accessCard`, an access card; `badge`, a QR badge; or `either`; null for any other type.
      */
     public function __construct(
         public RequirementType|string $type,

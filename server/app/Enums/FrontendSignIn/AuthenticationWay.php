@@ -21,7 +21,7 @@ enum AuthenticationWay: string
     /** A code from an authenticator app. */
     case AuthenticatorCode = 'authenticatorCode';
 
-    /** One of the person's recovery codes, which works once. */
+    /** One of the person's recovery codes, each spent by its first use. */
     case RecoveryCode = 'recoveryCode';
 
     /** A passkey or a security key made at the address the person is signing in at. */

@@ -12,6 +12,7 @@ final readonly class RaiseInvoiceRequestLines
     /**
      * The fields, as the contract names them.
      *
+     * @param  RaiseInvoiceRequestLinesType  $type  - `materialsFee`: The materials of a session. - `fee`: Any other fee, raised by hand.
      * @param  string  $words  What the line says, for the payer.
      */
     public function __construct(

@@ -461,17 +461,51 @@ abstract class ApiTestCase extends TestCase
      */
     private function problemsAsDeclared(Route $route, string $controller, int $status, string $content): array
     {
-        $check = $this->app->make(ResponseSchemaCheck::class);
+        $described = $this->described($route, $controller);
+        if (is_array($described)) {
+            return $described;
+        }
+
+        return $this->app->make(ResponseSchemaCheck::class)->problemsOf($described, $status, $content);
+    }
+
+    /**
+     * The operation as the contract writes it, described once a process; or why it cannot be written.
+     *
+     * @param  Route  $route  The operation's route.
+     * @param  string  $controller  The operation's controller, which names the operation with the route.
+     * @return DescribedOperation|list<string>
+     */
+    private function described(Route $route, string $controller): DescribedOperation|array
+    {
         $key = $route->methods()[0].' '.$route->uri().' '.$controller;
         if (! isset(self::$described[$key])) {
             try {
-                self::$described[$key] = $check->describe($route);
+                self::$described[$key] = $this->app->make(ResponseSchemaCheck::class)->describe($route);
             } catch (ContractError $error) {
                 return ['the operation cannot be written into the contract: '.implode('; ', $error->problems)];
             }
         }
 
-        return $check->problemsOf(self::$described[$key], $status, $content);
+        return self::$described[$key];
+    }
+
+    /**
+     * Check that every header of an answer is one its response declares, the frame names for every answer, or HTTP
+     * gives it (API-1). A call that reached no operation is not checked.
+     *
+     * @param  TestResponse<Response>  $response  The answer.
+     */
+    protected function assertHeadersAsDeclared(TestResponse $response): void
+    {
+        $route = $response->baseRequest instanceof Request ? $response->baseRequest->route() : null;
+        $operations = $this->app->make(OperationDeclarations::class);
+        if (! $route instanceof Route || ! $operations->isOperation($route)) {
+            return;
+        }
+        $described = $this->described($route, $operations->read($route)->controller);
+        $names = array_map('strval', array_keys($response->headers->allPreserveCase()));
+        $this->assertSame([], is_array($described) ? $described : $this->app->make(ResponseSchemaCheck::class)->headerProblemsOf($described, $response->getStatusCode(), $names), 'Every header of the answer is declared.');
     }
 
     /**
@@ -491,6 +525,7 @@ abstract class ApiTestCase extends TestCase
         $content = $response->baseResponse instanceof StreamedResponse ? (string) $response->streamedContent() : (string) $response->getContent();
         if ($route instanceof Route && $declaration !== null) {
             $this->assertSame([], $this->problemsAsDeclared($route, $declaration->controller, $status, $content), 'The answer is what its operation declares in the contract.');
+            $this->assertHeadersAsDeclared($response);
         }
         $decoded = str_starts_with($content, '{') ? json_decode($content, false) : null;
         $tag = $decoded instanceof \stdClass ? ($decoded->{RecordTag::FIELD} ?? null) : null;

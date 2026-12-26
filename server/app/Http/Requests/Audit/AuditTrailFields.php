@@ -12,6 +12,7 @@ use App\Support\Api\InputIdNames;
 use App\Support\Audit\AuditFilter;
 use App\Support\RequestIds;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -50,7 +51,7 @@ trait AuditTrailFields
             'personalTokenId' => ['sometimes', 'string', self::ID_PATTERN],
             'recordType' => ['sometimes', 'string', 'max:60'],
             'recordId' => ['sometimes', 'string', self::ID_PATTERN],
-            'type' => ['sometimes', 'in:'.implode(',', array_map(static fn (AuditEntryType $type): string => $type->value, AuditEntryType::cases()))],
+            'type' => ['sometimes', Rule::enum(AuditEntryType::class)],
             'operationId' => ['sometimes', 'string', 'max:80'],
             'requestId' => ['sometimes', 'string', 'regex:'.RequestIds::PATTERN],
             'transactionId' => ['sometimes', 'string', 'regex:'.RequestIds::PATTERN],

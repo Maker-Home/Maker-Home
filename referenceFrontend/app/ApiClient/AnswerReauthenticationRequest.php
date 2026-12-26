@@ -12,7 +12,7 @@ final readonly class AnswerReauthenticationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  AnswerReauthenticationRequestWay  $way  How the person answers: one of the ways beginning the reauthentication offered, but the emailed link, which is given by pressing it.
+     * @param  AnswerReauthenticationRequestWay  $way  How the person answers: one of the ways beginning the reauthentication offered, but the emailed link, which is given by pressing it. - `password`: The person's password. - `authenticatorCode`: A code from an authenticator app. - `recoveryCode`: One of the person's recovery codes, each spent by its first use. - `passkeyOrSecurityKey`: A passkey or a security key made at the address the person is signing in at.
      * @param  string  $answer  The password, a code from an authenticator app or a recovery code as typed, or the browser's answer to the passkey challenge as JSON.
      * @param  string|Omitted  $passwordInUse  The password the person uses now, where beginning the reauthentication said it is asked as well. Checked before the way.
      */

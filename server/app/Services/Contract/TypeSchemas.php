@@ -237,6 +237,43 @@ final readonly class TypeSchemas
     }
 
     /**
+     * What each of some values of an enum means, as the schema of an enum rule narrowed to them says it: that each
+     * is a key of the catalogue the enum's values are, or a line for each from its case's doc comment.
+     *
+     * @param  class-string<\BackedEnum>  $enum  The enum.
+     * @param  list<int|string>  $values  The values kept, each one of the enum's.
+     *
+     * @throws ContractError Naming each kept case with no doc comment.
+     */
+    public function valueWords(string $enum, array $values): string
+    {
+        $catalogue = $this->catalogues->catalogueOf($enum);
+        if ($catalogue !== null) {
+            return "A key from x-catalogues.{$catalogue}.";
+        }
+        $lines = [];
+        $missing = [];
+        foreach ((new \ReflectionEnum($enum))->getCases() as $case) {
+            /** @var \ReflectionEnumBackedCase $case */
+            if (! in_array($case->getBackingValue(), $values, true)) {
+                continue;
+            }
+            $meaning = $this->types->meaning($case);
+            if ($meaning === null) {
+                $missing[] = "{$enum}::{$case->getName()} has no doc comment, which says what its value means";
+
+                continue;
+            }
+            $lines[] = '- `'.$case->getBackingValue().'`: '.$meaning;
+        }
+        if ($missing !== []) {
+            throw new ContractError($missing);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
      * A reference to the schema of what a record's read gives for its includes, written the first time:
      * an object of each include added for the read, by name, none required; a list include is its list's
      * own answer, as the operation that goes on from it declares it, and an object include its resource.

@@ -336,6 +336,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
             }
             $this->forgetBetweenCalls();
             $response = $this->call($asker->method, $this->uri($asker->path, $values), [], [], [], $this->transformHeadersToServerVars($headers));
+            $this->assertHeadersAsDeclared($response);
             $answer = json_decode((string) $response->getContent(), true);
             $error = is_array($answer) && is_array($answer['error'] ?? null) ? $answer['error'] : [];
             $code = $error['code'] ?? null;
@@ -522,6 +523,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
             $this->forgetBetweenCalls();
             $type = $binary !== null ? 'application/octet-stream' : ($body === null ? null : 'application/json');
             $response = $this->call($asker->method, $uri, [], [], [], $this->transformHeadersToServerVars($type === null ? $headers : [...$headers, 'Content-Type' => $type]), $binary ?? ($body === null ? '' : json_encode((object) $body, JSON_THROW_ON_ERROR)));
+            $this->assertHeadersAsDeclared($response);
             $status = $response->getStatusCode();
             $answer = json_decode((string) $response->getContent(), true);
             $this->lastAnswer = is_array($answer) ? $answer : [];
@@ -767,6 +769,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
         $this->forgetBetweenCalls();
         $type = $binary !== null ? 'application/octet-stream' : 'application/json';
         $response = $this->call($operation['method'], $uri, [], [], [], $this->transformHeadersToServerVars([...$headers, 'Content-Type' => $type]), $binary ?? ($body === null ? '' : json_encode((object) $body, JSON_THROW_ON_ERROR)));
+        $this->assertHeadersAsDeclared($response);
 
         return (array) json_decode((string) $response->getContent(), true);
     }

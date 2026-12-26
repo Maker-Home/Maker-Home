@@ -24,6 +24,7 @@ use Illuminate\Validation\Rule;
 #[NamedInput('place', 'sketchPlaceInput')]
 #[InputDefault('shared', false)]
 #[Describes('The room it is drawn in.', field: 'place.room')]
+#[Describes('How hard it is to draw: `low` or `high`.', field: 'level')]
 #[Example(['title' => 'A sketch', 'type' => 'draft', 'shared' => true])]
 final class MakeSketchRequest extends ApiRequest
 {

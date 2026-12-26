@@ -54,19 +54,19 @@ final readonly class CatalogueBlock
         RefusalCode::class => 'refusalCodes',
     ];
 
-    /** The catalogues whose entries in the block say what each value means (a task list's as its `item`). */
+    /** The catalogues whose entries in the block say what each value means (a task list's as its `item`), each by its enum. */
     private const array EXPLAINED = [
-        Relationship::class,
-        BuiltInHolder::class,
-        RateLimitClass::class,
-        Reauthentication::class,
-        CredentialChange::class,
-        TokenScope::class,
-        VisibilityClass::class,
-        TaskListKey::class,
-        RefusalCode::class,
-        HardwareType::class,
-        HardwareLayout::class,
+        Relationship::class => 'relationships',
+        BuiltInHolder::class => 'builtInHolders',
+        RateLimitClass::class => 'rateLimitClasses',
+        Reauthentication::class => 'reauthentication',
+        CredentialChange::class => 'credentialChanges',
+        TokenScope::class => 'scopes',
+        VisibilityClass::class => 'visibilityClasses',
+        TaskListKey::class => 'taskLists',
+        RefusalCode::class => 'refusalCodes',
+        HardwareType::class => 'hardwareTypes',
+        HardwareLayout::class => 'hardwareLayouts',
     ];
 
     /** The pattern every permission key keeps. */
@@ -120,7 +120,18 @@ final readonly class CatalogueBlock
      */
     public function explainsValues(string $enum): bool
     {
-        return in_array($enum, self::EXPLAINED, true);
+        return isset(self::EXPLAINED[$enum]);
+    }
+
+    /**
+     * The catalogue whose keys an enum's values are, where the block holds one: named for its keys, or saying
+     * what each means; null for an enum the block holds none of.
+     *
+     * @param  class-string<\BackedEnum>  $enum  The enum.
+     */
+    public function catalogueOf(string $enum): ?string
+    {
+        return self::NAMED_CATALOGUES[$enum] ?? self::EXPLAINED[$enum] ?? null;
     }
 
     /**

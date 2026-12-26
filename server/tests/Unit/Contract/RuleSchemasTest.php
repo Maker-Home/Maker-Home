@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Contract;
 
 use App\Contracts\SettingsReader;
+use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Services\Contract\ContractFiles;
@@ -22,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Redirector;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
@@ -104,6 +106,22 @@ final class RuleSchemasTest extends TestCase
         $this->assertSame(['%s field shared: the boolean rule refuses the text true and false that a query carries; a query\'s boolean is App\Support\Contract\QueryBoolean'], $this->problems([
             'shared' => ['sometimes', 'boolean'],
         ], 'GET'));
+    }
+
+    public function test_a_list_of_allowed_values_that_leaves_one_with_no_meaning_stops_it_and_a_narrowed_enum_says_each(): void
+    {
+        $this->assertSame(['%s field shade: its words give no meaning for light, dark; name each value in backquotes, or take an enum rule'], $this->problems([
+            'shade' => ['sometimes', 'string', 'in:light,dark'],
+        ]));
+        $this->assertSame(['%s field shades.*: its words give no meaning for light, dark; name each value in backquotes, or take an enum rule'], $this->problems([
+            'shades' => ['sometimes', 'list'],
+            'shades.*' => ['string', 'in:light,dark'],
+        ]));
+
+        RulesHolder::$rules = ['way' => ['sometimes', Rule::enum(AuthenticationWay::class)->only([AuthenticationWay::Password, AuthenticationWay::RecoveryCode])]];
+        $input = $this->app->make(RuleSchemas::class)->input(RulesHolder::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
+
+        $this->assertSame("- `password`: The person's password.\n- `recoveryCode`: One of the person's recovery codes, each spent by its first use.", $input['body']['properties']['way']['description'] ?? null, 'An enum narrowed to some of its values says what each kept one means.');
     }
 
     public function test_sometimes_beside_required_and_a_moment_in_some_of_its_formats_stop_it(): void
@@ -340,11 +358,11 @@ final class RuleSchemasTest extends TestCase
                 $this->assertSame([RulesHolder::class.' field note: says '.explode(':', $rules[0])[0].' beside nullable, and '.explode(':', $rules[0])[0].' refuses the null that nullable lets in; a field that must be sent and may be null says present'], $error->problems);
             }
         }
-        $input = $this->input(['tone' => ['sometimes', 'nullable', 'in:low,high']]);
+        $input = $this->input(['tone' => ['sometimes', 'nullable', 'in:low']]);
 
-        $this->assertSame(['type' => ['string', 'null'], 'enum' => ['low', 'high', null]], $input['body']['properties']['tone'] ?? null);
+        $this->assertSame(['type' => ['string', 'null'], 'enum' => ['low', null]], $input['body']['properties']['tone'] ?? null);
         $this->assertSame([], (new SchemaValidator)->problems(null, $input['body']['properties']['tone'], []), 'The contract takes the null the server takes.');
-        $this->assertTrue($this->formRequestAccepts($this->requestWith(['tone' => ['sometimes', 'nullable', 'in:low,high']])::class, '{"tone": null}'));
+        $this->assertTrue($this->formRequestAccepts($this->requestWith(['tone' => ['sometimes', 'nullable', 'in:low']])::class, '{"tone": null}'));
     }
 
     public function test_a_named_input_is_an_object_and_one_name_is_one_object(): void

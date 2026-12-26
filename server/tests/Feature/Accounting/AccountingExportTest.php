@@ -343,6 +343,21 @@ final class AccountingExportTest extends IntegrationsTestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
     }
 
+    public function test_a_person_s_ids_in_the_books_and_the_clearing_balances_are_listed(): void
+    {
+        $paid = $this->paidByCheck(400);
+        $this->runJob();
+        $person = PublicId::fromText((string) DB::table('people')->where('id', $paid->payer_person_id)->value('public_id'));
+        $this->assertInstanceOf(PublicId::class, $person);
+        [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingView]);
+        $this->permissions->authorize($adminId, $person);
+        $kept = $this->app->make(AccountingPostings::class)->payeesOf($this->plugin->recordId ?? 0, '', $paid->payer_person_id);
+
+        $payees = $this->callOperation('GET', '/api/v1/people/'.$person->value.'/accountingPayees', headers: $as)->assertStatus(200);
+        $this->assertSame([['customer', $kept['customer']['reference'] ?? null]], array_map(static fn (array $line): array => [$line['type'] ?? null, $line['reference'] ?? null], (array) $payees->json('items')), 'The customer the books made for the payer is listed.');
+        $this->callOperation('GET', '/api/v1/accountingBalances', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+    }
+
     public function test_a_vendor_is_not_picked_while_the_plugin_is_connected_to_no_company(): void
     {
         $paid = $this->paidByCheck(300);

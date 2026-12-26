@@ -14,7 +14,7 @@ final readonly class ChangeDocumentRequestAudience
     /**
      * The fields, as the contract names them.
      *
-     * @param  ChangeDocumentRequestAudienceSet  $set  The set of people. A set that is no part's is refused with unknownReference.
+     * @param  ChangeDocumentRequestAudienceSet  $set  The set of people. A set that is no part's is refused with unknownReference. - `goodStanding`: Members whose standing is good (MEM-6). - `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6). - `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3). - `roleHolders`: The people who hold one role (PRM-4). - `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7). - `programRegistrants`: The people registered for a session of a program the document goes with, the session's instructors and the guardians of a registrant under 18 (CNT-1). It names no record: it follows the programs of the document it is the audience of, so it is a document's alone ({@see readsWithDocument()}).
      * @param  string|Omitted  $recordId  The id of the plan, role or certification in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.
      */
     public function __construct(

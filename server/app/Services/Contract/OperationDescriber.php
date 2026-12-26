@@ -547,12 +547,9 @@ final readonly class OperationDescriber
      */
     private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false, bool $file = false, ?string $text = null, bool $tagged = false): array
     {
-        $public = $declared->isPublic() && ! $declared->firstParty;
         $status = $declared->responseStatus ?? ($body === null && $text === null ? 204 : 200);
         $headers = $declared->firstParty ? ['MH-Browser-Session' => ['$ref' => '#/components/headers/'.ContractFrame::BROWSER_SESSION]] : [];
-        if (! $public) {
-            $headers['Cache-Control'] = ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE];
-        }
+        $headers['Cache-Control'] = ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE];
         $headers['MH-Request-Id'] = ['$ref' => '#/components/headers/'.ContractFrame::REQUEST_ID];
         $success = ['description' => self::SUCCESS[$status] ?? 'The answer.', 'headers' => $headers];
         if ($tagged) {

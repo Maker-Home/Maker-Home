@@ -144,7 +144,11 @@ final readonly class RuleSchemas
         $least = $this->leastFields($request, count($fields), $isQuery || $opaque || $file);
         [$words, $bodyWords, $misplaced] = $this->descriptions($request, array_map('strval', array_keys($fields)), array_map('strval', array_keys($rules)), $isQuery || $opaque || $file || $fields === []);
         [$defaults, $misdefaulted] = $this->defaults($request, $fields, $required);
-        $problems = [...$problems, ...$misplaced, ...$misdefaulted, ...$this->checksBeyondRules($request), ...$this->misplacedSecrets($request, array_map('strval', array_keys($rules)), $isQuery || $opaque || $file),
+        $unnamed = [];
+        foreach ($fields as $field => $schema) {
+            $unnamed = [...$unnamed, ...self::unnamedValues($schema, "{$request} field {$field}", $words[$field] ?? null)];
+        }
+        $problems = [...$problems, ...$misplaced, ...$misdefaulted, ...$unnamed, ...$this->checksBeyondRules($request), ...$this->misplacedSecrets($request, array_map('strval', array_keys($rules)), $isQuery || $opaque || $file),
             ...$this->formProblems($request, $form, $fields), ...$this->inQueryProblems($request, $fields)];
         if ($problems !== []) {
             throw new ContractError($problems);
@@ -191,7 +195,7 @@ final readonly class RuleSchemas
             return ['query' => $query, 'body' => null, 'opaque' => $opaque, 'form' => $form];
         }
         foreach ($words as $field => $text) {
-            $fields[$field]['description'] = $text;
+            $fields[$field]['description'] = self::withWords($text, $fields[$field]);
         }
         $body = ['required' => true, 'properties' => $fields, 'names' => $required];
         if ($least !== null && $least > count($required)) {
@@ -644,7 +648,7 @@ final readonly class RuleSchemas
         }
         $words = self::nestedWords($request)[$path] ?? null;
         if ($words !== null) {
-            $schema['description'] = $words;
+            $schema['description'] = self::withWords($words, $schema);
         }
         $name = self::inputNames($request)[$path] ?? null;
         if ($name !== null) {
@@ -930,11 +934,62 @@ final readonly class RuleSchemas
         if ($read('only') !== [] || $read('except') !== []) {
             $values = self::values(substr((string) $rule, strlen('in:')));
             $type = is_int($enum::cases()[0]->value) ? 'integer' : 'string';
+            $kept = $type === 'integer' ? array_map(static fn (string $value): int => (int) $value, $values) : $values;
 
-            return ['type' => $type, 'enum' => $type === 'integer' ? array_map(static fn (string $value): int => (int) $value, $values) : $values];
+            return ['type' => $type, 'enum' => $kept, 'description' => $this->types->valueWords($enum, $kept)];
         }
 
         return $this->types->enum($enum, $registry);
+    }
+
+    /**
+     * A field's words, with what its schema says already, as a narrowed enum's meaning of each value, after them.
+     *
+     * @param  string  $words  What the form request says the field means.
+     * @param  array<string, mixed>  $schema  The field's schema.
+     */
+    private static function withWords(string $words, array $schema): string
+    {
+        $own = $schema['description'] ?? null;
+
+        return is_string($own) && $own !== '' ? $words."\n\n".$own : $words;
+    }
+
+    /**
+     * Each list of allowed values in a field's schema, at any depth, that leaves a value with no stated meaning
+     * (API-1): every value is named in backquotes in its schema's words or the field's, or the words say the values
+     * are the keys of a catalogue. A named schema is its own and is written with its meanings.
+     *
+     * @param  array<string, mixed>  $schema  The field's schema.
+     * @param  string  $where  The field, for a problem.
+     * @param  ?string  $outer  The words of the field the schema stands in, as a list's.
+     * @return list<string>
+     */
+    private static function unnamedValues(array $schema, string $where, ?string $outer): array
+    {
+        $own = is_string($schema['description'] ?? null) ? $schema['description'] : null;
+        $words = ($own ?? '')."\n".($outer ?? '');
+        $problems = [];
+        if (is_array($schema['enum'] ?? null) && ! str_contains($words, 'x-catalogues.')) {
+            $values = array_values(array_filter($schema['enum'], static fn (mixed $value): bool => $value !== null));
+            $unnamed = array_values(array_filter($values, static fn (mixed $value): bool => count($values) > 1 && ! str_contains($words, '`'.(is_scalar($value) ? (string) $value : '').'`')));
+            if ($unnamed !== []) {
+                $problems[] = "{$where}: its words give no meaning for ".implode(', ', array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $unnamed)).'; name each value in backquotes, or take an enum rule';
+            }
+        }
+        foreach (is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $name => $property) {
+            if (is_array($property)) {
+                /** @var array<string, mixed> $property */
+                $problems = [...$problems, ...self::unnamedValues($property, "{$where}.{$name}", null)];
+            }
+        }
+        if (is_array($schema['items'] ?? null)) {
+            /** @var array<string, mixed> $items */
+            $items = $schema['items'];
+            $problems = [...$problems, ...self::unnamedValues($items, "{$where}.*", $own ?? $outer)];
+        }
+
+        return $problems;
     }
 
     /**

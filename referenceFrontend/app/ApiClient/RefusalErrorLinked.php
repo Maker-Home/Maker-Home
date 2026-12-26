@@ -16,7 +16,7 @@ final readonly class RefusalErrorLinked
      * @param  string  $sessionId  Its session.
      * @param  string  $sessionTitle  Its session's title.
      * @param  string  $startsOn  The day its session starts, where the organization is.
-     * @param  RegistrationLink|string  $link  restsOnThis where it rests on the one being canceled (a later session), thisRestsOn where the one being canceled rests on it (an earlier session).
+     * @param  RegistrationLink|string  $link  `restsOnThis` where it rests on the one being canceled (a later session), `thisRestsOn` where the one being canceled rests on it (an earlier session).
      */
     public function __construct(
         public string $id,

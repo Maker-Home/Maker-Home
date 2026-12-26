@@ -23,6 +23,7 @@ final class AffiliationTypeOperationsTest extends AffiliationsTestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'nameTaken');
         $path = '/api/v1/affiliationTypes/'.$made->json('id');
         $this->callOperationFromRead('PATCH', $path, ['name' => $name.' renamed'], $as)->assertStatus(200)->assertJsonPath('name', $name.' renamed');
+        $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('name', $name.' renamed')->assertJsonPath('retiredAt', null);
         $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200)->assertJsonPath('name', $name.' renamed');
         $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyRetired');
 

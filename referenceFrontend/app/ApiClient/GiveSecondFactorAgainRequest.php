@@ -12,7 +12,7 @@ final readonly class GiveSecondFactorAgainRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  AnswerReauthenticationRequestWay  $way  The way the person answers, one of the `ways` the step was begun with. A link is not a way here.
+     * @param  AnswerReauthenticationRequestWay  $way  The way the person answers, one of the `ways` the step was begun with. A link is not a way here. - `password`: The person's password. - `authenticatorCode`: A code from an authenticator app. - `recoveryCode`: One of the person's recovery codes, each spent by its first use. - `passkeyOrSecurityKey`: A passkey or a security key made at the address the person is signing in at.
      * @param  string  $answer  The code from the authenticator app as typed, a recovery code as typed, the browser's answer to the passkey challenge as JSON, or the person's password on a development machine. A password is at most 1000 characters.
      */
     public function __construct(

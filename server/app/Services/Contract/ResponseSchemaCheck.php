@@ -127,6 +127,38 @@ final readonly class ResponseSchemaCheck
     }
 
     /**
+     * Each header of an answer that its response does not declare (API-1): one the response names, one the frame
+     * says every answer carries ({@see ContractFrame::EVERY_ANSWER_HEADERS}), the rate limit's ({@see ContractFrame::RATE_LIMIT_HEADERS}), the origin rule's on an answer of a
+     * public operation not marked `x-firstParty` ({@see ContractFrame::ORIGIN_HEADER}), or one HTTP gives every
+     * answer ({@see ContractFrame::HTTP_HEADERS}) passes; any other is named. Names are compared without case.
+     *
+     * @param  DescribedOperation  $described  The operation as the contract writes it.
+     * @param  int  $status  The answer's status.
+     * @param  list<string>  $names  The names of the headers the answer carries.
+     * @return list<string>
+     */
+    public function headerProblemsOf(DescribedOperation $described, int $status, array $names): array
+    {
+        /** @var array<int|string, array<string, mixed>> $responses */
+        $responses = $described->operation['responses'];
+        $response = $responses[$status] ?? null;
+        if (is_array($response) && isset($response['$ref'])) {
+            $response = ContractFrame::responses()[substr((string) $response['$ref'], strlen('#/components/responses/'))] ?? null;
+        }
+        $declared = array_keys(is_array($response) && is_array($response['headers'] ?? null) ? $response['headers'] : []);
+        $readable = ($described->operation['x-permission'] ?? null) === 'public' && ! isset($described->operation['x-firstParty']);
+        $allowed = array_map('strtolower', [...array_map('strval', $declared), ...ContractFrame::EVERY_ANSWER_HEADERS, ...ContractFrame::RATE_LIMIT_HEADERS, ...ContractFrame::HTTP_HEADERS, ...($readable ? [ContractFrame::ORIGIN_HEADER] : [])]);
+        $problems = [];
+        foreach ($names as $name) {
+            if (! in_array(strtolower($name), $allowed, true)) {
+                $problems[] = "{$described->label} answered {$status} with the header {$name}, which it does not declare";
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
      * What is wrong with a body.
      *
      * @param  string  $content  The body as sent.

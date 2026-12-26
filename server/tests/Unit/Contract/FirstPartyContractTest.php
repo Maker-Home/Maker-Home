@@ -66,7 +66,7 @@ final class FirstPartyContractTest extends TestCase
         $this->assertArrayNotHasKey('x-firstParty', $status);
         $this->assertSame([[], ['integrationKey' => []]], $status['security']);
         $this->assertSame([['$ref' => '#/components/parameters/callerAddress'], ['$ref' => '#/components/parameters/callerKey']], $status['parameters']);
-        $this->assertSame(['MH-Request-Id', 'ETag'], array_keys($status['responses']['200']['headers']));
+        $this->assertSame(['Cache-Control', 'MH-Request-Id', 'ETag'], array_keys($status['responses']['200']['headers']));
         $this->assertSame(['$ref' => '#/components/responses/invalidArgument'], $status['responses']['400']);
     }
 

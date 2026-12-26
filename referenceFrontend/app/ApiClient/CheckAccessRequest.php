@@ -12,7 +12,7 @@ final readonly class CheckAccessRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  CheckAccessRequestAction  $action  What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action.
+     * @param  CheckAccessRequestAction  $action  What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action. - `start`: A credential was scanned: the check is recorded, and the caller acts on the answer. - `ask`: The caller asks, by a credential or by a person at a tool or an area: the check is decided and recorded, and nothing else happens.
      * @param  string|Omitted  $credential  Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused. Sent where no person is.
      * @param  string|Omitted  $personId  The person asked about, by their id, with `ask` and a tool or an area; sent where no credential is, and never with one. A person the caller may not see is answered as an id that names nobody.
      * @param  string|Omitted  $toolId  The tool asked about, with `ask`; needed, or an area, where a person is asked about. Hardware asks where it is located and names no place.

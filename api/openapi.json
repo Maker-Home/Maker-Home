@@ -8,7 +8,7 @@
             "name": "GNU Affero General Public License, version 3 or any later version",
             "identifier": "AGPL-3.0-or-later"
         },
-        "description": "Every capability of the member system is an operation here before it is a screen (P1, API-1).\nThe reference frontend uses only these operations (P2, API-8).\n\n**Paths and versions.** Paths start `/api/v1`. Within a version the API only grows. Removing a\nfield or changing what one means is a new version (API-2). So a client ignores a property or\nan enum value it does not know. Names are lowerCamelCase. A primary id travels in the path.\nA GET never changes state.\n\n**How long a version keeps working** (APP-2, API-2). When a new version is announced, the\nversion it replaces keeps working, unchanged, for twelve months from the day of that\nannouncement. Only then is it switched off.\n\n**Formats.** JSON. Times are UTC in ISO 8601. A day is an ISO 8601 date. Money is an integer\ncount of minor units with an ISO 4217 currency code. Durations are seconds (API-6).\n\n**Ids.** Every id is a long random string. It is never a counter and never a database key\n(SEC-10). A person's id is their one stable id (SSO-12).\n\n**Lists** are paged by cursor: an answer carries `items`, `nextCursor`, null on the last page,\nand `previousCursor`, null on the first. Either is sent back as `cursor`, which carries its own\ndirection. The page before holds the items just before this page's first, as many as `limit`;\nwhere the list starts sooner, the first page is answered whole. Sent `returnTotalSize=true`, it carries `totalSize` too, exactly\nhow many records the caller would be given over every page under the filters sent, and\n`totalSizeIsMore`, true where the count stopped at 10,000 and the list holds more. A count\nstopped for its time is left out. A list is filtered and sorted only on the fields it declares,\nand only on fields the caller may see (API-5).\n\n**Refusals.** Every refusal is the one envelope, `{\"error\": {\"code\", \"message\", \"devMessage\",\n\"fields\"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the\npermission that was missing, and a refusal that a record is for a set of people the caller is\nnot in carries `audience`, that set. The statuses are 400 invalidArgument, 401 no credential, 403 the caller may not use the operation, 404 not found, 409 conflict, 412 the record changed since it was read, 413 a request too large, 422 refused by a rule, 428 the record's version tag missing, 429 over the limit, 500 a failure that is not the caller's doing and 503 the server cannot answer now.\nA caller who may not be given a record is answered 403, `permissionMissing`, whether or not\nit exists, and 404 only where it does not exist and the caller would be given it (SEC-10).\nThe codes are `x-catalogues.refusalCodes`, and each response names the codes it\ncan carry in `x-refusalCodes`.\n\n**Input.** A request is checked against this specification before any code acts on it. What\nis not described here is refused, not ignored (SEC-17). A blank string, empty or of spaces\nalone, is refused in every field but one whose whole value is the caller's own, which says so:\na field with nothing to say is left out, or sent as null where it takes null. A field the\noperation requires is never empty: a required text, list or object carries something.\n\n**Credentials** (API-13 to API-17). A person's token is a signed token and travels as `Authorization: Bearer`.\nA personal token travels the same way. An integration key travels in `MH-Integration-Key`.\nA frontend presents its own key on every call: alone for a public operation, beside the\nperson's token for a signed-in one (API-17). It states the address of the person it is\ncalling for in `MH-Caller-Address`, and the API believes that header from such a key and from\nnothing else (SEC-54). It states its own address in `MH-Frontend-Origin` on every call, and a link\nthe call causes lands there where it is the origin of one of the return addresses of the client\nits marked key names; otherwise on that client's first (API-13). For a browser that holds a key of its own, such as a check-in tablet, it carries\nthat key in `MH-Caller-Key` beside its own and no token: the call is that key's, and the address it\nstates is the one that key's allowed networks are held to (HW-13, SEC-60). It presents its key and states the browser's address at the token\naddress too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).\nA password, a second factor, a link's secret and a reauthentication are typed on the server's own\nsign-in pages (`x-signInPages`), or on a first-party frontend's own pages, which pass them on to\nthe operations marked `x-firstParty` and to no other (API-13). Only a frontend's key that holds\nthe mark `system.signIn.pass`, and names the one registered client it serves, may call those. It\nstates its own address in `MH-Frontend-Origin`, which must be the origin of one of that client's\nreturn addresses, and the person's in `MH-Caller-Address`; it names the browser's session at the\nsign-in part by its handle in `MH-Browser-Session`, which an answer gives back to keep; and it\nstates what the browser says it is in `MH-Caller-Device` (API-16, API-17). A client that is not\nfirst-party gets a person's token by the OAuth 2 authorization code flow with PKCE, at the two\naddresses `x-signInPages` gives (API-14). A first-party frontend is given the one-time code by an\noperation and exchanges it at the token address in the same way. Those two addresses follow\nOAuth's own names and are not operations of this API.\n\n**What every operation declares** (API-10). Four extensions, each drawing its value from\n`x-catalogues`:\n\n- `x-permission`: a key from `permissions`, or `public`. Absent where the operation is built in\n  alone: `x-builtIn` then says whom it is built in for, and the call still needs a credential.\n- `x-rateLimitClass`: a key from `rateLimitClasses`. A call answered with a refusal of a type\n  that fails is also counted against the class's much lower number of failures a minute; an\n  operation marked `x-countsMarkedResponses: true` also counts there an ordinary answer that it\n  says is a failure. Past that number every call of the class from that source is answered\n  `overLimit` with `Retry-After` until the minute ends.\n- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch\n  the asking off: an operation still declares what it asks, and a client is then never answered\n  `reauthenticationNeeded`.\n- `x-scopes`: the scopes of token that include the operation, from `scopes`. A public\n  operation consults no scope and lists none. A call made with a key alone consults none.\n\nThe API layer enforces all four before the operation's own code runs (SEC-47).\n\nAn operation that only a first-party frontend may call is marked `x-firstParty` (API-13). Its\nsecurity requires the integration key, alone or beside the person's token, and a call without a\nmarked key is refused `permissionMissing`, naming `system.signIn.pass`, whatever its\n`x-permission`. It takes no `Idempotency-Key` (API-4), and its answers are never stored.\n\n**A personal token** (API-18, PRM-14). A personal token does everything its person may do at that\ncall, money included, and stands for a reauthentication. An operation that changes how the caller's\nown person signs in, or makes a personal token or a key, is marked `x-credentialChange`, a key from\n`credentialChanges`, and refuses a personal token and a key alone `scopeExcludes`.\n\n**Fields of a person.** A schema of a record that belongs to a person is marked\n`x-personRecord`. A property of it in a visibility class carries `x-visibility`, a key from\n`visibilityClasses`, and an answer carries it only where the caller may see that class (SEC-10). A\nproperty without one goes with the record to whoever is given it.\n\n**References.** A record mentioned inside another is given in one shape for every type,\n`reference`: its id and its name. The property that holds it names the type it mentions in\n`x-references` (`person`, `area`, `program`). A reference to a person is given where the caller may\nsee that person's name, as a field of the class `name` is, and is a `personReference`, which adds\n`photoUrl`, the address of the person's picture: null where they have none, and left out where the\ncaller may not see it. A picture of a record is always given as the address of its read.\n\n**Fields read alone.** A property marked `x-readAlone` is given by the record's own read, and by\nan answer that gives the record as its read does, and is left out of every row of a list of such\nrecords. It is never required.\n\n**Safe to retry.** A POST that moves money, creates a registration or sends a message accepts\nan `Idempotency-Key` header and answers a repeat with the first result (API-4).\n\n**Nothing private is stored along the way.** Every answer to a signed-in caller or a key\ncarries `Cache-Control: no-store` (SEC-62). Every answer carries `X-Content-Type-Options: nosniff`,\nand a JSON answer writes `<`, `>` and `&` in its text as escapes, so no browser reads an answer as a\npage (SEC-19). Every answer carries `MH-Request-Id`, the id that\nties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its\nown request in the same header: from a frontend's key, and in the shape of an id, the server\nkeeps it in its log beside its own, so one click can be followed through both logs.\nEvery answer carries `Server-Timing` (https://www.w3.org/TR/server-timing/) with four metrics and\nnothing else: `boot` and `app`, the server's time before and inside its API's steps; `db`, the\ntime of its database statements, with their count; and `mem`, its peak memory.\n\n**Origins** (SEC-49). The origin rule is a courtesy to browsers and stops no request. Any\norigin may read the answer of a public operation that is not marked `x-firstParty`, which\ncarries `Access-Control-Allow-Origin: *` (EVT-16). The answer of an operation that takes a\ncredential, or that only a first-party frontend may call, carries no such header, so no page of\nanother site can read it (API-16).\n"
+        "description": "Every capability of the member system is an operation here before it is a screen (P1, API-1).\nThe reference frontend uses only these operations (P2, API-8).\n\n**Paths and versions.** Paths start `/api/v1`. Within a version the API only grows. Removing a\nfield or changing what one means is a new version (API-2). So a client ignores a property or\nan enum value it does not know. Names are lowerCamelCase. A primary id travels in the path.\nA GET never changes state.\n\n**How long a version keeps working** (APP-2, API-2). When a new version is announced, the\nversion it replaces keeps working, unchanged, for twelve months from the day of that\nannouncement. Only then is it switched off.\n\n**Formats.** JSON. Times are UTC in ISO 8601. A day is an ISO 8601 date. Money is an integer\ncount of minor units with an ISO 4217 currency code. Durations are seconds (API-6).\n\n**Ids.** Every id is a long random string. It is never a counter and never a database key\n(SEC-10). A person's id is their one stable id (SSO-12).\n\n**Lists** are paged by cursor: an answer carries `items`, `nextCursor`, null on the last page,\nand `previousCursor`, null on the first. Either is sent back as `cursor`, which carries its own\ndirection. The page before holds the items just before this page's first, as many as `limit`;\nwhere the list starts sooner, the first page is answered whole. Sent `returnTotalSize=true`, it carries `totalSize` too, exactly\nhow many records the caller would be given over every page under the filters sent, and\n`totalSizeIsMore`, true where the count stopped at 10,000 and the list holds more. A count\nstopped for its time is left out. A list is filtered and sorted only on the fields it declares,\nand only on fields the caller may see (API-5).\n\n**Refusals.** Every refusal is the one envelope, `{\"error\": {\"code\", \"message\", \"devMessage\",\n\"fields\"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the\npermission that was missing, and a refusal that a record is for a set of people the caller is\nnot in carries `audience`, that set. The statuses are 400 invalidArgument, 401 no credential, 403 the caller may not use the operation, 404 not found, 409 conflict, 412 the record changed since it was read, 413 a request too large, 422 refused by a rule, 428 the record's version tag missing, 429 over the limit, 500 a failure that is not the caller's doing and 503 the server cannot answer now.\nA caller who may not be given a record is answered 403, `permissionMissing`, whether or not\nit exists, and 404 only where it does not exist and the caller would be given it (SEC-10).\nThe codes are `x-catalogues.refusalCodes`, and each response names the codes it\ncan carry in `x-refusalCodes`.\n\n**Input.** A request is checked against this specification before any code acts on it. What\nis not described here is refused, not ignored (SEC-17). A blank string, empty or of spaces\nalone, is refused in every field but one whose whole value is the caller's own, which says so:\na field with nothing to say is left out, or sent as null where it takes null. A field the\noperation requires is never empty: a required text, list or object carries something.\n\n**Credentials** (API-13 to API-17). A person's token is a signed token and travels as `Authorization: Bearer`.\nA personal token travels the same way. An integration key travels in `MH-Integration-Key`.\nA frontend presents its own key on every call: alone for a public operation, beside the\nperson's token for a signed-in one (API-17). It states the address of the person it is\ncalling for in `MH-Caller-Address`, and the API believes that header from such a key and from\nnothing else (SEC-54). It states its own address in `MH-Frontend-Origin` on every call, and a link\nthe call causes lands there where it is the origin of one of the return addresses of the client\nits marked key names; otherwise on that client's first (API-13). For a browser that holds a key of its own, such as a check-in tablet, it carries\nthat key in `MH-Caller-Key` beside its own and no token: the call is that key's, and the address it\nstates is the one that key's allowed networks are held to (HW-13, SEC-60). It presents its key and states the browser's address at the token\naddress too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).\nA password, a second factor, a link's secret and a reauthentication are typed on the server's own\nsign-in pages (`x-signInPages`), or on a first-party frontend's own pages, which pass them on to\nthe operations marked `x-firstParty` and to no other (API-13). Only a frontend's key that holds\nthe mark `system.signIn.pass`, and names the one registered client it serves, may call those. It\nstates its own address in `MH-Frontend-Origin`, which must be the origin of one of that client's\nreturn addresses, and the person's in `MH-Caller-Address`; it names the browser's session at the\nsign-in part by its handle in `MH-Browser-Session`, which an answer gives back to keep; and it\nstates what the browser says it is in `MH-Caller-Device` (API-16, API-17). A client that is not\nfirst-party gets a person's token by the OAuth 2 authorization code flow with PKCE, at the two\naddresses `x-signInPages` gives (API-14). A first-party frontend is given the one-time code by an\noperation and exchanges it at the token address in the same way. Those two addresses follow\nOAuth's own names and are not operations of this API.\n\n**What every operation declares** (API-10). Four extensions, each drawing its value from\n`x-catalogues`:\n\n- `x-permission`: a key from `permissions`, or `public`. Absent where the operation is built in\n  alone: `x-builtIn` then says whom it is built in for, and the call still needs a credential.\n- `x-rateLimitClass`: a key from `rateLimitClasses`. A call answered with a refusal of a type\n  that fails is also counted against the class's much lower number of failures a minute; an\n  operation marked `x-countsMarkedResponses: true` also counts there an ordinary answer that it\n  says is a failure. Past that number every call of the class from that source is answered\n  `overLimit` with `Retry-After` until the minute ends. An answer counted against a class carries\n  `X-RateLimit-Limit`, the class's number, and `X-RateLimit-Remaining`, the calls left this minute.\n- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch\n  the asking off: an operation still declares what it asks, and a client is then never answered\n  `reauthenticationNeeded`.\n- `x-scopes`: the scopes of token that include the operation, from `scopes`. A public\n  operation consults no scope and lists none. A call made with a key alone consults none.\n\nThe API layer enforces all four before the operation's own code runs (SEC-47).\n\nAn operation that only a first-party frontend may call is marked `x-firstParty` (API-13). Its\nsecurity requires the integration key, alone or beside the person's token, and a call without a\nmarked key is refused `permissionMissing`, naming `system.signIn.pass`, whatever its\n`x-permission`. It takes no `Idempotency-Key` (API-4), and its answers are never stored.\n\n**A personal token** (API-18, PRM-14). A personal token does everything its person may do at that\ncall, money included, and stands for a reauthentication. An operation that changes how the caller's\nown person signs in, or makes a personal token or a key, is marked `x-credentialChange`, a key from\n`credentialChanges`, and refuses a personal token and a key alone `scopeExcludes`.\n\n**Fields of a person.** A schema of a record that belongs to a person is marked\n`x-personRecord`. A property of it in a visibility class carries `x-visibility`, a key from\n`visibilityClasses`, and an answer carries it only where the caller may see that class (SEC-10). A\nproperty without one goes with the record to whoever is given it.\n\n**References.** A record mentioned inside another is given in one shape for every type,\n`reference`: its id and its name. The property that holds it names the type it mentions in\n`x-references` (`person`, `area`, `program`). A reference to a person is given where the caller may\nsee that person's name, as a field of the class `name` is, and is a `personReference`, which adds\n`photoUrl`, the address of the person's picture: null where they have none, and left out where the\ncaller may not see it. A picture of a record is always given as the address of its read.\n\n**Fields read alone.** A property marked `x-readAlone` is given by the record's own read, and by\nan answer that gives the record as its read does, and is left out of every row of a list of such\nrecords. It is never required.\n\n**Safe to retry.** A POST that moves money, creates a registration or sends a message accepts\nan `Idempotency-Key` header and answers a repeat with the first result (API-4).\n\n**Nothing private is stored along the way.** Every answer to a signed-in caller or a key\ncarries `Cache-Control: no-store` (SEC-62), and so does a public answer. Every answer carries `X-Content-Type-Options: nosniff`,\nand a JSON answer writes `<`, `>` and `&` in its text as escapes, so no browser reads an answer as a\npage (SEC-19). Every answer carries `MH-Request-Id`, the id that\nties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its\nown request in the same header: from a frontend's key, and in the shape of an id, the server\nkeeps it in its log beside its own, so one click can be followed through both logs.\nEvery answer carries `Server-Timing` (https://www.w3.org/TR/server-timing/) with four metrics and\nnothing else: `boot` and `app`, the server's time before and inside its API's steps; `db`, the\ntime of its database statements, with their count; and `mem`, its peak memory.\n\n**Origins** (SEC-49). The origin rule is a courtesy to browsers and stops no request. Any\norigin may read the answer of a public operation that is not marked `x-firstParty`, which\ncarries `Access-Control-Allow-Origin: *` (EVT-16). The answer of an operation that takes a\ncredential, or that only a first-party frontend may call, carries no such header, so no page of\nanother site can read it (API-16).\n"
     },
     "servers": [
         {
@@ -16180,6 +16180,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -16775,6 +16778,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -22055,6 +22061,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -23479,6 +23488,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -23733,6 +23745,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -24046,6 +24061,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -24167,6 +24185,9 @@
                     "201": {
                         "description": "Made.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -24276,6 +24297,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -25109,6 +25133,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -25312,6 +25339,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -28165,6 +28195,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -28454,6 +28487,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -28765,6 +28801,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -29064,11 +29103,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -29986,6 +30025,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -30219,6 +30261,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -30625,6 +30670,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -30783,6 +30831,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -31678,6 +31729,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -33385,6 +33439,9 @@
                     "201": {
                         "description": "Made.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -33784,6 +33841,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -34056,6 +34116,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -34293,6 +34356,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -34564,6 +34630,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -34837,6 +34906,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -35067,6 +35139,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -35362,6 +35437,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -35626,6 +35704,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -35914,6 +35995,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -36210,6 +36294,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -36481,6 +36568,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -36769,6 +36859,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -37057,6 +37150,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -37352,6 +37448,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -37623,6 +37722,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -37908,6 +38010,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -38180,6 +38285,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -38462,6 +38570,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -38765,6 +38876,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -39058,6 +39172,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -39333,6 +39450,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -39605,6 +39725,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -39910,6 +40033,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -40191,6 +40317,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -40470,6 +40599,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -40748,6 +40880,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -41038,6 +41173,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -41312,6 +41450,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -41614,6 +41755,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -41893,6 +42037,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -42171,6 +42318,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -42461,6 +42611,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -42735,6 +42888,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -45002,6 +45158,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -49030,6 +49189,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -49109,6 +49271,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -51165,6 +51330,9 @@
                             "checkoutPaused"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -51229,6 +51397,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -51348,6 +51519,9 @@
                     "202": {
                         "description": "Taken.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -51499,6 +51673,9 @@
                             "checkoutPaused"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -51575,6 +51752,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -51725,6 +51905,9 @@
                             "checkoutPaused"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -51791,6 +51974,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -51881,6 +52067,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -52146,6 +52335,9 @@
                             "checkoutPaused"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -52369,6 +52561,9 @@
                             "checkoutPaused"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -52441,6 +52636,9 @@
                     "201": {
                         "description": "Made.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -52547,6 +52745,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -52611,6 +52812,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -52723,6 +52927,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -52889,6 +53096,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -53071,6 +53281,9 @@
                     "201": {
                         "description": "Made.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -53220,6 +53433,9 @@
                             "checkoutPaused"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -53300,6 +53516,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -53469,6 +53688,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -53546,6 +53768,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -53694,6 +53919,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -53765,6 +53993,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -53912,6 +54143,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -53989,6 +54223,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -54137,6 +54374,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -54208,6 +54448,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -54355,6 +54598,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -54878,6 +55124,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -67180,6 +67429,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -67901,6 +68153,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -68224,6 +68479,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -70116,11 +70374,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -71185,6 +71443,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -73881,6 +74142,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -74154,6 +74418,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -74251,11 +74518,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -74376,6 +74643,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -74478,6 +74748,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -75747,6 +76020,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -76642,6 +76918,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -79243,6 +79522,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -79937,6 +80219,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -80049,6 +80334,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -80216,6 +80504,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -80452,6 +80743,9 @@
                     "201": {
                         "description": "Made.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -80573,6 +80867,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -81323,6 +81620,9 @@
                     "201": {
                         "description": "Made.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -82079,6 +82379,9 @@
                             "priceUnavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
@@ -88673,11 +88976,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -94161,7 +94464,8 @@
                                 "certificationExpired",
                                 "ruleDenied",
                                 "ruleFailed"
-                            ]
+                            ],
+                            "description": "- `credentialUnknown`: The credential belongs to nobody: text that is no code, a code never made or one that has stopped working, or a code of a person who is not on record.\n- `badgeExpired`: The badge's code was made more than 15 seconds before the check, or more than 5 after it (ACC-5).\n- `badgeReplayed`: The badge's code, or a later one of the same phone, was accepted already (ACC-5).\n- `enrollmentRevoked`: The badge's code is signed by a phone whose enrollment was revoked (ACC-28).\n- `suspended`: The person is suspended.\n- `noMembership`: No membership covers the person, or the one that did has ended.\n- `membershipPending`: The person's joining is not finished.\n- `membershipLapsed`: The membership is past its grace period.\n- `planNotValidHere`: A member at a place their plan does not include: no plan of a membership of theirs in good standing or grace includes the tool or the area (MEM-3, ACC-2 step 4).\n- `outsideHours`: A member outside their plan's hours or an area's hours: a plan includes the place, and the moment is outside its hours or those of an area the place is in (ACC-16, ACC-2 step 4).\n- `outOfService`: The tool or area the hardware is located at is out of service; the second line is the reason given with the mark (ACC-12).\n- `inUse`: The tool asked about has an open session that this scan does not belong to: someone else's, or the holder's at another reader of the tool (ACC-9).\n- `sessionEnded`: Not a refusal of the person: the holder's scan again at the reader that opened their session at a tool that runs on and off ended it (ACC-9). The decider is not asked, since ending opens nothing, so the check never answers allowed for it: a reader that holds the session switches its tool off, and one that does not leaves it as it is. It is no failure and changes nobody's standing.\n- `passNotValidNow`: A session pass shown outside every window of its session: before the first opens, or after the last has closed (EVT-34).\n- `passNotValidHere`: A session pass shown at a tool or an area its session does not name (EVT-34).\n- `registrationCanceled`: A session pass whose registration is not confirmed, or is canceled, or whose session is canceled (EVT-35).\n- `addressNotConfirmed`: A session pass shown at a door before the address its registration's confirmation went to was proven (EVT-4, EVT-34).\n- `instructorNotPresent`: A place its session sets to wait for an instructor, and no instructor is there (EVT-34).\n- `agreementMissing`: The person is not current in an agreement the place requires (ACC-30, ACC-2 step 5).\n- `ageLimit`: The line in force for the person's age band at the place does not let them in, or their date of birth is not on record where a line there is not alone (AGE-1, AGE-4, ACC-2 step 6).\n- `guardianRequired`: The line in force for the person's age band at the place asks their guardian to be present, and none is (AGE-5, AGE-10).\n- `certificationMissing`: A certification the place asks for is not held: never held, lapsed or revoked; or, at an area that marks none as required, none is held of those attached to it or to anything inside it (CERT-2, ACC-2).\n- `certificationExpired`: A certification the place asks for has expired, and can still be renewed (CERT-6, CERT-7).\n- `ruleDenied`: A plugin's access rule refused, with a reason code of its own (INT-10, ACC-2 step 8).\n- `ruleFailed`: A plugin's access rule could not answer: it threw, ran past its time, answered nonsense or could not be made, which counts as a denial (INT-10, INT-11, ACC-2 step 8)."
                         }
                     },
                     {
@@ -96047,6 +96351,9 @@
                     "204": {
                         "description": "Done. No content.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -96155,11 +96462,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -96196,11 +96503,11 @@
                     "206": {
                         "description": "The file from the byte `Range: bytes=N-` asked for to its end, where that byte is inside it, with the same headers as the whole file and its Content-Range. Any other range is answered with the whole file.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -96322,6 +96629,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -105681,6 +105991,9 @@
                             "unavailable"
                         ],
                         "headers": {
+                            "Retry-After": {
+                                "$ref": "#/components/headers/retryAfter"
+                            },
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
                             },
@@ -106962,6 +107275,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -107102,6 +107418,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -108008,6 +108327,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -108132,6 +108454,9 @@
                     "202": {
                         "description": "Taken.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -108705,6 +109030,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -109008,6 +109336,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -109749,11 +110080,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -110049,6 +110380,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -110544,6 +110878,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -110897,6 +111234,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -111132,11 +111472,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -111261,11 +111601,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -113032,6 +113372,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -113315,6 +113658,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -113811,6 +114157,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -121481,6 +121830,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -125130,6 +125482,9 @@
                     "200": {
                         "description": "The plugin's own answer to a call it proved, for its outside system to read, as plain text or as a short XML document, or an empty body where it gave none; a call that is not proven is never answered with the plugin's words.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -127361,12 +127716,7 @@
                         "required": false,
                         "description": "Only entries of this type.",
                         "schema": {
-                            "type": "string",
-                            "enum": [
-                                "change",
-                                "signIn",
-                                "security"
-                            ]
+                            "$ref": "#/components/schemas/auditEntryType"
                         }
                     },
                     {
@@ -127639,12 +127989,7 @@
                         "required": false,
                         "description": "Only transactions with an entry of this type.",
                         "schema": {
-                            "type": "string",
-                            "enum": [
-                                "change",
-                                "signIn",
-                                "security"
-                            ]
+                            "$ref": "#/components/schemas/auditEntryType"
                         }
                     },
                     {
@@ -127894,13 +128239,7 @@
                         "required": false,
                         "description": "Only lines at this level or above.",
                         "schema": {
-                            "type": "string",
-                            "enum": [
-                                "debug",
-                                "info",
-                                "warning",
-                                "error"
-                            ]
+                            "$ref": "#/components/schemas/logLevel"
                         }
                     },
                     {
@@ -131117,6 +131456,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -131619,6 +131961,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -131712,11 +132057,11 @@
                     "200": {
                         "description": "The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.",
                         "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
                             },
                             "Content-Disposition": {
                                 "description": "Always an attachment, with the name the file is saved under.",
@@ -131826,6 +132171,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -131914,6 +132262,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             }
@@ -132217,6 +132568,9 @@
                     "200": {
                         "description": "The answer.",
                         "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
                             },
@@ -135970,7 +136324,7 @@
                 }
             },
             "noStore": {
-                "description": "Always `no-store` on an answer to a signed-in caller or a key (SEC-62).",
+                "description": "Always `no-store`, on every answer (SEC-62).",
                 "schema": {
                     "type": "string",
                     "const": "no-store"
@@ -135983,7 +136337,7 @@
                 }
             },
             "retryAfter": {
-                "description": "The time to wait, in seconds (SEC-7).",
+                "description": "The seconds to wait before sending the call again: over a rate limit (SEC-7), or where the server could not answer for the moment and knows the wait (API-28).",
                 "schema": {
                     "type": "integer",
                     "minimum": 1
@@ -136105,6 +136459,9 @@
                     "unavailable"
                 ],
                 "headers": {
+                    "Retry-After": {
+                        "$ref": "#/components/headers/retryAfter"
+                    },
                     "Cache-Control": {
                         "$ref": "#/components/headers/noStore"
                     },
@@ -138522,7 +138879,7 @@
                             "recoveryCode",
                             "passkeyOrSecurityKey"
                         ],
-                        "description": "How the person answers: one of the ways beginning the reauthentication offered, but the emailed link, which is given by pressing it."
+                        "description": "How the person answers: one of the ways beginning the reauthentication offered, but the emailed link, which is given by pressing it.\n\n- `password`: The person's password.\n- `authenticatorCode`: A code from an authenticator app.\n- `recoveryCode`: One of the person's recovery codes, each spent by its first use.\n- `passkeyOrSecurityKey`: A passkey or a security key made at the address the person is signing in at."
                     },
                     "answer": {
                         "type": "string",
@@ -139729,7 +140086,7 @@
                     "recoveryCode",
                     "passkeyOrSecurityKey"
                 ],
-                "description": "A way a person may answer a second factor step or give a reauthentication on a first-party frontend: what a step offers in `ways`, and the `way` an answer names.\n\n- `password`: The person's password.\n- `emailedLink`: A link sent to the person's sign-in address, opened in the same browser and pressed.\n- `authenticatorCode`: A code from an authenticator app.\n- `recoveryCode`: One of the person's recovery codes, which works once.\n- `passkeyOrSecurityKey`: A passkey or a security key made at the address the person is signing in at."
+                "description": "A way a person may answer a second factor step or give a reauthentication on a first-party frontend: what a step offers in `ways`, and the `way` an answer names.\n\n- `password`: The person's password.\n- `emailedLink`: A link sent to the person's sign-in address, opened in the same browser and pressed.\n- `authenticatorCode`: A code from an authenticator app.\n- `recoveryCode`: One of the person's recovery codes, each spent by its first use.\n- `passkeyOrSecurityKey`: A passkey or a security key made at the address the person is signing in at."
             },
             "authenticatorApp": {
                 "type": "object",
@@ -143242,7 +143599,7 @@
                                     "instructors",
                                     "completedProgram"
                                 ],
-                                "description": "The set of people."
+                                "description": "The set of people.\n\n- `goodStanding`: Members whose standing is good (MEM-6).\n- `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6).\n- `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3).\n- `roleHolders`: The people who hold one role (PRM-4).\n- `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7).\n- `sessionRegistrants`: The people with a confirmed registration for one session, not canceled (EVT-3).\n- `instructors`: The people on the list of instructors of any program in use (CERT-11).\n- `completedProgram`: The people who completed a session of one program: their completion took effect, and its mark stands (EVT-10, SLK-12)."
                             },
                             "recordId": {
                                 "type": "string",
@@ -143354,7 +143711,7 @@
                                     "certificationHolders",
                                     "programRegistrants"
                                 ],
-                                "description": "The set of people. A set that is no part's is refused with unknownReference."
+                                "description": "The set of people. A set that is no part's is refused with unknownReference.\n\n- `goodStanding`: Members whose standing is good (MEM-6).\n- `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6).\n- `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3).\n- `roleHolders`: The people who hold one role (PRM-4).\n- `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7).\n- `programRegistrants`: The people registered for a session of a program the document goes with, the session's instructors and the guardians of a registrant under 18 (CNT-1). It names no record: it follows the programs of the document it is the audience of, so it is a document's alone ({@see readsWithDocument()})."
                             },
                             "recordId": {
                                 "type": "string",
@@ -145087,7 +145444,7 @@
                             "start",
                             "ask"
                         ],
-                        "description": "What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action."
+                        "description": "What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action.\n\n- `start`: A credential was scanned: the check is recorded, and the caller acts on the answer.\n- `ask`: The caller asks, by a credential or by a person at a tool or an area: the check is decided and recorded, and nothing else happens."
                     },
                     "toolId": {
                         "type": "string",
@@ -146975,7 +147332,7 @@
                                     "certificationHolders",
                                     "programRegistrants"
                                 ],
-                                "description": "The set of people. A set that is no part's is refused with unknownReference."
+                                "description": "The set of people. A set that is no part's is refused with unknownReference.\n\n- `goodStanding`: Members whose standing is good (MEM-6).\n- `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6).\n- `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3).\n- `roleHolders`: The people who hold one role (PRM-4).\n- `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7).\n- `programRegistrants`: The people registered for a session of a program the document goes with, the session's instructors and the guardians of a registrant under 18 (CNT-1). It names no record: it follows the programs of the document it is the audience of, so it is a document's alone ({@see readsWithDocument()})."
                             },
                             "recordId": {
                                 "type": "string",
@@ -147143,7 +147500,7 @@
                                     "instructors",
                                     "completedProgram"
                                 ],
-                                "description": "The set of people."
+                                "description": "The set of people.\n\n- `goodStanding`: Members whose standing is good (MEM-6).\n- `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6).\n- `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3).\n- `roleHolders`: The people who hold one role (PRM-4).\n- `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7).\n- `sessionRegistrants`: The people with a confirmed registration for one session, not canceled (EVT-3).\n- `instructors`: The people on the list of instructors of any program in use (CERT-11).\n- `completedProgram`: The people who completed a session of one program: their completion took effect, and its mark stands (EVT-10, SLK-12)."
                             },
                             "recordId": {
                                 "type": "string",
@@ -147218,7 +147575,7 @@
                             "planChangeCharge",
                             null
                         ],
-                        "description": "The type of invoice line it applies to; left out or null for any type but a donation and a line that gives money back, which no code applies to and none is made for."
+                        "description": "The type of invoice line it applies to; left out or null for any type but a donation and a line that gives money back, which no code applies to and none is made for.\n\n- `membershipTerm`: A term of a membership (MEM-3).\n- `itemTerm`: A term of an extra service (SVC-3).\n- `classSeat`: A seat in a session.\n- `materialsFee`: The materials of a session.\n- `fee`: Any other fee, raised by hand.\n- `planChangeCharge`: What the new plan costs for the rest of the term when a plan changes (PAY-38, PAY-43)."
                     },
                     "amountOff": {
                         "$ref": "#/components/schemas/moneyInput"
@@ -147324,7 +147681,7 @@
                         "type": "string",
                         "maxLength": 2000,
                         "pattern": "^[\\u0000-\\u0020]*[Hh][Tt][Tt][Pp][Ss]?:",
-                        "description": "The web address of a document that is a link, in place of body: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. The document is then a link in every version: never signed, holding no file. Nothing fetches it. Exactly one of body and linkUrl is given.",
+                        "description": "The web address of a document that is a link, in place of body: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. The document is then a link in every version: never signed, holding no file. Nothing fetches it. Exactly one of body and linkUrl is given.\n\nAn http or https address with a host and no user name or password, read as a browser reads it.",
                         "minLength": 1
                     },
                     "audience": {
@@ -147347,7 +147704,7 @@
                                     "certificationHolders",
                                     "programRegistrants"
                                 ],
-                                "description": "The set of people. A set that is no part's is refused with unknownReference."
+                                "description": "The set of people. A set that is no part's is refused with unknownReference.\n\n- `goodStanding`: Members whose standing is good (MEM-6).\n- `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6).\n- `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3).\n- `roleHolders`: The people who hold one role (PRM-4).\n- `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7).\n- `programRegistrants`: The people registered for a session of a program the document goes with, the session's instructors and the guardians of a registrant under 18 (CNT-1). It names no record: it follows the programs of the document it is the audience of, so it is a document's alone ({@see readsWithDocument()})."
                             },
                             "recordId": {
                                 "type": "string",
@@ -147705,7 +148062,7 @@
                                     "instructors",
                                     "completedProgram"
                                 ],
-                                "description": "The set of people."
+                                "description": "The set of people.\n\n- `goodStanding`: Members whose standing is good (MEM-6).\n- `goodStandingOrGrace`: Members whose standing is good or in grace: everyone who is a member that day (MEM-6).\n- `onPlan`: Members on one plan, whose membership on it is in good standing or in grace (MEM-3).\n- `roleHolders`: The people who hold one role (PRM-4).\n- `certificationHolders`: The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7).\n- `sessionRegistrants`: The people with a confirmed registration for one session, not canceled (EVT-3).\n- `instructors`: The people on the list of instructors of any program in use (CERT-11).\n- `completedProgram`: The people who completed a session of one program: their completion took effect, and its mark stands (EVT-10, SLK-12)."
                             },
                             "recordId": {
                                 "type": "string",
@@ -151075,7 +151432,7 @@
                             "idle",
                             "stopped"
                         ],
-                        "description": "Why it ended: `done` where the person pressed Done, `timeUp` where the reader's timer ran out, `idle` where the tool reported idle, `stopped` where the reader switched the tool off for a cause of its own. `done` where left out."
+                        "description": "Why it ended: `done` where the person pressed Done, `timeUp` where the reader's timer ran out, `idle` where the tool reported idle, `stopped` where the reader switched the tool off for a cause of its own. `done` where left out.\n\n- `done`: The person pressed Done at the reader.\n- `timeUp`: Its time ran out: the reader's timer said so, or nothing was heard by its limit.\n- `idle`: The reader reported the tool idle.\n- `stopped`: The reader switched the tool off for a cause of its own, such as out of service, a fault or a restart, or the reader was revoked, retired or set up again while the session was open."
                     },
                     "endedAt": {
                         "type": "string",
@@ -152043,7 +152400,7 @@
                             "recoveryCode",
                             "passkeyOrSecurityKey"
                         ],
-                        "description": "The way the person answers, one of the `ways` the step was begun with. A link is not a way here."
+                        "description": "The way the person answers, one of the `ways` the step was begun with. A link is not a way here.\n\n- `password`: The person's password.\n- `authenticatorCode`: A code from an authenticator app.\n- `recoveryCode`: One of the person's recovery codes, each spent by its first use.\n- `passkeyOrSecurityKey`: A passkey or a security key made at the address the person is signing in at."
                     },
                     "answer": {
                         "type": "string",
@@ -158727,7 +159084,8 @@
                                 "systemRead",
                                 "systemChange",
                                 "rolePowers"
-                            ]
+                            ],
+                            "description": "A key from x-catalogues.scopes."
                         },
                         "minItems": 1,
                         "maxItems": 17,
@@ -169167,7 +169525,7 @@
                         "type": "string",
                         "maxLength": 2000,
                         "pattern": "^[\\u0000-\\u0020]*[Hh][Tt][Tt][Pp][Ss]?:",
-                        "description": "The web address of a link, in place of body, as createDocument takes it. A link stays a link: a version of it takes title and linkUrl alone, and every other document refuses linkUrl. Exactly one of body, pdfBase64 and linkUrl is given.",
+                        "description": "The web address of a link, in place of body, as createDocument takes it. A link stays a link: a version of it takes title and linkUrl alone, and every other document refuses linkUrl. Exactly one of body, pdfBase64 and linkUrl is given.\n\nAn http or https address with a host and no user name or password, read as a browser reads it.",
                         "minLength": 1
                     },
                     "signAgainBy": {
@@ -169707,7 +170065,8 @@
                                     "enum": [
                                         "fee",
                                         "materialsFee"
-                                    ]
+                                    ],
+                                    "description": "- `materialsFee`: The materials of a session.\n- `fee`: Any other fee, raised by hand."
                                 },
                                 "words": {
                                     "type": "string",
@@ -169878,20 +170237,7 @@
                 "additionalProperties": false,
                 "properties": {
                     "group": {
-                        "type": "string",
-                        "enum": [
-                            "people",
-                            "sessions",
-                            "programs",
-                            "certifications",
-                            "invoices",
-                            "payments",
-                            "documents",
-                            "plans",
-                            "roles",
-                            "clients",
-                            "plugins"
-                        ],
+                        "$ref": "#/components/schemas/searchGroup",
                         "description": "The group to rebuild, by its key. Left out for every group."
                     }
                 }
@@ -171868,7 +172214,7 @@
                                                             "identityCheck",
                                                             "credential"
                                                         ],
-                                                        "description": "What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs."
+                                                        "description": "What it asks: `agreement`, an agreement the person is current in; `identityCheck`, an ID check on record; or `credential`, a credential of theirs."
                                                     },
                                                     "document": {
                                                         "type": [
@@ -171908,7 +172254,7 @@
                                                             "either",
                                                             null
                                                         ],
-                                                        "description": "Which credential meets it: an access card, a QR badge, or either; null for any other type."
+                                                        "description": "Which credential meets it: `accessCard`, an access card; `badge`, a QR badge; or `either`; null for any other type."
                                                     }
                                                 }
                                             }
@@ -172038,7 +172384,7 @@
                                             "accessCard",
                                             null
                                         ],
-                                        "description": "The type of code scanned to check them in; null where they were checked in by a tap on their name."
+                                        "description": "The type of code scanned to check them in: `badge`, a QR badge; `sessionPass`, a session pass; or `accessCard`, an access card; null where they were checked in by a tap on their name."
                                     }
                                 }
                             },
@@ -172079,7 +172425,7 @@
                                                 "restsOnThis",
                                                 "thisRestsOn"
                                             ],
-                                            "description": "restsOnThis where it rests on the one being canceled (a later session), thisRestsOn where the one being canceled rests on it (an earlier session)."
+                                            "description": "`restsOnThis` where it rests on the one being canceled (a later session), `thisRestsOn` where the one being canceled rests on it (an earlier session)."
                                         }
                                     }
                                 }
@@ -172103,7 +172449,7 @@
                                             "move",
                                             "cancel"
                                         ],
-                                        "description": "What it asks: move or cancel."
+                                        "description": "What it asks: `move` or `cancel`."
                                     }
                                 }
                             },
@@ -172119,7 +172465,7 @@
                                     "badgeReplayed",
                                     "enrollmentRevoked"
                                 ],
-                                "description": "For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). credentialUnknown: no code was found in what was scanned, or the code belongs to nobody. badgeExpired: the badge's code was made too long before the scan. badgeReplayed: the badge's code was taken already. enrollmentRevoked: the badge is from a phone no longer enrolled. It never says whose the code is."
+                                "description": "For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). `credentialUnknown`: no code was found in what was scanned, or the code belongs to nobody. `badgeExpired`: the badge's code was made too long before the scan. `badgeReplayed`: the badge's code was taken already. `enrollmentRevoked`: the badge is from a phone no longer enrolled. It never says whose the code is."
                             },
                             "total": {
                                 "type": "object",
@@ -175655,7 +176001,7 @@
                             "signIn",
                             "passwordReset"
                         ],
-                        "description": "What the link is to do: sign the browser in, or set a new password."
+                        "description": "What the link is to do: sign the browser in, or set a new password.\n\n- `signIn`: Signs in the browser that presses it.\n- `passwordReset`: Sets a new password, after the person forgot the one they had."
                     },
                     "challengeAnswer": {
                         "type": "string",
@@ -181377,7 +181723,7 @@
                                     "type": "string",
                                     "maxLength": 2000,
                                     "pattern": "^[\\u0000-\\u0020]*[Hh][Tt][Tt][Pp][Ss]?:",
-                                    "description": "The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.",
+                                    "description": "The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.\n\nAn http or https address with a host and no user name or password, read as a browser reads it.",
                                     "minLength": 1
                                 }
                             }
@@ -181678,7 +182024,7 @@
                                     "type": "string",
                                     "maxLength": 2000,
                                     "pattern": "^[\\u0000-\\u0020]*[Hh][Tt][Tt][Pp][Ss]?:",
-                                    "description": "The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.",
+                                    "description": "The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.\n\nAn http or https address with a host and no user name or password, read as a browser reads it.",
                                     "minLength": 1
                                 }
                             }

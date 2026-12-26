@@ -100,7 +100,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([], $receive['x-scopes']);
         $this->assertSame(['required' => true, 'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]]], $receive['requestBody']);
         $this->assertSame(['204', '400', '401', '403', '413', '429', '500', '503'], array_map('strval', array_keys($receive['responses'])));
-        $this->assertSame(['MH-Request-Id'], array_keys($receive['responses']['204']['headers']), 'A public answer is not marked no-store.');
+        $this->assertSame(['Cache-Control', 'MH-Request-Id'], array_keys($receive['responses']['204']['headers']), 'A public answer is marked no-store too, as the server sends it.');
 
         $type = $this->contract()['paths']['/api/v1/sketchTypes/{sketchType}']['get'];
         $this->assertSame([[], ['integrationKey' => []]], $type['security'], 'A public operation without an opaque body takes a key.');
@@ -157,7 +157,7 @@ final class ContractGeneratorTest extends TestCase
                 'weights' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
                 'shared' => ['type' => 'boolean', 'default' => false],
                 'ratio' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
-                'level' => ['type' => 'string', 'enum' => ['low', 'high']],
+                'level' => ['type' => 'string', 'enum' => ['low', 'high'], 'description' => 'How hard it is to draw: `low` or `high`.'],
                 'extras' => ['type' => 'object', 'x-freeForm' => true, 'additionalProperties' => true],
             ],
         ], $this->contract()['components']['schemas']['makeSketchRequest']);

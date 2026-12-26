@@ -7,6 +7,7 @@ namespace App\Http\Requests\Search;
 use App\Enums\Catalogue\SearchGroup;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use Illuminate\Validation\Rule;
 
 /**
  * The input of ordering the search copy rebuilt (ADM-15): one group, or nothing for every
@@ -18,13 +19,13 @@ final class RebuildSearchRequest extends ApiRequest
     /**
      * The field.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
     {
         return [
-            'group' => ['sometimes', 'string', 'in:'.implode(',', array_map(static fn (SearchGroup $group): string => $group->value, SearchGroup::cases()))],
+            'group' => ['sometimes', 'string', Rule::enum(SearchGroup::class)],
         ];
     }
 

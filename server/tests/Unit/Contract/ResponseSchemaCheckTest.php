@@ -65,6 +65,19 @@ final class ResponseSchemaCheckTest extends TestCase
         $this->assertSame(['body: is not JSON'], $this->check('GET api/v1/sketches/{sketchId}', 200, null));
     }
 
+    public function test_a_header_the_response_does_not_declare_is_named_and_the_frames_pass(): void
+    {
+        $check = $this->app->make(ResponseSchemaCheck::class);
+        $read = $check->describe($this->routes['GET api/v1/sketches/{sketchId}']);
+
+        $this->assertSame([], $check->headerProblemsOf($read, 200, ['cache-control', 'MH-Request-Id', 'ETag', 'Server-Timing', 'X-Content-Type-Options', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'Content-Type', 'Content-Length', 'Date']), 'A declared header passes whatever its case, and so does one the frame names.');
+        $this->assertSame([
+            'readSketch (GET /api/v1/sketches/{sketchId}) answered 200 with the header Access-Control-Allow-Origin, which it does not declare',
+            'readSketch (GET /api/v1/sketches/{sketchId}) answered 200 with the header Set-Cookie, which it does not declare',
+        ], $check->headerProblemsOf($read, 200, ['Access-Control-Allow-Origin', 'Set-Cookie']), 'The origin rule\'s header is a public operation\'s alone.');
+        $this->assertSame([], $check->headerProblemsOf($check->describe($this->routes['POST api/v1/sketches']), 503, ['Retry-After', 'Cache-Control']), 'A 503 declares the seconds to wait.');
+    }
+
     public function test_a_refusal_carries_a_code_its_contract_names_under_its_status(): void
     {
         $this->assertSame([], $this->check('POST api/v1/sketches', 422, $this->refusal('unknownReference')));

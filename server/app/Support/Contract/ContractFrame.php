@@ -96,6 +96,18 @@ final readonly class ContractFrame
     /** The header of the version tag of the record answered (API-26). */
     public const string ETAG = 'etag';
 
+    /** The headers the description says every answer carries, which no answer declares one by one (SEC-19). */
+    public const array EVERY_ANSWER_HEADERS = ['Server-Timing', 'X-Content-Type-Options'];
+
+    /** The header of the origin rule (SEC-49): carried by an answer of a public operation not marked `x-firstParty`, and no other. */
+    public const string ORIGIN_HEADER = 'Access-Control-Allow-Origin';
+
+    /** The headers of the rate limit (SEC-7): carried by an answer of an operation whose class counts its calls, as the description says. */
+    public const array RATE_LIMIT_HEADERS = ['X-RateLimit-Limit', 'X-RateLimit-Remaining'];
+
+    /** The headers HTTP itself gives an answer, which the contract leaves to it. */
+    public const array HTTP_HEADERS = ['Content-Type', 'Content-Length', 'Date'];
+
     /** The document's description, what holds for every operation, but for the refusal statuses ({@see self::description()}). */
     private const string DESCRIPTION = <<<'TEXT'
 Every capability of the member system is an operation here before it is a screen (P1, API-1).
@@ -173,7 +185,8 @@ OAuth's own names and are not operations of this API.
   that fails is also counted against the class's much lower number of failures a minute; an
   operation marked `x-countsMarkedResponses: true` also counts there an ordinary answer that it
   says is a failure. Past that number every call of the class from that source is answered
-  `overLimit` with `Retry-After` until the minute ends.
+  `overLimit` with `Retry-After` until the minute ends. An answer counted against a class carries
+  `X-RateLimit-Limit`, the class's number, and `X-RateLimit-Remaining`, the calls left this minute.
 - `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch
   the asking off: an operation still declares what it asks, and a client is then never answered
   `reauthenticationNeeded`.
@@ -212,7 +225,7 @@ records. It is never required.
 an `Idempotency-Key` header and answers a repeat with the first result (API-4).
 
 **Nothing private is stored along the way.** Every answer to a signed-in caller or a key
-carries `Cache-Control: no-store` (SEC-62). Every answer carries `X-Content-Type-Options: nosniff`,
+carries `Cache-Control: no-store` (SEC-62), and so does a public answer. Every answer carries `X-Content-Type-Options: nosniff`,
 and a JSON answer writes `<`, `>` and `&` in its text as escapes, so no browser reads an answer as a
 page (SEC-19). Every answer carries `MH-Request-Id`, the id that
 ties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its
@@ -399,7 +412,7 @@ TEXT;
     /** The headers answers share. */
     public const array HEADERS = [
         'noStore' => [
-            'description' => 'Always `no-store` on an answer to a signed-in caller or a key (SEC-62).',
+            'description' => 'Always `no-store`, on every answer (SEC-62).',
             'schema' => [
                 'type' => 'string',
                 'const' => 'no-store',
@@ -426,7 +439,7 @@ TEXT;
             ],
         ],
         'retryAfter' => [
-            'description' => 'The time to wait, in seconds (SEC-7).',
+            'description' => 'The seconds to wait before sending the call again: over a rate limit (SEC-7), or where the server could not answer for the moment and knows the wait (API-28).',
             'schema' => [
                 'type' => 'integer',
                 'minimum' => 1,
@@ -686,7 +699,7 @@ TEXT;
                                             'additionalProperties' => false,
                                             'required' => ['type', 'document', 'accepts'],
                                             'properties' => [
-                                                'type' => ['type' => 'string', 'enum' => ['agreement', 'identityCheck', 'credential'], 'description' => 'What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.'],
+                                                'type' => ['type' => 'string', 'enum' => ['agreement', 'identityCheck', 'credential'], 'description' => 'What it asks: `agreement`, an agreement the person is current in; `identityCheck`, an ID check on record; or `credential`, a credential of theirs.'],
                                                 'document' => [
                                                     'type' => ['object', 'null'],
                                                     'additionalProperties' => false,
@@ -698,7 +711,7 @@ TEXT;
                                                         'mustBeSigned' => ['type' => 'boolean', 'description' => 'Whether it must be signed: an agreement.'],
                                                     ],
                                                 ],
-                                                'accepts' => ['type' => ['string', 'null'], 'enum' => ['accessCard', 'badge', 'either', null], 'description' => 'Which credential meets it: an access card, a QR badge, or either; null for any other type.'],
+                                                'accepts' => ['type' => ['string', 'null'], 'enum' => ['accessCard', 'badge', 'either', null], 'description' => 'Which credential meets it: `accessCard`, an access card; `badge`, a QR badge; or `either`; null for any other type.'],
                                             ],
                                         ],
                                     ],
@@ -736,7 +749,7 @@ TEXT;
                                 ],
                                 'late' => ['type' => 'boolean', 'description' => 'Whether they came late.'],
                                 'leftEarly' => ['type' => 'boolean', 'description' => 'Whether they left before the session ended.'],
-                                'credentialType' => ['type' => ['string', 'null'], 'enum' => ['badge', 'sessionPass', 'accessCard', null], 'description' => 'The type of code scanned to check them in; null where they were checked in by a tap on their name.'],
+                                'credentialType' => ['type' => ['string', 'null'], 'enum' => ['badge', 'sessionPass', 'accessCard', null], 'description' => 'The type of code scanned to check them in: `badge`, a QR badge; `sessionPass`, a session pass; or `accessCard`, an access card; null where they were checked in by a tap on their name.'],
                             ],
                         ],
                         'linked' => [
@@ -751,7 +764,7 @@ TEXT;
                                     'sessionId' => ['type' => 'string', 'description' => 'Its session.'],
                                     'sessionTitle' => ['type' => 'string', 'description' => 'Its session\'s title.'],
                                     'startsOn' => ['type' => 'string', 'format' => 'date', 'description' => 'The day its session starts, where the organization is.'],
-                                    'link' => ['type' => 'string', 'enum' => ['restsOnThis', 'thisRestsOn'], 'description' => 'restsOnThis where it rests on the one being canceled (a later session), thisRestsOn where the one being canceled rests on it (an earlier session).'],
+                                    'link' => ['type' => 'string', 'enum' => ['restsOnThis', 'thisRestsOn'], 'description' => '`restsOnThis` where it rests on the one being canceled (a later session), `thisRestsOn` where the one being canceled rests on it (an earlier session).'],
                                 ],
                             ],
                         ],
@@ -762,7 +775,7 @@ TEXT;
                             'description' => 'For the code changeRequestPending alone: the request to move or cancel the session that is waiting already (EVT-11), so a screen can open it.',
                             'properties' => [
                                 'id' => ['type' => 'string', 'description' => 'The request\'s id.'],
-                                'type' => ['type' => 'string', 'enum' => ['move', 'cancel'], 'description' => 'What it asks: move or cancel.'],
+                                'type' => ['type' => 'string', 'enum' => ['move', 'cancel'], 'description' => 'What it asks: `move` or `cancel`.'],
                             ],
                         ],
                         'seatFree' => [
@@ -772,7 +785,7 @@ TEXT;
                         'reason' => [
                             'type' => 'string',
                             'enum' => ['credentialUnknown', 'badgeExpired', 'badgeReplayed', 'enrollmentRevoked'],
-                            'description' => 'For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). credentialUnknown: no code was found in what was scanned, or the code belongs to nobody. badgeExpired: the badge\'s code was made too long before the scan. badgeReplayed: the badge\'s code was taken already. enrollmentRevoked: the badge is from a phone no longer enrolled. It never says whose the code is.',
+                            'description' => 'For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). `credentialUnknown`: no code was found in what was scanned, or the code belongs to nobody. `badgeExpired`: the badge\'s code was made too long before the scan. `badgeReplayed`: the badge\'s code was taken already. `enrollmentRevoked`: the badge is from a phone no longer enrolled. It never says whose the code is.',
                         ],
                         'total' => [
                             'type' => 'object',
@@ -869,7 +882,7 @@ TEXT;
      */
     public static function refusalResponse(int $status, array $codes, bool $firstParty = false): array
     {
-        $headers = $status === 429 ? ['Retry-After' => ['$ref' => '#/components/headers/retryAfter']] : [];
+        $headers = $status === 429 || $status === 503 ? ['Retry-After' => ['$ref' => '#/components/headers/retryAfter']] : [];
         if ($firstParty) {
             $headers['MH-Browser-Session'] = ['$ref' => '#/components/headers/'.self::BROWSER_SESSION];
         }

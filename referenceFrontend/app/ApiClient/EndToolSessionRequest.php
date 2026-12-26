@@ -12,7 +12,7 @@ final readonly class EndToolSessionRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  EndToolSessionRequestReason|Omitted  $reason  Why it ended: `done` where the person pressed Done, `timeUp` where the reader's timer ran out, `idle` where the tool reported idle, `stopped` where the reader switched the tool off for a cause of its own. `done` where left out.
+     * @param  EndToolSessionRequestReason|Omitted  $reason  Why it ended: `done` where the person pressed Done, `timeUp` where the reader's timer ran out, `idle` where the tool reported idle, `stopped` where the reader switched the tool off for a cause of its own. `done` where left out. - `done`: The person pressed Done at the reader. - `timeUp`: Its time ran out: the reader's timer said so, or nothing was heard by its limit. - `idle`: The reader reported the tool idle. - `stopped`: The reader switched the tool off for a cause of its own, such as out of service, a fault or a restart, or the reader was revoked, retired or set up again while the session was open.
      * @param  \DateTimeImmutable|Omitted  $endedAt  When it ended, by the reader's clock, as when an end could not be sent at once; now where left out. It is brought between the session's start and the earlier of now and its limit.
      */
     public function __construct(

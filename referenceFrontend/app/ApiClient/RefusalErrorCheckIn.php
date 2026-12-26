@@ -25,7 +25,7 @@ final readonly class RefusalErrorCheckIn
      * @param  list<RefusalErrorCheckInToSign>  $toSign  Each document the session asks to be signed that they are not current in now, with who still signs it, in order: where the session asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each its program asks; empty where nothing is left. A check-in waits until it is empty.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $leftEarly  Whether they left before the session ended.
-     * @param  AccessCredentialType|string|null  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
+     * @param  AccessCredentialType|string|null  $credentialType  The type of code scanned to check them in: `badge`, a QR badge; `sessionPass`, a session pass; or `accessCard`, an access card; null where they were checked in by a tap on their name.
      */
     public function __construct(
         public string $id,
