@@ -7,6 +7,7 @@ namespace App\Http\Resources\AccountingPostings;
 use App\Enums\Accounting\AccountingPayeeType;
 use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
@@ -39,7 +40,7 @@ final readonly class AccountingPosting
      * @param  AccountingPostingState  $state  Where it stands.
      * @param  int  $tries  How many times it was tried.
      * @param  ?\DateTimeInterface  $nextTryAt  When the job tries it again, for one that failed; null otherwise.
-     * @param  ?string  $lastFaultCode  The code of its last refusal; null where it has none since it was last posted.
+     * @param  ?RefusalCode  $lastFaultCode  The code of its last refusal, a key of x-catalogues.refusalCodes; null where it has none since it was last posted.
      * @param  ?string  $lastFaultWords  Its last refusal, in the books' own words; null where it has none.
      * @param  ?string  $externalType  The books' type of the object it made; null until posted.
      * @param  ?string  $externalId  The books' id of it; null until posted.
@@ -61,7 +62,7 @@ final readonly class AccountingPosting
         public AccountingPostingState $state,
         public int $tries,
         public ?\DateTimeInterface $nextTryAt,
-        public ?string $lastFaultCode,
+        public ?RefusalCode $lastFaultCode,
         public ?string $lastFaultWords,
         public ?string $externalType,
         public ?string $externalId,

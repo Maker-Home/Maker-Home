@@ -87,7 +87,7 @@ final readonly class OrganizationSamples implements SampleChapter
         $set = 0;
         foreach ($values as $name => $value) {
             $declaration = $this->settings->declared($name);
-            if ($declaration === null || $this->settings->view($declaration)->isSet) {
+            if ($declaration === null || $this->settings->view($declaration)->hasValue) {
                 continue;
             }
             if ($this->settings->set($declaration, $value) instanceof Refusal) {

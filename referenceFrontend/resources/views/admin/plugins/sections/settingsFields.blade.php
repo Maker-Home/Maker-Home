@@ -27,8 +27,8 @@
         <div data-testid="pluginSetting" data-key="{{ $setting->key }}">
             @if ($setting->secret)
                 <x-field :field="$fieldName" :id="$fieldId" :label="$label" type="password" width="long" value="" autocomplete="new-password" :error="$fault"
-                         :hint="$setting->description.' '.($setting->isSet ? 'Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.' : 'Not set yet. Once saved, it is never shown again.')" />
-                @if ($setting->isSet)
+                         :hint="$setting->description.' '.($setting->hasValue ? 'Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.' : 'Not set yet. Once saved, it is never shown again.')" />
+                @if ($setting->hasValue)
                     <div class="mb-3">
                         <x-field :field="'clear.'.$setting->key" :id="$fieldId.'-clear'" label="Remove the saved value" type="checkbox" />
                     </div>
@@ -41,7 +41,7 @@
                 <div class="mb-3">
                     <x-combobox :source="route('admin.plugins.choices', ['pluginId' => $plugin->id, 'list' => $setting->list ?? ''])" :value="'picks['.$setting->key.']'" :name="'pickNames['.$setting->key.']'"
                                 :chosen="$setting->choice === null ? null : ['id' => $setting->choice->id, 'name' => $setting->choice->name]" :label="$label" method="post" before="rows" :fewest="1" width="long" operation="listPluginSettingChoices"
-                                :hint="$setting->description.($setting->isSet ? '' : ' Not set yet.')" :id="$fieldId" :testid="'pick-'.$setting->key" />
+                                :hint="$setting->description.($setting->hasValue ? '' : ' Not set yet.')" :id="$fieldId" :testid="'pick-'.$setting->key" />
                     @if ($fault !== null)
                         <div class="invalid-feedback d-block" role="alert">{{ $fault }}</div>
                     @endif
@@ -95,7 +95,7 @@
                 <x-field :field="$fieldName" :id="$fieldId" :label="$label" :type="match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'number', PluginSettingType::Url => 'url', default => 'text' }" :width="match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'short', PluginSettingType::Url => 'long', default => 'full' }"
                          :step="match ($type) { PluginSettingType::Integer => '1', PluginSettingType::Number => 'any', default => null }"
                          :value="old($fieldName, ChangePluginSettings::shown($setting->value))" autocomplete="off" spellcheck="false" :error="$fault"
-                         :hint="$setting->description.($setting->isSet ? '' : ' Not set yet.')" />
+                         :hint="$setting->description.($setting->hasValue ? '' : ' Not set yet.')" />
             @endif
         </div>
     @endforeach

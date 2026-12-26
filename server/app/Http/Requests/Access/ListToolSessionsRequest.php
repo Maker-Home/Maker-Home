@@ -26,16 +26,16 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the sessions at this tool, by its id. It asks the permission to view that tool.', field: 'toolId')]
 #[Describes('Only the sessions of this person, by their id.', field: 'personId')]
 #[Describes('Only the sessions open now, or only those ended.', field: 'open')]
-#[Describes('Only the sessions started at or after this moment.', field: 'startedAtFrom')]
-#[Describes('Only the sessions started before this moment.', field: 'startedAtBefore')]
-#[Describes(DayRange::DESCRIPTION, field: 'startedAtPreset', checkedBeyondRules: true)]
+#[Describes('Only the sessions started at or after this moment.', field: 'startedFrom')]
+#[Describes('Only the sessions started before this moment.', field: 'startedBefore')]
+#[Describes(DayRange::DESCRIPTION, field: 'startedPreset', checkedBeyondRules: true)]
 #[Filter('toolId', shownWith: new ShownWith(Permission::AccessToolView))]
 #[Filter('personId', reads: 'person')]
 #[Filter('open')]
-#[Filter('startedAtFrom', reads: 'startedAt')]
-#[Filter('startedAtBefore', reads: 'startedAt')]
-#[Filter('startedAtPreset', reads: 'startedAt')]
-#[DayRange(from: 'startedAtFrom', to: 'startedAtBefore', preset: 'startedAtPreset', moments: true)]
+#[Filter('startedFrom', reads: 'startedAt')]
+#[Filter('startedBefore', reads: 'startedAt')]
+#[Filter('startedPreset', reads: 'startedAt')]
+#[DayRange(from: 'startedFrom', to: 'startedBefore', preset: 'startedPreset', moments: true)]
 final class ListToolSessionsRequest extends ApiRequest
 {
     use DayRangeFields;
@@ -53,8 +53,8 @@ final class ListToolSessionsRequest extends ApiRequest
             'toolId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'personId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'open' => ['sometimes', new QueryBoolean],
-            'startedAtFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
-            'startedAtBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
+            'startedFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
+            'startedBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             ...$this->presetRules(),
             ...$this->pageRules(),
         ];
@@ -107,7 +107,7 @@ final class ListToolSessionsRequest extends ApiRequest
     /**
      * Started at or after this moment, as sent or as the preset resolves now; null for no bound.
      */
-    public function startedAtFrom(DayRanges $ranges): ?\DateTimeImmutable
+    public function startedFrom(DayRanges $ranges): ?\DateTimeImmutable
     {
         return $this->rangeMoments($ranges)[0];
     }
@@ -115,7 +115,7 @@ final class ListToolSessionsRequest extends ApiRequest
     /**
      * Started before this moment, as sent or as the preset resolves now; null for no bound.
      */
-    public function startedAtBefore(DayRanges $ranges): ?\DateTimeImmutable
+    public function startedBefore(DayRanges $ranges): ?\DateTimeImmutable
     {
         return $this->rangeMoments($ranges)[1];
     }

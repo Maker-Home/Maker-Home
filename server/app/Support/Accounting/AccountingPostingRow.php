@@ -6,6 +6,7 @@ namespace App\Support\Accounting;
 
 use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
+use App\Enums\Catalogue\RefusalCode;
 
 /**
  * One posting of a record of money to the books, as its working table keeps it (PAY-15).
@@ -26,7 +27,7 @@ final readonly class AccountingPostingRow
      * @param  AccountingPostingState  $state  Where it stands.
      * @param  int  $tries  How many times it was tried.
      * @param  ?\DateTimeImmutable  $nextTryAt  When the job tries it again, for one that failed.
-     * @param  ?string  $lastFaultCode  The code of its last refusal.
+     * @param  ?RefusalCode  $lastFaultCode  The code of its last refusal; null for a code the catalogue does not hold.
      * @param  ?string  $lastFaultWords  Its last refusal, in the books' words.
      * @param  ?string  $externalType  The books' type of what it made.
      * @param  ?string  $externalId  The books' id of it.
@@ -51,7 +52,7 @@ final readonly class AccountingPostingRow
         public AccountingPostingState $state,
         public int $tries,
         public ?\DateTimeImmutable $nextTryAt,
-        public ?string $lastFaultCode,
+        public ?RefusalCode $lastFaultCode,
         public ?string $lastFaultWords,
         public ?string $externalType,
         public ?string $externalId,
@@ -86,7 +87,7 @@ final readonly class AccountingPostingRow
             AccountingPostingState::from((string) $row->state),
             (int) $row->tries,
             $moment($row->next_try_at),
-            $row->last_fault_code === null ? null : (string) $row->last_fault_code,
+            $row->last_fault_code === null ? null : RefusalCode::tryFrom((string) $row->last_fault_code),
             $row->last_fault_words === null ? null : (string) $row->last_fault_words,
             $row->external_type === null ? null : (string) $row->external_type,
             $row->external_id === null ? null : (string) $row->external_id,

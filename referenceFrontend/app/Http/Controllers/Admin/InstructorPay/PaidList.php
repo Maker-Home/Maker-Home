@@ -30,10 +30,10 @@ final readonly class PaidList
     public const string PERSON = 'personId';
 
     /** The address's field of the first day paid. */
-    public const string PAID_FROM = 'paidFrom';
+    public const string PAID_FROM = 'from';
 
     /** The address's field of the last day paid. */
-    public const string PAID_UNTIL = 'paidUntil';
+    public const string PAID_UNTIL = 'until';
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -66,8 +66,8 @@ final readonly class PaidList
     {
         return $this->pool->listAllPersonPayments(
             personId: $query->get(self::PERSON),
-            paidFrom: $query->get(self::PAID_FROM),
-            paidUntil: $query->get(self::PAID_UNTIL),
+            from: $query->get(self::PAID_FROM),
+            until: $query->get(self::PAID_UNTIL),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

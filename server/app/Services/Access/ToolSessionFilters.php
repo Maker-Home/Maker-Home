@@ -18,15 +18,15 @@ final readonly class ToolSessionFilters
      * @param  ?Person  $person  Only this person's sessions; null for anyone.
      * @param  ?Tool  $tool  Only sessions at this tool; null for any.
      * @param  ?bool  $open  Only sessions open at the moment of the read, or only those ended; null for both.
-     * @param  ?\DateTimeImmutable  $startedAtFrom  Only sessions started at or after this moment; null for no bound.
-     * @param  ?\DateTimeImmutable  $startedAtBefore  Only sessions started before this moment; null for no bound.
+     * @param  ?\DateTimeImmutable  $startedFrom  Only sessions started at or after this moment; null for no bound.
+     * @param  ?\DateTimeImmutable  $startedBefore  Only sessions started before this moment; null for no bound.
      */
     public function __construct(
         public ?array $within,
         public ?Person $person = null,
         public ?Tool $tool = null,
         public ?bool $open = null,
-        public ?\DateTimeImmutable $startedAtFrom = null,
-        public ?\DateTimeImmutable $startedAtBefore = null,
+        public ?\DateTimeImmutable $startedFrom = null,
+        public ?\DateTimeImmutable $startedBefore = null,
     ) {}
 }

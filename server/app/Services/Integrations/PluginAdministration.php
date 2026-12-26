@@ -255,7 +255,7 @@ final readonly class PluginAdministration
     {
         $unset = [];
         foreach ($this->settings->views($plugin) as $view) {
-            if ($plugin->manifest->setting($view->key)?->needed === true && (! $view->isSet || (is_string($view->value) && trim($view->value) === ''))) {
+            if ($plugin->manifest->setting($view->key)?->needed === true && (! $view->hasValue || (is_string($view->value) && trim($view->value) === ''))) {
                 $unset[] = $view->key;
             }
         }

@@ -43,7 +43,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
             'signingSecret' => $secret, 'fromName' => 'Front desk', 'endpoint' => 'https://api.example.com/send', 'retries' => 2,
         ]], $as);
 
-        $response->assertStatus(200)->assertJsonPath('sections.0.settings.settings.0', ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []])
+        $response->assertStatus(200)->assertJsonPath('sections.0.settings.settings.0', ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'hasValue' => true, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []])
             ->assertJsonPath('sections.0.settings.settings.1.value', 'Front desk')->assertJsonPath('sections.0.settings.settings.3.value', 2);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString($secret, (string) $response->getContent());
@@ -112,7 +112,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => null]], $as)
-            ->assertStatus(200)->assertJsonPath('sections.0.settings.settings.1', ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []]);
+            ->assertStatus(200)->assertJsonPath('sections.0.settings.settings.1', ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []]);
     }
 
     public function test_a_setting_named_like_an_id_field_is_the_plugins_own_value_and_names_no_record(): void

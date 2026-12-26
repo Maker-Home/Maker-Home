@@ -115,7 +115,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         foreach (['change' => 'Change', 'signIn' => 'Sign-in', 'security' => 'Security alert'] as $value => $words) {
             $this->assertMatchesRegularExpression('#name="type" value="'.$value.'"\s*>\s*<span>'.$words.'</span>#', $form, 'The types in the words the entries read.');
         }
-        $this->assertStringContainsString('<label class="form-label" for="bar-to">Before</label>', $form);
+        $this->assertStringContainsString('<label class="form-label" for="bar-before">Before</label>', $form);
         $more = self::between($form, 'data-testid="addFilter"', '</details>');
         $fields = ['actorPersonId' => 'Done by the person', 'integrationKeyId' => 'Done with the API key', 'personalTokenId' => 'Done with the personal access token', 'aboutPersonId' => 'About', 'recordType' => 'Record type', 'recordId' => 'Record id', 'settingKey' => 'Setting', 'operationId' => 'Action', 'requestId' => 'Request id', 'transactionId' => 'Transaction id'];
         $at = 0;
@@ -213,9 +213,9 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'], self::ZONE);
         $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([]));
 
-        $html = (string) $this->get('/admin/audit?from=2030-01-01&to=2030-02-01')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/audit?from=2030-01-01&before=2030-02-01')->assertOk()->getContent();
 
-        $this->assertSame([['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'), 'A day is the moment it begins in the organization\'s time zone.');
+        $this->assertSame([['from' => '2030-01-01T05:00:00Z', 'before' => '2030-02-01T05:00:00Z', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'), 'A day is the moment it begins in the organization\'s time zone.');
         $this->assertStringContainsString('>When: Jan 1 – Jan 31<', $html);
     }
 

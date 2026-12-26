@@ -15,6 +15,7 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\Filters\FilteredSketch;
 use Tests\Unit\Contract\Samples\Filters\FilteredSketchesRequest;
 use Tests\Unit\Contract\Samples\Filters\MisfiledSketchesRequest;
+use Tests\Unit\Contract\Samples\Filters\MisnamedRangesSketchesRequest;
 use Tests\Unit\Contract\Samples\Filters\MisrangedSketchesRequest;
 use Tests\Unit\Contract\Samples\Filters\SketchOwnersRequest;
 use Tests\Unit\Contract\Samples\Filters\TwiceRangedSketchesRequest;
@@ -99,6 +100,25 @@ final class ListFilterSchemasTest extends TestCase
         ], $problems);
     }
 
+    public function test_the_generator_stops_at_a_bound_of_a_range_named_otherwise_than_the_moment_or_day_it_reads(): void
+    {
+        $misnamed = self::list('listMisnamedSketches', '/api/v1/misnamedSketches', 'filteredSketchList', ['drawnAtFrom', 'drawnBefore', 'from', 'to', 'soldFrom', 'until']);
+        $formats = ['drawnAtFrom' => 'date-time', 'drawnBefore' => 'date-time', 'from' => 'date-time', 'to' => 'date-time', 'soldFrom' => 'date', 'until' => 'date'];
+        foreach ($misnamed['operation']['parameters'] as $index => $parameter) {
+            if (isset($parameter['name'], $formats[$parameter['name']])) {
+                $misnamed['operation']['parameters'][$index]['schema']['format'] = $formats[$parameter['name']];
+            }
+        }
+
+        [, $problems] = $this->written([$misnamed], ['listMisnamedSketches' => MisnamedRangesSketchesRequest::class]);
+
+        $this->assertSame([
+            'listMisnamedSketches: the filter drawnAtFrom bounds a range of moments of drawnAt, and is not named drawnFrom or drawnBefore',
+            'listMisnamedSketches: the filter to bounds a range of moments of at, and is not named from or before',
+            'listMisnamedSketches: the filter soldFrom bounds a range of days, and is not named from or until',
+        ], $problems);
+    }
+
     public function test_each_lists_preset_of_days_takes_the_presets_and_names_what_its_bounds_name(): void
     {
         $contract = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
@@ -111,7 +131,7 @@ final class ListFilterSchemasTest extends TestCase
                         $parameters[$parameter['name']] = $parameter;
                     }
                 }
-                foreach (['raisedPreset' => 'raisedFrom', 'checkedAtPreset' => 'checkedAtFrom', 'startedAtPreset' => 'startedAtFrom', 'datePreset' => 'from'] as $preset => $bound) {
+                foreach (['raisedPreset' => 'raisedFrom', 'checkedPreset' => 'checkedFrom', 'startedPreset' => 'startedFrom', 'datePreset' => 'from'] as $preset => $bound) {
                     if (isset($parameters[$preset])) {
                         $presets[$operation['operationId']] = $preset;
                         $this->assertSame(['$ref' => '#/components/schemas/datePreset'], $parameters[$preset]['schema'], $operation['operationId']);
@@ -125,7 +145,7 @@ final class ListFilterSchemasTest extends TestCase
         ksort($presets);
 
         $this->assertSame([
-            'listAccessRecords' => 'checkedAtPreset',
+            'listAccessRecords' => 'checkedPreset',
             'listAuditEntries' => 'datePreset',
             'listAuditTransactions' => 'datePreset',
             'listBillingRuns' => 'datePreset',
@@ -134,7 +154,7 @@ final class ListFilterSchemasTest extends TestCase
             'listRecoveryCases' => 'datePreset',
             'listSessions' => 'datePreset',
             'listShadowCharges' => 'datePreset',
-            'listToolSessions' => 'startedAtPreset',
+            'listToolSessions' => 'startedPreset',
             'listUpcomingRenewals' => 'datePreset',
             'readInvoiceNeighbors' => 'raisedPreset',
             'readRecoveryCaseNeighbors' => 'datePreset',

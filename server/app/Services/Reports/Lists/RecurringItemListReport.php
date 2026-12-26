@@ -105,7 +105,7 @@ final readonly class RecurringItemListReport implements ListReport
             new ReportParameter('search', 'Words each found in the holder\'s display name, legal name or email address, two characters or more.', filters: VisibilityClass::Account, asks: VisibilityClass::Profile->getVisibilityPermission()),
             new ReportParameter('itemId', 'Only holdings of this service, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('state', 'Only holdings that stand so today.', array_map(static fn (RecurringItemState $state): string => $state->value, RecurringItemState::cases()), filters: VisibilityClass::Account),
-            new ReportParameter('expiringBefore', 'Only holdings active or in grace today whose last paid day is before this day, in the organization\'s days.', filters: VisibilityClass::Account),
+            new ReportParameter('until', 'Only holdings active or in grace today whose last paid day is this day or before it, in the organization\'s days.', filters: VisibilityClass::Account),
             new ReportParameter('included', 'Only the holdings whose latest term was given under an item\'s included units, with true; only those whose latest term was not, with false.', ['true', 'false'], filters: VisibilityClass::Account),
             new ReportParameter('billedBy', 'Only holdings this system bills, or only those the store they came from still bills.', array_map(static fn (MembershipBiller $biller): string => $biller->value, MembershipBiller::cases()), filters: VisibilityClass::Account),
         ];
@@ -270,7 +270,7 @@ final readonly class RecurringItemListReport implements ListReport
         $filter = new RecurringItemFilter(
             itemKey: $itemKey,
             state: $state === null ? null : RecurringItemState::from($state),
-            expiringBefore: $query->parameter('expiringBefore'),
+            until: $query->parameter('until'),
             included: $included === null ? null : $included === 'true',
             billedBy: $billedBy === null ? null : MembershipBiller::from($billedBy),
             words: $words === false ? [] : $words,

@@ -17,7 +17,7 @@ final readonly class RecurringItemListFilters
      * @param  list<string>  $words  Words each found in the holder's name; none for no search.
      * @param  ?string  $itemId  Only holdings of this item, by its public id; null for every item.
      * @param  ?RecurringItemState  $state  Only holdings that stand so today; null for every state.
-     * @param  ?string  $expiringBefore  Only holdings active or in grace today whose last paid day is before this day, `Y-m-d`; null for none.
+     * @param  ?string  $until  Only holdings active or in grace today whose last paid day is this day or before it, `Y-m-d`; null for none.
      * @param  ?bool  $included  Only the included holdings, or only those not included; null for both.
      * @param  ?MembershipBiller  $billedBy  Only holdings this system bills, or only those the store bills; null for both.
      */
@@ -25,7 +25,7 @@ final readonly class RecurringItemListFilters
         public array $words = [],
         public ?string $itemId = null,
         public ?RecurringItemState $state = null,
-        public ?string $expiringBefore = null,
+        public ?string $until = null,
         public ?bool $included = null,
         public ?MembershipBiller $billedBy = null,
     ) {}
@@ -33,6 +33,6 @@ final readonly class RecurringItemListFilters
     /** Whether any filter is asked, a search among them. */
     public function asked(): bool
     {
-        return $this->words !== [] || $this->itemId !== null || $this->state !== null || $this->expiringBefore !== null || $this->included !== null || $this->billedBy !== null;
+        return $this->words !== [] || $this->itemId !== null || $this->state !== null || $this->until !== null || $this->included !== null || $this->billedBy !== null;
     }
 }

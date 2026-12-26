@@ -34,7 +34,7 @@ final readonly class ListAllPersonPayments
      */
     public function __invoke(ListAllPersonPaymentsRequest $request): PersonPaymentList|Refusal
     {
-        $page = $this->reader->page($request->personId(), $request->paidFrom(), $request->paidUntil(), $request->page());
+        $page = $this->reader->page($request->personId(), $request->from(), $request->until(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

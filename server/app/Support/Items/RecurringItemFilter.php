@@ -20,8 +20,8 @@ final readonly class RecurringItemFilter
      * @param  ?int  $holderKey  Only holdings this person holds, by their row key.
      * @param  ?int  $holderOrPayerKey  Only holdings this person holds or is billed for, by their row key (SVC-8).
      * @param  ?RecurringItemState  $state  Only holdings that stand so today.
-     * @param  ?string  $expiringBefore  Only holdings active or in grace today whose last paid day is before
-     *                                   this day, `Y-m-d`.
+     * @param  ?string  $until  Only holdings active or in grace today whose last paid day is this
+     *                          day or before it, `Y-m-d`.
      * @param  ?bool  $included  Only holdings that are included where true, only those that are not where
      *                           false; null for both.
      * @param  ?MembershipBiller  $billedBy  Only holdings this system bills, or only those the store bills; null for both.
@@ -32,7 +32,7 @@ final readonly class RecurringItemFilter
         public ?int $itemKey = null,
         public ?int $holderKey = null,
         public ?RecurringItemState $state = null,
-        public ?string $expiringBefore = null,
+        public ?string $until = null,
         public ?int $holderOrPayerKey = null,
         public ?bool $included = null,
         public ?MembershipBiller $billedBy = null,
@@ -54,10 +54,10 @@ final readonly class RecurringItemFilter
         if ($this->state !== null && $state !== $this->state) {
             return false;
         }
-        if ($this->expiringBefore !== null) {
+        if ($this->until !== null) {
             $paidThrough = $view->details->paidThrough;
 
-            return $paidThrough !== null && $paidThrough < $this->expiringBefore
+            return $paidThrough !== null && $paidThrough <= $this->until
                 && in_array($state, [RecurringItemState::Active, RecurringItemState::Grace], true);
         }
 

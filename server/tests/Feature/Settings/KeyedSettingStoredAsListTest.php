@@ -43,7 +43,7 @@ final class KeyedSettingStoredAsListTest extends TestCase
 
                 $view = $store->view($declaration);
 
-                $this->assertTrue($view->isSet);
+                $this->assertTrue($view->hasValue);
                 $this->assertEquals(new \stdClass, $view->value, "{$name} stored as an empty list is answered as an empty object.");
                 $patched = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): SettingView|Refusal => $store->patch($declaration, new \stdClass));
                 $this->assertInstanceOf(SettingView::class, $patched);

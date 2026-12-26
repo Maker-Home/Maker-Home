@@ -30313,10 +30313,10 @@
                         ]
                     },
                     {
-                        "name": "expiringBefore",
+                        "name": "until",
                         "in": "query",
                         "required": false,
-                        "description": "Only holdings active or in grace today whose last paid day is before this day, in the organization's days.",
+                        "description": "Only holdings active or in grace today whose last paid day is this day or before it, in the organization's days.",
                         "schema": {
                             "type": "string",
                             "format": "date",
@@ -31307,10 +31307,10 @@
                         ]
                     },
                     {
-                        "name": "expiringBefore",
+                        "name": "until",
                         "in": "query",
                         "required": false,
-                        "description": "Only holdings active or in grace today whose last paid day is before this day, in the organization's days.",
+                        "description": "Only holdings active or in grace today whose last paid day is this day or before it, in the organization's days.",
                         "schema": {
                             "type": "string",
                             "format": "date",
@@ -63097,7 +63097,7 @@
                         }
                     },
                     {
-                        "name": "paidFrom",
+                        "name": "from",
                         "in": "query",
                         "required": false,
                         "description": "Only the payments made on this day or later, in the organization's time zone.",
@@ -63108,7 +63108,7 @@
                         }
                     },
                     {
-                        "name": "paidUntil",
+                        "name": "until",
                         "in": "query",
                         "required": false,
                         "description": "Only the payments made on this day or earlier, in the organization's time zone.",
@@ -94174,7 +94174,7 @@
                         }
                     },
                     {
-                        "name": "checkedAtFrom",
+                        "name": "checkedFrom",
                         "in": "query",
                         "required": false,
                         "description": "Only the checks answered at or after this moment.",
@@ -94185,7 +94185,7 @@
                         }
                     },
                     {
-                        "name": "checkedAtBefore",
+                        "name": "checkedBefore",
                         "in": "query",
                         "required": false,
                         "description": "Only the checks answered before this moment.",
@@ -94196,7 +94196,7 @@
                         }
                     },
                     {
-                        "name": "checkedAtPreset",
+                        "name": "checkedPreset",
                         "in": "query",
                         "required": false,
                         "description": "A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.",
@@ -94627,7 +94627,7 @@
                         }
                     },
                     {
-                        "name": "startedAtFrom",
+                        "name": "startedFrom",
                         "in": "query",
                         "required": false,
                         "description": "Only the sessions started at or after this moment.",
@@ -94638,7 +94638,7 @@
                         }
                     },
                     {
-                        "name": "startedAtBefore",
+                        "name": "startedBefore",
                         "in": "query",
                         "required": false,
                         "description": "Only the sessions started before this moment.",
@@ -94649,7 +94649,7 @@
                         }
                     },
                     {
-                        "name": "startedAtPreset",
+                        "name": "startedPreset",
                         "in": "query",
                         "required": false,
                         "description": "A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.",
@@ -127269,7 +127269,7 @@
                         }
                     },
                     {
-                        "name": "to",
+                        "name": "before",
                         "in": "query",
                         "required": false,
                         "description": "Only entries before this time.",
@@ -127547,7 +127547,7 @@
                         }
                     },
                     {
-                        "name": "to",
+                        "name": "before",
                         "in": "query",
                         "required": false,
                         "description": "Only transactions with an entry before this time.",
@@ -127825,7 +127825,7 @@
                         }
                     },
                     {
-                        "name": "to",
+                        "name": "before",
                         "in": "query",
                         "required": false,
                         "description": "Only lines before this time.",
@@ -137303,11 +137303,15 @@
                         "description": "When the job tries it again, for one that failed; null otherwise."
                     },
                     "lastFaultCode": {
-                        "type": [
-                            "string",
-                            "null"
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/refusalCode"
+                            },
+                            {
+                                "type": "null"
+                            }
                         ],
-                        "description": "The code of its last refusal; null where it has none since it was last posted."
+                        "description": "The code of its last refusal, a key of x-catalogues.refusalCodes; null where it has none since it was last posted."
                     },
                     "lastFaultWords": {
                         "type": [
@@ -166811,7 +166815,7 @@
                     "type",
                     "description",
                     "secret",
-                    "isSet",
+                    "hasValue",
                     "value",
                     "changeable",
                     "list",
@@ -166841,7 +166845,7 @@
                         "type": "boolean",
                         "description": "Whether it is a secret."
                     },
-                    "isSet": {
+                    "hasValue": {
                         "type": "boolean",
                         "description": "Whether it has a value."
                     },
@@ -181981,7 +181985,7 @@
                     "etag",
                     "group",
                     "secret",
-                    "isSet",
+                    "hasValue",
                     "type",
                     "keyed",
                     "pluginCapability",
@@ -182009,7 +182013,7 @@
                         "type": "boolean",
                         "description": "Whether it is kept encrypted."
                     },
-                    "isSet": {
+                    "hasValue": {
                         "type": "boolean",
                         "description": "Whether a value is stored; otherwise it reads its default."
                     },

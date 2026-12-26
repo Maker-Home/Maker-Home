@@ -1176,7 +1176,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
      */
     private static function plainHttp(bool $on): array
     {
-        return ['key' => HardwareWords::PLAIN_HTTP_SETTING, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d6"', 'secret' => false, 'isSet' => $on, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $on, 'updatedAt' => null, 'default' => false];
+        return ['key' => HardwareWords::PLAIN_HTTP_SETTING, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d6"', 'secret' => false, 'hasValue' => $on, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $on, 'updatedAt' => null, 'default' => false];
     }
 
     /**
@@ -1226,7 +1226,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
      */
     private static function buildingNetwork(array $ranges): array
     {
-        return ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d5"', 'secret' => false, 'isSet' => $ranges !== [], 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $ranges, 'updatedAt' => null, 'default' => []];
+        return ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d5"', 'secret' => false, 'hasValue' => $ranges !== [], 'type' => 'structured', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $ranges, 'updatedAt' => null, 'default' => []];
     }
 
     /**

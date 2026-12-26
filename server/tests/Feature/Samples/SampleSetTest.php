@@ -342,7 +342,7 @@ final class SampleSetTest extends SampleSetTestCase
             foreach ([SystemSettings::ORGANIZATION_NAME => 'A workshop of our own', SystemSettings::ORGANIZATION_TIME_ZONE => null, SystemSettings::ORGANIZATION_CURRENCY => null] as $name => $kept) {
                 $declaration = $settings->declared($name);
                 $this->assertNotNull($declaration);
-                $this->assertTrue($settings->view($declaration)->isSet, "{$name} holds a value.");
+                $this->assertTrue($settings->view($declaration)->hasValue, "{$name} holds a value.");
                 if ($kept !== null) {
                     $this->assertSame($kept, $settings->view($declaration)->value, 'The value an admin set is left.');
                 }

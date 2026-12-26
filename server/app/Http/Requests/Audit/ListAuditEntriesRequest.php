@@ -18,7 +18,7 @@ use App\Support\Contract\Filter;
  * are about, each optional, and the page, as {@see AuditTrailFields} reads them.
  */
 #[Describes('Only entries at or after this time.', field: 'from')]
-#[Describes('Only entries before this time.', field: 'to')]
+#[Describes('Only entries before this time.', field: 'before')]
 #[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only what this person did.', field: 'actorPersonId')]
 #[Describes('Only what work that started in one of these places did, by their values with a comma between, as `request,commandLine`: `request` for a call to the API or a sign-in page, `commandLine` for a command run on the server, `job` for a queued or scheduled job and `import` for an import (AUD-4). Left out for every origin.', field: 'actorOrigin')]
@@ -33,9 +33,9 @@ use App\Support\Contract\Filter;
 #[Describes('Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.', field: 'aboutPersonId')]
 #[Describes('Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.', field: 'settingKey')]
 #[Filter('from', reads: 'at')]
-#[Filter('to', reads: 'at')]
+#[Filter('before', reads: 'at')]
 #[Filter('datePreset', reads: 'at')]
-#[DayRange(from: 'from', to: 'to', preset: 'datePreset', moments: true)]
+#[DayRange(from: 'from', to: 'before', preset: 'datePreset', moments: true)]
 #[Filter('actorPersonId', reads: 'actor')]
 #[Filter('actorOrigin', reads: 'actor')]
 #[Filter('integrationKeyId', reads: 'credential')]

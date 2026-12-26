@@ -20,8 +20,8 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The recurring items expiring soon (SVC-7, REP-1 to REP-3): every holding on file on a day that was
  * active or in grace at that day's end and whose last paid day falls before a number of days on, as the
- * list of holdings keeps to `expiringBefore`, the soonest first. It needs the permission that lists the
- * holdings, and holds personal data: a row tells that its holder holds an item, which is of the class
+ * list of holdings keeps to `until` the day before, the soonest first. It needs the permission that lists
+ * the holdings, and holds personal data: a row tells that its holder holds an item, which is of the class
  * `account` (SEC-10). Its one parameter, the number of days, filters on nothing of a person.
  */
 final readonly class ItemsExpiringSoonReport implements ReportDefinition

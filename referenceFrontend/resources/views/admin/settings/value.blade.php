@@ -4,7 +4,7 @@
     other in words and with its unit.
 --}}
 @if ($setting->secret)
-    <x-status tone="neutral" data-testid="secretValue">{{ $setting->isSet ? 'Secret, set' : 'Secret, not set' }}</x-status>
+    <x-status tone="neutral" data-testid="secretValue">{{ $setting->hasValue ? 'Secret, set' : 'Secret, not set' }}</x-status>
 @elseif (isset($shownAs) && is_string($shownAs))
     <span data-testid="settingNamed">{{ $shownAs }}</span>
 @else

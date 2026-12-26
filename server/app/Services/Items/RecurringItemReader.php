@@ -340,7 +340,7 @@ final readonly class RecurringItemReader
             $key = $filter->holderOrPayerKey;
             $query->where(static fn (Builder $either): Builder => $either->where('holder_person_id', $key)->orWhere('payer_person_id', $key));
         }
-        if ($filter->state !== null || $filter->expiringBefore !== null || $filter->included !== null) {
+        if ($filter->state !== null || $filter->until !== null || $filter->included !== null) {
             $today = $this->days->today();
             $kept = [];
             foreach ((clone $query)->get()->chunk(200) as $chunk) {

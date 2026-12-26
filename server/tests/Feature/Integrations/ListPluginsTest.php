@@ -44,10 +44,10 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertSame([MessageTransportInterface::VERSION, 'inUse', ['carriesEmail', 'reportsStatus'], 'A key that can only send.', [], 0],
             [$section['interfaceVersion'], $section['state'], $section['abilities'], $section['leastAuthority'], $section['listensTo'], $section['recentFaultCount']]);
         $this->assertSame([
-            ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
-            ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => true, 'value' => 'The front desk', 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
-            ['key' => 'endpoint', 'type' => 'url', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
-            ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
+            ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'hasValue' => true, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
+            ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'hasValue' => true, 'value' => 'The front desk', 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
+            ['key' => 'endpoint', 'type' => 'url', 'description' => 'Where it sends.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
+            ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
         ], ApiTestCase::withoutTags($section['settings']));
         $this->assertStringEndsWith('/api/v1/plugins/'.$mine['id'].'/incomingWebhooks', (string) $section['incomingWebhookUrl']);
         $tiny = $items->firstWhere('name', 'TinyEcho');

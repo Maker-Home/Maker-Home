@@ -60,7 +60,7 @@ final class LogScreenTest extends SystemScreenTestCase
         foreach (['debug' => 'Debug', 'info' => 'Info', 'warning' => 'Warning', 'error' => 'Error'] as $value => $words) {
             $this->assertMatchesRegularExpression('#name="level" value="'.$value.'"\s*>\s*<span>'.$words.' and above</span>#', $form);
         }
-        $this->assertStringContainsString('<label class="form-label" for="bar-to">Before</label>', $form);
+        $this->assertStringContainsString('<label class="form-label" for="bar-before">Before</label>', $form);
         $this->assertStringContainsString('data-testid="more-id" data-mh-add="id" data-label="Line id"', self::between($form, 'data-testid="addFilter"', '</details>'));
         foreach (['data-testid="views"', 'data-testid="listSearch"', 'data-testid="clearAll"', 'logSearch', 'logTimes', 'own time zone', 'Show all lines'] as $none) {
             $this->assertStringNotContainsString($none, $html, 'No views, no search, nothing to clear, and nothing of the old search.');
@@ -74,14 +74,14 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn('America/New_York');
         $this->respond('GET', '/api/v1/logEntries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'more']);
 
-        $html = (string) $this->get('/admin/log?from=2001-01-01&to=2001-02-01&level=error&personId='.self::PERSON_ID.'&id=Line0000')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/log?from=2001-01-01&before=2001-02-01&level=error&personId='.self::PERSON_ID.'&id=Line0000')->assertOk()->getContent();
 
-        $this->assertSame(['from' => '2001-01-01T05:00:00Z', 'to' => '2001-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'logEntryId' => 'Line0000', 'level' => 'error', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertSame(['from' => '2001-01-01T05:00:00Z', 'before' => '2001-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'logEntryId' => 'Line0000', 'level' => 'error', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
         $this->assertStringContainsString('>When: Jan 1, 2001 – Jan 31, 2001<', $html);
         $this->assertStringContainsString('>Level: Error and above<', $html);
         $this->assertStringContainsString('>Done by: '.self::PERSON_ID.'<', $html);
         $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line0000<#s', $html, 'A filter added under Add filter is drawn as its pill.');
-        $this->assertStringContainsString('href="http://localhost/admin/log?from=2001-01-01&amp;to=2001-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line0000&amp;cursor=more"', $html, 'The next page keeps the filters.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?from=2001-01-01&amp;before=2001-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line0000&amp;cursor=more"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="http://localhost/admin/log" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
@@ -116,7 +116,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn();
 
         $this->get('/admin/log?from=2030-01-01T08:00&level=everything&requestId=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/log');
-        $this->get('/admin/log?level=error&to=yesterday')->assertStatus(303)->assertRedirect('http://localhost/admin/log?level=error');
+        $this->get('/admin/log?level=error&before=yesterday')->assertStatus(303)->assertRedirect('http://localhost/admin/log?level=error');
 
         $this->assertSame([], $this->sent('GET', '/api/v1/logEntries'), 'The list is asked only at the address as mended.');
     }

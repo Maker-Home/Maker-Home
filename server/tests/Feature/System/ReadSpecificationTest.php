@@ -61,7 +61,7 @@ final class ReadSpecificationTest extends SystemTestCase
         $setSetting = substr($page, $start, (int) strpos($page, '</article>', $start) - $start);
         $this->assertStringContainsString('<code>settingKey (path)</code>', $setSetting);
         $this->assertStringContainsString('<code>secret</code>', $setSetting);
-        $this->assertStringContainsString('<code>isSet</code>', $setSetting);
+        $this->assertStringContainsString('<code>hasValue</code>', $setSetting);
         $this->assertStringContainsString('<code>updatedAt</code>', $setSetting);
         $this->assertStringContainsString('invalidArgument', $setSetting);
         $this->assertStringContainsString('id="catalogue-refusalCodes"', $page);

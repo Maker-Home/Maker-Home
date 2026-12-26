@@ -27,7 +27,7 @@ final readonly class AccountingPosting
      * @param  AccountingPostingState|string  $state  Where it stands.
      * @param  int  $tries  How many times it was tried.
      * @param  \DateTimeImmutable|null  $nextTryAt  When the job tries it again, for one that failed; null otherwise.
-     * @param  string|null  $lastFaultCode  The code of its last refusal; null where it has none since it was last posted.
+     * @param  string|null  $lastFaultCode  The code of its last refusal, a key of x-catalogues.refusalCodes; null where it has none since it was last posted.
      * @param  string|null  $lastFaultWords  Its last refusal, in the books' own words; null where it has none.
      * @param  string|null  $externalType  The books' type of the object it made; null until posted.
      * @param  string|null  $externalId  The books' id of it; null until posted.

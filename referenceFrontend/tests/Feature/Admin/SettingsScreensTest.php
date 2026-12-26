@@ -27,7 +27,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->respond('GET', '/api/v1/settings', 200, ['items' => [
             self::setting('organization.name', 'A sample place'),
             self::setting('signIn.tokenSeconds', 600, type: 'integer'),
-            self::setting('plugins.mail.key', null, secret: true, isSet: true),
+            self::setting('plugins.mail.key', null, secret: true, hasValue: true),
             self::setting('organization.colors', ['primary' => 'blue'], type: 'structured'),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
@@ -155,7 +155,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
             self::setting('keyVolumeFactor', 12000, type: 'integer'),
             self::setting('checkoutPaused', false, type: 'boolean'),
             self::setting('frontAddressHeader', ''),
-            self::setting('alertDestination', null, isSet: false),
+            self::setting('alertDestination', null, hasValue: false),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/settings')->assertOk();
@@ -297,13 +297,13 @@ final class SettingsScreensTest extends SystemScreenTestCase
      * @param  string  $key  Its key.
      * @param  string|int|bool|array<array-key, mixed>|\stdClass|null  $value  Its value, as JSON writes it.
      * @param  bool  $secret  Whether it is a secret.
-     * @param  bool  $isSet  Whether it is set.
+     * @param  bool  $hasValue  Whether it is set.
      * @param  string  $type  The type it is declared with.
      * @param  array<string, mixed>  $overrides  Fields to change, such as a default that is not the value.
      * @return array<string, mixed>
      */
-    private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text', array $overrides = []): array
+    private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $hasValue = true, string $type = 'text', array $overrides = []): array
     {
-        return ['etag' => '"r9eea4b9bb0ba3900c44bf53df6c5e28f"', ...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
+        return ['etag' => '"r9eea4b9bb0ba3900c44bf53df6c5e28f"', ...['key' => $key, 'secret' => $secret, 'hasValue' => $hasValue, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => $hasValue ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
     }
 }

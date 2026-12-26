@@ -317,10 +317,10 @@ use Illuminate\\Http\\Client\\Response;
 \$values = ['{}', '{"1":"one","2":"two"}', '{"bands":[{"name":"young","below":13},{}],"empty":{}}'];
 \$read = [];
 foreach (\$values as \$value) {
-    \$transport->answers[] = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"isSet":true,"type":"structured","keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":'.\$value.',"updatedAt":null,"default":{}}'));
+    \$transport->answers[] = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"hasValue":true,"type":"structured","keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":'.\$value.',"updatedAt":null,"default":{}}'));
     \$read[] = \$client->readSetting('sample')->value;
 }
-\$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"isSet":true,"type":"structured","keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":{},"updatedAt":null,"default":{}}'));
+\$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"hasValue":true,"type":"structured","keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":{},"updatedAt":null,"default":{}}'));
 foreach (\$read as \$value) {
     \$transport->answers[] = \$answer;
     \$client->setSetting('sample', new SetSettingRequest(\$value), '"r0123456789abcdef0123456789abcdef"');

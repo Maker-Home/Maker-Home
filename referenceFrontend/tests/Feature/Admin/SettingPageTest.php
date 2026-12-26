@@ -189,7 +189,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
         $this->respond('GET', '/api/v1/settings/backupStaleAfterHours', 200, self::setting('backupStaleAfterHours', 48, type: 'integer', overrides: ['default' => 26]));
-        $this->respond('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, isSet: false, type: 'integer'));
+        $this->respond('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, hasValue: false, type: 'integer'));
 
         $html = (string) $this->get('/admin/settings/backupStaleAfterHours')->assertOk()->getContent();
         $notSet = InPlace::part((string) $this->get('/admin/settings/signIn.tokenSeconds')->assertOk()->getContent(), ShowSetting::HEAD);
@@ -648,7 +648,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->signInHolding(...self::ADMIN);
         $page = 'http://localhost/admin/settings/organization.name';
         $this->reauthenticationNeededFor('DELETE', '/api/v1/settings/organization.name');
-        $this->respond('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, isSet: false));
+        $this->respond('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, hasValue: false));
         $this->refuse('DELETE', '/api/v1/settings/backupKeepCount', 404, 'notFound', 'There is no such setting.');
 
         $this->from($page.'?'.self::FROM)->delete($page, ['etag' => self::TAG, 'from' => '/admin/settings'])->assertRedirect($page.'?'.self::FROM);
@@ -734,12 +734,12 @@ final class SettingPageTest extends SystemScreenTestCase
     {
         $this->signInHolding(...self::ADMIN);
         $page = 'http://localhost/admin/settings/organization.name';
-        $this->respond('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, isSet: false));
+        $this->respond('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, hasValue: false));
 
         $this->call('DELETE', '/admin/settings/organization.name', ['etag' => self::TAG], [], [], InPlace::pressed(ShowSetting::DETAILS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->organizationIn();
-        $this->respond('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place', isSet: false));
+        $this->respond('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place', hasValue: false));
         $html = (string) $this->get($page, InPlace::read(ShowSetting::DETAILS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowSetting::DETAILS);
@@ -793,14 +793,14 @@ final class SettingPageTest extends SystemScreenTestCase
      * @param  string  $key  Its key.
      * @param  string|int|bool|array<array-key, mixed>|\stdClass|null  $value  Its value, as JSON writes it.
      * @param  bool  $secret  Whether it is a secret.
-     * @param  bool  $isSet  Whether it is set.
+     * @param  bool  $hasValue  Whether it is set.
      * @param  string  $type  The type it is declared with.
      * @param  array<string, mixed>  $overrides  Fields to change, such as a default that is not the value.
      * @return array<string, mixed>
      */
-    private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text', array $overrides = []): array
+    private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $hasValue = true, string $type = 'text', array $overrides = []): array
     {
-        return ['etag' => self::TAG, ...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
+        return ['etag' => self::TAG, ...['key' => $key, 'secret' => $secret, 'hasValue' => $hasValue, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => $hasValue ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
     }
 
     /**

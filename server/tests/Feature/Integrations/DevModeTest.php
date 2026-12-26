@@ -46,7 +46,7 @@ final class DevModeTest extends IntegrationsTestCase
             $read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'),
             $read->json('sections.0.settings.devMode'),
         ]);
-        $this->assertSame(['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether every call goes to the test account.', 'secret' => false, 'isSet' => true, 'value' => true, 'changeable' => false, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []], ApiTestCase::withoutTags($read->json('sections.0.settings.settings.4')), 'The setting reads as on and is not offered to be changed.');
+        $this->assertSame(['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether every call goes to the test account.', 'secret' => false, 'hasValue' => true, 'value' => true, 'changeable' => false, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []], ApiTestCase::withoutTags($read->json('sections.0.settings.settings.4')), 'The setting reads as on and is not offered to be changed.');
     }
 
     public function test_on_a_development_site_the_setting_reads_on_for_the_plugin_whatever_is_stored_and_cannot_be_saved_off(): void
@@ -81,7 +81,7 @@ final class DevModeTest extends IntegrationsTestCase
         $read = $this->callOperation('GET', $path, null, $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', $path.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(200);
 
-        $this->assertSame([false, null, true], [$before->json('sections.0.settings.settings.4.isSet'), $before->json('sections.0.settings.settings.4.value'), $before->json('sections.0.settings.settings.4.changeable')], 'It starts off, unset, as an ordinary setting.');
+        $this->assertSame([false, null, true], [$before->json('sections.0.settings.settings.4.hasValue'), $before->json('sections.0.settings.settings.4.value'), $before->json('sections.0.settings.settings.4.changeable')], 'It starts off, unset, as an ordinary setting.');
         $this->assertSame([true, false], [$on, $values->settingsOf($this->plugin($name))->boolean('sandbox')], 'Every call the plugin makes reads the setting through its context, made from these settings.');
         $this->assertSame([true, true, false], [$read->json('sections.0.settings.settings.4.value'), $read->json('sections.0.settings.settings.4.changeable'), $read->json('sections.0.settings.devMode')]);
     }

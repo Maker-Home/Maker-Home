@@ -19,7 +19,7 @@ final readonly class PluginSetting
      * @param  PluginSettingType|string  $type  Its type: what a value sent for it must be.
      * @param  string  $description  What it is, as the manifest describes it, for the screen.
      * @param  bool  $secret  Whether it is a secret.
-     * @param  bool  $isSet  Whether it has a value.
+     * @param  bool  $hasValue  Whether it has a value.
      * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again, and for a pick or a map of picks.
      * @param  bool  $changeable  Whether it may be changed on this site; false for the setting of a plugin's dev mode on a development site, which keeps it on. A screen does not offer it.
      * @param  string|null  $list  For a choice (INT-17), the plugin's list it is picked from, as `listPluginSettingChoices` takes it; null otherwise.
@@ -33,7 +33,7 @@ final readonly class PluginSetting
         public PluginSettingType|string $type,
         public string $description,
         public bool $secret,
-        public bool $isSet,
+        public bool $hasValue,
         public string|int|float|bool|null $value,
         public bool $changeable,
         public ?string $list,
@@ -57,7 +57,7 @@ final readonly class PluginSetting
             type: Decode::caseOrValue(PluginSettingType::class, Decode::asString(Decode::field($data, 'type'))),
             description: Decode::asString(Decode::field($data, 'description')),
             secret: Decode::asBool(Decode::field($data, 'secret')),
-            isSet: Decode::asBool(Decode::field($data, 'isSet')),
+            hasValue: Decode::asBool(Decode::field($data, 'hasValue')),
             value: (Decode::field($data, 'value')) === null ? null : Decode::asScalar(Decode::field($data, 'value')),
             changeable: Decode::asBool(Decode::field($data, 'changeable')),
             list: (Decode::field($data, 'list')) === null ? null : Decode::asString(Decode::field($data, 'list')),
@@ -80,7 +80,7 @@ final readonly class PluginSetting
         $fields['type'] = ($this->type instanceof PluginSettingType ? $this->type->value : $this->type);
         $fields['description'] = $this->description;
         $fields['secret'] = $this->secret;
-        $fields['isSet'] = $this->isSet;
+        $fields['hasValue'] = $this->hasValue;
         $fields['value'] = $this->value;
         $fields['changeable'] = $this->changeable;
         $fields['list'] = $this->list;

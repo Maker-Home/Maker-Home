@@ -26,8 +26,8 @@ final class ReadSettingTest extends SystemTestCase
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 8], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $stored = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
 
-        $this->assertEquals(['key' => $setting->name, 'group' => 'sysSettings', 'secret' => false, 'isSet' => false, 'type' => 'integer', 'keyed' => false, 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'value' => 7, 'updatedAt' => null, 'default' => 7], self::withoutTags($default->assertStatus(200)->json()));
-        $stored->assertStatus(200)->assertJson(['isSet' => true, 'value' => 8, 'default' => 7]);
+        $this->assertEquals(['key' => $setting->name, 'group' => 'sysSettings', 'secret' => false, 'hasValue' => false, 'type' => 'integer', 'keyed' => false, 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'value' => 7, 'updatedAt' => null, 'default' => 7], self::withoutTags($default->assertStatus(200)->json()));
+        $stored->assertStatus(200)->assertJson(['hasValue' => true, 'value' => 8, 'default' => 7]);
         $this->assertSame('no-store', $stored->headers->get('Cache-Control'));
     }
 
@@ -45,7 +45,7 @@ final class ReadSettingTest extends SystemTestCase
             $this->assertInstanceOf(\stdClass::class, $answer);
             $this->assertInstanceOf(\stdClass::class, $answer->value, "{$name} answers an object, not a list.");
             $this->assertEquals(new \stdClass, $answer->default, "{$name}'s default is an empty object.");
-            $this->assertSame($stored, $answer->isSet);
+            $this->assertSame($stored, $answer->hasValue);
             if (! $stored) {
                 $this->assertEquals(new \stdClass, $answer->value, "{$name} with nothing stored answers an empty object.");
             }
@@ -60,7 +60,7 @@ final class ReadSettingTest extends SystemTestCase
 
         $response = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
 
-        $response->assertStatus(200)->assertJson(['secret' => true, 'isSet' => false, 'value' => null]);
+        $response->assertStatus(200)->assertJson(['secret' => true, 'hasValue' => false, 'value' => null]);
         $this->assertStringNotContainsString('not-a-real-default', (string) $response->getContent());
     }
 }

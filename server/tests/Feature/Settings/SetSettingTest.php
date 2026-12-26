@@ -30,7 +30,7 @@ final class SetSettingTest extends SystemTestCase
 
         $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'after'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
-        $response->assertStatus(200)->assertJson(['key' => $setting->name, 'secret' => false, 'isSet' => true, 'type' => 'text', 'value' => 'after']);
+        $response->assertStatus(200)->assertJson(['key' => $setting->name, 'secret' => false, 'hasValue' => true, 'type' => 'text', 'value' => 'after']);
         $this->assertNotNull($response->json('updatedAt'));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame('"after"', DB::table('settings')->where('name', $setting->name)->value('value'));
@@ -49,7 +49,7 @@ final class SetSettingTest extends SystemTestCase
 
         $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
-        $response->assertStatus(200)->assertJson(['secret' => true, 'isSet' => true, 'value' => null]);
+        $response->assertStatus(200)->assertJson(['secret' => true, 'hasValue' => true, 'value' => null]);
         $this->assertStringNotContainsString($secret, (string) $response->getContent());
         $row = DB::table('settings')->where('name', $setting->name)->first();
         $this->assertNotNull($row);

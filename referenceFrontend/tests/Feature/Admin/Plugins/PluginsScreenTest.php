@@ -346,8 +346,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $unset = self::plugin(['settings' => [
-            ['key' => 'accountId', 'etag' => '"rbda7f572a20a69e0dc496c6ab0e4fd46"', 'type' => 'integer', 'description' => 'The number of the account at the outside system.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
-            ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether calls go to the test sandbox.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'accountId', 'etag' => '"rbda7f572a20a69e0dc496c6ab0e4fd46"', 'type' => 'integer', 'description' => 'The number of the account at the outside system.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether calls go to the test sandbox.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true],
         ]]);
         $this->api->respond('GET', self::PLUGIN_PATH, 200, $unset);
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
@@ -404,10 +404,10 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $changedMeanwhile = self::plugin(['settings' => [
-            ['key' => 'senderAddress', 'etag' => '"rdf8e4aaf1c853fcf6e635e328cc6fb8b"', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'another@example.org', 'changeable' => true],
-            ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the outside system gave.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true],
-            ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10, 'changeable' => true],
-            ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => false, 'changeable' => true],
+            ['key' => 'senderAddress', 'etag' => '"rdf8e4aaf1c853fcf6e635e328cc6fb8b"', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'hasValue' => true, 'value' => 'another@example.org', 'changeable' => true],
+            ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the outside system gave.', 'secret' => true, 'hasValue' => true, 'value' => null, 'changeable' => true],
+            ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'hasValue' => true, 'value' => 10, 'changeable' => true],
+            ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'hasValue' => true, 'value' => false, 'changeable' => true],
         ]]);
         $this->api->respond('GET', self::PLUGIN_PATH, 200, $changedMeanwhile);
         $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 200, $changedMeanwhile);
@@ -436,8 +436,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $settings = [
-            ['key' => 'pin', 'etag' => '"r3648233ac41e7b147350314bf8b7da34"', 'type' => 'integer', 'description' => 'The account\'s number, kept secret.', 'secret' => true, 'isSet' => false, 'value' => null, 'changeable' => true],
-            ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10, 'changeable' => true],
+            ['key' => 'pin', 'etag' => '"r3648233ac41e7b147350314bf8b7da34"', 'type' => 'integer', 'description' => 'The account\'s number, kept secret.', 'secret' => true, 'hasValue' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'hasValue' => true, 'value' => 10, 'changeable' => true],
         ];
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => $settings]));
         $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin(['settings' => $settings]));
@@ -835,11 +835,11 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     private static function unsetSettings(): array
     {
         return [
-            ['key' => 'accountId', 'etag' => '"rbda7f572a20a69e0dc496c6ab0e4fd46"', 'type' => 'integer', 'description' => 'The account at the source.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
-            ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether calls go to the sandbox.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
-            ['key' => 'rate', 'etag' => '"rb398a0eb769c887993291036c608baa9"', 'type' => 'number', 'description' => 'Calls a second.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
-            ['key' => 'webhookUrl', 'etag' => '"r0fae3bf37f55ea3f5b3853229b79ef36"', 'type' => 'url', 'description' => 'Where the source is called.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
-            ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the source gave.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true],
+            ['key' => 'accountId', 'etag' => '"rbda7f572a20a69e0dc496c6ab0e4fd46"', 'type' => 'integer', 'description' => 'The account at the source.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether calls go to the sandbox.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'rate', 'etag' => '"rb398a0eb769c887993291036c608baa9"', 'type' => 'number', 'description' => 'Calls a second.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'webhookUrl', 'etag' => '"r0fae3bf37f55ea3f5b3853229b79ef36"', 'type' => 'url', 'description' => 'Where the source is called.', 'secret' => false, 'hasValue' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the source gave.', 'secret' => true, 'hasValue' => true, 'value' => null, 'changeable' => true],
         ];
     }
 
@@ -875,10 +875,10 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
             'abilities' => ['bounceReports'],
             'settings' => [
-                ['key' => 'senderAddress', 'etag' => '"rdf8e4aaf1c853fcf6e635e328cc6fb8b"', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'sender@example.org', 'changeable' => true],
-                ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the outside system gave.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true],
-                ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10, 'changeable' => true],
-                ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => true, 'changeable' => true],
+                ['key' => 'senderAddress', 'etag' => '"rdf8e4aaf1c853fcf6e635e328cc6fb8b"', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'hasValue' => true, 'value' => 'sender@example.org', 'changeable' => true],
+                ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the outside system gave.', 'secret' => true, 'hasValue' => true, 'value' => null, 'changeable' => true],
+                ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'hasValue' => true, 'value' => 10, 'changeable' => true],
+                ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'hasValue' => true, 'value' => true, 'changeable' => true],
             ],
             'leastAuthority' => 'A key that can only send mail.',
             'incomingWebhookUrl' => 'https://server.mh.test/api/v1/plugins/'.self::PLUGIN_ID.'/incomingWebhooks',

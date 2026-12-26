@@ -53,7 +53,7 @@ final readonly class LogList
             routeName: self::ROUTE,
             operation: self::OPERATION,
             filters: [
-                ListFilter::days('from', 'to', 'When')->asMoments()->withPreset('datePreset')->shownFromStart(),
+                ListFilter::days('from', 'before', 'When')->asMoments()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::choice('level', 'Level', $levels)->shownFromStart(),
                 ListFilter::text('requestId', 'Request id')->shownFromStart(),
                 ListFilter::text('personId', 'Done by')->shownFromStart(),
@@ -74,7 +74,7 @@ final readonly class LogList
 
         return $this->pool->listLogEntries(
             from: $query->moment('from', $zone),
-            to: $query->moment('to', $zone),
+            before: $query->moment('before', $zone),
             datePreset: $query->preset('datePreset')?->value,
             requestId: $query->get('requestId'),
             personId: $query->get('personId'),

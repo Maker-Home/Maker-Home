@@ -97,10 +97,10 @@ final class AccessRecordListReportTest extends ReportsTestCase
             ['areaId' => $top['id'], 'allowed' => 'false'],
             ['areaId' => $top['id'], 'reason' => 'credentialUnknown'],
             ['areaId' => $top['id'], 'reason' => 'suspended'],
-            ['areaId' => $top['id'], 'checkedAtFrom' => $middle],
-            ['areaId' => $top['id'], 'checkedAtBefore' => $middle],
-            ['areaId' => $top['id'], 'checkedAtPreset' => 'today'],
-            ['areaId' => $top['id'], 'checkedAtPreset' => 'last7Days'],
+            ['areaId' => $top['id'], 'checkedFrom' => $middle],
+            ['areaId' => $top['id'], 'checkedBefore' => $middle],
+            ['areaId' => $top['id'], 'checkedPreset' => 'today'],
+            ['areaId' => $top['id'], 'checkedPreset' => 'last7Days'],
         ];
         foreach ($filters as $filter) {
             $listed = (array) $this->callOperation('GET', '/api/v1/accessRecords?'.http_build_query([...$filter, 'limit' => 100]), null, $admin)->assertStatus(200)->json('items');
@@ -112,7 +112,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertSame([false, true, true, false], array_column($rows, 'allowed'));
         $this->assertSame(['credentialUnknown', null, null, 'suspended'], array_column($rows, 'reason'));
         $this->assertSame([null, 'badge', 'accessCard', 'badge'], array_column($rows, 'credentialType'));
-        $this->assertCount(3, $this->rows($this->runReport(['areaId' => $top['id'], 'checkedAtPreset' => 'today'], $admin)), 'A preset is resolved on the run\'s day.');
+        $this->assertCount(3, $this->rows($this->runReport(['areaId' => $top['id'], 'checkedPreset' => 'today'], $admin)), 'A preset is resolved on the run\'s day.');
     }
 
     public function test_the_report_leaves_the_asks_out_unless_its_filter_asks_for_them_as_the_list_gives_them(): void
@@ -156,7 +156,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->entry($this->people->person(), ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now());
         [, $admin] = $this->signedIn(self::READS);
 
-        foreach (['personId' => 'not-an-id', 'checkedAtFrom' => 'yesterday', 'checkedAtBefore' => 'soon'] as $field => $value) {
+        foreach (['personId' => 'not-an-id', 'checkedFrom' => 'yesterday', 'checkedBefore' => 'soon'] as $field => $value) {
             $this->callOperation('GET', '/api/v1/accessRecords?'.http_build_query(['areaId' => $area['id'], $field => $value]), null, $admin)->assertStatus(400);
             $this->assertSame([], $this->rows($this->runReport(['areaId' => $area['id'], $field => $value], $admin)), $field);
         }
@@ -263,7 +263,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $nobodyMoments = [$nobodyAt->utc()->format('Y-m-d H:i:s.u'), $nobodyAt->addMicroseconds(7)->utc()->format('Y-m-d H:i:s.u')];
         $this->entry(null, ['tool_id' => $tool['key'], 'area_id' => null], $nobodyAt, false, AccessReason::CredentialUnknown, null, $reader['keyRow']);
         $this->entry(null, ['tool_id' => null, 'area_id' => $area['key']], $nobodyAt->addMicroseconds(7), false, AccessReason::CredentialUnknown, null, $reader['keyRow']);
-        $window = ['checkedAtFrom' => $nobodyAt->subSecond()->utc()->format('Y-m-d\TH:i:s\Z'), 'checkedAtBefore' => $nobodyAt->addSeconds(2)->utc()->format('Y-m-d\TH:i:s\Z')];
+        $window = ['checkedFrom' => $nobodyAt->subSecond()->utc()->format('Y-m-d\TH:i:s\Z'), 'checkedBefore' => $nobodyAt->addSeconds(2)->utc()->format('Y-m-d\TH:i:s\Z')];
         $names = ['tool' => $this->stored(Tool::class)->whereKey($tool['key'])->value('name'), 'area' => $this->stored(AreaRecord::class)->whereKey($area['key'])->value('name'), 'hardware' => $this->stored(Hardware::class)->where('public_id', $reader['id'])->value('name')];
         $columns = ['tool' => Permission::AccessToolView, 'area' => Permission::AccessAreaView, 'hardware' => Permission::AccessHardwareView];
         $base = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData];

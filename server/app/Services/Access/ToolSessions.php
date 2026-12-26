@@ -363,11 +363,11 @@ final readonly class ToolSessions
         if ($filters->open !== null) {
             self::whereOpen($query, $this->clock->now(), $filters->open);
         }
-        if ($filters->startedAtFrom !== null) {
-            $query->where('started_at', '>=', $filters->startedAtFrom->format(IntegrationKey::MOMENT_FORMAT));
+        if ($filters->startedFrom !== null) {
+            $query->where('started_at', '>=', $filters->startedFrom->format(IntegrationKey::MOMENT_FORMAT));
         }
-        if ($filters->startedAtBefore !== null) {
-            $query->where('started_at', '<', $filters->startedAtBefore->format(IntegrationKey::MOMENT_FORMAT));
+        if ($filters->startedBefore !== null) {
+            $query->where('started_at', '<', $filters->startedBefore->format(IntegrationKey::MOMENT_FORMAT));
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderByDesc('started_at')->orderByDesc('public_id');

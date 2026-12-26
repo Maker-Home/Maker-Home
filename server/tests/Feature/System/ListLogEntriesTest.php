@@ -69,10 +69,10 @@ final class ListLogEntriesTest extends SystemTestCase
         $base = '/api/v1/logEntries?personId='.$personId;
         $zone = new \DateTimeZone('-05:00');
 
-        $inZ = $this->callOperation('GET', $base.'&from='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z').'&to='.$now->addMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
-        $inOffset = $this->callOperation('GET', $base.'&from='.urlencode($now->subMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')).'&to='.urlencode($now->addMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')), headers: $as);
+        $inZ = $this->callOperation('GET', $base.'&from='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z').'&before='.$now->addMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
+        $inOffset = $this->callOperation('GET', $base.'&from='.urlencode($now->subMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')).'&before='.urlencode($now->addMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')), headers: $as);
         $fromOnly = $this->callOperation('GET', $base.'&from='.urlencode($now->subMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')), headers: $as);
-        $toOnly = $this->callOperation('GET', $base.'&to='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
+        $toOnly = $this->callOperation('GET', $base.'&before='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
 
         $this->assertSame(['inside '.$tag], array_column((array) $inZ->assertStatus(200)->json('items'), 'message'));
         $this->assertSame(['inside '.$tag], array_column((array) $inOffset->assertStatus(200)->json('items'), 'message'));
@@ -92,7 +92,7 @@ final class ListLogEntriesTest extends SystemTestCase
             $log->write(new LogLine($now->addDays($days)->utc()->toDateTimeImmutable(), LogLevel::Info, $message.' '.$tag, null, $personId, []));
         }
         $base = '/api/v1/logEntries?personId='.$personId;
-        $bounds = $this->app->make(OrganizationDays::class)->moments('from', 'to', 0, 0);
+        $bounds = $this->app->make(OrganizationDays::class)->moments('from', 'before', 0, 0);
         $messages = fn (string $query): array => array_column((array) $this->callOperation('GET', $base.'&'.$query, headers: $as)->assertStatus(200)->json('items'), 'message');
 
         $this->assertSame(['today '.$tag], $messages('datePreset=today'));

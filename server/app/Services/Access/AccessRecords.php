@@ -203,11 +203,11 @@ final readonly class AccessRecords
         if ($filters->agreementsNotAsked !== null) {
             $query->where('agreements_not_asked', $filters->agreementsNotAsked);
         }
-        if ($filters->checkedAtFrom !== null) {
-            $query->where('checked_at', '>=', $filters->checkedAtFrom->format(IntegrationKey::MOMENT_FORMAT));
+        if ($filters->checkedFrom !== null) {
+            $query->where('checked_at', '>=', $filters->checkedFrom->format(IntegrationKey::MOMENT_FORMAT));
         }
-        if ($filters->checkedAtBefore !== null) {
-            $query->where('checked_at', '<', $filters->checkedAtBefore->format(IntegrationKey::MOMENT_FORMAT));
+        if ($filters->checkedBefore !== null) {
+            $query->where('checked_at', '<', $filters->checkedBefore->format(IntegrationKey::MOMENT_FORMAT));
         }
 
         return $query->orderByDesc('checked_at')->orderByDesc('id');

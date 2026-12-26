@@ -59,7 +59,7 @@ final class RecurringItemListReportTest extends ReportsTestCase
         $soon = (new \DateTimeImmutable($this->app->make(MembershipDays::class)->today()))->modify('+30 days')->format('Y-m-d');
 
         $itemId = $item->public_id;
-        foreach ([['itemId' => $itemId], ['itemId' => $itemId, 'state' => 'active'], ['itemId' => $itemId, 'state' => 'expired'], ['itemId' => $itemId, 'expiringBefore' => $soon], ['itemId' => $itemId, 'included' => 'false'], ['itemId' => $itemId, 'included' => 'true'], ['itemId' => $itemId, 'billedBy' => 'importSource'], ['itemId' => $itemId, 'billedBy' => 'here']] as $filters) {
+        foreach ([['itemId' => $itemId], ['itemId' => $itemId, 'state' => 'active'], ['itemId' => $itemId, 'state' => 'expired'], ['itemId' => $itemId, 'until' => $soon], ['itemId' => $itemId, 'included' => 'false'], ['itemId' => $itemId, 'included' => 'true'], ['itemId' => $itemId, 'billedBy' => 'importSource'], ['itemId' => $itemId, 'billedBy' => 'here']] as $filters) {
             $listed = (array) $this->callOperation('GET', '/api/v1/recurringItems?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200)->json('items');
             $rows = $this->rows($this->runReport($filters, $admin));
             $what = 'The report keeps to the list under '.json_encode($filters);
@@ -99,8 +99,8 @@ final class RecurringItemListReportTest extends ReportsTestCase
         $this->holdings->brought($this->people->person(), $this->items->term($item, PlanTerm::Yearly), null);
         [, $admin] = $this->signedIn(self::READS_ALL);
 
-        $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$item->public_id.'&expiringBefore=tomorrow', null, $admin)->assertStatus(400);
-        $this->assertSame([], $this->rows($this->runReport(['itemId' => $item->public_id, 'expiringBefore' => 'tomorrow'], $admin)));
+        $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$item->public_id.'&until=tomorrow', null, $admin)->assertStatus(400);
+        $this->assertSame([], $this->rows($this->runReport(['itemId' => $item->public_id, 'until' => 'tomorrow'], $admin)));
         $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$this->unknownId()->value, null, $admin)->assertStatus(200)->assertJsonPath('items', []);
         $this->assertSame([], $this->rows($this->runReport(['itemId' => $this->unknownId()->value], $admin)), 'An item not on file keeps every holding out.');
     }

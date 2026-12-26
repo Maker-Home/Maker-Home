@@ -124,8 +124,8 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
             new ReportParameter('allowed', 'Only the checks that allowed, with true; only those that refused, with false.', ['true', 'false']),
             new ReportParameter('reason', 'Only the checks refused for this reason.', array_values(array_map(static fn (AccessReason $reason): string => $reason->value, array_filter(AccessReason::cases(), static fn (AccessReason $reason): bool => $reason !== AccessReason::None)))),
             new ReportParameter('agreementsNotAsked', 'Only the checks that let in a member who came from the import without asking the agreements the place requires, with true; only the others, with false.', ['true', 'false']),
-            new ReportParameter('checkedAtFrom', 'Only the checks answered at or after this moment, written as ISO 8601 with its offset.'),
-            new ReportParameter('checkedAtBefore', 'Only the checks answered before this moment, written as ISO 8601 with its offset.'),
+            new ReportParameter('checkedFrom', 'Only the checks answered at or after this moment, written as ISO 8601 with its offset.'),
+            new ReportParameter('checkedBefore', 'Only the checks answered before this moment, written as ISO 8601 with its offset.'),
             ReportParameter::datePreset(ListAccessRecordsRequest::class),
         ];
     }
@@ -327,8 +327,8 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
             $piece,
             $allowed === null ? null : $allowed === 'true',
             $reason === null ? null : AccessReason::from($reason),
-            ListFilters::moment($query->parameter('checkedAtFrom')),
-            ListFilters::moment($query->parameter('checkedAtBefore')),
+            ListFilters::moment($query->parameter('checkedFrom')),
+            ListFilters::moment($query->parameter('checkedBefore')),
             action: $action === null ? AccessAction::Start : AccessAction::from($action),
             agreementsNotAsked: $notAsked === null ? null : $notAsked === 'true',
         );

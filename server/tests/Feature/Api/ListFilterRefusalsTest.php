@@ -110,7 +110,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
         $this->assertContains('listPeople sort=createdAt', $checked);
         $this->assertContains('listAccessRecords toolId', $checked);
         $this->assertContains('listItemWaitlistEntries state', $checked);
-        $this->assertContains('listRecurringItems expiringBefore', $checked);
+        $this->assertContains('listRecurringItems until', $checked);
         $this->assertContains('listSessions firstOfRunId', $checked);
         $this->assertContains('readPersonNeighbors savedMethod', $checked, 'A neighbors read whose record the key reaches refuses the filter itself.');
         $this->assertNotContains('listPeople sort=legalName', $unreached);

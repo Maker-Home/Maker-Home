@@ -52,8 +52,8 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->assertSame([$paymentId], array_column($listed, 'id'));
         $this->callOperation('GET', '/api/v1/personEarnings?personId='.$teacher->public_id.'&status=paid', headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
         $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId, headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 8000)->assertJsonCount(2, 'earnings');
-        $this->callOperation('GET', '/api/v1/personPayments?paidFrom='.$this->today().'&paidUntil='.$this->today().'&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/personPayments?paidUntil=2000-01-01&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/personPayments?from='.$this->today().'&until='.$this->today().'&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', '/api/v1/personPayments?until=2000-01-01&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 
     public function test_each_refusal_changes_nothing(): void

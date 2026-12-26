@@ -109,8 +109,8 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertSame([$thirdId], $this->ids($this->list('areaId='.$top.'&allowed=false', $as)));
         $this->assertSame([$thirdId], $this->ids($this->list('areaId='.$top.'&reason=credentialUnknown', $as)));
         $this->assertSame([], $this->ids($this->list('areaId='.$top.'&reason=suspended', $as)));
-        $this->assertSame([$thirdId, $secondId], $this->ids($this->list('areaId='.$top.'&checkedAtFrom='.urlencode($second), $as)));
-        $this->assertSame([$firstId], $this->ids($this->list('areaId='.$top.'&checkedAtBefore='.urlencode($second), $as)));
+        $this->assertSame([$thirdId, $secondId], $this->ids($this->list('areaId='.$top.'&checkedFrom='.urlencode($second), $as)));
+        $this->assertSame([$firstId], $this->ids($this->list('areaId='.$top.'&checkedBefore='.urlencode($second), $as)));
 
         foreach (['personId', 'toolId', 'areaId', 'hardwareId'] as $field) {
             $this->assertSame([], $this->ids($this->list($field.'='.$this->ids->next()->value, $as)), $field.' that names nothing keeps nothing.');
@@ -297,10 +297,10 @@ final class ListAccessRecordsTest extends AreasTestCase
         $as = $this->recordReader()['headers'];
         $days = $this->app->make(OrganizationDays::class);
 
-        $today = $this->ids($this->list('areaId='.$top.'&checkedAtPreset=today', $as));
+        $today = $this->ids($this->list('areaId='.$top.'&checkedPreset=today', $as));
         $this->assertCount(1, $today);
-        $this->assertSame($this->ids($this->list('areaId='.$top.'&'.$days->moments('checkedAtFrom', 'checkedAtBefore', 0, 0), $as)), $today);
-        $this->assertCount(2, $this->ids($this->list('areaId='.$top.'&checkedAtPreset=last7Days', $as)));
+        $this->assertSame($this->ids($this->list('areaId='.$top.'&'.$days->moments('checkedFrom', 'checkedBefore', 0, 0), $as)), $today);
+        $this->assertCount(2, $this->ids($this->list('areaId='.$top.'&checkedPreset=last7Days', $as)));
     }
 
     public function test_the_place_and_the_hardware_are_named_to_a_caller_who_may_not_read_them(): void

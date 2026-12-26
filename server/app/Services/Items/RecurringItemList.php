@@ -131,7 +131,7 @@ final readonly class RecurringItemList
         return new RecurringItemFilter(
             itemKey: $itemKey,
             state: $filters->state,
-            expiringBefore: $filters->expiringBefore,
+            until: $filters->until,
             included: $filters->included,
             billedBy: $filters->billedBy,
             words: $filters->words,

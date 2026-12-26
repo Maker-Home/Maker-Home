@@ -25,8 +25,8 @@ final readonly class AccessRecordFilters
      * @param  ?Hardware  $hardware  Only entries this piece of hardware asked for; null for any.
      * @param  ?bool  $allowed  Only entries that allowed, or only those that refused; null for both.
      * @param  ?AccessReason  $reason  Only entries refused for this reason; null for any.
-     * @param  ?\DateTimeImmutable  $checkedAtFrom  Only entries answered at or after this moment; null for no bound.
-     * @param  ?\DateTimeImmutable  $checkedAtBefore  Only entries answered before this moment; null for no bound.
+     * @param  ?\DateTimeImmutable  $checkedFrom  Only entries answered at or after this moment; null for no bound.
+     * @param  ?\DateTimeImmutable  $checkedBefore  Only entries answered before this moment; null for no bound.
      * @param  ?list<int>  $sessionPasses  Only entries of these session passes, by row key; null for any.
      * @param  ?AccessAction  $action  Only entries made with this action; null for any.
      * @param  ?int  $unlocksOfSession  Beside the entries the other filters keep, the unlock entries naming this session, by its row key; null for none.
@@ -40,8 +40,8 @@ final readonly class AccessRecordFilters
         public ?Hardware $hardware = null,
         public ?bool $allowed = null,
         public ?AccessReason $reason = null,
-        public ?\DateTimeImmutable $checkedAtFrom = null,
-        public ?\DateTimeImmutable $checkedAtBefore = null,
+        public ?\DateTimeImmutable $checkedFrom = null,
+        public ?\DateTimeImmutable $checkedBefore = null,
         public ?array $sessionPasses = null,
         public ?AccessAction $action = null,
         public ?int $unlocksOfSession = null,

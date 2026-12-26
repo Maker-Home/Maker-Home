@@ -15,11 +15,11 @@ use App\Support\Contract\Filter;
  * paid from one day and until another, where asked, and the page.
  */
 #[Describes('Only the payments to this instructor. An id that names nobody lists nothing.', field: 'personId')]
-#[Describes('Only the payments made on this day or later, in the organization\'s time zone.', field: 'paidFrom')]
-#[Describes('Only the payments made on this day or earlier, in the organization\'s time zone.', field: 'paidUntil')]
+#[Describes('Only the payments made on this day or later, in the organization\'s time zone.', field: 'from')]
+#[Describes('Only the payments made on this day or earlier, in the organization\'s time zone.', field: 'until')]
 #[Filter('personId', reads: 'person')]
-#[Filter('paidFrom', reads: 'paidOn')]
-#[Filter('paidUntil', reads: 'paidOn')]
+#[Filter('from', reads: 'paidOn')]
+#[Filter('until', reads: 'paidOn')]
 final class ListAllPersonPaymentsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -34,8 +34,8 @@ final class ListAllPersonPaymentsRequest extends ApiRequest
     {
         return [
             'personId' => ['sometimes', 'string', LedgerFields::ID_PATTERN],
-            'paidFrom' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
-            'paidUntil' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
+            'from' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
+            'until' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
             ...$this->pageRules(),
         ];
     }
@@ -53,9 +53,9 @@ final class ListAllPersonPaymentsRequest extends ApiRequest
     /**
      * The first day asked for, `Y-m-d`; null where none was sent.
      */
-    public function paidFrom(): ?string
+    public function from(): ?string
     {
-        $value = $this->validated('paidFrom');
+        $value = $this->validated('from');
 
         return is_string($value) ? $value : null;
     }
@@ -63,9 +63,9 @@ final class ListAllPersonPaymentsRequest extends ApiRequest
     /**
      * The last day asked for, `Y-m-d`; null where none was sent.
      */
-    public function paidUntil(): ?string
+    public function until(): ?string
     {
-        $value = $this->validated('paidUntil');
+        $value = $this->validated('until');
 
         return is_string($value) ? $value : null;
     }

@@ -96,8 +96,8 @@ final readonly class ListAccessRecords
             $piece,
             $request->allowed(),
             $request->reason(),
-            $request->checkedAtFrom($this->ranges),
-            $request->checkedAtBefore($this->ranges),
+            $request->checkedFrom($this->ranges),
+            $request->checkedBefore($this->ranges),
             action: $request->action(),
             agreementsNotAsked: $request->agreementsNotAsked(),
         ));

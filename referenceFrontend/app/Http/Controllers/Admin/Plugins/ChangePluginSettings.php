@@ -128,7 +128,7 @@ final readonly class ChangePluginSettings
             $text = $typed[$setting->key] ?? null;
             $type = self::fieldType($setting);
             if ($setting->secret) {
-                if (in_array($setting->key, $cleared, true) && $setting->isSet) {
+                if (in_array($setting->key, $cleared, true) && $setting->hasValue) {
                     $changes[$setting->key] = null;
                 } elseif ($text !== null && $text !== '') {
                     $changes[$setting->key] = self::typedAs($type, $text);

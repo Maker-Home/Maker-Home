@@ -10,6 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Accounting\AccountingPayeeType;
 use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\WorkingTable;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
@@ -226,10 +227,10 @@ final readonly class AccountingPostings implements PersonReferenceHolder
      *
      * @param  AccountingPostingRow  $posting  The posting.
      * @param  AccountingPostingState  $state  Failed, needs a person, or deleted there.
-     * @param  string  $code  The refusal's code.
+     * @param  RefusalCode  $code  The refusal's code.
      * @param  string  $words  The refusal, in the books' words.
      */
-    public function refused(AccountingPostingRow $posting, AccountingPostingState $state, string $code, string $words): void
+    public function refused(AccountingPostingRow $posting, AccountingPostingState $state, RefusalCode $code, string $words): void
     {
         $tries = $posting->tries + 1;
         $wait = min(self::LONGEST_WAIT_SECONDS, self::FIRST_WAIT_SECONDS * (2 ** min(20, $tries - 1)));
@@ -237,7 +238,7 @@ final readonly class AccountingPostings implements PersonReferenceHolder
             'state' => $state->value,
             'tries' => $tries,
             'next_try_at' => $state === AccountingPostingState::Failed ? CarbonImmutable::instance($this->clock->now())->addSeconds($wait) : null,
-            'last_fault_code' => $code,
+            'last_fault_code' => $code->value,
             'last_fault_words' => mb_substr($words, 0, 2000),
         ]);
     }

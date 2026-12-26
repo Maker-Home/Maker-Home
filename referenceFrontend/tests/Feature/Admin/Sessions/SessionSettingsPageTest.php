@@ -423,7 +423,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
      */
     private static function answer(string $key, string $type, bool|string $value): array
     {
-        return ['key' => $key, 'etag' => self::etag($key), 'secret' => false, 'isSet' => true, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => A::MOMENT, 'default' => $value];
+        return ['key' => $key, 'etag' => self::etag($key), 'secret' => false, 'hasValue' => true, 'type' => $type, 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false, 'value' => $value, 'updatedAt' => A::MOMENT, 'default' => $value];
     }
 
     /**

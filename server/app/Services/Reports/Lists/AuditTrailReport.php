@@ -99,7 +99,7 @@ final readonly class AuditTrailReport implements ReportDefinition
     {
         return [
             new ReportParameter('from', 'Only entries at or after this moment, written as ISO 8601 with its offset.'),
-            new ReportParameter('to', 'Only entries before this moment, written as ISO 8601 with its offset.'),
+            new ReportParameter('before', 'Only entries before this moment, written as ISO 8601 with its offset.'),
             ReportParameter::datePreset(ListAuditEntriesRequest::class),
             new ReportParameter('actorPersonId', 'Only what this person did, by their id.'),
             new ReportParameter('actorOrigin', 'Only what work that started in one of these places did, by their values with a comma between: request for a call to the API or a sign-in page, commandLine for a command run on the server, job for a queued or scheduled job, import for an import. Left out for every origin.'),
@@ -264,7 +264,7 @@ final readonly class AuditTrailReport implements ReportDefinition
 
         return new AuditFilter(
             from: ListFilters::moment($query->parameter('from')),
-            to: ListFilters::before(ListFilters::moment($query->parameter('to')), $query->at),
+            to: ListFilters::before(ListFilters::moment($query->parameter('before')), $query->at),
             actorPersonId: $actor,
             actorOrigins: ListAuditEntriesRequest::actorOrigins($query->parameter('actorOrigin')),
             integrationKeyId: $query->parameter('integrationKeyId'),

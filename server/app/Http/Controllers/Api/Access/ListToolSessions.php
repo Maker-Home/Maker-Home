@@ -86,8 +86,8 @@ final readonly class ListToolSessions
             $person,
             $tool,
             $request->open(),
-            $request->startedAtFrom($this->ranges),
-            $request->startedAtBefore($this->ranges),
+            $request->startedFrom($this->ranges),
+            $request->startedBefore($this->ranges),
         ));
         if ($page instanceof Refusal) {
             return $page;

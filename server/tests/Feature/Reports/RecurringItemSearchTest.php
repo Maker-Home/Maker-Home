@@ -99,7 +99,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
 
         $this->assertSame([$current->public_id, $lapsed->public_id], $this->listed(['search' => $word, 'itemId' => $itemId], $admin));
         $this->assertSame([$current->public_id], $this->listed(['search' => $word, 'itemId' => $itemId, 'state' => 'active'], $admin));
-        $this->assertSame([$current->public_id], $this->listed(['search' => $word, 'itemId' => $itemId, 'expiringBefore' => $soon], $admin));
+        $this->assertSame([$current->public_id], $this->listed(['search' => $word, 'itemId' => $itemId, 'until' => $soon], $admin));
         $this->assertSame([$current->public_id, $lapsed->public_id], $this->listed(['search' => $word, 'itemId' => $itemId, 'included' => 'false'], $admin));
         $this->assertSame([], $this->listed(['search' => $word, 'itemId' => $itemId, 'included' => 'true'], $admin));
         $this->assertSame([$current->public_id, $lapsed->public_id], $this->listed(['search' => $word, 'itemId' => $itemId, 'billedBy' => 'importSource'], $admin));

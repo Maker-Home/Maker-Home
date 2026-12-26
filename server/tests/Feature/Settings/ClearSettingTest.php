@@ -37,7 +37,7 @@ final class ClearSettingTest extends SystemTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)
-            ->assertStatus(200)->assertJson(['isSet' => false, 'secret' => false, 'type' => 'integer', 'value' => 7, 'updatedAt' => null]);
+            ->assertStatus(200)->assertJson(['hasValue' => false, 'secret' => false, 'type' => 'integer', 'value' => 7, 'updatedAt' => null]);
         $this->assertSame(7, $this->freshReader()->integer($setting->name));
         $entry = DB::table('audit_entries')->where('record_type', 'setting')->where('actor_person_id', $adminId->value)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
@@ -83,7 +83,7 @@ final class ClearSettingTest extends SystemTestCase
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['limit' => 9]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJsonPath('default', ['limit' => 3]);
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(200)
-            ->assertJson(['isSet' => true, 'value' => ['limit' => 9], 'default' => ['limit' => 3]]);
+            ->assertJson(['hasValue' => true, 'value' => ['limit' => 9], 'default' => ['limit' => 3]]);
         $this->callOperation('PUT', '/api/v1/settings/'.$secret->name, ['value' => 'changed'], $this->withTagOf('/api/v1/settings/'.$secret->name, $as))->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/settings/'.$secret->name, headers: $as)->assertStatus(200)->assertJsonPath('default', null)->assertJsonPath('value', null);
@@ -130,7 +130,7 @@ final class ClearSettingTest extends SystemTestCase
         $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)
-            ->assertStatus(200)->assertJson(['secret' => false, 'isSet' => false, 'value' => 'the default']);
+            ->assertStatus(200)->assertJson(['secret' => false, 'hasValue' => false, 'value' => 'the default']);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'plain now'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJson(['secret' => false, 'value' => 'plain now']);
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%'.$secret.'%')->count());
     }
@@ -145,7 +145,7 @@ final class ClearSettingTest extends SystemTestCase
         $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)
-            ->assertStatus(200)->assertJson(['secret' => true, 'isSet' => false, 'value' => null]);
+            ->assertStatus(200)->assertJson(['secret' => true, 'hasValue' => false, 'value' => null]);
     }
 
     public function test_a_setting_kept_by_key_is_refused_and_left_whole_and_is_emptied_by_a_patch(): void

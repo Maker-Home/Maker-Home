@@ -408,10 +408,10 @@ final class AccountingExportTest extends IntegrationsTestCase
         $reader = $this->postingsTaskList()->reader();
         $longest = AccountingPostingsTaskList::triesAtLongestWait();
         while (($posting = $this->postingOf(AccountingRecordType::Payment, $failing->public_id))->tries < $longest - 1) {
-            $postings->refused($posting, AccountingPostingState::Failed, 'unavailable', 'Throttled.');
+            $postings->refused($posting, AccountingPostingState::Failed, RefusalCode::Unavailable, 'Throttled.');
         }
         $this->assertNull($reader->find($this->idOf($posting)), 'Not while the job still tries it sooner than the longest wait.');
-        $postings->refused($posting, AccountingPostingState::Failed, 'unavailable', 'Throttled.');
+        $postings->refused($posting, AccountingPostingState::Failed, RefusalCode::Unavailable, 'Throttled.');
         $capped = $this->postingOf(AccountingRecordType::Payment, $failing->public_id);
         $this->assertNotNull($capped->nextTryAt);
         $this->assertSame(AccountingPostings::LONGEST_WAIT_SECONDS, $capped->nextTryAt->getTimestamp() - $capped->updatedAt->getTimestamp(), 'Its wait is the longest.');

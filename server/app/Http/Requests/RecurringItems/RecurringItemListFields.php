@@ -30,7 +30,7 @@ trait RecurringItemListFields
             'search' => ['sometimes', 'string', 'min:2', 'max:100'],
             'itemId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
             'state' => ['sometimes', Rule::enum(RecurringItemState::class)],
-            'expiringBefore' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
+            'until' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
             'included' => ['sometimes', new QueryBoolean],
             'billedBy' => ['sometimes', Rule::enum(MembershipBiller::class)],
         ];
@@ -46,7 +46,7 @@ trait RecurringItemListFields
         $words = is_string($search) ? preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) : [];
         $itemId = $this->validated('itemId');
         $state = $this->validated('state');
-        $expiringBefore = $this->validated('expiringBefore');
+        $until = $this->validated('until');
         $included = $this->validated('included');
         $billedBy = $this->validated('billedBy');
 
@@ -54,7 +54,7 @@ trait RecurringItemListFields
             $words === false ? [] : $words,
             is_string($itemId) ? $itemId : null,
             is_string($state) ? RecurringItemState::from($state) : null,
-            is_string($expiringBefore) ? $expiringBefore : null,
+            is_string($until) ? $until : null,
             match (true) {
                 $included === true || $included === 'true' => true,
                 $included === false || $included === 'false' => false,

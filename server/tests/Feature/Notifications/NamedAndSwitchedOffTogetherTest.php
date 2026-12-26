@@ -63,7 +63,7 @@ final class NamedAndSwitchedOffTogetherTest extends NotificationsTestCase
         }
         $stored = $this->app->make(StoredSettings::class)->storedText(NotificationSettings::EMAIL_TRANSPORT);
         $state = $this->plugin($named->name())->state;
-        $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $before->isSet && is_string($before->value) ? $store->set($declaration, $before->value) : $store->unset($declaration)));
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $before->hasValue && is_string($before->value) ? $store->set($declaration, $before->value) : $store->unset($declaration)));
 
         $this->assertContains($outcomes, [['stored', 'stillDependedOn'], ['invalidArgument', 'changed']], 'One goes first, and the other is refused.');
         $this->assertFalse($stored === $named->id->value && $state !== PluginState::InUse, 'The setting never names a transport that is off.');

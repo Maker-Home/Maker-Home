@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
  * item of the system faults list, each optional, and the page.
  */
 #[Describes('Only lines at or after this time.', field: 'from')]
-#[Describes('Only lines before this time.', field: 'to')]
+#[Describes('Only lines before this time.', field: 'before')]
 #[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only lines of this request.', field: 'requestId')]
 #[Describes('Only lines about what this person did.', field: 'personId')]
@@ -30,9 +30,9 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the errors of this fingerprint, which are one task of the system faults list.', field: 'fingerprint')]
 #[Describes('Only lines at this level or above.', field: 'level')]
 #[Filter('from', reads: 'at')]
-#[Filter('to', reads: 'at')]
+#[Filter('before', reads: 'at')]
 #[Filter('datePreset', reads: 'at')]
-#[DayRange(from: 'from', to: 'to', preset: 'datePreset', moments: true)]
+#[DayRange(from: 'from', to: 'before', preset: 'datePreset', moments: true)]
 #[Filter('requestId')]
 #[Filter('personId', reads: 'context')]
 #[Filter('logEntryId', reads: 'id')]
@@ -53,7 +53,7 @@ final class ListLogEntriesRequest extends ApiRequest
     {
         return [
             'from' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
-            'to' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
+            'before' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
             ...$this->presetRules(),
             'requestId' => ['sometimes', 'string', 'regex:'.RequestIds::PATTERN],
             'personId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],

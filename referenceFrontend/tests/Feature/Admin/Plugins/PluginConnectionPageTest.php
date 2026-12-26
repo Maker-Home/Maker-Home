@@ -207,10 +207,10 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
             'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
             'abilities' => ['connectsWithOAuth', 'reportsBalances'],
             'settings' => [
-                ['key' => 'clientId', 'etag' => '"r10"', 'type' => 'text', 'description' => 'The client ID.', 'secret' => false, 'isSet' => true, 'value' => 'ABC', 'changeable' => true],
-                ['key' => 'creditAccount', 'etag' => '"r11"', 'type' => 'choice', 'description' => 'The liability account for members\' credit.', 'secret' => false, 'isSet' => true, 'value' => null, 'changeable' => true,
+                ['key' => 'clientId', 'etag' => '"r10"', 'type' => 'text', 'description' => 'The client ID.', 'secret' => false, 'hasValue' => true, 'value' => 'ABC', 'changeable' => true],
+                ['key' => 'creditAccount', 'etag' => '"r11"', 'type' => 'choice', 'description' => 'The liability account for members\' credit.', 'secret' => false, 'hasValue' => true, 'value' => null, 'changeable' => true,
                     'list' => 'liabilityAccounts', 'choice' => $choice('Acct9', 'Members\' credit'), 'fields' => [], 'entries' => []],
-                ['key' => 'processors', 'etag' => '"r12"', 'type' => 'choiceMap', 'description' => 'For each payment company: Post its sales and refunds. On, the company\'s own connection must be off, or every sale counts twice.', 'secret' => false, 'isSet' => true, 'value' => null, 'changeable' => true,
+                ['key' => 'processors', 'etag' => '"r12"', 'type' => 'choiceMap', 'description' => 'For each payment company: Post its sales and refunds. On, the company\'s own connection must be off, or every sale counts twice.', 'secret' => false, 'hasValue' => true, 'value' => null, 'changeable' => true,
                     'list' => null, 'choice' => null,
                     'fields' => [
                         ['key' => 'postSales', 'etag' => '"r13"', 'type' => 'boolean', 'description' => 'Post its sales and refunds.', 'list' => null],

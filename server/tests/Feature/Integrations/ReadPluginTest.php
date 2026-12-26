@@ -35,7 +35,7 @@ final class ReadPluginTest extends IntegrationsTestCase
             ->assertJsonPath('sections.0.details', null)->assertJsonPath('sections.0.importRuns', null)
             ->assertJsonPath('sections.0.settings.state', 'off')
             ->assertJsonPath('sections.0.settings.fits', true)->assertJsonPath('sections.0.settings.unfitReason', null)
-            ->assertJsonPath('sections.0.settings.settings.0.isSet', true)->assertJsonPath('sections.0.settings.settings.0.value', null)->assertJsonPath('sections.0.settings.settings.3.value', 3)
+            ->assertJsonPath('sections.0.settings.settings.0.hasValue', true)->assertJsonPath('sections.0.settings.settings.0.value', null)->assertJsonPath('sections.0.settings.settings.3.value', 3)
             ->assertJsonPath('sections.0.settings.settings.3.type', 'integer')->assertJsonPath('sections.0.settings.settings.3.description', 'How often it tries.')
             ->assertJsonPath('sections.0.settings.settings.2.type', 'url');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));

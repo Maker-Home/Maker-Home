@@ -404,7 +404,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
      */
     private static function setting(string $key, string $type, string|int|bool|null $value, bool $secret = false): array
     {
-        return ['key' => $key, 'etag' => '"r'.substr(hash('sha256', $key), 0, 32).'"', 'type' => $type, 'description' => 'The '.$key.'.', 'secret' => $secret, 'isSet' => true, 'value' => $secret ? null : $value, 'changeable' => true];
+        return ['key' => $key, 'etag' => '"r'.substr(hash('sha256', $key), 0, 32).'"', 'type' => $type, 'description' => 'The '.$key.'.', 'secret' => $secret, 'hasValue' => true, 'value' => $secret ? null : $value, 'changeable' => true];
     }
 
     /**

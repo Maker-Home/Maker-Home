@@ -178,10 +178,10 @@ final class ListAuditEntriesTest extends SystemTestCase
         $base = '/api/v1/auditEntries?recordType=setting&recordId='.$recordId;
         $zone = new \DateTimeZone('-05:00');
 
-        $inZ = $this->callOperation('GET', $base.'&from='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z').'&to='.$now->addMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
-        $inOffset = $this->callOperation('GET', $base.'&from='.urlencode($now->subMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')).'&to='.urlencode($now->addMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')), headers: $as);
+        $inZ = $this->callOperation('GET', $base.'&from='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z').'&before='.$now->addMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
+        $inOffset = $this->callOperation('GET', $base.'&from='.urlencode($now->subMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')).'&before='.urlencode($now->addMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')), headers: $as);
         $fromOnly = $this->callOperation('GET', $base.'&from='.urlencode($now->subMinutes(5)->setTimezone($zone)->format('Y-m-d\TH:i:sP')), headers: $as);
-        $toOnly = $this->callOperation('GET', $base.'&to='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
+        $toOnly = $this->callOperation('GET', $base.'&before='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
 
         $values = static fn (TestResponse $response): array => array_map(static fn (array $entry): string => (string) self::change($entry, 'value')['after'], (array) $response->json('items'));
         $this->assertSame(['2'], $values($inZ->assertStatus(200)));
@@ -202,7 +202,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
         $base = '/api/v1/auditEntries?recordType=setting&recordId='.$recordId;
-        $bounds = $this->app->make(OrganizationDays::class)->moments('from', 'to', 0, 0);
+        $bounds = $this->app->make(OrganizationDays::class)->moments('from', 'before', 0, 0);
         $values = fn (string $query): array => array_map(static fn (array $entry): string => (string) self::change($entry, 'value')['after'], (array) $this->callOperation('GET', $base.'&'.$query, headers: $as)->assertStatus(200)->json('items'));
 
         $this->assertSame(['2'], $values('datePreset=today'));

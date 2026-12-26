@@ -60,7 +60,7 @@ final readonly class AuditList
             report: self::REPORT,
             filters: [
                 ListFilter::choice('type', 'Entry type', AuditWords::entryTypes())->shownFromStart(),
-                ListFilter::days('from', 'to', 'When')->asMoments()->withPreset('datePreset')->shownFromStart(),
+                ListFilter::days('from', 'before', 'When')->asMoments()->withPreset('datePreset')->shownFromStart(),
                 self::doneBy(),
                 ListFilter::text('actorPersonId', 'Done by the person'),
                 ListFilter::text('integrationKeyId', 'Done with the API key'),
@@ -103,7 +103,7 @@ final readonly class AuditList
 
         return $this->pool->listAuditTransactions(
             from: $query->moment('from', $zone),
-            to: $query->moment('to', $zone),
+            before: $query->moment('before', $zone),
             datePreset: $query->preset('datePreset')?->value,
             actorPersonId: $query->get('actorPersonId'),
             actorOrigin: self::doneBy()->sent($query->get(self::DONE_BY)),
@@ -134,7 +134,7 @@ final readonly class AuditList
 
         return $this->pool->listAuditEntries(
             from: $query->moment('from', $zone),
-            to: $query->moment('to', $zone),
+            before: $query->moment('before', $zone),
             datePreset: $query->preset('datePreset')?->value,
             actorPersonId: $query->get('actorPersonId'),
             actorOrigin: self::doneBy()->sent($query->get(self::DONE_BY)),

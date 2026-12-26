@@ -65,7 +65,7 @@ final readonly class AccessRecordList
             operation: self::OPERATION,
             report: self::REPORT,
             filters: [
-                ListFilter::days('checkedAtFrom', 'checkedAtBefore', 'When')->asMoments()->withPreset('checkedAtPreset')->shownFromStart(),
+                ListFilter::days('checkedFrom', 'checkedBefore', 'When')->asMoments()->withPreset('checkedPreset')->shownFromStart(),
                 ListFilter::yesOrNo('allowed', 'Allowed')->shownFromStart(),
                 ListFilter::choice('reason', 'Reason', $reasons)->shownFromStart(),
                 ListFilter::choice('action', 'Action', $actions)->shownFromStart(),
@@ -96,9 +96,9 @@ final readonly class AccessRecordList
             allowed: $query->bool('allowed'),
             reason: ListAccessRecordsReason::tryFrom($query->get('reason') ?? ''),
             agreementsNotAsked: $query->bool('agreementsNotAsked'),
-            checkedAtFrom: $query->moment('checkedAtFrom', $zone),
-            checkedAtBefore: $query->moment('checkedAtBefore', $zone),
-            checkedAtPreset: $query->preset('checkedAtPreset')?->value,
+            checkedFrom: $query->moment('checkedFrom', $zone),
+            checkedBefore: $query->moment('checkedBefore', $zone),
+            checkedPreset: $query->preset('checkedPreset')?->value,
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

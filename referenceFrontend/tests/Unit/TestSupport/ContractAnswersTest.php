@@ -14,7 +14,7 @@ use Tests\Support\ScriptedApiTransport;
  */
 final class ContractAnswersTest extends TestCase
 {
-    private const string SETTING = '{"key":"organization.name","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"isSet":true,"type":"text","keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":"A place","updatedAt":null,"default":""}';
+    private const string SETTING = '{"key":"organization.name","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"hasValue":true,"type":"text","keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":"A place","updatedAt":null,"default":""}';
 
     public function test_an_answer_the_contract_gives_passes(): void
     {
@@ -41,15 +41,15 @@ final class ContractAnswersTest extends TestCase
 
     public function test_a_body_its_schema_does_not_describe_is_named(): void
     {
-        $missing = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, '{"key":"organization.name","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"isSet":true,"keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":"A place","updatedAt":null,"default":""}');
+        $missing = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, '{"key":"organization.name","etag":"\\"r0123456789abcdef0123456789abcdef\\"","group":"sysSettings","secret":false,"hasValue":true,"keyed":false,"pluginCapability":null,"transportSetting":null,"itemType":null,"value":"A place","updatedAt":null,"default":""}');
         $undeclared = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, substr(self::SETTING, 0, -1).',"structured":false}');
-        $wrongType = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, str_replace('"isSet":true', '"isSet":"yes"', self::SETTING));
+        $wrongType = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, str_replace('"hasValue":true', '"hasValue":"yes"', self::SETTING));
         $notInList = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 200, str_replace('"type":"text"', '"type":"colour"', self::SETTING));
         $listForObject = ContractAnswers::problem('GET', '/api/v1/settings', 200, '{"items":[[]],"nextCursor":null,"previousCursor":null}');
 
         $this->assertSame('readSetting 200: the body has no type.', $missing);
         $this->assertSame('readSetting 200: the body has structured, which the contract does not declare.', $undeclared);
-        $this->assertSame('readSetting 200: the body.isSet is string, where the contract has boolean.', $wrongType);
+        $this->assertSame('readSetting 200: the body.hasValue is string, where the contract has boolean.', $wrongType);
         $this->assertSame('readSetting 200: the body.type is \'colour\', which is not one of its values.', $notInList);
         $this->assertSame('listSettings 200: the body.items[0] is array, where the contract has object.', $listForObject);
     }

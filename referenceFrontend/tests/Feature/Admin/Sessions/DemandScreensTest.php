@@ -213,7 +213,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_while_the_setting_is_on_the_demand_tab_and_a_programs_card_draw_certifications_expiring_though_none_is(): void
     {
         $this->holding(...[...self::EVERY, PermissionKey::SystemSettingView]);
-        $this->api->fallback('GET', '/api/v1/settings/demandCountsExpiring', 200, ['key' => 'demandCountsExpiring', 'etag' => '"r438075b6ed4960cba81ce8b07170a894"', 'secret' => false, 'isSet' => true, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false,
+        $this->api->fallback('GET', '/api/v1/settings/demandCountsExpiring', 200, ['key' => 'demandCountsExpiring', 'etag' => '"r438075b6ed4960cba81ce8b07170a894"', 'secret' => false, 'hasValue' => true, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false,
             'value' => true, 'updatedAt' => A::MOMENT, 'default' => false]);
         $this->api->respond('GET', '/api/v1/programs', 200, A::list([['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'demand' => self::demand(['expiringCount' => 0])]]));
         $this->get('/admin/demand')->assertOk()->assertSeeInOrder(['Program', 'Interested', 'Certifications expiring', 'Waitlist']);
@@ -227,7 +227,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     {
         $next = ['id' => self::EVENT, 'etag' => '"r5c141daad4a4c378e807588fe13f9e92"', 'title' => 'Safety class one', 'startsAt' => self::at('+2 days')];
         $script = function () use ($next): void {
-            $this->api->fallback('GET', '/api/v1/settings/demandCountsExpiring', 200, ['key' => 'demandCountsExpiring', 'etag' => '"r438075b6ed4960cba81ce8b07170a894"', 'secret' => false, 'isSet' => false, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false,
+            $this->api->fallback('GET', '/api/v1/settings/demandCountsExpiring', 200, ['key' => 'demandCountsExpiring', 'etag' => '"r438075b6ed4960cba81ce8b07170a894"', 'secret' => false, 'hasValue' => false, 'type' => 'boolean', 'group' => 'sysSettings', 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'keyed' => false,
                 'value' => false, 'updatedAt' => null, 'default' => false]);
             $this->api->respond('GET', '/api/v1/programs', 200, A::list([['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'demand' => self::demand(), 'nextSession' => $next]]));
         };

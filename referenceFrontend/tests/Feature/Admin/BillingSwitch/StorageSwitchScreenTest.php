@@ -14,8 +14,8 @@ use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as I;
 
 /**
- * The Storage billed at the store tab of the Billing switch page, with the client faked: Switch sends the day typed
- * with its own key and redraws the rows in place, a refusal is drawn in its open box with the day kept, and Switch is
+ * The Storage billed at the store tab of the Billing switch page, with the client faked: Paid days end before asks the
+ * list for the days up to the day before, Switch sends the day typed with its own key and redraws the rows in place, a refusal is drawn in its open box with the day kept, and Switch is
  * drawn disabled for a person who may not switch billing (MIG-28).
  */
 final class StorageSwitchScreenTest extends AdminScreenTestCase
@@ -43,6 +43,16 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#id="tab-admin-billingSwitch-storage"\s+aria-current="page"\s*>Storage billed at the store</a>#', (string) $page->getContent());
         $page->assertSee('Switch this storage to billing here. Stop its charge at the store at the same time.');
         $page->assertSee('href="http://localhost/admin/billing-switch/storage?cursor=nextRows"', false);
+    }
+
+    public function test_paid_days_ending_before_a_day_ask_the_list_for_those_ending_by_the_day_before(): void
+    {
+        $this->signInHolding([...self::SWITCHER, 'members.membership.view']);
+        $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
+
+        $this->get(self::PAGE.'?expiringBefore=2030-03-01')->assertOk();
+
+        $this->assertSame(['until' => '2030-02-28', 'billedBy' => 'importSource', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
     }
 
     public function test_switch_sends_the_day_as_typed_with_its_key_in_place_and_the_row_leaves(): void

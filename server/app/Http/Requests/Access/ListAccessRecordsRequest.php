@@ -36,9 +36,9 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the checks that allowed, or only those that refused. An unlock entry counts as allowed.', field: 'allowed')]
 #[Describes('Only the checks refused for this reason.', field: 'reason')]
 #[Describes('Only the checks that let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them, with true; only the others, with false.', field: 'agreementsNotAsked')]
-#[Describes('Only the checks answered at or after this moment.', field: 'checkedAtFrom')]
-#[Describes('Only the checks answered before this moment.', field: 'checkedAtBefore')]
-#[Describes(DayRange::DESCRIPTION, field: 'checkedAtPreset', checkedBeyondRules: true)]
+#[Describes('Only the checks answered at or after this moment.', field: 'checkedFrom')]
+#[Describes('Only the checks answered before this moment.', field: 'checkedBefore')]
+#[Describes(DayRange::DESCRIPTION, field: 'checkedPreset', checkedBeyondRules: true)]
 #[Filter('personId', reads: 'person')]
 #[Filter('toolId', shownWith: new ShownWith(Permission::AccessToolView))]
 #[Filter('areaId', shownWith: new ShownWith(Permission::AccessAreaView))]
@@ -47,10 +47,10 @@ use Illuminate\Validation\Validator;
 #[Filter('allowed')]
 #[Filter('reason')]
 #[Filter('agreementsNotAsked')]
-#[Filter('checkedAtFrom', reads: 'checkedAt')]
-#[Filter('checkedAtBefore', reads: 'checkedAt')]
-#[Filter('checkedAtPreset', reads: 'checkedAt')]
-#[DayRange(from: 'checkedAtFrom', to: 'checkedAtBefore', preset: 'checkedAtPreset', moments: true)]
+#[Filter('checkedFrom', reads: 'checkedAt')]
+#[Filter('checkedBefore', reads: 'checkedAt')]
+#[Filter('checkedPreset', reads: 'checkedAt')]
+#[DayRange(from: 'checkedFrom', to: 'checkedBefore', preset: 'checkedPreset', moments: true)]
 final class ListAccessRecordsRequest extends ApiRequest
 {
     use DayRangeFields;
@@ -73,8 +73,8 @@ final class ListAccessRecordsRequest extends ApiRequest
             'allowed' => ['sometimes', new QueryBoolean],
             'reason' => ['sometimes', Rule::enum(AccessReason::class)->except([AccessReason::None])],
             'agreementsNotAsked' => ['sometimes', new QueryBoolean],
-            'checkedAtFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
-            'checkedAtBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
+            'checkedFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
+            'checkedBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             ...$this->presetRules(),
             ...$this->pageRules(),
         ];
@@ -173,7 +173,7 @@ final class ListAccessRecordsRequest extends ApiRequest
     /**
      * Answered at or after this moment, as sent or as the preset resolves now; null for no bound.
      */
-    public function checkedAtFrom(DayRanges $ranges): ?\DateTimeImmutable
+    public function checkedFrom(DayRanges $ranges): ?\DateTimeImmutable
     {
         return $this->rangeMoments($ranges)[0];
     }
@@ -181,7 +181,7 @@ final class ListAccessRecordsRequest extends ApiRequest
     /**
      * Answered before this moment, as sent or as the preset resolves now; null for no bound.
      */
-    public function checkedAtBefore(DayRanges $ranges): ?\DateTimeImmutable
+    public function checkedBefore(DayRanges $ranges): ?\DateTimeImmutable
     {
         return $this->rangeMoments($ranges)[1];
     }

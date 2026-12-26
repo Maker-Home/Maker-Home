@@ -60,8 +60,8 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         $this->assertSame([$late], $this->ids($this->list('open=true&toolId='.$other)));
         $this->assertSame([], $this->ids($this->list('open=false&toolId='.$other)));
         $this->assertSame([$early], $this->ids($this->list('open=false&personId='.$person->public_id)));
-        $this->assertSame([$late], $this->ids($this->list('startedAtFrom='.$moment.'&personId='.$someone->public_id)));
-        $this->assertSame([$early], $this->ids($this->list('startedAtBefore='.$moment.'&personId='.$person->public_id)));
+        $this->assertSame([$late], $this->ids($this->list('startedFrom='.$moment.'&personId='.$someone->public_id)));
+        $this->assertSame([$early], $this->ids($this->list('startedBefore='.$moment.'&personId='.$person->public_id)));
         $this->assertSame([], $this->ids($this->list('toolId='.$this->ids->next()->value)), 'A tool that is not there keeps none.');
         $this->assertSame([], $this->ids($this->list('personId='.$this->ids->next()->value)), 'A person who is not there keeps none.');
     }
@@ -92,7 +92,7 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         // Two hours on, so the page started from then holds this test's sessions alone.
         $this->travel(2)->hours();
         $from = now()->utc()->format('Y-m-d\TH:i:s\Z');
-        $page = fn (): TestResponse => $this->list('startedAtFrom='.$from)->assertStatus(200);
+        $page = fn (): TestResponse => $this->list('startedFrom='.$from)->assertStatus(200);
         $this->scan($this->states->inGoodStanding(), $readers[0]);
         $page()->assertJsonCount(1, 'items');
         $one = $this->statementCount($page);

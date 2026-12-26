@@ -19,7 +19,7 @@ final readonly class Setting
      * @param  string  $key  The setting's key.
      * @param  SettingGroup  $group  The group of the admin screens the setting is listed under, as its part declares it.
      * @param  bool  $secret  Whether it is kept encrypted.
-     * @param  bool  $isSet  Whether a value is stored; otherwise it reads its default.
+     * @param  bool  $hasValue  Whether a value is stored; otherwise it reads its default.
      * @param  SettingType  $type  The type the setting is declared with. A structured value is changed in place with changeSetting.
      * @param  bool  $keyed  Whether the value is an object kept by key, one entry at a time: it is then changed only in place, with changeSetting, and never replaced whole (OPS-16).
      * @param  ?ListedCapability  $pluginCapability  For a text setting whose value is a plugin's id, empty for none, the capability of the plugins it may name (listPlugins); null for any other.
@@ -33,7 +33,7 @@ final readonly class Setting
         public string $key,
         public SettingGroup $group,
         public bool $secret,
-        public bool $isSet,
+        public bool $hasValue,
         public SettingType $type,
         public bool $keyed,
         public ?ListedCapability $pluginCapability,
@@ -51,7 +51,7 @@ final readonly class Setting
             $view->declaration->name,
             $view->group,
             $view->secret,
-            $view->isSet,
+            $view->hasValue,
             $view->declaration->type,
             $view->declaration->keyed,
             $view->declaration->pluginCapability === null ? null : ListedCapability::from($view->declaration->pluginCapability->value),

@@ -64,7 +64,7 @@
                     </x-confirm-action>
                 </x-permitted-action>
             @endif
-            @if ($setting->isSet && ! $setting->keyed)
+            @if ($setting->hasValue && ! $setting->keyed)
                 <x-permitted-action item operation="clearSetting" label="Reset to default" testid="unsetConfirm">
                     <x-confirm-action item id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'" confirm="Reset to default" method="delete"
                                       :action="route('admin.settings.clear', ['settingKey' => $settingKey, ...$kept])" :target="\App\Http\Controllers\Admin\Settings\ShowSetting::DETAILS"
@@ -111,7 +111,7 @@
                         <dt class="col-sm-4">The default</dt>
                         <dd class="col-sm-8" data-testid="settingDefault">@include('admin.settings.default', ['setting' => $setting])</dd>
                         <dt class="col-sm-4">Changed</dt>
-                        <dd class="col-sm-8 mb-0" data-testid="settingInUse">{{ $setting->isSet ? 'Yes, changed from the default' : 'No, the default is used' }}</dd>
+                        <dd class="col-sm-8 mb-0" data-testid="settingInUse">{{ $setting->hasValue ? 'Yes, changed from the default' : 'No, the default is used' }}</dd>
                     </dl>
                     @if ($wholeValue)
                         <fieldset @disabled(! $setOpen) class="mb-3" data-testid="settingSet">
@@ -188,7 +188,7 @@
                             @endif
                             @if ($setting->secret)
                                 <p class="form-hint" data-testid="secretHint">This value is hidden: once saved it is never shown again. Leave the field empty to keep the current value. Resetting to the default removes it.</p>
-                                @if ($setting->isSet && $type === SettingType::Text)
+                                @if ($setting->hasValue && $type === SettingType::Text)
                                     <x-field id="clear" field="clear" label="Clear the value and save it as empty" type="checkbox" />
                                 @endif
                             @endif

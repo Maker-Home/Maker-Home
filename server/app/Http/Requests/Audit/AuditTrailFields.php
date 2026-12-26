@@ -42,7 +42,7 @@ trait AuditTrailFields
     {
         return [
             'from' => ['sometimes', 'string', 'date_format:'.self::MOMENT_FORMATS],
-            'to' => ['sometimes', 'string', 'date_format:'.self::MOMENT_FORMATS],
+            'before' => ['sometimes', 'string', 'date_format:'.self::MOMENT_FORMATS],
             ...$this->presetRules(),
             'actorPersonId' => ['sometimes', 'string', self::ID_PATTERN],
             'actorOrigin' => ['sometimes', 'string', 'max:64', 'regex:/^'.self::ORIGIN.'(?:,'.self::ORIGIN.')*$/'],

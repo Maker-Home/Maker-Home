@@ -210,7 +210,7 @@ final readonly class AccountingExport
             $record = $record->withParty(new AccountingParty($record->party->personId, $record->party->name, $record->party->email, $references));
         }
         if ($record === null) {
-            $this->postings->refused($posting, AccountingPostingState::NeedsPerson, RefusalCode::NotFound->value, 'The record is no longer on file.');
+            $this->postings->refused($posting, AccountingPostingState::NeedsPerson, RefusalCode::NotFound, 'The record is no longer on file.');
 
             return AccountingPostingState::NeedsPerson;
         }
@@ -227,7 +227,7 @@ final readonly class AccountingExport
             RefusalCode::GoneThere => AccountingPostingState::DeletedThere,
             default => AccountingPostingState::Failed,
         };
-        $this->postings->refused($posting, $state, $result->code->value, $result->message);
+        $this->postings->refused($posting, $state, $result->code, $result->message);
         $this->log->info('A record was not posted to the books', ['posting' => $posting->publicId, 'type' => $posting->recordType->value, 'code' => $result->code->value]);
 
         return $state;

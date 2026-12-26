@@ -96,11 +96,25 @@ final readonly class StorageAtTheStoreList
         return $this->pool->listRecurringItems(
             itemId: $query->get('itemId'),
             state: RecurringItemState::tryFrom($query->get('state') ?? ''),
-            expiringBefore: $query->get('expiringBefore'),
+            until: self::dayBefore($query->get('expiringBefore')),
             included: $query->bool('included'),
             billedBy: MembershipBiller::tryFrom($query->get(self::BILLED_BY) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();
+    }
+
+    /**
+     * The last day a holding's paid days may end on, the day before the one the page's field names, as the
+     * list takes a range of days with its last day in; a value that is no day is sent unchanged, for the list to
+     * refuse.
+     *
+     * @param  ?string  $before  The page's field, a day `Y-m-d`; null where none is given.
+     */
+    private static function dayBefore(?string $before): ?string
+    {
+        $day = $before === null ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', $before);
+
+        return $day === false || $day->format('Y-m-d') !== $before ? $before : $day->modify('-1 day')->format('Y-m-d');
     }
 }

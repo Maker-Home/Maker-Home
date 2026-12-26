@@ -269,7 +269,7 @@ final readonly class IntegrationWords
     public static function settingValue(PluginSetting $setting): string
     {
         if ($setting->secret) {
-            return $setting->isSet ? 'Set' : 'Not set';
+            return $setting->hasValue ? 'Set' : 'Not set';
         }
         $value = $setting->value;
         if ($value === null || $value === '') {

@@ -109,7 +109,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
      */
     private function restore(SettingView $before): void
     {
-        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $before->isSet && is_string($before->value)
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $before->hasValue && is_string($before->value)
             ? $this->app->make(SettingsStore::class)->set($this->declaration(), $before->value)
             : $this->app->make(SettingsStore::class)->unset($this->declaration())));
     }

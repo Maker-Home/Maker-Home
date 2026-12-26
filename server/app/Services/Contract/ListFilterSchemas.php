@@ -34,8 +34,9 @@ use App\Support\Contract\ShownWith;
  * shown both by a visibility class and by a permission, at a request that declares filters and answers
  * no list, at a neighbors read with no list beside it or with other filters than its list's, the place
  * its record's link carried ({@see PLACE}) aside, at a range of days ({@see DayRange}) that names a field
- * the request does not take, at one whose preset has no filter reading what its bounds read, and at a
- * request with two ranges.
+ * the request does not take, at one whose preset has no filter reading what its bounds read, at a
+ * request with two ranges, and at a bound of a range misnamed: a moment's is the moment it reads without its
+ * `At`, then `From` or `Before`, and a day's is `from` or `until`.
  */
 final readonly class ListFilterSchemas
 {
@@ -236,6 +237,10 @@ final readonly class ListFilterSchemas
                 continue;
             }
             $name = $parameter['name'];
+            $misnamed = self::rangeNameProblem($name, $parameter, $declared[$name] ?? null);
+            if ($misnamed !== null) {
+                $problems[] = $misnamed;
+            }
             try {
                 if ($name === self::SORT) {
                     $shownWith = $this->orders($parameter, $row, $listPermission, $registry);
@@ -294,6 +299,35 @@ final readonly class ListFilterSchemas
         }
 
         return $problems;
+    }
+
+    /**
+     * What is wrong with the name of a query field that bounds a range (API-5): a moment's is the moment it reads
+     * without its `At`, then `From` or `Before`, the moment `at` giving `from` and `before`; a day's is `from` or
+     * `until`. Null where it is named so, or bounds no range.
+     *
+     * @param  string  $name  The query field.
+     * @param  array<mixed>  $parameter  The query field as written.
+     * @param  ?Filter  $filter  Its filter, which says the field it reads; null where it declares none.
+     */
+    private static function rangeNameProblem(string $name, array $parameter, ?Filter $filter): ?string
+    {
+        $schema = is_array($parameter['schema'] ?? null) ? $parameter['schema'] : [];
+        $format = $schema['format'] ?? null;
+        if ($format === 'date') {
+            return in_array($name, ['from', 'until'], true) ? null : "the filter {$name} bounds a range of days, and is not named from or until";
+        }
+        if ($format !== 'date-time') {
+            return null;
+        }
+        $reads = $filter?->reads;
+        if ($reads === null) {
+            return "the filter {$name} bounds a range of moments, and its filter does not say the moment it reads";
+        }
+        $stem = $reads === 'at' ? '' : (string) preg_replace('/At$/', '', $reads);
+        $named = $stem === '' ? ['from', 'before'] : [$stem.'From', $stem.'Before'];
+
+        return in_array($name, $named, true) ? null : "the filter {$name} bounds a range of moments of {$reads}, and is not named ".implode(' or ', $named);
     }
 
     /**
