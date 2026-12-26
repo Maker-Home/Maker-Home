@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\MailingLists;
 
+use App\Support\Contract\Example;
+
 /**
  * What a person is sent of the mailing lists, at the email address known to be theirs (MSG-5,
  * POR-9): whether they have such an address, whether it left every list, and each list that
  * concerns them.
  */
+#[Example(['addressKnown' => true, 'unsubscribedFromEveryList' => false])]
 final readonly class MailingListPersonSubscriptions
 {
     /**

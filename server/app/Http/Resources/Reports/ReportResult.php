@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
+use App\Support\Contract\Example;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportView;
 
@@ -14,6 +15,7 @@ use App\Support\Reports\ReportView;
  * money column's total in each currency, as its report gives it, where it is over no row the caller is not
  * given; and the same totals of the period just before, where asked.
  */
+#[Example(['rowCount' => 4, 'truncated' => false])]
 final readonly class ReportResult
 {
     /**

@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -20,6 +21,7 @@ use Illuminate\Validation\Validator;
  * it goes: a role, whose holders are worked out each time it is sent, or a shared destination, one and not
  * both.
  */
+#[Example(['reportKey' => 'membershipCounts', 'frequency' => 'weekly', 'roleId' => 'Lt4wQ9zN'])]
 #[Describes('The key of the report it sends, one the caller may run.', field: 'reportKey')]
 #[Describes('A saved view of the report that is the caller\'s own, whose parameters and group are copied onto the schedule when it is made, so a later change or removal of the view changes nothing it sends; left out, the report with none.', field: 'savedViewId')]
 #[Describes('How often it is sent.', field: 'frequency')]

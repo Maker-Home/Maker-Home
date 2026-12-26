@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Notifications\PhoneConfirmationState;
 use App\Support\PublicId;
 
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * their number for messages in full form, as texts go to it; whether it is confirmed as theirs and texts
  * reach it; and when the code just asked for stops working. Never the code.
  */
+#[Example(['phone' => '+18135550142', 'confirmed' => false, 'codeExpiresAt' => '2030-05-04T18:40:00Z'])]
 final readonly class NotificationPhoneConfirmation implements PersonRecordResource
 {
     /**

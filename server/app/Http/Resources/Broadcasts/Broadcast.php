@@ -8,6 +8,7 @@ use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * list and every write to it. Its words are an admin's, plain text, to be shown as written. A row of the
  * list leaves out its lists and its destinations.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'May newsletter', 'state' => 'sent', 'channels' => ['email'], 'sendAt' => '2030-05-01T13:00:00Z', 'startedAt' => '2030-05-01T13:00:02Z', 'finishedAt' => '2030-05-01T13:04:40Z', 'canceledAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'announcementId' => null])]
 final readonly class Broadcast
 {
     /**

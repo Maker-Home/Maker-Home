@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Areas;
 
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 
 /**
  * What retiring an area would move to the area that takes what uses it, read before it is retired
@@ -13,6 +14,7 @@ use App\Support\Contract\Derived;
  * turned off; and how many people the move of the published sessions is sent to. Nothing is written. A
  * retired area moves nothing.
  */
+#[Example(['moveToNeeded' => true, 'notifiedSessions' => 2, 'notifiedPeople' => 9])]
 final readonly class AreaRetirementPreview
 {
     /**

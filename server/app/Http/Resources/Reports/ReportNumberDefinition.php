@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
+use App\Support\Contract\Example;
+
 /**
  * The written definition of one thing a report counts or shows (REP-1).
  */
+#[Example(['name' => 'Members', 'definition' => 'People whose membership is in good standing or in grace on the day.'])]
 final readonly class ReportNumberDefinition
 {
     /**

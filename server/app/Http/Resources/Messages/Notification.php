@@ -13,6 +13,7 @@ use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\TransportDestination as Destination;
@@ -25,6 +26,7 @@ use App\Support\PublicId;
  * none of its channels carries it: a notification by email alone has no short version, and one by chat
  * alone no long one. Whether it is on for the whole organization is read with it.
  */
+#[Example(['key' => 'registrationConfirmed', 'hook' => null, 'audience' => 'person', 'group' => 'billing', 'roleIds' => [], 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => false, 'timing' => 'atOnce', 'enabled' => true])]
 final readonly class Notification
 {
     /**

@@ -14,6 +14,7 @@ use App\Models\Areas\Area as AreaRecord;
 use App\Models\Tools\Tool as ToolRecord;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -24,6 +25,7 @@ use App\Support\PublicId;
  * access is controlled to, how its sessions run, whether it is in use, what it requires and what it is to the caller. One shape for its read, a row of
  * its list and every write to it.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'CNC router', 'inService' => true, 'outOfServiceReason' => null, 'outOfServiceSince' => null, 'inUse' => false, 'sessionMode' => 'onOnly', 'sessionSeconds' => 14400, 'retiredAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class Tool
 {
     /**

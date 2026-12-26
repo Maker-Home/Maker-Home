@@ -7,6 +7,7 @@ namespace App\Http\Requests\Broadcasts;
 use App\Http\Requests\ApiRequest;
 use App\Support\Broadcasts\BroadcastChange;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 
@@ -14,6 +15,7 @@ use App\Support\Contract\NamedInput;
  * The input of changing a draft broadcast (MSG-4): only the fields sent are changed. A version
  * sent as null is cleared, and the channels, the lists and the destinations are each replaced whole.
  */
+#[Example(['name' => 'May newsletter', 'channels' => ['email'], 'lists' => ['Jx4pS9mC']])]
 #[MinimumFields(1)]
 #[Describes('Only the fields sent are changed.')]
 #[NamedInput('longVersion', 'broadcastLongVersionInput')]

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Messages;
 
 use App\Enums\Notifications\Channel;
+use App\Support\Contract\Example;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
@@ -12,6 +13,7 @@ use App\Support\Notifications\Wording;
  * A notification's long version, as the API gives it (NTF-1): the subject and the
  * body an email is made from, with the notification's channels that carry it.
  */
+#[Example(['subject' => 'You are registered for {{session.title}}', 'body' => 'You are registered for {{session.title}} on {{session.startsAt}}.', 'channels' => ['email']])]
 final readonly class NotificationLongVersion
 {
     /**

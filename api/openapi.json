@@ -136717,6 +136717,244 @@
                     "requirements"
                 ],
                 "description": "An area, as the API gives it: a place that access is controlled to, such as a site, a building, a shop or a room.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Wood shop",
+                        "parent": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "address": {
+                            "lines": [
+                                "1 Sample Street",
+                                "Suite 3"
+                            ],
+                            "city": "Sampletown",
+                            "region": "FL",
+                            "postalCode": "33601",
+                            "country": "US"
+                        },
+                        "addressInheritedFrom": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "inService": true,
+                        "outOfServiceReason": null,
+                        "outOfServiceSince": null,
+                        "outOfServiceInheritedFrom": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "hardware": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Front door reader",
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "type": "legacyReader",
+                                "credentialTypes": [
+                                    "accessCard"
+                                ],
+                                "location": {
+                                    "type": "tool",
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                },
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "inService": true,
+                                "outOfServiceReason": null,
+                                "state": "online",
+                                "lastSeenAt": "2030-05-04T18:29:50Z",
+                                "software": {
+                                    "name": "makerhome-reader",
+                                    "version": "1.6.2"
+                                },
+                                "release": {
+                                    "version": "0.4.0",
+                                    "orderedAt": "2030-05-04T18:30:00Z"
+                                },
+                                "releaseNotTaken": {
+                                    "version": "0.4.0",
+                                    "orderedAt": "2030-05-04T18:30:00Z",
+                                    "fault": "Not enough space to unpack the release."
+                                },
+                                "faults": [
+                                    {
+                                        "code": "scannerOffline",
+                                        "part": "frontScanner",
+                                        "text": "The front scanner stopped answering."
+                                    }
+                                ],
+                                "faultsReportedAt": null,
+                                "screen": {
+                                    "layout": "welcome",
+                                    "values": {
+                                        "headline": "Welcome to the shop"
+                                    },
+                                    "url": null
+                                },
+                                "pointedAt": {
+                                    "sessionId": "Fy7nG3wR",
+                                    "title": "CNC router basics",
+                                    "startsAt": "2030-05-11T18:00:00Z",
+                                    "endsAt": "2030-05-11T21:00:00Z",
+                                    "checkIn": {
+                                        "opensAt": "2030-05-11T17:45:00Z",
+                                        "closesAt": "2030-05-11T18:30:00Z"
+                                    }
+                                },
+                                "session": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "startedAt": "2030-05-04T18:30:00Z",
+                                    "endsAt": "2030-05-04T22:30:00Z"
+                                },
+                                "unlockedUntil": null,
+                                "key": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "publicId": "Hn6bT2sW",
+                                    "name": "Front door reader",
+                                    "allowedNetworks": {
+                                        "buildingNetwork": true,
+                                        "ranges": [
+                                            "203.0.113.0/24"
+                                        ]
+                                    }
+                                },
+                                "addedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "addedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "unlock": {
+                                    "endsAt": "2030-05-04T22:00:00Z",
+                                    "startedAt": "2030-05-04T18:00:00Z",
+                                    "startedBy": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name",
+                                        "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                    },
+                                    "startedByIntegrationKey": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    }
+                                },
+                                "unlockedFor": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "cannotUnlockReason": null,
+                                "webhookSubscription": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "url": "http://front-door.example.org:8080/hook",
+                                    "lastDeliveredAt": "2030-05-04T18:20:00Z"
+                                },
+                                "settings": {
+                                    "lockPin": 7
+                                },
+                                "showing": {
+                                    "url": "https://frontend.example.org/hardware/Bs5kD8tL",
+                                    "since": "2030-05-04T18:30:00Z"
+                                }
+                            }
+                        ],
+                        "retiredAt": null,
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "updatedAt": "2030-03-02T19:40:00Z",
+                        "certifications": [
+                            {
+                                "certification": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "required": true,
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "requirements": [
+                            {
+                                "type": "agreement",
+                                "document": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "Shop safety agreement",
+                                    "description": "What every member agrees to before using the shops.",
+                                    "version": 1,
+                                    "bodyFormat": "markdown",
+                                    "mustBeSigned": true,
+                                    "linkUrl": null
+                                },
+                                "from": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "ageLines": [
+                            {
+                                "fromAge": 16,
+                                "untilAge": 18,
+                                "line": "withGuardian",
+                                "lineInForce": "withGuardian",
+                                "lineInForceFrom": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "hours": [
+                            {
+                                "dayOfWeek": "monday",
+                                "opens": "09:00",
+                                "closes": "22:00"
+                            }
+                        ],
+                        "hoursAbove": [
+                            {
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "hours": [
+                                    {
+                                        "dayOfWeek": "monday",
+                                        "opens": "09:00",
+                                        "closes": "22:00"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -136913,7 +137151,71 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Wood shop",
+                                "parent": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "address": {
+                                    "lines": [
+                                        "1 Sample Street",
+                                        "Suite 3"
+                                    ],
+                                    "city": "Sampletown",
+                                    "region": "FL",
+                                    "postalCode": "33601",
+                                    "country": "US"
+                                },
+                                "addressInheritedFrom": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "inService": true,
+                                "outOfServiceReason": null,
+                                "outOfServiceSince": null,
+                                "outOfServiceInheritedFrom": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "retiredAt": null,
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "updatedAt": "2030-03-02T19:40:00Z",
+                                "requirements": [
+                                    {
+                                        "type": "agreement",
+                                        "document": {
+                                            "id": "Bs5kD8tL",
+                                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                            "title": "Shop safety agreement",
+                                            "description": "What every member agrees to before using the shops.",
+                                            "version": 1,
+                                            "bodyFormat": "markdown",
+                                            "mustBeSigned": true,
+                                            "linkUrl": null
+                                        },
+                                        "from": {
+                                            "id": "Kq7m8sHd",
+                                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                            "name": "Example Name"
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "accessCard": {
                 "type": "object",
@@ -139102,6 +139404,43 @@
                     "postedAt"
                 ],
                 "description": "An announcement, as the API gives it: one shape for its read, a row of its list and every write to it.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "title": "Shop closes early on Friday",
+                        "body": "The shop closes early on Friday for a safety walk-through. Open again Saturday at 9 AM.",
+                        "state": "current",
+                        "startsAt": "2030-05-01T13:00:00Z",
+                        "endsAt": "2030-05-04T04:00:00Z",
+                        "websiteVisibility": "everyone",
+                        "postedAt": "2030-05-01T12:55:00Z",
+                        "postedBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "postedByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "broadcastId": "Wd8fJ5kE",
+                        "retiredAt": null,
+                        "pinnedDestinations": [
+                            {
+                                "pluginId": "Tb4WpY8s",
+                                "destination": "C0PLACEHOLD",
+                                "name": "placeholder-channel",
+                                "state": "shown",
+                                "waitingFor": null,
+                                "failureReason": null,
+                                "changedInBetween": false
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -139252,7 +139591,50 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "title": "Shop closes early on Friday",
+                                "body": "The shop closes early on Friday for a safety walk-through. Open again Saturday at 9 AM.",
+                                "state": "current",
+                                "startsAt": "2030-05-01T13:00:00Z",
+                                "endsAt": "2030-05-04T04:00:00Z",
+                                "websiteVisibility": "everyone",
+                                "postedAt": "2030-05-01T12:55:00Z",
+                                "postedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "postedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "broadcastId": "Wd8fJ5kE",
+                                "retiredAt": null,
+                                "pinnedDestinations": [
+                                    {
+                                        "pluginId": "Tb4WpY8s",
+                                        "destination": "C0PLACEHOLD",
+                                        "name": "placeholder-channel",
+                                        "state": "shown",
+                                        "waitingFor": null,
+                                        "failureReason": null,
+                                        "changedInBetween": false
+                                    }
+                                ]
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "announcementPin": {
                 "type": "object",
@@ -139851,6 +140233,26 @@
                     "from"
                 ],
                 "description": "One thing a person must have to be in an area or to use anything inside it, as an area's read or a tool's names it: its type, the agreement for an agreement, and the area that lists it.",
+                "examples": [
+                    {
+                        "type": "agreement",
+                        "document": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "title": "Shop safety agreement",
+                            "description": "What every member agrees to before using the shops.",
+                            "version": 1,
+                            "bodyFormat": "markdown",
+                            "mustBeSigned": true,
+                            "linkUrl": null
+                        },
+                        "from": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "type": {
                         "$ref": "#/components/schemas/requirementType",
@@ -139901,6 +140303,111 @@
                     "notifiedPeople"
                 ],
                 "description": "What retiring an area would move to the area that takes what uses it, read before it is retired: whether an area to take it must be named, and each type of record that would move, with how many and, by name, those the caller may read; which access has its door kept unlocked turned off; and how many people the move of the published sessions is sent to.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "moveToNeeded": true,
+                        "areas": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "tools": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "hardware": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "comingSessions": {
+                            "total": 2,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router basics",
+                                    "startsAt": "2030-05-11T18:00:00Z"
+                                }
+                            ]
+                        },
+                        "sessionAccess": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "programAccess": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "certifications": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "ageLines": [
+                            {
+                                "fromAge": 16,
+                                "line": "withGuardian"
+                            }
+                        ],
+                        "sessionUnlocksTurnedOff": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "programUnlocksTurnedOff": {
+                            "total": 3,
+                            "items": [
+                                {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                }
+                            ]
+                        },
+                        "notifiedSessions": 2,
+                        "notifiedPeople": 9
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -143632,6 +144139,75 @@
                     "announcementId"
                 ],
                 "description": "A broadcast, as the API gives it: one shape for its read, a row of its list and every write to it.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "May newsletter",
+                        "state": "sent",
+                        "channels": [
+                            "email"
+                        ],
+                        "longVersion": {
+                            "subject": "What is new at the shop in May",
+                            "body": "The CNC router class runs every Saturday this month. Sign up on the calendar."
+                        },
+                        "shortVersion": {
+                            "body": "CNC router class every Saturday in May. Sign up on the calendar."
+                        },
+                        "lists": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ],
+                        "destinations": [
+                            {
+                                "pluginId": "Tb4WpY8s",
+                                "destination": "C0PLACEHOLD",
+                                "name": "placeholder-channel",
+                                "state": "sent"
+                            }
+                        ],
+                        "sendAt": "2030-05-01T13:00:00Z",
+                        "sendOrderedBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "sendOrderedByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "startedAt": "2030-05-01T13:00:02Z",
+                        "finishedAt": "2030-05-01T13:04:40Z",
+                        "canceledAt": null,
+                        "results": [
+                            {
+                                "channel": "email",
+                                "recipients": 412,
+                                "waiting": 0,
+                                "sent": 409,
+                                "delivered": 401,
+                                "bounced": 5,
+                                "complained": 1,
+                                "failed": 3,
+                                "unsubscribed": 2
+                            }
+                        ],
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "recipientCounts": [
+                            {
+                                "channel": "email",
+                                "recipients": 412
+                            }
+                        ],
+                        "announcementId": null
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -143817,6 +144393,19 @@
                     "unsubscribed"
                 ],
                 "description": "What came of a broadcast's send on one channel, as the API gives it: counted when asked from its messages and never kept.",
+                "examples": [
+                    {
+                        "channel": "email",
+                        "recipients": 412,
+                        "waiting": 0,
+                        "sent": 409,
+                        "delivered": 401,
+                        "bounced": 5,
+                        "complained": 1,
+                        "failed": 3,
+                        "unsubscribed": 2
+                    }
+                ],
                 "properties": {
                     "channel": {
                         "$ref": "#/components/schemas/broadcastChannel",
@@ -143937,7 +144526,61 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "May newsletter",
+                                "state": "sent",
+                                "channels": [
+                                    "email"
+                                ],
+                                "longVersion": {
+                                    "subject": "What is new at the shop in May",
+                                    "body": "The CNC router class runs every Saturday this month. Sign up on the calendar."
+                                },
+                                "shortVersion": {
+                                    "body": "CNC router class every Saturday in May. Sign up on the calendar."
+                                },
+                                "sendAt": "2030-05-01T13:00:00Z",
+                                "sendOrderedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "sendOrderedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "startedAt": "2030-05-01T13:00:02Z",
+                                "finishedAt": "2030-05-01T13:04:40Z",
+                                "canceledAt": null,
+                                "results": [
+                                    {
+                                        "channel": "email",
+                                        "recipients": 412,
+                                        "waiting": 0,
+                                        "sent": 409,
+                                        "delivered": 401,
+                                        "bounced": 5,
+                                        "complained": 1,
+                                        "failed": 3,
+                                        "unsubscribed": 2
+                                    }
+                                ],
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "announcementId": null
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "broadcastLongVersion": {
                 "type": "object",
@@ -143947,6 +144590,12 @@
                     "body"
                 ],
                 "description": "A broadcast's long version, as the API gives it: the subject and the body an email is made from, as the admin wrote them.",
+                "examples": [
+                    {
+                        "subject": "What is new at the shop in May",
+                        "body": "The CNC router class runs every Saturday this month. Sign up on the calendar."
+                    }
+                ],
                 "properties": {
                     "subject": {
                         "type": "string",
@@ -143997,7 +144646,19 @@
                         },
                         "description": "Each channel's message."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "messages": [
+                            {
+                                "channel": "email",
+                                "subject": "What is new at the shop in May",
+                                "body": "The CNC router class runs every Saturday this month. Sign up on the calendar.",
+                                "recipients": 412
+                            }
+                        ]
+                    }
+                ]
             },
             "broadcastPreviewMessage": {
                 "type": "object",
@@ -144009,6 +144670,14 @@
                     "recipients"
                 ],
                 "description": "One channel's message of a broadcast as it will arrive, and how many it would go to now: the words as written, with what the system adds to them, and in an email's place of the link each recipient is given of their own, a sentence that says so.",
+                "examples": [
+                    {
+                        "channel": "email",
+                        "subject": "What is new at the shop in May",
+                        "body": "The CNC router class runs every Saturday this month. Sign up on the calendar.",
+                        "recipients": 412
+                    }
+                ],
                 "properties": {
                     "channel": {
                         "$ref": "#/components/schemas/broadcastChannel",
@@ -144042,6 +144711,12 @@
                     "recipients"
                 ],
                 "description": "How many one channel of a broadcast would go to if it were sent now: the same count its preview gives, worked out when asked.",
+                "examples": [
+                    {
+                        "channel": "email",
+                        "recipients": 412
+                    }
+                ],
                 "properties": {
                     "channel": {
                         "$ref": "#/components/schemas/broadcastChannel",
@@ -144060,6 +144735,11 @@
                     "body"
                 ],
                 "description": "A broadcast's short version, as the API gives it: the body a text and a post to a destination are made from, as the admin wrote it.",
+                "examples": [
+                    {
+                        "body": "CNC router class every Saturday in May. Sign up on the calendar."
+                    }
+                ],
                 "properties": {
                     "body": {
                         "type": "string",
@@ -144555,6 +145235,105 @@
                     "requirements"
                 ],
                 "description": "A certification, as the API gives it: the record that a person has completed something, as an admin defines it, with the permissions it carries.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "CNC router",
+                        "description": "May run the CNC router alone.",
+                        "area": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "validityDays": 365,
+                        "validityAppliesFrom": null,
+                        "renewalOpensDays": 30,
+                        "renewableDaysAfterExpiry": 30,
+                        "renewalMethods": [
+                            "refresherProgram"
+                        ],
+                        "program": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "refresherProgram": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "permissions": [
+                            "access.tool.use"
+                        ],
+                        "permissionsWithin": "everywhere",
+                        "retiredAt": null,
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "updatedAt": "2030-03-02T19:40:00Z",
+                        "documents": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "title": "Shop safety agreement",
+                                "description": "What every member agrees to before using the shops.",
+                                "version": 1,
+                                "bodyFormat": "markdown",
+                                "mustBeSigned": true,
+                                "linkUrl": null
+                            }
+                        ],
+                        "requirements": [
+                            {
+                                "type": "agreement",
+                                "document": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "Shop safety agreement",
+                                    "description": "What every member agrees to before using the shops.",
+                                    "version": 1,
+                                    "bodyFormat": "markdown",
+                                    "mustBeSigned": true,
+                                    "linkUrl": null
+                                },
+                                "accepts": "accessCard"
+                            }
+                        ],
+                        "requiredBy": {
+                            "tools": [
+                                {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            ],
+                            "areas": [
+                                {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            ],
+                            "programs": [
+                                {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            ]
+                        },
+                        "instructorPrograms": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ],
+                        "includable": [
+                            "holdings"
+                        ],
+                        "includeWaiting": []
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -145582,7 +146361,82 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "CNC router",
+                                "description": "May run the CNC router alone.",
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "validityDays": 365,
+                                "validityAppliesFrom": null,
+                                "renewalOpensDays": 30,
+                                "renewableDaysAfterExpiry": 30,
+                                "renewalMethods": [
+                                    "refresherProgram"
+                                ],
+                                "program": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "refresherProgram": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "permissions": [
+                                    "access.tool.use"
+                                ],
+                                "permissionsWithin": "everywhere",
+                                "retiredAt": null,
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "updatedAt": "2030-03-02T19:40:00Z",
+                                "documents": [
+                                    {
+                                        "id": "Bs5kD8tL",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "title": "Shop safety agreement",
+                                        "description": "What every member agrees to before using the shops.",
+                                        "version": 1,
+                                        "bodyFormat": "markdown",
+                                        "mustBeSigned": true,
+                                        "linkUrl": null
+                                    }
+                                ],
+                                "requirements": [
+                                    {
+                                        "type": "agreement",
+                                        "document": {
+                                            "id": "Bs5kD8tL",
+                                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                            "title": "Shop safety agreement",
+                                            "description": "What every member agrees to before using the shops.",
+                                            "version": 1,
+                                            "bodyFormat": "markdown",
+                                            "mustBeSigned": true,
+                                            "linkUrl": null
+                                        },
+                                        "accepts": "accessCard"
+                                    }
+                                ],
+                                "includable": [
+                                    "holdings"
+                                ],
+                                "includeWaiting": []
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "certificationNeededBy": {
                 "type": "object",
@@ -145618,6 +146472,15 @@
                     "lost"
                 ],
                 "description": "What setting a certification's permissions would do, as the API gives it: how many hold it now and what each of them would gain and lose, worked out within where its permissions reach now and would reach.",
+                "examples": [
+                    {
+                        "holdersNow": 38,
+                        "gained": [
+                            "access.tool.use"
+                        ],
+                        "lost": []
+                    }
+                ],
                 "properties": {
                     "holdersNow": {
                         "type": "integer",
@@ -145877,6 +146740,13 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the fields sent are changed. While the announcement's broadcast has not started, a new title, body or start is carried into the broadcast, which is sent at the start, or now where the start has come; what was sent by email, by text or to a destination stays as it was sent. An announcement that has ended is refused with announcementEnded.",
+                "examples": [
+                    {
+                        "title": "Shop closes early on Friday",
+                        "body": "The shop closes early on Friday for a safety walk-through. Open again Saturday at 9 AM.",
+                        "endsAt": "2030-05-04T04:00:00Z"
+                    }
+                ],
                 "properties": {
                     "title": {
                         "type": "string",
@@ -145980,6 +146850,17 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the fields sent are changed.",
+                "examples": [
+                    {
+                        "name": "May newsletter",
+                        "channels": [
+                            "email"
+                        ],
+                        "lists": [
+                            "Jx4pS9mC"
+                        ]
+                    }
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -146347,6 +147228,13 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the properties sent are changed. They belong to the document, so changing them writes no version.",
+                "examples": [
+                    {
+                        "description": "What every member agrees to before using the shops.",
+                        "audience": null,
+                        "inMenu": true
+                    }
+                ],
                 "properties": {
                     "description": {
                         "type": "string",
@@ -146396,6 +147284,11 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the properties sent are changed. A piece's type is not changed.",
+                "examples": [
+                    {
+                        "name": "Front door reader"
+                    }
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -146714,6 +147607,14 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the properties sent are changed.",
+                "examples": [
+                    {
+                        "longVersion": {
+                            "subject": "You are registered for {{session.title}}",
+                            "body": "You are registered for {{session.title}} on {{session.startsAt}}."
+                        }
+                    }
+                ],
                 "properties": {
                     "longVersion": {
                         "$ref": "#/components/schemas/notificationLongVersionInput",
@@ -147462,6 +148363,12 @@
                 "additionalProperties": false,
                 "minProperties": 1,
                 "description": "Only the properties sent are changed.",
+                "examples": [
+                    {
+                        "name": "Members by plan",
+                        "shared": true
+                    }
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -148045,6 +148952,16 @@
                     "account"
                 ],
                 "description": "A person's account at a chat transport, tied to them: the transport, and the account's own id there.",
+                "examples": [
+                    {
+                        "plugin": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "account": "U0SAMPLE42"
+                    }
+                ],
                 "properties": {
                     "plugin": {
                         "$ref": "#/components/schemas/reference",
@@ -148069,6 +148986,20 @@
                     "directorySyncId"
                 ],
                 "description": "A channel at a chat transport that its members can be kept in, as the chat service gives it now, and whether it is synced here already.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "plugin": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "channelId": "C0SAMPLE42",
+                        "name": "members",
+                        "private": false,
+                        "directorySyncId": null
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -148152,7 +149083,34 @@
                         "description": "The chat plugins in use that could not be asked now, whose channels are not listed; empty where every one answered. On every page.",
                         "x-references": "plugin"
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "plugin": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "channelId": "C0SAMPLE42",
+                                "name": "members",
+                                "private": false,
+                                "directorySyncId": null
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null,
+                        "unreachable": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ]
+                    }
+                ]
             },
             "chatTransport": {
                 "type": "object",
@@ -148166,6 +149124,16 @@
                     "findsAccounts"
                 ],
                 "description": "A chat transport a person's account can be tied at, as a holder of the permission to tie one reads it: its id, the path's `pluginId` of `tieChatAccount`, its name and state, whether it takes a new tie now and whether it finds accounts by email itself.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "pluginId": "Pm3xR7cV",
+                        "name": "Sample chat",
+                        "state": "inUse",
+                        "takesTies": true,
+                        "findsAccounts": true
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -148231,7 +149199,23 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "pluginId": "Pm3xR7cV",
+                                "name": "Sample chat",
+                                "state": "inUse",
+                                "takesTies": true,
+                                "findsAccounts": true
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "checkAccessRequest": {
                 "type": "object",
@@ -150013,6 +150997,14 @@
                     "startsAt"
                 ],
                 "description": "A coming session held in an area that retiring it would move, as the preview names it: its id, its title and when it starts, given only where the caller may read the session.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "CNC router basics",
+                        "startsAt": "2030-05-11T18:00:00Z"
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -150041,6 +151033,19 @@
                     "items"
                 ],
                 "description": "The coming sessions held in an area that retiring it would move, as the preview gives them: how many would move, and those the caller may read.",
+                "examples": [
+                    {
+                        "total": 2,
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "CNC router basics",
+                                "startsAt": "2030-05-11T18:00:00Z"
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "total": {
                         "type": "integer",
@@ -152085,6 +153090,13 @@
                     "reportKey",
                     "frequency"
                 ],
+                "examples": [
+                    {
+                        "reportKey": "membershipCounts",
+                        "frequency": "weekly",
+                        "roleId": "Lt4wQ9zN"
+                    }
+                ],
                 "properties": {
                     "reportKey": {
                         "type": "string",
@@ -152185,6 +153197,13 @@
                 "required": [
                     "reportKey",
                     "name"
+                ],
+                "examples": [
+                    {
+                        "reportKey": "membershipCounts",
+                        "name": "Members by plan",
+                        "shared": true
+                    }
                 ],
                 "properties": {
                     "reportKey": {
@@ -154062,6 +155081,13 @@
                     "name"
                 ],
                 "description": "A chat transport a directory sync can be made at: a chat plugin that is enabled and adds and removes people in its channels.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "pluginId": "Pm3xR7cV",
+                        "name": "Sample chat"
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -154115,7 +155141,20 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "pluginId": "Pm3xR7cV",
+                                "name": "Sample chat"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "discountCode": {
                 "type": "object",
@@ -154718,6 +155757,77 @@
                     "bodyFormat"
                 ],
                 "description": "A document, as the API gives it: one shape for its read, a row of its list and every write to it.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "title": "Shop safety agreement",
+                        "description": "What every member agrees to before using the shops.",
+                        "version": 2,
+                        "changedAt": "2030-03-02T19:40:00Z",
+                        "audience": {
+                            "set": "goodStanding",
+                            "record": {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Individual"
+                            }
+                        },
+                        "inMenu": true,
+                        "signing": {
+                            "requiredFor": [
+                                "membership"
+                            ],
+                            "holdsMembershipsFrom": "2030-01-01",
+                            "signatureLifetimeDays": 365,
+                            "holding": true
+                        },
+                        "retiredAt": null,
+                        "yours": {
+                            "mayChange": true,
+                            "mayPublish": true,
+                            "mayRetire": true,
+                            "mayDeleteVersions": false,
+                            "inAudience": true
+                        },
+                        "audienceInUse": true,
+                        "linkUrl": null,
+                        "bodyFormat": "markdown",
+                        "body": "# Shop safety\n\nI will wear eye protection in every shop.\n",
+                        "pdf": {
+                            "sizeBytes": 182044,
+                            "sha256": "9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f"
+                        },
+                        "files": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "router-settings.png",
+                                "type": "png",
+                                "sizeBytes": 48213,
+                                "putAt": "2030-05-04T18:30:00Z"
+                            }
+                        ],
+                        "programs": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ],
+                        "certifications": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ],
+                        "includable": [
+                            "versions"
+                        ],
+                        "includeWaiting": []
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -154871,6 +155981,16 @@
                     "record"
                 ],
                 "description": "Who a document is for, as the API gives it: a set of people and, for a set that names one, the plan, role or certification it names, by its id and its name.",
+                "examples": [
+                    {
+                        "set": "goodStanding",
+                        "record": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Individual"
+                        }
+                    }
+                ],
                 "properties": {
                     "set": {
                         "$ref": "#/components/schemas/peopleSetKey",
@@ -154912,6 +156032,16 @@
                     "putAt"
                 ],
                 "description": "A file attached to a document, as the API gives it: the name it was put at, its type as its bytes decided it and its size.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "router-settings.png",
+                        "type": "png",
+                        "sizeBytes": 48213,
+                        "putAt": "2030-05-04T18:30:00Z"
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -154955,7 +156085,48 @@
                     "versions": {
                         "$ref": "#/components/schemas/documentVersionList"
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "versions": {
+                            "items": [
+                                {
+                                    "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "documentId": "Jx4pS9mC",
+                                    "number": 2,
+                                    "title": "Shop safety agreement",
+                                    "body": "# Shop safety\n\nI will wear eye protection in every shop.\n",
+                                    "bodyFormat": "markdown",
+                                    "linkUrl": null,
+                                    "pdf": {
+                                        "sizeBytes": 182044,
+                                        "sha256": "9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f"
+                                    },
+                                    "files": [
+                                        {
+                                            "id": "Bs5kD8tL",
+                                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                            "name": "router-settings.png",
+                                            "type": "png",
+                                            "sizeBytes": 48213
+                                        }
+                                    ],
+                                    "madeByPersonId": "Wd8fJ5kE",
+                                    "madeByIntegrationKey": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    },
+                                    "signAgainBy": "2030-06-01",
+                                    "createdAt": "2030-01-15T14:05:00Z",
+                                    "signed": true
+                                }
+                            ],
+                            "nextCursor": null,
+                            "previousCursor": null
+                        }
+                    }
+                ]
             },
             "documentList": {
                 "type": "object",
@@ -154995,7 +156166,55 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "title": "Shop safety agreement",
+                                "description": "What every member agrees to before using the shops.",
+                                "version": 2,
+                                "changedAt": "2030-03-02T19:40:00Z",
+                                "audience": {
+                                    "set": "goodStanding",
+                                    "record": {
+                                        "id": "Bs5kD8tL",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Individual"
+                                    }
+                                },
+                                "inMenu": true,
+                                "signing": {
+                                    "requiredFor": [
+                                        "membership"
+                                    ],
+                                    "holdsMembershipsFrom": "2030-01-01",
+                                    "signatureLifetimeDays": 365,
+                                    "holding": true
+                                },
+                                "retiredAt": null,
+                                "yours": {
+                                    "mayChange": true,
+                                    "mayPublish": true,
+                                    "mayRetire": true,
+                                    "mayDeleteVersions": false,
+                                    "inAudience": true
+                                },
+                                "audienceInUse": true,
+                                "linkUrl": null,
+                                "bodyFormat": "markdown",
+                                "includable": [
+                                    "versions"
+                                ],
+                                "includeWaiting": []
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "documentSigning": {
                 "type": "object",
@@ -155007,6 +156226,16 @@
                     "holding"
                 ],
                 "description": "The terms on which a document must be signed, as the API gives them: what it is required for, from which day it holds a membership at pending until it is signed, whether it holds any now, and how long a signature counts.",
+                "examples": [
+                    {
+                        "requiredFor": [
+                            "membership"
+                        ],
+                        "holdsMembershipsFrom": "2030-01-01",
+                        "signatureLifetimeDays": 365,
+                        "holding": true
+                    }
+                ],
                 "properties": {
                     "requiredFor": {
                         "type": "array",
@@ -155117,6 +156346,39 @@
                     "createdAt"
                 ],
                 "description": "One version of a document, as the API gives it: the document's title, body and files as that change left them, or the PDF it was given as, and on an agreement the day by which everyone signs it again.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "documentId": "Jx4pS9mC",
+                        "number": 2,
+                        "title": "Shop safety agreement",
+                        "body": "# Shop safety\n\nI will wear eye protection in every shop.\n",
+                        "bodyFormat": "markdown",
+                        "linkUrl": null,
+                        "pdf": {
+                            "sizeBytes": 182044,
+                            "sha256": "9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f"
+                        },
+                        "files": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "router-settings.png",
+                                "type": "png",
+                                "sizeBytes": 48213
+                            }
+                        ],
+                        "madeByPersonId": "Wd8fJ5kE",
+                        "madeByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "signAgainBy": "2030-06-01",
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "signed": true
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -155300,7 +156562,46 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "documentId": "Jx4pS9mC",
+                                "number": 2,
+                                "title": "Shop safety agreement",
+                                "body": "# Shop safety\n\nI will wear eye protection in every shop.\n",
+                                "bodyFormat": "markdown",
+                                "linkUrl": null,
+                                "pdf": {
+                                    "sizeBytes": 182044,
+                                    "sha256": "9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f"
+                                },
+                                "files": [
+                                    {
+                                        "id": "Bs5kD8tL",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "router-settings.png",
+                                        "type": "png",
+                                        "sizeBytes": 48213
+                                    }
+                                ],
+                                "madeByPersonId": "Wd8fJ5kE",
+                                "madeByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "signAgainBy": "2030-06-01",
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "signed": true
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "documentVersionPdf": {
                 "type": "object",
@@ -155338,6 +156639,15 @@
                     "inAudience"
                 ],
                 "description": "What a document is to the caller: which of its acts they may take, one flag for each act's permission, as the permission function answers for this document.",
+                "examples": [
+                    {
+                        "mayChange": true,
+                        "mayPublish": true,
+                        "mayRetire": true,
+                        "mayDeleteVersions": false,
+                        "inAudience": true
+                    }
+                ],
                 "properties": {
                     "mayChange": {
                         "type": "boolean",
@@ -158059,6 +159369,29 @@
                     "inUse"
                 ],
                 "description": "A release, as the API gives it: one program for one type of hardware at one version, with its size and SHA-256, who uploaded it and when.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "type": "reader",
+                        "version": "0.4.0",
+                        "sizeBytes": 6815744,
+                        "sha256": "9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f",
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "uploadedBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "inUse": true,
+                        "uploadedByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -158158,7 +159491,36 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "type": "reader",
+                                "version": "0.4.0",
+                                "sizeBytes": 6815744,
+                                "sha256": "9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f",
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "uploadedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "inUse": true,
+                                "uploadedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "hardwareReleaseNotTaken": {
                 "type": "object",
@@ -165971,6 +167333,23 @@
                     "lists"
                 ],
                 "description": "What an address is sent, as the page a link to manage its subscriptions shows it: the address, whether it left every list, and each list that concerns it.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "address": "member@example.org",
+                        "unsubscribedFromEveryList": false,
+                        "lists": [
+                            {
+                                "mailingListId": "Hn6bT2sW",
+                                "name": "Newsletter",
+                                "description": "News of the shop, once a month.",
+                                "type": "subscribed",
+                                "subscribed": true,
+                                "changeable": true
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -166010,6 +167389,18 @@
                     "person"
                 ],
                 "description": "One address a mailing list is sent to now: the address, and the person on record it is for where the list's set gave it and the caller may see that person's name.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "address": "member@example.org",
+                        "person": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        }
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -166071,7 +167462,25 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "address": "member@example.org",
+                                "person": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                }
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "mailingListOneClickUnsubscribed": {
                 "type": "object",
@@ -166080,6 +167489,11 @@
                     "unsubscribed"
                 ],
                 "description": "The answer to a mail application's one-click unsubscribe: the address the link was sent to is sent no list from now on.",
+                "examples": [
+                    {
+                        "unsubscribed": true
+                    }
+                ],
                 "properties": {
                     "unsubscribed": {
                         "type": "boolean",
@@ -166099,6 +167513,16 @@
                     "changeable"
                 ],
                 "description": "One mailing list as an address's owner sees it: the list, whether the address is sent it now, and whether it may be changed here.",
+                "examples": [
+                    {
+                        "mailingListId": "Hn6bT2sW",
+                        "name": "Newsletter",
+                        "description": "News of the shop, once a month.",
+                        "type": "subscribed",
+                        "subscribed": true,
+                        "changeable": true
+                    }
+                ],
                 "properties": {
                     "mailingListId": {
                         "$ref": "#/components/schemas/id",
@@ -166136,6 +167560,14 @@
                     "words"
                 ],
                 "description": "A set of people a computed mailing list may be: its key, the type of record it is chosen with, and what it is in words.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "set": "onPlan",
+                        "recordType": "plan",
+                        "words": "Everyone on a plan"
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -166200,7 +167632,21 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "set": "onPlan",
+                                "recordType": "plan",
+                                "words": "Everyone on a plan"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "mailingListPersonSubscriptions": {
                 "type": "object",
@@ -166212,6 +167658,23 @@
                     "lists"
                 ],
                 "description": "What a person is sent of the mailing lists, at the email address known to be theirs: whether they have such an address, whether it left every list, and each list that concerns them.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "addressKnown": true,
+                        "unsubscribedFromEveryList": false,
+                        "lists": [
+                            {
+                                "mailingListId": "Hn6bT2sW",
+                                "name": "Newsletter",
+                                "description": "News of the shop, once a month.",
+                                "type": "subscribed",
+                                "subscribed": true,
+                                "changeable": true
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -166242,6 +167705,16 @@
                     "record"
                 ],
                 "description": "The set of people a computed mailing list is: the set and the record it names.",
+                "examples": [
+                    {
+                        "set": "goodStanding",
+                        "record": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Individual"
+                        }
+                    }
+                ],
                 "properties": {
                     "set": {
                         "$ref": "#/components/schemas/peopleSetKey",
@@ -166267,6 +167740,11 @@
                     "mailingListId"
                 ],
                 "description": "The answer to asking for an address to join a mailing list: the same whatever is on file.",
+                "examples": [
+                    {
+                        "mailingListId": "Hn6bT2sW"
+                    }
+                ],
                 "properties": {
                     "mailingListId": {
                         "$ref": "#/components/schemas/id",
@@ -166283,6 +167761,13 @@
                     "subscribedAt"
                 ],
                 "description": "A sign-up to a mailing list, confirmed by its address's owner: the list, and when the address was subscribed to it.",
+                "examples": [
+                    {
+                        "mailingListId": "Hn6bT2sW",
+                        "name": "Newsletter",
+                        "subscribedAt": "2030-05-04T18:30:00Z"
+                    }
+                ],
                 "properties": {
                     "mailingListId": {
                         "$ref": "#/components/schemas/id",
@@ -166318,6 +167803,28 @@
                     "takesSignUps"
                 ],
                 "description": "A mailing list, as the API gives it: one shape for its list, its read and every write to it.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Newsletter",
+                        "description": "News of the shop, once a month.",
+                        "takesSignUps": true,
+                        "type": "subscribed",
+                        "peopleSet": {
+                            "set": "goodStanding",
+                            "record": {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Individual"
+                            }
+                        },
+                        "openToPublic": true,
+                        "inCharge": "system",
+                        "size": 412,
+                        "createdAt": "2030-01-15T14:05:00Z"
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -166437,7 +167944,35 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Newsletter",
+                                "description": "News of the shop, once a month.",
+                                "takesSignUps": true,
+                                "type": "subscribed",
+                                "peopleSet": {
+                                    "set": "goodStanding",
+                                    "record": {
+                                        "id": "Bs5kD8tL",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Individual"
+                                    }
+                                },
+                                "openToPublic": true,
+                                "inCharge": "system",
+                                "size": 412,
+                                "createdAt": "2030-01-15T14:05:00Z"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "makeIntegrationKeyRequest": {
                 "type": "object",
@@ -168937,6 +170472,29 @@
                     "program"
                 ],
                 "description": "One thing the caller lacks of what a tool asks for, by certification: a certification not held or expired, or none held of those an area on the way has attached, with a sentence that says what to do.",
+                "examples": [
+                    {
+                        "reason": "certificationMissing",
+                        "message": "You need the CNC router certification. Sign up for CNC router basics on the calendar.",
+                        "certifications": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ],
+                        "area": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "program": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "reason": {
                         "$ref": "#/components/schemas/accessReason",
@@ -169450,6 +171008,42 @@
                     "enabled"
                 ],
                 "description": "One notification of the catalogue, as the API gives it: what its part declares, with its long and its short version as an admin left them.",
+                "examples": [
+                    {
+                        "key": "registrationConfirmed",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "hook": null,
+                        "audience": "person",
+                        "group": "billing",
+                        "roleIds": [],
+                        "channels": [
+                            "email",
+                            "chatDirectMessage"
+                        ],
+                        "canBeTurnedOff": false,
+                        "timing": "atOnce",
+                        "longVersion": {
+                            "subject": "You are registered for {{session.title}}",
+                            "body": "You are registered for {{session.title}} on {{session.startsAt}}.",
+                            "channels": [
+                                "email"
+                            ]
+                        },
+                        "shortVersion": {
+                            "body": "Registered: {{session.title}}, {{session.startsAt}}.",
+                            "channels": [
+                                "chatDirectMessage"
+                            ]
+                        },
+                        "destinations": [
+                            {
+                                "pluginId": "Tb4WpY8s",
+                                "destination": "placeholderChannel"
+                            }
+                        ],
+                        "enabled": true
+                    }
+                ],
                 "properties": {
                     "key": {
                         "type": "string",
@@ -169550,6 +171144,11 @@
                     "changed"
                 ],
                 "description": "What turning a group of notifications on or off for the whole organization changed, as the API gives it: a group is a shortcut over the notifications in it that have a switch.",
+                "examples": [
+                    {
+                        "changed": 4
+                    }
+                ],
                 "properties": {
                     "changed": {
                         "type": "integer",
@@ -169595,7 +171194,49 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "key": "registrationConfirmed",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "hook": null,
+                                "audience": "person",
+                                "group": "billing",
+                                "roleIds": [],
+                                "channels": [
+                                    "email",
+                                    "chatDirectMessage"
+                                ],
+                                "canBeTurnedOff": false,
+                                "timing": "atOnce",
+                                "longVersion": {
+                                    "subject": "You are registered for {{session.title}}",
+                                    "body": "You are registered for {{session.title}} on {{session.startsAt}}.",
+                                    "channels": [
+                                        "email"
+                                    ]
+                                },
+                                "shortVersion": {
+                                    "body": "Registered: {{session.title}}, {{session.startsAt}}.",
+                                    "channels": [
+                                        "chatDirectMessage"
+                                    ]
+                                },
+                                "destinations": [
+                                    {
+                                        "pluginId": "Tb4WpY8s",
+                                        "destination": "placeholderChannel"
+                                    }
+                                ],
+                                "enabled": true
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "notificationLongVersion": {
                 "type": "object",
@@ -169606,6 +171247,15 @@
                     "channels"
                 ],
                 "description": "A notification's long version, as the API gives it: the subject and the body an email is made from, with the notification's channels that carry it.",
+                "examples": [
+                    {
+                        "subject": "You are registered for {{session.title}}",
+                        "body": "You are registered for {{session.title}} on {{session.startsAt}}.",
+                        "channels": [
+                            "email"
+                        ]
+                    }
+                ],
                 "properties": {
                     "subject": {
                         "type": "string",
@@ -169655,6 +171305,13 @@
                     "codeExpiresAt"
                 ],
                 "description": "Where confirming a person's phone number stands, as the API gives it: their number for messages in full form, as texts go to it; whether it is confirmed as theirs and texts reach it; and when the code just asked for stops working.",
+                "examples": [
+                    {
+                        "phone": "+18135550142",
+                        "confirmed": false,
+                        "codeExpiresAt": "2030-05-04T18:40:00Z"
+                    }
+                ],
                 "properties": {
                     "phone": {
                         "type": "string",
@@ -169693,6 +171350,24 @@
                     "chosenChannels"
                 ],
                 "description": "What a person chose for one notification, as the API gives it: the group a person finds it under, the channels the notification may go on, whether the person may switch it off, whether it goes on every channel whatever was chosen, and the person's choice: whether they want it, and the channels in the order they want them tried.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "notificationKey": "registrationConfirmed",
+                        "group": "classesAndEvents",
+                        "channels": [
+                            "email",
+                            "chatDirectMessage"
+                        ],
+                        "canBeTurnedOff": true,
+                        "everywhere": false,
+                        "chosen": true,
+                        "wanted": true,
+                        "chosenChannels": [
+                            "email"
+                        ]
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -169785,7 +171460,31 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "notificationKey": "registrationConfirmed",
+                                "group": "classesAndEvents",
+                                "channels": [
+                                    "email",
+                                    "chatDirectMessage"
+                                ],
+                                "canBeTurnedOff": true,
+                                "everywhere": false,
+                                "chosen": true,
+                                "wanted": true,
+                                "chosenChannels": [
+                                    "email"
+                                ]
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "notificationPreview": {
                 "type": "object",
@@ -169795,6 +171494,13 @@
                     "body"
                 ],
                 "description": "One version of a notification as it would be sent, filled in with made-up facts.",
+                "examples": [
+                    {
+                        "version": "long",
+                        "subject": "You are registered for CNC router basics",
+                        "body": "You are registered for CNC router basics on Saturday at 2 PM."
+                    }
+                ],
                 "properties": {
                     "version": {
                         "$ref": "#/components/schemas/wordingVersion",
@@ -169818,6 +171524,14 @@
                     "channels"
                 ],
                 "description": "A notification's short version, as the API gives it: the body alone that a chat message is made from, to one person or to a destination, with the notification's channels that carry it.",
+                "examples": [
+                    {
+                        "body": "Registered: {{session.title}}, {{session.startsAt}}.",
+                        "channels": [
+                            "chatDirectMessage"
+                        ]
+                    }
+                ],
                 "properties": {
                     "body": {
                         "type": "string",
@@ -169862,6 +171576,19 @@
                     "mayBeTexted"
                 ],
                 "description": "A person's consent to texts, as the API gives it: the wording a person is shown before they agree, with its version, which agreeing names; whether they hold a consent, and if so at which number, with which version of the wording, where and when; and whether they may be texted now, which they may only while the number consented at is still their own number for messages, confirmed.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "wording": "I agree to get texts about my membership and classes. Reply STOP to stop.",
+                        "wordingVersion": "3",
+                        "consented": true,
+                        "phone": "+18135550142",
+                        "consentedWordingVersion": "3",
+                        "place": "portal",
+                        "givenAt": "2030-01-15T14:10:00Z",
+                        "mayBeTexted": true
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -177928,6 +179655,19 @@
                     "lineInForceFrom"
                 ],
                 "description": "The line for one age band at a tool or an area, as the API gives it: the band as the bands are set now, from the age it starts at up to, but not including, the age it ends at; the place's own line; and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it.",
+                "examples": [
+                    {
+                        "fromAge": 16,
+                        "untilAge": 18,
+                        "line": "withGuardian",
+                        "lineInForce": "withGuardian",
+                        "lineInForceFrom": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "fromAge": {
                         "type": "integer",
@@ -177971,6 +179711,21 @@
                     "area"
                 ],
                 "description": "One certification a tool or an area requires, in its read: the place's own, or one an area above marks as required, naming that area.",
+                "examples": [
+                    {
+                        "certification": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "required": true,
+                        "area": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "certification": {
                         "$ref": "#/components/schemas/reference",
@@ -180595,6 +182350,20 @@
                     "photoUrl"
                 ],
                 "description": "One person on the roster of who is in the building, as the API gives it: their display name shortened as a reader shows it, the area at the top they are in, and the moment of their latest allowed scan, and the address of the photo the roster shows of them where it shows one.",
+                "examples": [
+                    {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Sam M.",
+                        "area": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "lastCheckAt": "2030-05-04T18:30:00Z",
+                        "personId": "Lt4wQ9zN",
+                        "photoUrl": null
+                    }
+                ],
                 "properties": {
                     "etag": {
                         "type": "string",
@@ -180677,7 +182446,27 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Sam M.",
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "lastCheckAt": "2030-05-04T18:30:00Z",
+                                "personId": "Lt4wQ9zN",
+                                "photoUrl": null
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "pressSignInLinkRequest": {
                 "type": "object",
@@ -180702,6 +182491,13 @@
             "previewBroadcastRequest": {
                 "type": "object",
                 "additionalProperties": false,
+                "examples": [
+                    {
+                        "shortVersion": {
+                            "body": "CNC router class every Saturday in May. Sign up on the calendar."
+                        }
+                    }
+                ],
                 "properties": {
                     "longVersion": {
                         "$ref": "#/components/schemas/broadcastLongVersionInput",
@@ -180830,6 +182626,11 @@
                 "additionalProperties": false,
                 "required": [
                     "version"
+                ],
+                "examples": [
+                    {
+                        "version": "long"
+                    }
                 ],
                 "properties": {
                     "version": {
@@ -193518,6 +195319,54 @@
                     "pastDayClass"
                 ],
                 "description": "A report of the catalogue: what it shows, the written definition of each thing it counts, its parameters and columns, the orders a list's report is run in, what it is run for, whether a run of it is given as a file, and what running it needs, each parameter and order with the permissions it asks.",
+                "examples": [
+                    {
+                        "key": "membershipCounts",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "Members by plan",
+                        "description": "How many members each plan has, by standing.",
+                        "numbers": [
+                            {
+                                "name": "Members",
+                                "definition": "People whose membership is in good standing or in grace on the day."
+                            }
+                        ],
+                        "parameters": [
+                            {
+                                "name": "plan",
+                                "description": "Keeps the rows to one plan.",
+                                "choices": [],
+                                "required": false,
+                                "filters": null,
+                                "requiredPermissions": []
+                            }
+                        ],
+                        "sorts": [
+                            {
+                                "value": "-members",
+                                "requiredPermissions": []
+                            }
+                        ],
+                        "columns": [
+                            {
+                                "key": "members",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "title": "Members",
+                                "type": "integer",
+                                "visibility": null,
+                                "totaled": true
+                            }
+                        ],
+                        "period": "day",
+                        "comparesPeriods": false,
+                        "permission": "reports.membershipCounts.view",
+                        "holdsPersonalData": false,
+                        "downloadable": false,
+                        "heavy": false,
+                        "rowClass": null,
+                        "pastDayClass": null
+                    }
+                ],
                 "properties": {
                     "key": {
                         "type": "string",
@@ -193620,6 +195469,13 @@
                     "currency"
                 ],
                 "description": "One cell of a report's row, or one total.",
+                "examples": [
+                    {
+                        "column": "members",
+                        "value": 212,
+                        "currency": null
+                    }
+                ],
                 "properties": {
                     "column": {
                         "type": "string",
@@ -193655,6 +195511,16 @@
                     "totaled"
                 ],
                 "description": "One column of a report.",
+                "examples": [
+                    {
+                        "key": "members",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "title": "Members",
+                        "type": "integer",
+                        "visibility": null,
+                        "totaled": true
+                    }
+                ],
                 "properties": {
                     "key": {
                         "type": "string",
@@ -193738,7 +195604,61 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "key": "membershipCounts",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Members by plan",
+                                "description": "How many members each plan has, by standing.",
+                                "numbers": [
+                                    {
+                                        "name": "Members",
+                                        "definition": "People whose membership is in good standing or in grace on the day."
+                                    }
+                                ],
+                                "parameters": [
+                                    {
+                                        "name": "plan",
+                                        "description": "Keeps the rows to one plan.",
+                                        "choices": [],
+                                        "required": false,
+                                        "filters": null,
+                                        "requiredPermissions": []
+                                    }
+                                ],
+                                "sorts": [
+                                    {
+                                        "value": "-members",
+                                        "requiredPermissions": []
+                                    }
+                                ],
+                                "columns": [
+                                    {
+                                        "key": "members",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "title": "Members",
+                                        "type": "integer",
+                                        "visibility": null,
+                                        "totaled": true
+                                    }
+                                ],
+                                "period": "day",
+                                "comparesPeriods": false,
+                                "permission": "reports.membershipCounts.view",
+                                "holdsPersonalData": false,
+                                "downloadable": false,
+                                "heavy": false,
+                                "rowClass": null,
+                                "pastDayClass": null
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "reportNumberDefinition": {
                 "type": "object",
@@ -193748,6 +195668,12 @@
                     "definition"
                 ],
                 "description": "The written definition of one thing a report counts or shows.",
+                "examples": [
+                    {
+                        "name": "Members",
+                        "definition": "People whose membership is in good standing or in grace on the day."
+                    }
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -193771,6 +195697,16 @@
                     "requiredPermissions"
                 ],
                 "description": "A parameter of a report beyond its day or period.",
+                "examples": [
+                    {
+                        "name": "plan",
+                        "description": "Keeps the rows to one plan.",
+                        "choices": [],
+                        "required": false,
+                        "filters": null,
+                        "requiredPermissions": []
+                    }
+                ],
                 "properties": {
                     "name": {
                         "type": "string",
@@ -193832,6 +195768,49 @@
                     "truncated"
                 ],
                 "description": "A run's result as the caller may see it: only the rows of people the caller may be given, and of nobody, each person's field shown only where the caller sees its class on them, grouped where the run asked, each group with how many rows it holds; the counts added up over those rows alone, and each money column's total in each currency, as its report gives it, where it is over no row the caller is not given; and the same totals of the period just before, where asked.",
+                "examples": [
+                    {
+                        "columns": [
+                            {
+                                "key": "members",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "title": "Members",
+                                "type": "integer",
+                                "visibility": null,
+                                "totaled": true
+                            }
+                        ],
+                        "rows": [
+                            {
+                                "personId": null,
+                                "cells": [
+                                    {
+                                        "column": "members",
+                                        "value": 212,
+                                        "currency": null
+                                    }
+                                ],
+                                "groupCount": null
+                            }
+                        ],
+                        "rowCount": 4,
+                        "totals": [
+                            {
+                                "column": "members",
+                                "value": 212,
+                                "currency": null
+                            }
+                        ],
+                        "previousTotals": [
+                            {
+                                "column": "members",
+                                "value": 212,
+                                "currency": null
+                            }
+                        ],
+                        "truncated": false
+                    }
+                ],
                 "properties": {
                     "columns": {
                         "type": "array",
@@ -193883,6 +195862,19 @@
                     "groupCount"
                 ],
                 "description": "One row of a report's result.",
+                "examples": [
+                    {
+                        "personId": null,
+                        "cells": [
+                            {
+                                "column": "members",
+                                "value": 212,
+                                "currency": null
+                            }
+                        ],
+                        "groupCount": null
+                    }
+                ],
                 "properties": {
                     "personId": {
                         "oneOf": [
@@ -193930,6 +195922,65 @@
                     "result"
                 ],
                 "description": "One run of a report: what it was asked for, how far it has come, and, once done, its result as the caller may see it.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "reportKey": "membershipCounts",
+                        "state": "done",
+                        "from": "2030-05-01",
+                        "to": "2030-05-31",
+                        "comparePrevious": false,
+                        "groupBy": null,
+                        "parameters": {
+                            "plan": "Pm3xR7cV"
+                        },
+                        "sort": null,
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "finishedAt": "2030-06-01T06:00:04Z",
+                        "result": {
+                            "columns": [
+                                {
+                                    "key": "members",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "Members",
+                                    "type": "integer",
+                                    "visibility": null,
+                                    "totaled": true
+                                }
+                            ],
+                            "rows": [
+                                {
+                                    "personId": null,
+                                    "cells": [
+                                        {
+                                            "column": "members",
+                                            "value": 212,
+                                            "currency": null
+                                        }
+                                    ],
+                                    "groupCount": null
+                                }
+                            ],
+                            "rowCount": 4,
+                            "totals": [
+                                {
+                                    "column": "members",
+                                    "value": 212,
+                                    "currency": null
+                                }
+                            ],
+                            "previousTotals": [
+                                {
+                                    "column": "members",
+                                    "value": 212,
+                                    "currency": null
+                                }
+                            ],
+                            "truncated": false
+                        }
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -194034,6 +196085,29 @@
                     "outlivedMaker"
                 ],
                 "description": "A report sent on a schedule: what, how often, to a role or a shared destination, and whether it has outlived its maker, so it sends nothing.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "reportKey": "membershipCounts",
+                        "savedViewId": null,
+                        "sort": null,
+                        "frequency": "weekly",
+                        "roleId": "Lt4wQ9zN",
+                        "destination": {
+                            "pluginId": "Tb4WpY8s",
+                            "destination": "placeholderChannel"
+                        },
+                        "madeBy": "Wd8fJ5kE",
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "outlivedMaker": false,
+                        "madeByIntegrationKey": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        }
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -194173,7 +196247,36 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "reportKey": "membershipCounts",
+                                "savedViewId": null,
+                                "sort": null,
+                                "frequency": "weekly",
+                                "roleId": "Lt4wQ9zN",
+                                "destination": {
+                                    "pluginId": "Tb4WpY8s",
+                                    "destination": "placeholderChannel"
+                                },
+                                "madeBy": "Wd8fJ5kE",
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "outlivedMaker": false,
+                                "madeByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "reportSortDefinition": {
                 "type": "object",
@@ -194183,6 +196286,12 @@
                     "requiredPermissions"
                 ],
                 "description": "One order a list's report may be run in: a value of its list's own `sort`, a leading minus from last to first.",
+                "examples": [
+                    {
+                        "value": "-members",
+                        "requiredPermissions": []
+                    }
+                ],
                 "properties": {
                     "value": {
                         "type": "string",
@@ -194476,6 +196585,22 @@
                     "accepts"
                 ],
                 "description": "One thing a person must have before something is theirs, as its holder's answer names it: its type, the agreement for an agreement, and which credential meets it for a credential.",
+                "examples": [
+                    {
+                        "type": "agreement",
+                        "document": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "title": "Shop safety agreement",
+                            "description": "What every member agrees to before using the shops.",
+                            "version": 1,
+                            "bodyFormat": "markdown",
+                            "mustBeSigned": true,
+                            "linkUrl": null
+                        },
+                        "accepts": "accessCard"
+                    }
+                ],
                 "properties": {
                     "type": {
                         "$ref": "#/components/schemas/requirementType",
@@ -194601,6 +196726,11 @@
             "retireAreaRequest": {
                 "type": "object",
                 "additionalProperties": false,
+                "examples": [
+                    {
+                        "moveTo": "Kq7m8sHd"
+                    }
+                ],
                 "properties": {
                     "moveTo": {
                         "type": "string",
@@ -194653,6 +196783,12 @@
                     "line"
                 ],
                 "description": "One age band's line that retiring an area would give the area that takes what uses it, as setting an area's age lines takes it.",
+                "examples": [
+                    {
+                        "fromAge": 16,
+                        "line": "withGuardian"
+                    }
+                ],
                 "properties": {
                     "fromAge": {
                         "type": "integer",
@@ -194673,6 +196809,13 @@
                     "name"
                 ],
                 "description": "One record that retiring an area would move, as the preview names it: its id and its name, given only where the caller may read the record.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "CNC router"
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -194696,6 +196839,18 @@
                     "items"
                 ],
                 "description": "One type of record that retiring an area would move, as the preview gives it: how many would move, and by name those the caller may read, so a caller knows how many more there are.",
+                "examples": [
+                    {
+                        "total": 3,
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "CNC router"
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "total": {
                         "type": "integer",
@@ -195391,6 +197546,13 @@
             "runReportRequest": {
                 "type": "object",
                 "additionalProperties": false,
+                "examples": [
+                    {
+                        "from": "2030-05-01",
+                        "to": "2030-05-31",
+                        "comparePrevious": true
+                    }
+                ],
                 "properties": {
                     "on": {
                         "type": "string",
@@ -195501,6 +197663,32 @@
                     "updatedAt"
                 ],
                 "description": "A saved view: a named set of a report's parameters, its group and its list's order, its maker's own and shared with everyone who may open its list unless its maker turns that off.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "reportKey": "membershipCounts",
+                        "name": "Members by plan",
+                        "groupBy": null,
+                        "parameters": {
+                            "plan": "Pm3xR7cV"
+                        },
+                        "sort": null,
+                        "shared": true,
+                        "madeBy": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "yours": {
+                            "mayChange": true,
+                            "mayRemove": true
+                        },
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "updatedAt": "2030-03-02T19:40:00Z"
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -195610,7 +197798,39 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "reportKey": "membershipCounts",
+                                "name": "Members by plan",
+                                "groupBy": null,
+                                "parameters": {
+                                    "plan": "Pm3xR7cV"
+                                },
+                                "sort": null,
+                                "shared": true,
+                                "madeBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "yours": {
+                                    "mayChange": true,
+                                    "mayRemove": true
+                                },
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "updatedAt": "2030-03-02T19:40:00Z"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "savedViewYours": {
                 "type": "object",
@@ -195620,6 +197840,12 @@
                     "mayRemove"
                 ],
                 "description": "What a saved view is to the caller: which of its acts they may take, one flag for each act's permission, as the permission function answers.",
+                "examples": [
+                    {
+                        "mayChange": true,
+                        "mayRemove": true
+                    }
+                ],
                 "properties": {
                     "mayChange": {
                         "type": "boolean",
@@ -197042,6 +199268,11 @@
                 "required": [
                     "version"
                 ],
+                "examples": [
+                    {
+                        "version": "long"
+                    }
+                ],
                 "properties": {
                     "version": {
                         "$ref": "#/components/schemas/wordingVersion",
@@ -197114,6 +199345,11 @@
                 "additionalProperties": false,
                 "required": [
                     "version"
+                ],
+                "examples": [
+                    {
+                        "version": "long"
+                    }
                 ],
                 "properties": {
                     "version": {
@@ -203293,6 +205529,14 @@
                     "values"
                 ],
                 "description": "What the hardware shows while it waits, sent whole: it replaces what was set. An empty layout with no values and no url clears it. The words are read by whoever stands near, so nothing about a person and nothing that is a key, a code or a password belongs here.",
+                "examples": [
+                    {
+                        "layout": "welcome",
+                        "values": {
+                            "headline": "Welcome to the shop"
+                        }
+                    }
+                ],
                 "properties": {
                     "layout": {
                         "type": "string",
@@ -209319,6 +211563,12 @@
                     "pluginId",
                     "account"
                 ],
+                "examples": [
+                    {
+                        "pluginId": "Pm3xR7cV",
+                        "account": "U0SAMPLE42"
+                    }
+                ],
                 "properties": {
                     "pluginId": {
                         "type": "string",
@@ -209602,6 +211852,244 @@
                     "updatedAt"
                 ],
                 "description": "A tool, as the API gives it: a machine that people use and that access is controlled to, how its sessions run, whether it is in use, what it requires and what it is to the caller.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "name": "CNC router",
+                        "area": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "inService": true,
+                        "outOfServiceReason": null,
+                        "outOfServiceSince": null,
+                        "outOfServiceInheritedFrom": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "inUse": false,
+                        "sessionMode": "onOnly",
+                        "sessionSeconds": 14400,
+                        "hardware": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Front door reader",
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "type": "legacyReader",
+                                "credentialTypes": [
+                                    "accessCard"
+                                ],
+                                "location": {
+                                    "type": "tool",
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "CNC router"
+                                },
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "inService": true,
+                                "outOfServiceReason": null,
+                                "state": "online",
+                                "lastSeenAt": "2030-05-04T18:29:50Z",
+                                "software": {
+                                    "name": "makerhome-reader",
+                                    "version": "1.6.2"
+                                },
+                                "release": {
+                                    "version": "0.4.0",
+                                    "orderedAt": "2030-05-04T18:30:00Z"
+                                },
+                                "releaseNotTaken": {
+                                    "version": "0.4.0",
+                                    "orderedAt": "2030-05-04T18:30:00Z",
+                                    "fault": "Not enough space to unpack the release."
+                                },
+                                "faults": [
+                                    {
+                                        "code": "scannerOffline",
+                                        "part": "frontScanner",
+                                        "text": "The front scanner stopped answering."
+                                    }
+                                ],
+                                "faultsReportedAt": null,
+                                "screen": {
+                                    "layout": "welcome",
+                                    "values": {
+                                        "headline": "Welcome to the shop"
+                                    },
+                                    "url": null
+                                },
+                                "pointedAt": {
+                                    "sessionId": "Fy7nG3wR",
+                                    "title": "CNC router basics",
+                                    "startsAt": "2030-05-11T18:00:00Z",
+                                    "endsAt": "2030-05-11T21:00:00Z",
+                                    "checkIn": {
+                                        "opensAt": "2030-05-11T17:45:00Z",
+                                        "closesAt": "2030-05-11T18:30:00Z"
+                                    }
+                                },
+                                "session": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "startedAt": "2030-05-04T18:30:00Z",
+                                    "endsAt": "2030-05-04T22:30:00Z"
+                                },
+                                "unlockedUntil": null,
+                                "key": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "publicId": "Hn6bT2sW",
+                                    "name": "Front door reader",
+                                    "allowedNetworks": {
+                                        "buildingNetwork": true,
+                                        "ranges": [
+                                            "203.0.113.0/24"
+                                        ]
+                                    }
+                                },
+                                "addedBy": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "addedByIntegrationKey": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "unlock": {
+                                    "endsAt": "2030-05-04T22:00:00Z",
+                                    "startedAt": "2030-05-04T18:00:00Z",
+                                    "startedBy": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name",
+                                        "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                    },
+                                    "startedByIntegrationKey": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    }
+                                },
+                                "unlockedFor": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "cannotUnlockReason": null,
+                                "webhookSubscription": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "url": "http://front-door.example.org:8080/hook",
+                                    "lastDeliveredAt": "2030-05-04T18:20:00Z"
+                                },
+                                "settings": {
+                                    "lockPin": 7
+                                },
+                                "showing": {
+                                    "url": "https://frontend.example.org/hardware/Bs5kD8tL",
+                                    "since": "2030-05-04T18:30:00Z"
+                                }
+                            }
+                        ],
+                        "retiredAt": null,
+                        "createdAt": "2030-01-15T14:05:00Z",
+                        "updatedAt": "2030-03-02T19:40:00Z",
+                        "certifications": [
+                            {
+                                "certification": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "required": true,
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "requirements": [
+                            {
+                                "type": "agreement",
+                                "document": {
+                                    "id": "Bs5kD8tL",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": "Shop safety agreement",
+                                    "description": "What every member agrees to before using the shops.",
+                                    "version": 1,
+                                    "bodyFormat": "markdown",
+                                    "mustBeSigned": true,
+                                    "linkUrl": null
+                                },
+                                "from": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "yours": {
+                            "allowed": true,
+                            "notice": null,
+                            "reasons": [],
+                            "missing": [
+                                {
+                                    "reason": "certificationMissing",
+                                    "message": "You need the CNC router certification. Sign up for CNC router basics on the calendar.",
+                                    "certifications": [
+                                        {
+                                            "id": "Kq7m8sHd",
+                                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                            "name": "Example Name"
+                                        }
+                                    ],
+                                    "area": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    },
+                                    "program": {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    }
+                                }
+                            ],
+                            "missingAgreements": [
+                                {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            ]
+                        },
+                        "ageLines": [
+                            {
+                                "fromAge": 16,
+                                "untilAge": 18,
+                                "line": "withGuardian",
+                                "lineInForce": "withGuardian",
+                                "lineInForceFrom": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -209774,7 +212262,39 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "CNC router",
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "inService": true,
+                                "outOfServiceReason": null,
+                                "outOfServiceSince": null,
+                                "outOfServiceInheritedFrom": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "inUse": false,
+                                "sessionMode": "onOnly",
+                                "sessionSeconds": 14400,
+                                "retiredAt": null,
+                                "createdAt": "2030-01-15T14:05:00Z",
+                                "updatedAt": "2030-03-02T19:40:00Z"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "toolSession": {
                 "type": "object",
@@ -209795,6 +212315,36 @@
                     "seconds"
                 ],
                 "description": "One tool session, as the API gives it: a session an allowed check opened at a tool, with the tool, the person, the hardware that opened it, how it runs, when it started and the limit it ends by; and, worked out at each read from its own start and ends, whether it is open, when and why it ended, whether its end was heard, and how long it ran.",
+                "examples": [
+                    {
+                        "id": "Bs5kD8tL",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "tool": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "person": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name",
+                            "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                        },
+                        "hardware": {
+                            "id": "Kq7m8sHd",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Example Name"
+                        },
+                        "mode": "onOnly",
+                        "startedAt": "2030-05-04T18:30:00Z",
+                        "endsAt": "2030-05-04T22:30:00Z",
+                        "endedAt": null,
+                        "endReason": null,
+                        "endReported": false,
+                        "open": true,
+                        "seconds": 1260
+                    }
+                ],
                 "properties": {
                     "id": {
                         "$ref": "#/components/schemas/id",
@@ -209937,7 +212487,43 @@
                         "type": "boolean",
                         "description": "Whether the count stopped at 10,000 and the list holds more; given with `totalSize`."
                     }
-                }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "tool": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "person": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name",
+                                    "photoUrl": "https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60"
+                                },
+                                "hardware": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "mode": "onOnly",
+                                "startedAt": "2030-05-04T18:30:00Z",
+                                "endsAt": "2030-05-04T22:30:00Z",
+                                "endedAt": null,
+                                "endReason": null,
+                                "endReported": false,
+                                "open": true,
+                                "seconds": 1260
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "toolSessionMode": {
                 "type": "string",
@@ -209958,6 +212544,43 @@
                     "missingAgreements"
                 ],
                 "description": "What a tool is to the caller now: the one decider's answer for them at it, with every reason it found, what lacks of each certification and each agreement the place requires that they are not current in, so a member sees what it would take to use it.",
+                "examples": [
+                    {
+                        "allowed": true,
+                        "notice": null,
+                        "reasons": [],
+                        "missing": [
+                            {
+                                "reason": "certificationMissing",
+                                "message": "You need the CNC router certification. Sign up for CNC router basics on the calendar.",
+                                "certifications": [
+                                    {
+                                        "id": "Kq7m8sHd",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "name": "Example Name"
+                                    }
+                                ],
+                                "area": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                },
+                                "program": {
+                                    "id": "Kq7m8sHd",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "name": "Example Name"
+                                }
+                            }
+                        ],
+                        "missingAgreements": [
+                            {
+                                "id": "Kq7m8sHd",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Example Name"
+                            }
+                        ]
+                    }
+                ],
                 "properties": {
                     "allowed": {
                         "type": "boolean",

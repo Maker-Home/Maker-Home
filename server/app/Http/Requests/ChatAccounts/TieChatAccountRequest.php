@@ -7,6 +7,7 @@ namespace App\Http\Requests\ChatAccounts;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\JudgedAsPath;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Contract\JudgedAsPath;
  * transport, and the transport's own id for the account. Whether the transport is a plugin that carries chat
  * is the operation's to answer, as not found.
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'account' => 'U0SAMPLE42'])]
 #[Describes('The message transport, a plugin that carries chat.', field: 'pluginId')]
 #[Describes('The transport\'s own id for the person\'s account.', field: 'account')]
 #[JudgedAsPath('pluginId')]

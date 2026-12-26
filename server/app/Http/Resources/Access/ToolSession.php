@@ -8,6 +8,7 @@ use App\Enums\Access\ToolSessionEndReason;
 use App\Enums\Access\ToolSessionMode;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * record it names is given only to a caller who may be given that record, and is otherwise null, as for
  * none.
  */
+#[Example(['id' => 'Bs5kD8tL', 'mode' => 'onOnly', 'startedAt' => '2030-05-04T18:30:00Z', 'endsAt' => '2030-05-04T22:30:00Z', 'endedAt' => null, 'endReason' => null, 'endReported' => false, 'open' => true, 'seconds' => 1260])]
 final readonly class ToolSession
 {
     /**

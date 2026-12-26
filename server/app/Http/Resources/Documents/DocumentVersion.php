@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * version. A version is never changed. A change to the document's
  * files is a version too: it says what the version before it says, and lists the files after the change.
  */
+#[Example(['documentId' => 'Jx4pS9mC', 'number' => 2, 'title' => 'Shop safety agreement', 'body' => "# Shop safety\n\nI will wear eye protection in every shop.\n", 'bodyFormat' => 'markdown', 'linkUrl' => null, 'madeByPersonId' => 'Wd8fJ5kE', 'signAgainBy' => '2030-06-01', 'createdAt' => '2030-01-15T14:05:00Z', 'signed' => true])]
 final readonly class DocumentVersion implements ShownForRecord
 {
     /**

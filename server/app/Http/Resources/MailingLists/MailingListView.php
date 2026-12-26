@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * is in charge of it, its size now and when it was made and retired are given only to a caller who holds the
  * permission to view the lists or to manage them.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Newsletter', 'description' => 'News of the shop, once a month.', 'takesSignUps' => true, 'type' => 'subscribed', 'openToPublic' => true, 'inCharge' => 'system', 'size' => 412, 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class MailingListView
 {
     /**

@@ -8,6 +8,7 @@ use App\Http\Resources\Reference;
 use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Reports\SavedViewResources;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * A reader is given only the parameters and the order on fields they may see for everyone, as the list
  * refuses any other ({@see SavedViewResources}).
  */
+#[Example(['id' => 'Bs5kD8tL', 'reportKey' => 'membershipCounts', 'name' => 'Members by plan', 'groupBy' => null, 'parameters' => ['plan' => 'Pm3xR7cV'], 'sort' => null, 'shared' => true, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class SavedView
 {
     /**

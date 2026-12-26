@@ -10,6 +10,7 @@ use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportPeriodType;
+use App\Support\Contract\Example;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -20,6 +21,7 @@ use App\Support\Reports\ReportSort;
  * its parameters and columns, the orders a list's report is run in, what it is run for, whether a run of it
  * is given as a file, and what running it needs, each parameter and order with the permissions it asks.
  */
+#[Example(['key' => 'membershipCounts', 'name' => 'Members by plan', 'description' => 'How many members each plan has, by standing.', 'period' => 'day', 'comparesPeriods' => false, 'permission' => 'reports.membershipCounts.view', 'holdsPersonalData' => false, 'downloadable' => false, 'heavy' => false, 'rowClass' => null, 'pastDayClass' => null])]
 final readonly class Report
 {
     /**

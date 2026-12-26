@@ -7,12 +7,14 @@ namespace App\Http\Resources\Areas;
 use App\Enums\Requirements\RequirementType;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * One thing a person must have to be in an area or to use anything inside it, as an area's read or a tool's
  * names it (ACC-30): its type, the agreement for an agreement, and the area that lists it.
  */
+#[Example(['type' => 'agreement'])]
 final readonly class AreaRequirement
 {
     /**

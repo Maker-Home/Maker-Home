@@ -6,6 +6,7 @@ namespace App\Http\Requests\Hardware;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Hardware\HardwareFields;
 use Illuminate\Validation\Validator;
@@ -17,6 +18,7 @@ use Illuminate\Validation\Validator;
  * Laravel's rules other than `required` pass an empty string by, so a name sent empty is refused by a
  * check of its own after them.
  */
+#[Example(['name' => 'Front door reader'])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. A piece\'s type is not changed.')]
 #[Describes('What the hardware is called; a piece always has a name.', field: 'name', checkedBeyondRules: true)]

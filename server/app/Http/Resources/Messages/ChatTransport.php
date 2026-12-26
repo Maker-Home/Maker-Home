@@ -6,6 +6,7 @@ namespace App\Http\Resources\Messages;
 
 use App\Enums\Integrations\PluginState;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * (SLK-2, W-60): its id, the path's `pluginId` of `tieChatAccount`, its name and state,
  * whether it takes a new tie now and whether it finds accounts by email itself. Nothing of its settings.
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'name' => 'Sample chat', 'state' => 'inUse', 'takesTies' => true, 'findsAccounts' => true])]
 final readonly class ChatTransport
 {
     /**

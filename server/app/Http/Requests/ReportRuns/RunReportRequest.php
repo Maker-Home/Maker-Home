@@ -7,6 +7,7 @@ namespace App\Http\Requests\ReportRuns;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Reports\ReadsReportParameters;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NotARecord;
 use App\Support\Reports\ReportRunInput;
@@ -18,6 +19,7 @@ use App\Support\Reports\ReportRunInput;
  *
  * Each is checked against the report.
  */
+#[Example(['from' => '2030-05-01', 'to' => '2030-05-31', 'comparePrevious' => true])]
 #[Describes('The day a report of one day is run for, in the organization\'s time zone, not after today; left out, today. A report of a period refuses it.', field: 'on')]
 #[Describes('The first day of a report of a period, both days counted. A report of one day refuses it.', field: 'from')]
 #[Describes('The last day of a report of a period, not before the first nor after today, and a year and a day after it at most.', field: 'to')]

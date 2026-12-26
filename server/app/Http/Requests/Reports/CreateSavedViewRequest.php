@@ -7,6 +7,7 @@ namespace App\Http\Requests\Reports;
 use App\Http\Requests\ApiRequest;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NotARecord;
 
@@ -15,6 +16,7 @@ use App\Support\Contract\NotARecord;
  * rows are grouped by and the order of its list, each checked against the report, and whether it is shared,
  * which it is unless the caller says not.
  */
+#[Example(['reportKey' => 'membershipCounts', 'name' => 'Members by plan', 'shared' => true])]
 #[Describes('The key of the report it is a view of, one the caller may run.', field: 'reportKey')]
 #[Describes('Its name, its own among the caller\'s views of the report.', field: 'name')]
 #[Describes('The key of one of the report\'s columns that is not added up, to group its rows by.', field: 'groupBy')]

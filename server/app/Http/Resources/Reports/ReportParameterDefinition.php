@@ -6,10 +6,12 @@ namespace App\Http\Resources\Reports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Contract\Example;
 
 /**
  * A parameter of a report beyond its day or period (REP-3).
  */
+#[Example(['name' => 'plan', 'description' => 'Keeps the rows to one plan.', 'choices' => [], 'required' => false, 'filters' => null, 'requiredPermissions' => []])]
 final readonly class ReportParameterDefinition
 {
     /**

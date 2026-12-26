@@ -6,12 +6,14 @@ namespace App\Http\Resources\MailingLists;
 
 use App\Models\MailingLists\ListSubscription;
 use App\Models\MailingLists\MailingList;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A sign-up to a mailing list, confirmed by its address's owner (MSG-3, MSG-5): the list,
  * and when the address was subscribed to it.
  */
+#[Example(['mailingListId' => 'Hn6bT2sW', 'name' => 'Newsletter', 'subscribedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class MailingListSubscriptionConfirmed
 {
     /**

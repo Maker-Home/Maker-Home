@@ -9,6 +9,7 @@ use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
 use App\Support\Access\AccessWords;
 use App\Support\Access\RosterEntry;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * (HW-14, MEM-13). Nothing else of the person is here. Their id is given only to a caller who may see
  * people, so a wall display never gets one.
  */
+#[Example(['name' => 'Sam M.', 'lastCheckAt' => '2030-05-04T18:30:00Z', 'personId' => 'Lt4wQ9zN', 'photoUrl' => null])]
 final readonly class Presence
 {
     /**

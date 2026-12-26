@@ -10,6 +10,7 @@ use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Documents\DocumentInclude;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
@@ -30,6 +31,7 @@ use App\Support\PublicId;
  * still be chosen is given only to a caller who holds the permission to read every document or to manage
  * documents.
  */
+#[Example(['id' => 'Bs5kD8tL', 'title' => 'Shop safety agreement', 'description' => 'What every member agrees to before using the shops.', 'version' => 2, 'changedAt' => '2030-03-02T19:40:00Z', 'inMenu' => true, 'retiredAt' => null, 'audienceInUse' => true, 'linkUrl' => null, 'bodyFormat' => 'markdown', 'body' => "# Shop safety\n\nI will wear eye protection in every shop.\n", 'includable' => ['versions'], 'includeWaiting' => []])]
 final readonly class Document
 {
     /**

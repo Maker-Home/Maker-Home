@@ -15,6 +15,7 @@ use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\Requirement;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
@@ -29,6 +30,7 @@ use App\Support\PublicId;
  * documents, such as a tool's procedure, each given to a caller who may read it, and every one to whoever
  * manages the certification (CNT-7, CNT-2), and names what a person must have before it is granted to them.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'CNC router', 'description' => 'May run the CNC router alone.', 'validityDays' => 365, 'validityAppliesFrom' => null, 'renewalOpensDays' => 30, 'renewableDaysAfterExpiry' => 30, 'renewalMethods' => ['refresherProgram'], 'permissions' => ['access.tool.use'], 'permissionsWithin' => 'everywhere', 'retiredAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z', 'includable' => ['holdings'], 'includeWaiting' => []])]
 final readonly class Certification
 {
     /**

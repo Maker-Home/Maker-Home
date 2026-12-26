@@ -6,11 +6,13 @@ namespace App\Http\Resources\MailingLists;
 
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\PeopleSets\PeopleSetRecordType;
+use App\Support\Contract\Example;
 
 /**
  * A set of people a computed mailing list may be (MSG-3): its key, the type of record it is
  * chosen with, and what it is in words.
  */
+#[Example(['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'Everyone on a plan'])]
 final readonly class MailingListPeopleSet
 {
     /**

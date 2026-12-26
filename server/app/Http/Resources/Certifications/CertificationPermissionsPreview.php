@@ -6,12 +6,14 @@ namespace App\Http\Resources\Certifications;
 
 use App\Enums\Catalogue\Permission;
 use App\Support\Certifications\CertificationPermissionsPreview as Preview;
+use App\Support\Contract\Example;
 
 /**
  * What setting a certification's permissions would do, as the API gives it (PRM-3, PRM-7): how many
  * hold it now and what each of them would gain and lose, worked out within where its permissions reach now
  * and would reach.
  */
+#[Example(['holdersNow' => 38, 'gained' => ['access.tool.use'], 'lost' => []])]
 final readonly class CertificationPermissionsPreview
 {
     /**

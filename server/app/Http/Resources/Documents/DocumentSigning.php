@@ -7,6 +7,7 @@ namespace App\Http\Resources\Documents;
 use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Contract\StringFormat;
 use App\Models\Documents\Document as DocumentRecord;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\Contract\Format;
  * any now, and how long a signature counts. A document that
  * must be signed is an agreement; one that need not be has no terms.
  */
+#[Example(['requiredFor' => ['membership'], 'holdsMembershipsFrom' => '2030-01-01', 'signatureLifetimeDays' => 365, 'holding' => true])]
 final readonly class DocumentSigning
 {
     /**

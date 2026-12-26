@@ -6,12 +6,14 @@ namespace App\Http\Resources\Access;
 
 use App\Http\Resources\Reference;
 use App\Support\Access\PlaceRequirement as Requirement;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * One certification a tool or an area requires, in its read (CERT-2): the place's own, or
  * one an area above marks as required, naming that area.
  */
+#[Example(['required' => true])]
 final readonly class PlaceRequirement
 {
     /**

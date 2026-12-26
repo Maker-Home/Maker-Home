@@ -7,12 +7,14 @@ namespace App\Http\Requests\Broadcasts;
 use App\Http\Requests\ApiRequest;
 use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 
 /**
  * The input of previewing a broadcast (MSG-4, NTF-1): unsaved versions, to preview in place of
  * the saved ones; with neither, the broadcast as it is saved.
  */
+#[Example(['shortVersion' => ['body' => 'CNC router class every Saturday in May. Sign up on the calendar.']])]
 #[NamedInput('longVersion', 'broadcastLongVersionInput')]
 #[NamedInput('shortVersion', 'broadcastShortVersionInput')]
 #[Describes('A long version not yet saved, to preview in place of the saved one.', field: 'longVersion')]

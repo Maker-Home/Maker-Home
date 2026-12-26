@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
+use App\Support\Contract\Example;
 
 /**
  * What came of a broadcast's send on one channel, as the API gives it (MSG-4, MSG-8): counted
  * when asked from its messages and never kept. Before the send starts every count is 0. A test is counted
  * nowhere.
  */
+#[Example(['channel' => 'email', 'recipients' => 412, 'waiting' => 0, 'sent' => 409, 'delivered' => 401, 'bounced' => 5, 'complained' => 1, 'failed' => 3, 'unsubscribed' => 2])]
 final readonly class BroadcastChannelResults
 {
     /**

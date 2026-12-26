@@ -6,6 +6,7 @@ namespace App\Http\Resources\Documents;
 
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Resources\PeopleSets\PeopleSetRecord;
+use App\Support\Contract\Example;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 
@@ -14,6 +15,7 @@ use App\Support\PeopleSets\PeopleSets;
  * that names one, the plan, role or certification it names, by its id and its name. A document for everyone
  * has no audience.
  */
+#[Example(['set' => 'goodStanding'])]
 final readonly class DocumentAudience
 {
     /**

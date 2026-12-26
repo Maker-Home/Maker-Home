@@ -7,6 +7,7 @@ namespace App\Http\Resources\Tools;
 use App\Enums\Access\AccessReason;
 use App\Http\Resources\Reference;
 use App\Support\Access\CertificationShortfall;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Contract\References;
  * P11): a certification not held or expired, or none held of those an area on the way has attached, with
  * a sentence that says what to do.
  */
+#[Example(['reason' => 'certificationMissing', 'message' => 'You need the CNC router certification. Sign up for CNC router basics on the calendar.'])]
 final readonly class MissingCertification
 {
     /**

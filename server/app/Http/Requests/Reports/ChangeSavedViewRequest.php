@@ -6,6 +6,7 @@ namespace App\Http\Requests\Reports;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NotARecord;
 
@@ -15,6 +16,7 @@ use App\Support\Contract\NotARecord;
  *
  * Only what is sent is changed, and something must be.
  */
+#[Example(['name' => 'Members by plan', 'shared' => true])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[Describes('A new name, its own among the caller\'s views of the report.', field: 'name')]

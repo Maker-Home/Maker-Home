@@ -7,6 +7,7 @@ namespace App\Http\Resources\Hardware;
 use App\Enums\Catalogue\HardwareType;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * version, with its size and SHA-256, who uploaded it and when. One shape for a row of the list and for the
  * answer of an upload. It is never changed: a corrected program is a new release at a new version.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'reader', 'version' => '0.4.0', 'sizeBytes' => 6815744, 'sha256' => '9f2c1d7a5b3e8f60a4c2e1b9d7f5a3c18e6b4d2f0a9c7e5b3d1f8a6c4e2b0d9f', 'createdAt' => '2030-01-15T14:05:00Z', 'inUse' => true])]
 final readonly class HardwareRelease
 {
     /**

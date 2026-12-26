@@ -13,6 +13,7 @@ use App\Services\Notifications\TextConsentRepository;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * at which number, with which version of the wording, where and when; and whether they may be texted now,
  * which they may only while the number consented at is still their own number for messages, confirmed.
  */
+#[Example(['wording' => 'I agree to get texts about my membership and classes. Reply STOP to stop.', 'wordingVersion' => '3', 'consented' => true, 'phone' => '+18135550142', 'consentedWordingVersion' => '3', 'place' => 'portal', 'givenAt' => '2030-01-15T14:10:00Z', 'mayBeTexted' => true])]
 final readonly class NotificationTextConsent implements PersonRecordResource
 {
     /**

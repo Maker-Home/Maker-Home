@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * One row of a report's result (REP-3, REP-7).
  */
+#[Example(['personId' => null, 'groupCount' => null])]
 final readonly class ReportRow
 {
     /**

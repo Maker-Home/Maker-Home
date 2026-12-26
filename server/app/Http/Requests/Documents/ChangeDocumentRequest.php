@@ -7,6 +7,7 @@ namespace App\Http\Requests\Documents;
 use App\Http\Requests\ApiRequest;
 use App\Services\Documents\DocumentInMenuColumn;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\MinimumFields;
 use App\Support\Documents\DocumentChange;
@@ -19,6 +20,7 @@ use Illuminate\Validation\Validator;
  * operation does not take. While the migration that keeps the properties on the document is pending, each
  * field sent is refused, since nothing could keep it.
  */
+#[Example(['description' => 'What every member agrees to before using the shops.', 'audience' => null, 'inMenu' => true])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. They belong to the document, so changing them writes no version.')]
 #[Describes(DocumentFields::DESCRIPTION_WORDS.' It belongs to the document, so changing it writes no version.', field: 'description')]

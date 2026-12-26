@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Notifications\TransportDestination as DestinationValue;
 use App\Support\PublicId;
@@ -21,6 +22,7 @@ use App\Support\Refusal;
  * A report sent on a schedule (REP-5, REP-7): what, how often, to a role or a shared destination, and whether
  * it has outlived its maker, so it sends nothing.
  */
+#[Example(['id' => 'Bs5kD8tL', 'reportKey' => 'membershipCounts', 'savedViewId' => null, 'sort' => null, 'frequency' => 'weekly', 'roleId' => 'Lt4wQ9zN', 'madeBy' => 'Wd8fJ5kE', 'createdAt' => '2030-01-15T14:05:00Z', 'outlivedMaker' => false])]
 final readonly class ReportSchedule
 {
     /**

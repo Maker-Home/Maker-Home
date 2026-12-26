@@ -9,6 +9,7 @@ use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * pinned destinations it is kept in, each with where it stands there, are given only to a caller who reads
  * every broadcast; where its broadcast went, and how each place a post went to stands, are that broadcast's read.
  */
+#[Example(['id' => 'Bs5kD8tL', 'title' => 'Shop closes early on Friday', 'body' => 'The shop closes early on Friday for a safety walk-through. Open again Saturday at 9 AM.', 'state' => 'current', 'startsAt' => '2030-05-01T13:00:00Z', 'endsAt' => '2030-05-04T04:00:00Z', 'websiteVisibility' => 'everyone', 'postedAt' => '2030-05-01T12:55:00Z', 'broadcastId' => 'Wd8fJ5kE', 'retiredAt' => null])]
 final readonly class Announcement
 {
     /**

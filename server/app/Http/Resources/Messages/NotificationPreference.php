@@ -11,6 +11,7 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Models\Notifications\NotificationPreference as NotificationPreferenceRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\PublicId;
 
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * it, and the channels in the order they want them tried. Where they made no choice, the choice read is the
  * notification's own: wanted, on its own channels in its own order.
  */
+#[Example(['notificationKey' => 'registrationConfirmed', 'group' => 'classesAndEvents', 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => true, 'wanted' => true, 'chosenChannels' => ['email']])]
 final readonly class NotificationPreference implements PersonRecordResource
 {
     /**

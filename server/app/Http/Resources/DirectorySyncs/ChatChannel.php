@@ -6,6 +6,7 @@ namespace App\Http\Resources\DirectorySyncs;
 
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * A channel at a chat transport that its members can be kept in (SLK-4, SLK-1), as the
  * chat service gives it now, and whether it is synced here already.
  */
+#[Example(['channelId' => 'C0SAMPLE42', 'name' => 'members', 'private' => false, 'directorySyncId' => null])]
 final readonly class ChatChannel
 {
     /**

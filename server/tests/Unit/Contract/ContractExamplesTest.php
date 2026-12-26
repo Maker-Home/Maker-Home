@@ -23,7 +23,7 @@ use Tests\Unit\Contract\Samples\SampleSketches;
 final class ContractExamplesTest extends TestCase
 {
     /** The areas, by their tags' `x-area`, whose examples are written. */
-    private const array AREAS = ['members', 'money', 'events', 'system'];
+    private const array AREAS = ['members', 'money', 'events', 'system', 'messages', 'access', 'reports', 'certifications'];
 
     public function test_every_example_is_a_body_its_schema_takes_and_holds_placeholders_only(): void
     {

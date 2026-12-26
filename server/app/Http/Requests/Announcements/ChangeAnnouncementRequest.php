@@ -9,6 +9,7 @@ use App\Http\Requests\Broadcasts\BroadcastFields;
 use App\Support\Announcements\AnnouncementChange;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
@@ -22,6 +23,7 @@ use Psr\Clock\ClockInterface;
  * taken. While its broadcast's send has not started, a new title, body or start is carried
  * into that broadcast, which is ordered again at the start; what was sent stays sent.
  */
+#[Example(['title' => 'Shop closes early on Friday', 'body' => 'The shop closes early on Friday for a safety walk-through. Open again Saturday at 9 AM.', 'endsAt' => '2030-05-04T04:00:00Z'])]
 #[MinimumFields(1)]
 #[Describes('Only the fields sent are changed. While the announcement\'s broadcast has not started, a new title, body or start is carried into the broadcast, which is sent at the start, or now where the start has come; what was sent by email, by text or to a destination stays as it was sent. An announcement that has ended is refused with announcementEnded.')]
 #[Describes('What the announcement says in one line.', field: 'title')]

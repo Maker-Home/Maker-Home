@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\DirectorySyncs;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -11,6 +12,7 @@ use App\Support\PublicId;
  * adds and removes people in its channels. Its id is the `pluginId` that making a directory sync and the
  * list of chat channels take, and its name is what the chat service is named by.
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'name' => 'Sample chat'])]
 final readonly class DirectorySyncTransport
 {
     /**

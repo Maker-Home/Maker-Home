@@ -7,6 +7,7 @@ namespace App\Http\Requests\Messages;
 use App\Enums\Notifications\WordingVersion;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Notifications\Wording;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
  * The input of previewing a notification (NTF-1): the version, and unsaved wording of that
  * version, to preview in place of the saved wording.
  */
+#[Example(['version' => 'long'])]
 #[Describes('The version previewed: the long one, which email carries, or the short one, which a chat message carries.', field: 'version')]
 #[NamedInput('longVersion', 'notificationLongVersionInput')]
 #[NamedInput('shortVersion', 'notificationShortVersionInput')]

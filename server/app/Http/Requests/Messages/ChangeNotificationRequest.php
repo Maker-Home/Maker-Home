@@ -8,6 +8,7 @@ use App\Enums\Notifications\WordingVersion;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Notifications\TransportDestination;
@@ -20,6 +21,7 @@ use App\Support\Refusal;
  * version, either or both, and its destinations, sent whole. Only what is sent is changed, and
  * something must be.
  */
+#[Example(['longVersion' => ['subject' => 'You are registered for {{session.title}}', 'body' => 'You are registered for {{session.title}} on {{session.startsAt}}.']])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('longVersion', 'notificationLongVersionInput')]

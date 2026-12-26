@@ -7,6 +7,7 @@ namespace App\Http\Resources\Documents;
 use App\Enums\Files\StoredFileType;
 use App\Models\Documents\DocumentFile as DocumentFileRecord;
 use App\Models\Files\StoredFile;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * its type as its bytes decided it and its size. Its id is what a document's body names it by, and is the only
  * way to fetch it, through its document, by someone who may see the document.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'router-settings.png', 'type' => 'png', 'sizeBytes' => 48213, 'putAt' => '2030-05-04T18:30:00Z'])]
 final readonly class DocumentFile
 {
     /**

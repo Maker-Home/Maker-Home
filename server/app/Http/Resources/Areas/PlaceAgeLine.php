@@ -8,6 +8,7 @@ use App\Enums\Sessions\AgeLine;
 use App\Http\Resources\Reference;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\Contract\References;
  * it ends at; the place's own line; and the line in force, the strictest of its own and of each area above
  * it, since a line on an area holds for everything inside it.
  */
+#[Example(['fromAge' => 16, 'untilAge' => 18, 'line' => 'withGuardian', 'lineInForce' => 'withGuardian'])]
 final readonly class PlaceAgeLine
 {
     /**

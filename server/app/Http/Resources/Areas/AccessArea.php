@@ -11,6 +11,7 @@ use App\Http\Resources\People\PostalAddress;
 use App\Http\Resources\Reference;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -22,6 +23,7 @@ use App\Support\PublicId;
  * and every write to it. What it takes from the areas above it stands beside a field ending
  * `InheritedFrom`, which names the area it is taken from and is null where the value is its own.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Wood shop', 'inService' => true, 'outOfServiceReason' => null, 'outOfServiceSince' => null, 'retiredAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class AccessArea
 {
     /**

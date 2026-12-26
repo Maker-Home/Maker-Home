@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Messages;
 
 use App\Enums\Notifications\Channel;
+use App\Support\Contract\Example;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
@@ -13,6 +14,7 @@ use App\Support\Notifications\Wording;
  * chat message is made from, to one person or to a destination, with the notification's channels that
  * carry it.
  */
+#[Example(['body' => 'Registered: {{session.title}}, {{session.startsAt}}.', 'channels' => ['chatDirectMessage']])]
 final readonly class NotificationShortVersion
 {
     /**

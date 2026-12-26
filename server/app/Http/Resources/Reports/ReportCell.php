@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
+use App\Support\Contract\Example;
+
 /**
  * One cell of a report's row, or one total (REP-3).
  *
  * A cell of a money column is an amount in minor units with the ISO 4217 code of its currency; a money
  * column's totals are one cell for each currency.
  */
+#[Example(['column' => 'members', 'value' => 212, 'currency' => null])]
 final readonly class ReportCell
 {
     /**

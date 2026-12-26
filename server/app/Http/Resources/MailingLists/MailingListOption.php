@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\MailingLists;
 
 use App\Enums\MailingLists\MailingListType;
+use App\Support\Contract\Example;
 use App\Support\MailingLists\MailingListChoice;
 use App\Support\PublicId;
 
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * One mailing list as an address's owner sees it (MSG-5, MIG-25): the list, whether the
  * address is sent it now, and whether it may be changed here.
  */
+#[Example(['mailingListId' => 'Hn6bT2sW', 'name' => 'Newsletter', 'description' => 'News of the shop, once a month.', 'type' => 'subscribed', 'subscribed' => true, 'changeable' => true])]
 final readonly class MailingListOption
 {
     /**

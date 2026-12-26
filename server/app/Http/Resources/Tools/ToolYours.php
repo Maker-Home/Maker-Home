@@ -9,6 +9,7 @@ use App\Enums\Access\AccessReason;
 use App\Http\Resources\Reference;
 use App\Support\Access\AccessResult;
 use App\Support\Access\AgreementNotCurrent;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\Contract\References;
  * for them at it, with every reason it found, what lacks of each certification and each agreement the place
  * requires that they are not current in, so a member sees what it would take to use it.
  */
+#[Example(['allowed' => true, 'notice' => null, 'reasons' => []])]
 final readonly class ToolYours
 {
     /**

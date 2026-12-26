@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Documents;
 
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 
 /**
  * What a document is to the caller (CNT-1, CNT-7): which of its acts they may take, one flag for
@@ -14,6 +15,7 @@ use App\Support\Contract\Derived;
  * goes with. It also says whether the caller is in the document's audience (CNT-2), by the audience alone, no
  * permission counted, which the member's list draws by.
  */
+#[Example(['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => false, 'inAudience' => true])]
 final readonly class DocumentYours
 {
     /**

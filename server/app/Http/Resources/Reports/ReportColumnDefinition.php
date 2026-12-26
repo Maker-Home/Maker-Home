@@ -6,10 +6,12 @@ namespace App\Http\Resources\Reports;
 
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
+use App\Support\Contract\Example;
 
 /**
  * One column of a report (REP-3, REP-7).
  */
+#[Example(['key' => 'members', 'title' => 'Members', 'type' => 'integer', 'visibility' => null, 'totaled' => true])]
 final readonly class ReportColumnDefinition
 {
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Resources\Reports;
 
 use App\Enums\Contract\StringFormat;
 use App\Enums\Reports\ReportRunState;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 use App\Support\Reports\KeptReportRun;
@@ -18,6 +19,7 @@ use App\Support\Reports\RunRead;
  * A light report's run is done when it is answered; a heavy one's is read again until it is. It is the
  * caller's own: anyone else is answered as for a run that does not exist. It is kept a short time.
  */
+#[Example(['id' => 'Bs5kD8tL', 'reportKey' => 'membershipCounts', 'state' => 'done', 'from' => '2030-05-01', 'to' => '2030-05-31', 'comparePrevious' => false, 'groupBy' => null, 'parameters' => ['plan' => 'Pm3xR7cV'], 'sort' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'finishedAt' => '2030-06-01T06:00:04Z'])]
 final readonly class ReportRun
 {
     /**

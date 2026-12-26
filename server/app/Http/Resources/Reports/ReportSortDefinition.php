@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Reports;
 
 use App\Enums\Catalogue\Permission;
+use App\Support\Contract\Example;
 
 /**
  * One order a list's report may be run in (REP-3, API-5): a value of its list's own `sort`, a leading minus
  * from last to first.
  */
+#[Example(['value' => '-members', 'requiredPermissions' => []])]
 final readonly class ReportSortDefinition
 {
     /**
