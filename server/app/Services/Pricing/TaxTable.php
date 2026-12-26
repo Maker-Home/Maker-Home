@@ -13,6 +13,7 @@ use App\Models\Pricing\TaxClass;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\DueItem;
+use App\Support\Pricing\QuoteFacts;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -285,10 +286,17 @@ final readonly class TaxTable
      * @param  DueItem  $item  The thing; the key it carries, if any, names its class, and otherwise the
      *                         class of the type it says its class is of, or of its own type, does.
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  ?QuoteFacts  $facts  Where a caller pricing many requests at once keeps what was read for a class and a
+     *                              day; null for none.
      * @return array{classKey: ?string, taxes: list<array{name: string, rateMillionths: int}>}|null
      */
-    public function taxesOn(DueItem $item, string $day): ?array
+    public function taxesOn(DueItem $item, string $day, ?QuoteFacts $facts = null): ?array
     {
+        if ($facts !== null) {
+            $names = $item->taxClassKey === null ? 'type '.($item->classOfType ?? $item->type)->value : 'class '.$item->taxClassKey;
+
+            return $facts->taxesOn($names."\n".$day, fn (): ?array => $this->taxesOn($item, $day));
+        }
         if ($item->taxClassKey !== null) {
             $class = $this->findClass($item->taxClassKey);
             if ($class === null) {

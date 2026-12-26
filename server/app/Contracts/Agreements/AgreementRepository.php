@@ -63,6 +63,16 @@ interface AgreementRepository
     public function isCurrentByPerson(array $people, Document $agreement, \DateTimeImmutable $at): array;
 
     /**
+     * Whether each of some people is current in the agreement asked of them at a moment, as {@see isCurrent()}
+     * answers it for one, in a fixed number of statements however many people and agreements there are.
+     *
+     * @param  array<array-key, array{0: Person, 1: Document}>  $asked  Each person and the agreement asked of them.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<array-key, bool> By the keys of what was asked.
+     */
+    public function isCurrentOfEach(array $asked, \DateTimeImmutable $at): array;
+
+    /**
      * Whether each of some agreements is asked of each of some people (AGR-4): asked while the person may read
      * it as its audience, everyone or the people in its set, the set read as it stands now. What a person owes is
      * what is asked of them and not current. One reading of each agreement's set for the whole batch.

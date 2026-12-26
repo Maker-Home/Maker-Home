@@ -136,6 +136,37 @@ final readonly class AgreementSignatures implements AgreementRepository
     }
 
     /**
+     * Whether each of some people is current in the agreement asked of them at a moment, judged as
+     * {@see isCurrent()} judges one: the agreements' versions read in one statement, the people's signatures of
+     * them in one more for them all, and their ages in at most one.
+     *
+     * @param  array<array-key, array{0: Person, 1: Document}>  $asked  Each person and the agreement asked of them.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<array-key, bool> By the keys of what was asked.
+     */
+    #[\Override]
+    public function isCurrentOfEach(array $asked, \DateTimeImmutable $at): array
+    {
+        if ($asked === []) {
+            return [];
+        }
+        $people = [];
+        $agreements = [];
+        foreach ($asked as [$person, $agreement]) {
+            $people[$person->id] = $person;
+            $agreements[$agreement->id] = $agreement;
+        }
+        $each = $this->signaturesOfAll(array_values($people), array_values($agreements), $at);
+        $current = [];
+        foreach ($asked as $key => [$person, $agreement]) {
+            ['age' => $age, 'signatures' => $theirs] = $each[$person->id];
+            $current[$key] = $this->judged($age, [$agreement], $theirs, $at)[$agreement->id];
+        }
+
+        return $current;
+    }
+
+    /**
      * Whether each of some agreements is asked of each of some people, as {@see AskedAgreements::ofEach()} reads it.
      *
      * @param  list<Document>  $agreements  The agreements.

@@ -18,6 +18,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
 use App\Models\Checkouts\Checkout;
+use App\Models\Documents\Document;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -37,6 +38,7 @@ use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
+use App\Support\Pricing\QuoteFacts;
 use App\Support\PublicId;
 use App\Support\Purchases\KeptSignature;
 use App\Support\Purchases\NewPurchase;
@@ -56,6 +58,7 @@ use App\Support\Secrets\Keyring;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
@@ -260,13 +263,7 @@ final readonly class Purchases
      */
     public function stateOf(Purchase $purchase): PurchaseState
     {
-        return match (true) {
-            $purchase->unfulfilled_reason !== null => PurchaseState::Unfulfilled,
-            $purchase->completed_at !== null => PurchaseState::Completed,
-            $purchase->canceled_at !== null => PurchaseState::Canceled,
-            $purchase->expires_at > $this->days->now(), $this->chargeUnderWay($purchase) => PurchaseState::Open,
-            default => PurchaseState::Expired,
-        };
+        return $this->stateWith($purchase, fn (): bool => $this->chargeUnderWay($purchase));
     }
 
     /**
@@ -276,8 +273,43 @@ final readonly class Purchases
      */
     public function chargeUnderWay(Purchase $purchase): bool
     {
-        return Charge::query()->whereIn('public_id', Checkout::query()->where('purchase_id', $purchase->id)->whereNotNull('completed_at')->select('charge_reference'))
-            ->whereIn('state', self::unsettled())->exists();
+        return isset($this->chargesUnderWay([$purchase])[$purchase->id]);
+    }
+
+    /**
+     * Which of some purchases have a charge ordered and unsettled, as {@see chargeUnderWay()} answers it for one,
+     * in one statement for them all.
+     *
+     * @param  list<Purchase>  $purchases  The purchases.
+     * @return array<int, true> By the row keys of those that have; the others are left out.
+     */
+    private function chargesUnderWay(array $purchases): array
+    {
+        $underWay = [];
+        foreach (Checkout::query()->whereIn('purchase_id', array_map(static fn (Purchase $purchase): int => $purchase->id, $purchases))->whereNotNull('completed_at')
+            ->whereIn('charge_reference', Charge::query()->whereIn('state', self::unsettled())->select('public_id'))->distinct()->pluck('purchase_id') as $key) {
+            $underWay[(int) $key] = true;
+        }
+
+        return $underWay;
+    }
+
+    /**
+     * Where a purchase stands, as {@see stateOf()} works it out, asking whether a charge for it is under way only
+     * where its time is behind it.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  \Closure(): bool  $underWay  Whether a charge for it is ordered and unsettled.
+     */
+    private function stateWith(Purchase $purchase, \Closure $underWay): PurchaseState
+    {
+        return match (true) {
+            $purchase->unfulfilled_reason !== null => PurchaseState::Unfulfilled,
+            $purchase->completed_at !== null => PurchaseState::Completed,
+            $purchase->canceled_at !== null => PurchaseState::Canceled,
+            $purchase->expires_at > $this->days->now(), $underWay() => PurchaseState::Open,
+            default => PurchaseState::Expired,
+        };
     }
 
     /**
@@ -337,19 +369,46 @@ final readonly class Purchases
      */
     public function getDetails(Purchase $purchase): PurchaseContext
     {
-        $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
-        $made = array_map(static fn (PurchaseMade $row): PurchaseMadeItem => new PurchaseMadeItem($row->type, $row->made_reference), array_values(PurchaseMade::query()->where('purchase_id', $purchase->id)->orderBy('position')->get()->all()));
-        $own = [];
-        $donation = null;
-        foreach ($this->linesOf($purchase) as $line) {
-            if (self::isAddedDonation($purchase, $line)) {
-                $donation = $line;
-            } else {
-                $own[] = $line;
+        return $this->getDetailsOfEach([$purchase])[$purchase->id];
+    }
+
+    /**
+     * Some purchases as their types' parts are shown them, as {@see getDetails()} reads one: their buyers, what
+     * they made, their lines with the people they are for, and what was typed, each read once for them all.
+     *
+     * @param  list<Purchase>  $purchases  The purchases.
+     * @return array<int, PurchaseContext> By the purchase's row key.
+     */
+    public function getDetailsOfEach(array $purchases): array
+    {
+        if ($purchases === []) {
+            return [];
+        }
+        $buyerKeys = array_values(array_unique(array_filter(array_map(static fn (Purchase $purchase): ?int => $purchase->buyer_person_id, $purchases), static fn (?int $key): bool => $key !== null)));
+        /** @var array<int, Person> $buyers */
+        $buyers = $buyerKeys === [] ? [] : Person::query()->whereKey($buyerKeys)->get()->keyBy('id')->all();
+        $made = [];
+        foreach (PurchaseMade::query()->whereIn('purchase_id', array_map(static fn (Purchase $purchase): int => $purchase->id, $purchases))->orderBy('position')->get() as $row) {
+            $made[$row->purchase_id][] = new PurchaseMadeItem($row->type, $row->made_reference);
+        }
+        $lines = $this->linesOfEach($purchases);
+        $details = $this->details->ofEach($purchases);
+        $contexts = [];
+        foreach ($purchases as $purchase) {
+            $own = [];
+            $donation = null;
+            foreach ($lines[$purchase->id] as $line) {
+                if (self::isAddedDonation($purchase, $line)) {
+                    $donation = $line;
+                } else {
+                    $own[] = $line;
+                }
             }
+            $buyer = $purchase->buyer_person_id === null ? null : $buyers[$purchase->buyer_person_id] ?? null;
+            $contexts[$purchase->id] = new PurchaseContext($purchase, $buyer, $details[$purchase->id], $own, $made[$purchase->id] ?? [], $donation);
         }
 
-        return new PurchaseContext($purchase, $buyer, $this->details->of($purchase), $own, $made, $donation);
+        return $contexts;
     }
 
     /**
@@ -362,59 +421,106 @@ final readonly class Purchases
      */
     public function view(Purchase $purchase): PurchaseView
     {
-        $facts = $this->getDetails($purchase);
-        $checkout = Checkout::query()->where('purchase_id', $purchase->id)->orderByDesc('id')->value('public_id');
-        $checkoutId = is_string($checkout) ? PublicId::fromText($checkout) : null;
-        $state = $this->stateOf($purchase);
-        $lines = $facts->allLines();
-        $codeKept = $purchase->discount_code_id !== null;
-        if ($state === PurchaseState::Open) {
-            $without = $this->withoutDeadCode($facts, false);
-            if ($without instanceof Refusal) {
-                $codeKept = false;
-            } elseif ($without !== null) {
-                $codeKept = $without['codeId'] !== null;
-                $lines = $without['lines'];
-            }
-        }
-        // A code kept but taking less off than a discount that applied by itself is not applied (PAY-17).
-        $codeApplied = $codeKept && self::codeApplied($lines);
-
-        return new PurchaseView(
-            $purchase,
-            $state,
-            $lines,
-            $this->agreementStates($facts),
-            $checkoutId instanceof PublicId ? $checkoutId : null,
-            $facts->made,
-            $this->chargeUnderWay($purchase),
-            $codeApplied,
-            $this->refunds->of($purchase, $state),
-            $this->creditApplied($purchase, $state, $facts->buyer, array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines))),
-        );
+        return $this->views([$purchase])[$purchase->id];
     }
 
     /**
-     * What of its buyer's credit comes off a purchase as read now (PAY-32), worked out as its
-     * checkout and its completion work it out ({@see PurchaseCredits}): what it holds, no more than its total;
-     * for one open that holds none, the least of what the buyer may spend now and its total; nothing for a
-     * buyer not on record, for one not open that held none, and while the column is pending.
+     * Some purchases as read now, as {@see view()} reads one: what each fact of them asks of the database is
+     * read once for them all, and the discounts of those open are judged against the same codes, discounts and
+     * taxes read once, so a page of purchases costs what a page of one does (API-5). What each answers is
+     * worked out for each, as it is alone.
      *
-     * @param  Purchase  $purchase  The purchase.
-     * @param  PurchaseState  $state  Where it stands.
-     * @param  ?Person  $buyer  The buyer on record; null for none.
-     * @param  int  $total  Its total as read, in minor units.
+     * @param  list<Purchase>  $purchases  The purchases.
+     * @return array<int, PurchaseView> By the purchase's row key.
      */
-    private function creditApplied(Purchase $purchase, PurchaseState $state, ?Person $buyer, int $total): int
+    public function views(array $purchases): array
     {
-        if (! $this->creditColumn->isThere() || $buyer === null || $total <= 0) {
-            return 0;
+        if ($purchases === []) {
+            return [];
         }
-        if ($purchase->credit_applied > 0) {
-            return min($purchase->credit_applied, $total);
+        $contexts = $this->getDetailsOfEach($purchases);
+        $checkouts = [];
+        foreach (Checkout::query()->whereIn('purchase_id', array_map(static fn (Purchase $purchase): int => $purchase->id, $purchases))->orderByDesc('id')->get(['purchase_id', 'public_id']) as $checkout) {
+            $checkouts[(int) $checkout->purchase_id] ??= (string) $checkout->public_id;
+        }
+        $underWay = $this->chargesUnderWay($purchases);
+        $known = new QuoteFacts;
+        $states = [];
+        $lines = [];
+        $codesApplied = [];
+        foreach ($purchases as $purchase) {
+            $state = $this->stateWith($purchase, static fn (): bool => isset($underWay[$purchase->id]));
+            $priced = $contexts[$purchase->id]->allLines();
+            $codeKept = $purchase->discount_code_id !== null;
+            if ($state === PurchaseState::Open) {
+                $without = $this->withoutDeadCode($contexts[$purchase->id], false, $known);
+                if ($without instanceof Refusal) {
+                    $codeKept = false;
+                } elseif ($without !== null) {
+                    $codeKept = $without['codeId'] !== null;
+                    $priced = $without['lines'];
+                }
+            }
+            $states[$purchase->id] = $state;
+            $lines[$purchase->id] = $priced;
+            // A code kept but taking less off than a discount that applied by itself is not applied (PAY-17).
+            $codesApplied[$purchase->id] = $codeKept && self::codeApplied($priced);
+        }
+        $agreements = $this->agreementStatesOfEach($contexts);
+        $refunds = $this->refunds->ofEach($purchases, $states);
+        $credits = $this->creditAppliedToEach($contexts, $states, $lines);
+        $views = [];
+        foreach ($purchases as $purchase) {
+            $checkoutId = isset($checkouts[$purchase->id]) ? PublicId::fromText($checkouts[$purchase->id]) : null;
+            $views[$purchase->id] = new PurchaseView(
+                $purchase,
+                $states[$purchase->id],
+                $lines[$purchase->id],
+                $agreements[$purchase->id],
+                $checkoutId instanceof PublicId ? $checkoutId : null,
+                $contexts[$purchase->id]->made,
+                isset($underWay[$purchase->id]),
+                $codesApplied[$purchase->id],
+                $refunds[$purchase->id],
+                $credits[$purchase->id],
+            );
         }
 
-        return $state === PurchaseState::Open ? $this->ledger->creditApplied($buyer, $total) : 0;
+        return $views;
+    }
+
+    /**
+     * What of its buyer's credit comes off each of some purchases as read now (PAY-32), worked out as its
+     * checkout and its completion work it out ({@see PurchaseCredits}): what it holds, no more than its total;
+     * for one open that holds none, the least of what the buyer may spend now and its total, what each buyer may
+     * spend read once for them all; nothing for a buyer not on record, for one not open that held none, and while
+     * the column is pending.
+     *
+     * @param  array<int, PurchaseContext>  $contexts  The purchases, by their row keys.
+     * @param  array<int, PurchaseState>  $states  Where each stands, by its row key.
+     * @param  array<int, list<PricedLine>>  $lines  Each one's lines as read, by its row key.
+     * @return array<int, int> By the purchase's row key, in minor units.
+     */
+    private function creditAppliedToEach(array $contexts, array $states, array $lines): array
+    {
+        $applied = array_map(static fn (PurchaseContext $context): int => 0, $contexts);
+        if (! $this->creditColumn->isThere()) {
+            return $applied;
+        }
+        $asked = [];
+        foreach ($contexts as $key => $context) {
+            $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines[$key]));
+            if ($context->buyer === null || $total <= 0) {
+                continue;
+            }
+            if ($context->purchase->credit_applied > 0) {
+                $applied[$key] = min($context->purchase->credit_applied, $total);
+            } elseif ($states[$key] === PurchaseState::Open) {
+                $asked[$key] = [$context->buyer, $total];
+            }
+        }
+
+        return array_replace($applied, $asked === [] ? [] : $this->ledger->creditAppliedToEach($asked));
     }
 
     /**
@@ -431,12 +537,14 @@ final readonly class Purchases
      * @param  PurchaseContext  $facts  The purchase.
      * @param  bool  $lockCode  Whether the code's row is read under the lock a claim takes, in the caller's
      *                          transaction, so a use another order claims at that moment is counted.
+     * @param  ?QuoteFacts  $known  What a caller reading many purchases at once lets the code's row, the discounts
+     *                              that apply by themselves and the taxes be read once for them all; null for none.
      * @return array{lines: list<PricedLine>, codeId: ?int}|Refusal|null The lines priced again, with the row key
      *                                                                   of the code still kept, null for none;
      *                                                                   or the refusal the price quote answers;
      *                                                                   null where every discount on them holds.
      */
-    public function withoutDeadCode(PurchaseContext $facts, bool $lockCode): array|Refusal|null
+    public function withoutDeadCode(PurchaseContext $facts, bool $lockCode, ?QuoteFacts $known = null): array|Refusal|null
     {
         $purchase = $facts->purchase;
         $lines = $facts->allLines();
@@ -448,7 +556,7 @@ final readonly class Purchases
         $order = PurchasePrices::orderOf($purchase);
         $items = array_map(static fn (PricedLine $line): DueItem => $line->item, $lines);
         $holders = array_values(array_filter($this->redemptions->holderKeys(array_map(static fn (DueItem $item): ?string => $item->personId ?? $facts->buyer?->public_id, $items)), static fn (?int $key): bool => $key !== null));
-        $codeHolds = $purchase->discount_code_id !== null && $this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $today, $order, $lockCode, $holders);
+        $codeHolds = $purchase->discount_code_id !== null && $this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $today, $order, $lockCode, $holders, $known);
         if ($codeHolds && $byItself === []) {
             return null;
         }
@@ -456,8 +564,8 @@ final readonly class Purchases
         if ($items === []) {
             return ['lines' => [], 'codeId' => $codeId];
         }
-        $code = $codeId === null ? null : $this->redemptions->byKey($codeId)?->code;
-        $priced = $this->prices->quote(new PriceRequest($items, $today, $facts->buyer?->public_id, $code, $order));
+        $code = $codeId === null ? null : $this->redemptions->byKey($codeId, $known)?->code;
+        $priced = $this->prices->quote(new PriceRequest($items, $today, $facts->buyer?->public_id, $code, $order, $known));
         if ($priced instanceof Refusal) {
             return $priced;
         }
@@ -509,17 +617,50 @@ final readonly class Purchases
      */
     public function agreementStates(PurchaseContext $facts): array
     {
-        if ($facts->purchase->completed_at !== null || $facts->purchase->unfulfilled_reason !== null) {
-            return [];
+        return $this->agreementStatesOfEach([$facts->purchase->id => $facts])[$facts->purchase->id];
+    }
+
+    /**
+     * Each agreement each of some purchases asks, with whether it is signed, as {@see agreementStates()} says it
+     * for one: each type's part is asked for each purchase, from what was read of it, and the agreements of every
+     * version asked, and whether each buyer on record is current in theirs, are read once for them all.
+     *
+     * @param  array<int, PurchaseContext>  $contexts  The purchases, by their row keys.
+     * @return array<int, list<PurchaseAgreementState>> By the purchase's row key.
+     *
+     * @throws ModelNotFoundException When a version asked is of no agreement on record, which a version never is.
+     */
+    private function agreementStatesOfEach(array $contexts): array
+    {
+        $askedOf = [];
+        $versions = [];
+        foreach ($contexts as $key => $facts) {
+            $askedOf[$key] = $facts->purchase->completed_at !== null || $facts->purchase->unfulfilled_reason !== null
+                ? []
+                : array_slice($this->types->of($facts->purchase->type)->listRequiredAgreements($facts), 0, self::MOST_AGREEMENTS);
+            foreach ($askedOf[$key] as $asked) {
+                $versions[] = $asked->version;
+            }
         }
+        $agreementOf = $this->repository->agreementsOf($versions);
+        $onRecord = [];
+        foreach ($askedOf as $key => $askedList) {
+            foreach ($askedList as $place => $asked) {
+                $agreement = $agreementOf[$asked->version->document_id] ?? throw (new ModelNotFoundException)->setModel(Document::class, [$asked->version->document_id]);
+                if ($asked->attendee === 0 && $contexts[$key]->buyer !== null) {
+                    $onRecord[$key.':'.$place] = [$contexts[$key]->buyer, $agreement];
+                }
+            }
+        }
+        $current = $this->agreements->isCurrentOfEach($onRecord, $this->days->now());
         $states = [];
-        $now = $this->days->now();
-        foreach (array_slice($this->types->of($facts->purchase->type)->listRequiredAgreements($facts), 0, self::MOST_AGREEMENTS) as $asked) {
-            $agreement = $this->repository->agreementOf($asked->version);
-            $signed = $asked->attendee === 0 && $facts->buyer !== null
-                ? $this->agreements->isCurrent($facts->buyer, $agreement, $now)
-                : self::keptFor($facts->details, $agreement->public_id, $asked->attendee) !== null;
-            $states[] = new PurchaseAgreementState($agreement->public_id, $asked->version->number, $asked->version->title, $asked->attendee, $asked->required, $signed, $asked->guardianSigns);
+        foreach ($askedOf as $key => $askedList) {
+            $states[$key] = [];
+            foreach ($askedList as $place => $asked) {
+                $agreement = $agreementOf[$asked->version->document_id];
+                $signed = $current[$key.':'.$place] ?? self::keptFor($contexts[$key]->details, $agreement->public_id, $asked->attendee) !== null;
+                $states[$key][] = new PurchaseAgreementState($agreement->public_id, $asked->version->number, $asked->version->title, $asked->attendee, $asked->required, $signed, $asked->guardianSigns);
+            }
         }
 
         return $states;
@@ -695,12 +836,31 @@ final readonly class Purchases
      */
     public function linesOf(Purchase $purchase): array
     {
+        return $this->linesOfEach([$purchase])[$purchase->id];
+    }
+
+    /**
+     * Each of some purchases' lines as priced, in order, as {@see linesOf()} reads them for one: the lines and the
+     * people they are for read once for them all.
+     *
+     * @param  list<Purchase>  $purchases  The purchases.
+     * @return array<int, list<PricedLine>> By the purchase's row key, for each asked.
+     */
+    private function linesOfEach(array $purchases): array
+    {
         $lines = [];
-        $rows = PurchaseLine::query()->where('purchase_id', $purchase->id)->orderBy('position')->get();
+        foreach ($purchases as $purchase) {
+            $lines[$purchase->id] = [];
+        }
+        $rows = PurchaseLine::query()->whereIn('purchase_id', array_keys($lines))->orderBy('position')->get();
         $keys = array_values(array_unique(array_filter($rows->pluck('person_id')->all(), static fn (mixed $key): bool => $key !== null)));
         $people = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->pluck('public_id', 'id')->all();
+        $currencies = [];
+        foreach ($purchases as $purchase) {
+            $currencies[$purchase->id] = $purchase->currency;
+        }
         foreach ($rows as $row) {
-            $lines[] = self::pricedOf($row, $purchase->currency, $row->person_id === null ? null : (string) $people[$row->person_id]);
+            $lines[$row->purchase_id][] = self::pricedOf($row, $currencies[$row->purchase_id], $row->person_id === null ? null : (string) $people[$row->person_id]);
         }
 
         return $lines;

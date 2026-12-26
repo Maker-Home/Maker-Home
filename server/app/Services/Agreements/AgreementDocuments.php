@@ -23,6 +23,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 
@@ -127,7 +128,26 @@ final readonly class AgreementDocuments
      */
     public function agreementOf(DocumentVersion $version): Document
     {
-        return Document::query()->whereKey($version->document_id)->firstOrFail();
+        return $this->agreementsOf([$version])[$version->document_id] ?? throw (new ModelNotFoundException)->setModel(Document::class, [$version->document_id]);
+    }
+
+    /**
+     * The agreements some versions are of, in one statement.
+     *
+     * @param  list<DocumentVersion>  $versions  The versions.
+     * @return array<int, Document> By the agreements' row keys; one not on record is left out.
+     */
+    public function agreementsOf(array $versions): array
+    {
+        if ($versions === []) {
+            return [];
+        }
+        $agreements = [];
+        foreach (Document::query()->whereKey(array_values(array_unique(array_map(static fn (DocumentVersion $version): int => $version->document_id, $versions))))->get() as $agreement) {
+            $agreements[$agreement->id] = $agreement;
+        }
+
+        return $agreements;
     }
 
     /**

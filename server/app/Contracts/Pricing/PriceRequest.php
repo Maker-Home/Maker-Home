@@ -6,11 +6,13 @@ namespace App\Contracts\Pricing;
 
 use App\Support\Ledger\DueItem;
 use App\Support\Pricing\ClaimingOrder;
+use App\Support\Pricing\QuoteFacts;
 
 /**
  * What a price quote is asked to price (INT-10): the things to bill, the day it is priced
  * on, who would pay, the discount code given, if any, and the order that asks, if one does. Every rule
- * reads the same request.
+ * reads the same request. A caller that prices many requests at once may hand each the same facts, so what
+ * is the same for them all is read once for them all and each is priced as it is alone.
  */
 final readonly class PriceRequest
 {
@@ -25,6 +27,8 @@ final readonly class PriceRequest
      *                                 own claim is not counted against the code's limits, so an order
      *                                 that claims and then prices, or prices again, is priced as before
      *                                 its claim. Null where no order asks, as for a quote.
+     * @param  ?QuoteFacts  $facts  What the caller pricing many requests at once lets the rules read once for
+     *                              them all; null for a request priced alone.
      */
     public function __construct(
         public array $items,
@@ -32,5 +36,6 @@ final readonly class PriceRequest
         public ?string $payerPersonId = null,
         public ?string $code = null,
         public ?ClaimingOrder $order = null,
+        public ?QuoteFacts $facts = null,
     ) {}
 }

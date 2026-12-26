@@ -18,6 +18,7 @@ use App\Support\Api\PageRequest;
 use App\Support\People\PersonMerge;
 use App\Support\Pricing\ClaimingOrder;
 use App\Support\Pricing\ClaimingOrders;
+use App\Support\Pricing\QuoteFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -84,20 +85,27 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * A code by what a payer typed, or null.
      *
      * @param  string  $typed  The code as typed, in any case.
+     * @param  ?QuoteFacts  $facts  Where a caller pricing many requests at once keeps a code once read; null for none.
      */
-    public function findByCode(string $typed): ?DiscountCode
+    public function findByCode(string $typed, ?QuoteFacts $facts = null): ?DiscountCode
     {
-        return DiscountCode::query()->where('code', DiscountCodes::normalized($typed))->first();
+        $text = DiscountCodes::normalized($typed);
+        $read = static fn (): ?DiscountCode => DiscountCode::query()->where('code', $text)->first();
+
+        return $facts === null ? $read() : $facts->codeByText($text, $read);
     }
 
     /**
      * A code by its row key, or null.
      *
      * @param  int  $key  The row key.
+     * @param  ?QuoteFacts  $facts  Where a caller pricing many requests at once keeps a code once read; null for none.
      */
-    public function byKey(int $key): ?DiscountCode
+    public function byKey(int $key, ?QuoteFacts $facts = null): ?DiscountCode
     {
-        return DiscountCode::query()->whereKey($key)->first();
+        $read = static fn (): ?DiscountCode => DiscountCode::query()->whereKey($key)->first();
+
+        return $facts === null ? $read() : $facts->codeByKey($key, $read);
     }
 
     /**
@@ -113,20 +121,21 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * @param  bool  $lock  Whether to lock the code's row.
      * @param  ?list<int>  $holders  The row keys of the people the order's lines are for, of whom one must hold the
      *                               code's affiliation where it is limited to an affiliation; null where they are not known.
+     * @param  ?QuoteFacts  $facts  Where a caller reading many orders at once keeps a code once read, which a read
+     *                              under the lock never takes; null for none.
      *
      * @throws \LogicException When asked to lock outside a transaction.
      */
-    public function stillHolds(int $codeKey, ?Person $payer, string $day, ClaimingOrder $order, bool $lock, ?array $holders = null): bool
+    public function stillHolds(int $codeKey, ?Person $payer, string $day, ClaimingOrder $order, bool $lock, ?array $holders = null, ?QuoteFacts $facts = null): bool
     {
-        $query = DiscountCode::query()->whereKey($codeKey);
-        if ($lock) {
-            if ($this->connections->connection()->transactionLevel() === 0) {
-                throw new \LogicException('A discount code is locked inside the transaction that relies on it.');
-            }
-            $query->lockForUpdate();
+        if (! $lock) {
+            return $this->usable($this->byKey($codeKey, $facts), $payer, $day, $order, $holders);
+        }
+        if ($this->connections->connection()->transactionLevel() === 0) {
+            throw new \LogicException('A discount code is locked inside the transaction that relies on it.');
         }
 
-        return $this->usable($query->first(), $payer, $day, $order, $holders);
+        return $this->usable(DiscountCode::query()->whereKey($codeKey)->lockForUpdate()->first(), $payer, $day, $order, $holders);
     }
 
     /**
@@ -184,14 +193,17 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * holders of the affiliation it is limited to, is judged by the price rule.
      *
      * @param  string  $day  The day, `Y-m-d`.
+     * @param  ?QuoteFacts  $facts  Where a caller pricing many requests at once keeps them once read; null for none.
      * @return list<DiscountCode>
      */
-    public function applyingByThemselves(string $day): array
+    public function applyingByThemselves(string $day, ?QuoteFacts $facts = null): array
     {
-        return array_values(DiscountCode::query()->where('applies_by_itself', true)->whereNull('ended_at')
+        $read = static fn (): array => array_values(DiscountCode::query()->where('applies_by_itself', true)->whereNull('ended_at')
             ->where('starts_on', '<=', $day)->where(static function (Builder $query) use ($day): void {
                 $query->whereNull('ends_on')->orWhere('ends_on', '>=', $day);
             })->orderBy('id')->get()->all());
+
+        return $facts === null ? $read() : $facts->applyingByThemselves($day, $read);
     }
 
     /**

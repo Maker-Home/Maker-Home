@@ -23,4 +23,13 @@ interface CreditHolds
      *                                   placed spends it; null for none.
      */
     public function getHeld(int $payerKey, ?int $exceptPurchaseKey = null): int;
+
+    /**
+     * What the purchases open now hold of each of some payers' credit, as {@see getHeld()} answers it for one,
+     * in one statement for them all.
+     *
+     * @param  list<int>  $payerKeys  The payers' row keys.
+     * @return array<int, int> By the payer's row key, for each asked, in minor units.
+     */
+    public function getHeldOfEach(array $payerKeys): array;
 }

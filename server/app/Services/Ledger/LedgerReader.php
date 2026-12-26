@@ -919,7 +919,19 @@ final readonly class LedgerReader
      */
     public function spendableTotal(Person $payer): int
     {
-        return array_sum(array_map(static fn (array $credit): int => $credit['left'], $this->creditsToSpend($payer)));
+        return $this->spendableTotalOfEach([$payer->id])[$payer->id];
+    }
+
+    /**
+     * What each of some payers may spend now in all, in minor units, as {@see spendableTotal()} adds it up for one:
+     * what the purchases open now hold of each read in one statement, and each fact of their credits once for them all.
+     *
+     * @param  list<int>  $payerKeys  The payers' row keys.
+     * @return array<int, int> By the payer's row key, for each asked.
+     */
+    private function spendableTotalOfEach(array $payerKeys): array
+    {
+        return array_map(static fn (array $credits): int => array_sum(array_map(static fn (array $credit): int => $credit['left'], $credits)), $this->leftToSpendOfEach($this->holds->getHeldOfEach($payerKeys), false));
     }
 
     /**
@@ -931,7 +943,28 @@ final readonly class LedgerReader
      */
     public function creditApplied(Person $payer, int $charge): int
     {
-        return $charge <= 0 ? 0 : min($charge, $this->spendableTotal($payer));
+        return $this->creditAppliedToEach([[$payer, $charge]])[0];
+    }
+
+    /**
+     * What of each payer's credit comes off each of some amounts to charge, as {@see creditApplied()} works it out
+     * for one: what each payer may spend now is read once for every payer asked, in a fixed number of
+     * statements however many they are, so a page that shows what comes off costs what a page of one does (API-5).
+     *
+     * @param  array<array-key, array{0: Person, 1: int}>  $charges  Each payer and what would be charged before credit, in minor units.
+     * @return array<array-key, int> By the keys of the charges, in minor units.
+     */
+    public function creditAppliedToEach(array $charges): array
+    {
+        $payers = [];
+        foreach ($charges as [$payer, $charge]) {
+            if ($charge > 0) {
+                $payers[$payer->id] = true;
+            }
+        }
+        $spendable = $payers === [] ? [] : $this->spendableTotalOfEach(array_keys($payers));
+
+        return array_map(static fn (array $asked): int => $asked[1] <= 0 ? 0 : min($asked[1], $spendable[$asked[0]->id]), $charges);
     }
 
     /**

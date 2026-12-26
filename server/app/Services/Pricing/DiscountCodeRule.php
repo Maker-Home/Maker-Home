@@ -123,7 +123,7 @@ final readonly class DiscountCodeRule implements PriceRule
         $holders = $this->redemptions->holderKeys(array_map(static fn (DueItem $item): ?string => $item->personId ?? $request->payerPersonId, $request->items));
         $typed = null;
         if ($request->code !== null) {
-            $code = $this->redemptions->findByCode($request->code);
+            $code = $this->redemptions->findByCode($request->code, $request->facts);
             if ($code === null || ! $this->redemptions->usable($code, $payer, $request->date, $request->order, array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)))) {
                 return PriceVerdict::denied(PriceDenialReason::CodeRefused, self::REFUSED);
             }
@@ -137,7 +137,7 @@ final readonly class DiscountCodeRule implements PriceRule
             $typed = ['rule' => self::NAME, 'words' => $code->words, 'offs' => $offs];
         }
         $best = null;
-        foreach ($this->redemptions->applyingByThemselves($request->date) as $discount) {
+        foreach ($this->redemptions->applyingByThemselves($request->date, $request->facts) as $discount) {
             if ($discount->for_person_id !== null && $discount->for_person_id !== $payer?->id) {
                 continue;
             }

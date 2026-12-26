@@ -83,9 +83,31 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
      */
     public function of(Purchase $purchase): ?PurchaseDetails
     {
-        $stored = $this->working->table(WorkingTable::PurchaseDetails)->where('purchase_id', $purchase->id)->value('encrypted_details');
+        return $this->ofEach([$purchase])[$purchase->id];
+    }
 
-        return is_string($stored) ? self::decode($this->keyring->decrypt(self::purpose(), $stored)) : null;
+    /**
+     * What was typed for each of some purchases, as {@see of()} reads it for one, in one statement for them all.
+     *
+     * @param  list<Purchase>  $purchases  The purchases.
+     * @return array<int, ?PurchaseDetails> By the purchase's row key, for each asked; null once deleted or purged.
+     *
+     * @throws UnreadableSecret When one does not decrypt with the keys this process holds.
+     */
+    public function ofEach(array $purchases): array
+    {
+        if ($purchases === []) {
+            return [];
+        }
+        $stored = $this->working->table(WorkingTable::PurchaseDetails)->whereIn('purchase_id', array_map(static fn (Purchase $purchase): int => $purchase->id, $purchases))
+            ->pluck('encrypted_details', 'purchase_id')->all();
+        $details = [];
+        foreach ($purchases as $purchase) {
+            $kept = $stored[$purchase->id] ?? null;
+            $details[$purchase->id] = is_string($kept) ? self::decode($this->keyring->decrypt(self::purpose(), $kept)) : null;
+        }
+
+        return $details;
     }
 
     /**

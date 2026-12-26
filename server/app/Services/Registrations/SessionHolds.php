@@ -69,7 +69,7 @@ final readonly class SessionHolds
             return $read;
         }
 
-        return $read->withItems(array_map($this->purchases->view(...), $read->items));
+        return $read->withItems(array_values($this->purchases->views($read->items)));
     }
 
     /**
