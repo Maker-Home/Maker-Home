@@ -79,7 +79,7 @@
         $typedStart = $faults->form === $form && is_string(old('startsAt')) ? \App\Support\Admin\Sessions\RepeatStart::typed(old('startsAt'), $organization->zone()) : null;
         $ownWhyOff = $saveWhyOff;
         // A new session starts with its program's terms, each null for the organization's setting (EVT-1, EVT-7).
-        $termsDrawn = ['closes' => $knownProgram?->registrationClosesHoursBefore, 'cancel' => $knownProgram?->cancelHoursBefore, 'refund' => $knownProgram?->cancellationFeePercent];
+        $termsDrawn = ['closes' => \App\Support\Kit\TimeBefore::hoursOf($knownProgram?->registrationClosesSecondsBefore), 'cancel' => \App\Support\Kit\TimeBefore::hoursOf($knownProgram?->cancelSecondsBefore), 'refund' => $knownProgram?->cancellationFeePercent];
         $termsInForce = \App\Support\Admin\Sessions\TermsInForce::of($knownProgram?->effectiveTerms);
         $termsFollow = true;
         $accessFollows = true;
@@ -103,8 +103,8 @@
         $publishRefusal = $faults->refusalFor(ShowSession::PUBLISH_FORM);
         $cancelRefusal = $faults->refusalFor(ShowSession::CANCEL_FORM);
         // The session's terms follow the program's where its three equal the program's as they stand now (EVT-1, EVT-7).
-        $termsFollow = $knownProgram !== null && $session->registrationClosesHoursBefore === $knownProgram->registrationClosesHoursBefore
-            && $session->cancelHoursBefore === $knownProgram->cancelHoursBefore && $session->cancellationFeePercent === $knownProgram->cancellationFeePercent;
+        $termsFollow = $knownProgram !== null && $session->registrationClosesSecondsBefore === $knownProgram->registrationClosesSecondsBefore
+            && $session->cancelSecondsBefore === $knownProgram->cancelSecondsBefore && $session->cancellationFeePercent === $knownProgram->cancellationFeePercent;
         // Its access follows the program's where the two are the same arrangement (EVT-34).
         $accessFollows = $knownProgram !== null && $knownProgram->access !== null && $session->access !== null
             && SessionAccessFields::signature(SessionAccessFields::ofAnswer($session->access)) === SessionAccessFields::signature(SessionAccessFields::ofAnswer($knownProgram->access));
@@ -119,7 +119,7 @@
             SessionInput::ACCESS_FOLLOWS => $accessFollows ? '1' : '0',
             SessionInput::PROGRAM => $session->program?->id ?? '',
         ];
-        $termsDrawn = ['closes' => $session->registrationClosesHoursBefore, 'cancel' => $session->cancelHoursBefore, 'refund' => $session->cancellationFeePercent];
+        $termsDrawn = ['closes' => \App\Support\Kit\TimeBefore::hoursOf($session->registrationClosesSecondsBefore), 'cancel' => \App\Support\Kit\TimeBefore::hoursOf($session->cancelSecondsBefore), 'refund' => $session->cancellationFeePercent];
         $termsInForce = \App\Support\Admin\Sessions\TermsInForce::of($session->effectiveTerms);
         $values += TermsForm::drawn($termsDrawn['closes'], $termsDrawn['cancel'], $termsDrawn['refund']);
         $typedKept = is_array(old(SessionInput::DRAWN));
@@ -144,7 +144,7 @@
         }
     }
     // The program's terms in force, in words, as they stand now (EVT-7).
-    $programTermsWords = $knownProgram === null ? null : SessionWords::termsLine($knownProgram->effectiveTerms->registrationClosesHoursBefore, $knownProgram->effectiveTerms->cancelHoursBefore, $knownProgram->effectiveTerms->cancellationFeePercent);
+    $programTermsWords = $knownProgram === null ? null : SessionWords::termsLine(\App\Support\Kit\TimeBefore::hoursOf($knownProgram->effectiveTerms->registrationClosesSecondsBefore), \App\Support\Kit\TimeBefore::hoursOf($knownProgram->effectiveTerms->cancelSecondsBefore), $knownProgram->effectiveTerms->cancellationFeePercent);
     // What the sections share (App\Support\Admin\Sessions\SessionDetailsDrawn).
     $now = SessionDetailsDrawn::now(request(), $faults, $form, $typedKept, $values);
     // The choice of which sessions of a run the form, and the box that cancels, are drawn with.

@@ -16,22 +16,22 @@ use App\Support\Sessions\TermsInForce;
 final readonly class OrganizationSessionTerms
 {
     /**
-     * @param  int  $registrationClosesHoursBefore  How many hours before a session starts registration closes; 0 at the start.
+     * @param  int  $registrationClosesSecondsBefore  How many seconds before a session starts registration closes; 0 at the start.
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all.
-     * @param  int  $cancelHoursBefore  The hours before a session starts until which a cancel gives back everything.
+     * @param  int  $cancelSecondsBefore  The seconds before a session starts until which a cancel gives back everything.
      * @param  int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee.
      * @param  bool  $reviewsAsked  Whether a class asks the people checked in for a review once its attendance is handed in.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration; left out where no change is allowed.
+     * @param  ?int  $pricingLevelChangeSecondsBefore  Until how many seconds before a session starts a person changes the pricing level of their own registration; left out where no change is allowed.
      */
     public function __construct(
-        public int $registrationClosesHoursBefore,
+        public int $registrationClosesSecondsBefore,
         public bool $pricingLevelChangeAllowed,
-        public int $cancelHoursBefore,
+        public int $cancelSecondsBefore,
         public int $cancellationFeePercent,
         public bool $keepsMaterialsFee,
         public bool $reviewsAsked,
-        #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
+        #[MayBeLeftOut] public ?int $pricingLevelChangeSecondsBefore = null,
     ) {}
 
     /**
@@ -42,6 +42,6 @@ final readonly class OrganizationSessionTerms
      */
     public static function of(TermsInForce $terms, bool $reviewsAsked): self
     {
-        return new self($terms->registrationClosesHoursBefore, $terms->pricingLevelChangeHoursBefore !== null, $terms->cancelHoursBefore, $terms->cancellationFeePercent, $terms->keepsMaterialsFee, $reviewsAsked, $terms->pricingLevelChangeHoursBefore);
+        return new self($terms->registrationClosesSecondsBefore, $terms->pricingLevelChangeSecondsBefore !== null, $terms->cancelSecondsBefore, $terms->cancellationFeePercent, $terms->keepsMaterialsFee, $reviewsAsked, $terms->pricingLevelChangeSecondsBefore);
     }
 }

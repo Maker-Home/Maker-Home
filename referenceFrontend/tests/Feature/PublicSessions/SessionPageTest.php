@@ -473,7 +473,7 @@ final class SessionPageTest extends PortalTestCase
             'over' => false,
             'move' => null,
             'cancellation' => null,
-            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'registrationClosesHoursBefore' => 0], 'yours' => null,
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100, 'registrationClosesSecondsBefore' => 0], 'yours' => null,
             ...$fields,
         ]));
     }

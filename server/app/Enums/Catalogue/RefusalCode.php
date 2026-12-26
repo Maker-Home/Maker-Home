@@ -595,7 +595,7 @@ enum RefusalCode: string
     /** The pricing level chosen has reached its number at the session, so nobody more registers as it; another level may still have room (EVT-43). */
     case PricingLevelSoldOut = 'pricingLevelSoldOut';
 
-    /** The time until which a person changes the pricing level of their own registration has passed: the session's number of hours before it starts (EVT-44). An admin or an instructor of the session still may, until attendance is submitted. */
+    /** The time until which a person changes the pricing level of their own registration has passed: the session's number of seconds before it starts (EVT-44). An admin or an instructor of the session still may, until attendance is submitted. */
     case PricingLevelChangeClosed = 'pricingLevelChangeClosed';
 
     /** The session lets no person change the pricing level of their own registration (EVT-44). An admin or an instructor of the session still may, until attendance is submitted. */

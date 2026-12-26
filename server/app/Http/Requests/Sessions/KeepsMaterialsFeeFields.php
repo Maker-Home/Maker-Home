@@ -15,7 +15,7 @@ final class KeepsMaterialsFeeFields
     public const string FIELD = 'keepsMaterialsFee';
 
     /** What the field is. */
-    public const string WORDS = 'Whether a person\'s cancel after the full-refund deadline (cancelHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization\'s setting sessionKeepsMaterialsFee.';
+    public const string WORDS = 'Whether a person\'s cancel after the full-refund deadline (cancelSecondsBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization\'s setting sessionKeepsMaterialsFee.';
 
     /**
      * The rules of the field.

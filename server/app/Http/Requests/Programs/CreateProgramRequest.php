@@ -66,9 +66,9 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, it follows the setting.', field: PricingLevelChangeFields::FIELD, checkedBeyondRules: true)]
 #[Describes(PricingLevelChangeFields::ALLOWED_WORDS.' Left out, it is true.', field: PricingLevelChangeFields::ALLOWED)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is null.', field: KeepsMaterialsFeeFields::FIELD)]
-#[Describes(SessionTermsFields::CANCEL_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CANCEL_HOURS)]
+#[Describes(SessionTermsFields::CANCEL_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CANCEL_SECONDS)]
 #[Describes(SessionTermsFields::CANCELLATION_FEE_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CANCELLATION_FEE)]
-#[Describes(SessionTermsFields::CLOSES_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CLOSES_HOURS)]
+#[Describes(SessionTermsFields::CLOSES_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CLOSES_SECONDS)]
 #[Describes('The categories every session of the program is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(ProgramFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[InputDefault('rosterType', RosterTypes::STANDARD)]
@@ -148,7 +148,7 @@ final class CreateProgramRequest extends ApiRequest
             categoryIds: ProgramFields::categoryIds($this) ?? [],
             rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
             rosterScope: ProgramFields::rosterScope($this) ?? RosterScope::Registered,
-            pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
+            pricingLevelChangeSecondsBefore: PricingLevelChangeFields::of($this->validated()),
             pricingLevelChangeAllowed: PricingLevelChangeFields::allowed($this->validated()) ?? true,
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
             terms: SessionTermsFields::of($this->validated()),

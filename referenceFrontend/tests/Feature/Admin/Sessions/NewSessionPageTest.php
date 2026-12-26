@@ -135,9 +135,9 @@ final class NewSessionPageTest extends SessionsScreenTestCase
         $this->post('/admin/sessions/new', [...self::withNewProgram(), 'followsOrganizationSettings' => '1'])->assertRedirect('http://localhost/admin/sessions/new?program='.self::EVENT_PROGRAM.'&picked=1');
 
         $program = (array) $this->api->callsTo('POST', '/api/v1/programs')[0]['body'];
-        $sent = array_intersect_key($program, array_flip(['registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent', 'keepsMaterialsFee']));
+        $sent = array_intersect_key($program, array_flip(['registrationClosesSecondsBefore', 'cancelSecondsBefore', 'cancellationFeePercent', 'keepsMaterialsFee']));
         ksort($sent);
-        $this->assertSame(['cancelHoursBefore' => null, 'cancellationFeePercent' => null, 'keepsMaterialsFee' => null, 'registrationClosesHoursBefore' => null], $sent, 'Each follows the setting, the materials fee with them.');
+        $this->assertSame(['cancelSecondsBefore' => null, 'cancellationFeePercent' => null, 'keepsMaterialsFee' => null, 'registrationClosesSecondsBefore' => null], $sent, 'Each follows the setting, the materials fee with them.');
     }
 
     public function test_a_refused_new_program_comes_back_to_the_pick_with_what_was_typed_and_nothing_made(): void

@@ -14,22 +14,22 @@ final readonly class OrganizationSessionTerms
     /**
      * The fields, as the contract names them.
      *
-     * @param  int  $registrationClosesHoursBefore  How many hours before a session starts registration closes; 0 at the start.
+     * @param  int  $registrationClosesSecondsBefore  How many seconds before a session starts registration closes; 0 at the start.
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all.
-     * @param  int  $cancelHoursBefore  The hours before a session starts until which a cancel gives back everything.
+     * @param  int  $cancelSecondsBefore  The seconds before a session starts until which a cancel gives back everything.
      * @param  int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee.
      * @param  bool  $reviewsAsked  Whether a class asks the people checked in for a review once its attendance is handed in.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration; left out where no change is allowed.
+     * @param  int|null  $pricingLevelChangeSecondsBefore  Until how many seconds before a session starts a person changes the pricing level of their own registration; left out where no change is allowed.
      */
     public function __construct(
-        public int $registrationClosesHoursBefore,
+        public int $registrationClosesSecondsBefore,
         public bool $pricingLevelChangeAllowed,
-        public int $cancelHoursBefore,
+        public int $cancelSecondsBefore,
         public int $cancellationFeePercent,
         public bool $keepsMaterialsFee,
         public bool $reviewsAsked,
-        public ?int $pricingLevelChangeHoursBefore,
+        public ?int $pricingLevelChangeSecondsBefore,
     ) {}
 
     /**
@@ -42,13 +42,13 @@ final readonly class OrganizationSessionTerms
     public static function fromArray(array $data): self
     {
         return new self(
-            registrationClosesHoursBefore: Decode::asInt(Decode::field($data, 'registrationClosesHoursBefore')),
+            registrationClosesSecondsBefore: Decode::asInt(Decode::field($data, 'registrationClosesSecondsBefore')),
             pricingLevelChangeAllowed: Decode::asBool(Decode::field($data, 'pricingLevelChangeAllowed')),
-            cancelHoursBefore: Decode::asInt(Decode::field($data, 'cancelHoursBefore')),
+            cancelSecondsBefore: Decode::asInt(Decode::field($data, 'cancelSecondsBefore')),
             cancellationFeePercent: Decode::asInt(Decode::field($data, 'cancellationFeePercent')),
             keepsMaterialsFee: Decode::asBool(Decode::field($data, 'keepsMaterialsFee')),
             reviewsAsked: Decode::asBool(Decode::field($data, 'reviewsAsked')),
-            pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
+            pricingLevelChangeSecondsBefore: ($data['pricingLevelChangeSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeSecondsBefore'] ?? null),
         );
     }
 
@@ -60,13 +60,13 @@ final readonly class OrganizationSessionTerms
     public function toArray(): array
     {
         $fields = [];
-        $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
+        $fields['registrationClosesSecondsBefore'] = $this->registrationClosesSecondsBefore;
         $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
-        $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        $fields['cancelSecondsBefore'] = $this->cancelSecondsBefore;
         $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         $fields['reviewsAsked'] = $this->reviewsAsked;
-        $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        $fields['pricingLevelChangeSecondsBefore'] = $this->pricingLevelChangeSecondsBefore;
 
         return $fields;
     }

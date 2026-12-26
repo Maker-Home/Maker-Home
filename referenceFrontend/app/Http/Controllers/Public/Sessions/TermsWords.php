@@ -8,6 +8,7 @@ use App\ApiClient\EffectiveTerms;
 use App\ApiClient\Registration;
 use App\ApiClient\Session;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Kit\TimeBefore;
 
 /**
  * A session's terms for canceling a registration, as the server states them, put in the words a person reads: the
@@ -15,8 +16,9 @@ use App\Support\Admin\MoneyAmount;
  * nothing "Cancel up to two days before."), and, before a person cancels, what is given back if they cancel now
  * (EVT-7).
  *
- * Every figure is the server's: the hours before the start until which everything is given back, the moment that
- * ends (`fullRefundUntil`), and the cancellation fee after it, the share of what was paid that is kept. The
+ * Every figure is the server's: the time before the start until which everything is given back, which it keeps
+ * in seconds and a sentence says in hours or days, the moment that ends (`fullRefundUntil`), and the cancellation
+ * fee after it, the share of what was paid that is kept. The
  * session's terms are its own, which a move changes nothing of; to a person who holds a registration, the moment is
  * the one the server gives for that registration, which a move puts at the start where their seat was taken before
  * it (EVT-8). Nothing here decides what is given back: canceling answers that, and its answer is what the page says
@@ -42,8 +44,8 @@ final class TermsWords
      */
     public static function forRegistration(EffectiveTerms $terms, ?\DateTimeImmutable $fullRefundUntil): EffectiveTerms
     {
-        return new EffectiveTerms($terms->registrationClosesHoursBefore, $terms->pricingLevelChangeAllowed, $terms->cancelHoursBefore, $terms->cancellationFeePercent, $terms->keepsMaterialsFee,
-            $terms->pricingLevelChangeHoursBefore, $fullRefundUntil, $terms->registrationClosesAt);
+        return new EffectiveTerms($terms->registrationClosesSecondsBefore, $terms->pricingLevelChangeAllowed, $terms->cancelSecondsBefore, $terms->cancellationFeePercent, $terms->keepsMaterialsFee,
+            $terms->pricingLevelChangeSecondsBefore, $fullRefundUntil, $terms->registrationClosesAt);
     }
 
     /**
@@ -56,16 +58,16 @@ final class TermsWords
      */
     public static function closingLine(EffectiveTerms $terms, ?\DateTimeImmutable $starts, bool $paid): string
     {
-        $untilStart = $terms->cancelHoursBefore === 0
+        $untilStart = $terms->cancelSecondsBefore === 0
             || ($starts !== null && $terms->fullRefundUntil !== null && $terms->fullRefundUntil >= $starts)
             || $terms->cancellationFeePercent <= 0;
         if ($untilStart) {
             return $paid ? 'Cancel any time before it starts for a full refund.' : 'Cancel any time before it starts.';
         }
         if (! $paid) {
-            return 'Cancel up to '.self::span($terms->cancelHoursBefore).' before.';
+            return 'Cancel up to '.self::span(TimeBefore::hoursOf($terms->cancelSecondsBefore)).' before.';
         }
-        $line = 'Cancel up to '.self::span($terms->cancelHoursBefore).' before for a full refund.';
+        $line = 'Cancel up to '.self::span(TimeBefore::hoursOf($terms->cancelSecondsBefore)).' before for a full refund.';
         if ($terms->cancellationFeePercent < 100) {
             $line .= ' After that, a cancellation fee of '.$terms->cancellationFeePercent.'% applies.';
         }

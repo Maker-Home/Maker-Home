@@ -146,8 +146,8 @@ final readonly class ChangeSession
             return $this->unsendable($request, $access, 'changeSession', $form);
         }
         $programTerms = $termsOn && $program !== null ? [
-            TermsForm::CLOSES => $program->registrationClosesHoursBefore,
-            TermsForm::CANCEL => $program->cancelHoursBefore,
+            TermsForm::CLOSES => $program->registrationClosesSecondsBefore,
+            TermsForm::CANCEL => $program->cancelSecondsBefore,
             TermsForm::FEE => $program->cancellationFeePercent,
         ] : null;
         $move = $manages ? $input->toMove($times) : null;

@@ -14,16 +14,16 @@ use App\Services\Sessions\SessionTermsReader;
 final readonly class TermsInForce
 {
     /**
-     * @param  int  $registrationClosesHoursBefore  How many hours before the session starts registration closes.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before the session starts a person changes their pricing level; null where a person may not.
-     * @param  int  $cancelHoursBefore  The hours before the session starts until which a cancel gives back everything.
+     * @param  int  $registrationClosesSecondsBefore  How many seconds before the session starts registration closes.
+     * @param  ?int  $pricingLevelChangeSecondsBefore  Until how many seconds before the session starts a person changes their pricing level; null where a person may not.
+     * @param  int  $cancelSecondsBefore  The seconds before the session starts until which a cancel gives back everything.
      * @param  int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee whole.
      */
     public function __construct(
-        public int $registrationClosesHoursBefore,
-        public ?int $pricingLevelChangeHoursBefore,
-        public int $cancelHoursBefore,
+        public int $registrationClosesSecondsBefore,
+        public ?int $pricingLevelChangeSecondsBefore,
+        public int $cancelSecondsBefore,
         public int $cancellationFeePercent,
         public bool $keepsMaterialsFee,
     ) {}

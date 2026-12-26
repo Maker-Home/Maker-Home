@@ -364,7 +364,7 @@ final readonly class SessionRepeats
         $made = [];
         foreach ($repeats as $times) {
             // Registration closes as long before each repeat as it closes before the session repeated, since
-            // the close is a number of hours before the start, and each repeat's registrations open what the
+            // the close is a number of seconds before the start, and each repeat's registrations open what the
             // session's open (EVT-15).
             $made[] = $this->repository->make($details, $place, $times, $firstOfRun, $published, $access);
         }

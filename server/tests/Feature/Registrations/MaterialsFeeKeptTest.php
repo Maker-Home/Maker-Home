@@ -50,7 +50,7 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
 
         [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $session = $this->leveledSession([['Regular', 2000, 3000, 500], ['Twin', 2000, 3000, 500]]);
-        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$this->programOf($session)->public_id, ['keepsMaterialsFee' => true, 'pricingLevelChangeHoursBefore' => null], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$this->programOf($session)->public_id, ['keepsMaterialsFee' => true, 'pricingLevelChangeSecondsBefore' => null], $manager)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->assertJsonPath('keepsMaterialsFee', true);
     }
 
@@ -185,7 +185,7 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
     private function keeping(int $hours, bool $keeps = true): Session
     {
         $session = $this->leveledSession([['Regular', 2000, 3000, 500], ['Twin', 2000, 3000, 500]]);
-        $this->byHand($session, ['cancel_hours_before' => $hours, 'cancellation_fee_percent' => self::FEE]);
+        $this->byHand($session, ['cancel_seconds_before' => $hours * 3600, 'cancellation_fee_percent' => self::FEE]);
         $this->byHand($this->programOf($session), ['keeps_materials_fee' => $keeps]);
         $untaxed = $this->app->make(PricingFixture::class)->taxClass(taxed: false);
         foreach ($this->stored(PricingLevel::class)->where('program_id', $session->program_id)->get() as $level) {

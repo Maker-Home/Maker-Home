@@ -48,7 +48,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     ];
 
     /** The settings of the terms as the card reads them. */
-    private const array VALUES = ['sessionRegistrationClosesHoursBefore' => 2, 'sessionPricingLevelChangeHoursBefore' => -1, 'sessionCancelHoursBefore' => 48, 'sessionCancellationFeePercent' => 75];
+    private const array VALUES = ['sessionRegistrationClosesSecondsBefore' => 7200, 'sessionPricingLevelChangeSecondsBefore' => -1, 'sessionCancelSecondsBefore' => 172800, 'sessionCancellationFeePercent' => 75];
 
     public function test_the_card_is_drawn_with_each_setting_and_its_tag(): void
     {
@@ -68,7 +68,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         foreach (array_keys(self::VALUES) as $key) {
             $this->assertSame(self::etag($key), $panel->querySelector('[name="etag['.$key.']"]')?->getAttribute('value'), 'Each setting carries its own tag in the tab\'s form.');
         }
-        $this->assertSame(['2', '-1', '48', '75'], [$value('drawn[registrationClosesHoursBefore]'), $value('drawn[pricingLevelChangeHoursBefore]'), $value('drawn[cancelHoursBefore]'), $value('drawn[cancellationFeePercent]')]);
+        $this->assertSame(['7200', '-1', '172800', '75'], [$value('drawn[registrationClosesHoursBefore]'), $value('drawn[pricingLevelChangeHoursBefore]'), $value('drawn[cancelHoursBefore]'), $value('drawn[cancellationFeePercent]')]);
     }
 
     public function test_the_tick_refund_materials_fee_is_drawn_on_its_row_as_the_setting_says_and_saved_with_its_tag(): void
@@ -95,22 +95,22 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     public function test_switch_pricing_level_saves_its_hours_and_emptied_saves_no_switching(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->respond('PUT', '/api/v1/settings/sessionPricingLevelChangeHoursBefore', 200, ViolationAnswers::setting('sessionPricingLevelChangeHoursBefore', -1));
-        $this->scriptSettings(['sessionPricingLevelChangeHoursBefore' => 24]);
+        $this->api->respond('PUT', '/api/v1/settings/sessionPricingLevelChangeSecondsBefore', 200, ViolationAnswers::setting('sessionPricingLevelChangeSecondsBefore', -1));
+        $this->scriptSettings(['sessionPricingLevelChangeSecondsBefore' => 86400]);
         $drawn = self::defaults();
 
-        $this->call('POST', '/admin/session-settings', [...$drawn, 'drawn' => [...$drawn['drawn'], 'pricingLevelChangeHoursBefore' => '24']], [], [], InPlace::pressed(self::PANEL, self::PAGE))
+        $this->call('POST', '/admin/session-settings', [...$drawn, 'drawn' => [...$drawn['drawn'], 'pricingLevelChangeHoursBefore' => '86400']], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertNoContent();
         $this->call('POST', '/admin/session-settings', [...$drawn, 'pricingLevelChangeHoursBefore' => ['amount' => '2', 'unit' => 'days']], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertNoContent();
 
-        $this->assertSame([['value' => -1], ['value' => 48]], self::sent($this->api->callsTo('PUT', '/api/v1/settings/sessionPricingLevelChangeHoursBefore')), 'Emptied, it allows no switching; typed, it is its hours.');
+        $this->assertSame([['value' => -1], ['value' => 172800]], self::sent($this->api->callsTo('PUT', '/api/v1/settings/sessionPricingLevelChangeSecondsBefore')), 'Emptied, it allows no switching; typed, it is its hours.');
     }
 
     public function test_save_sends_each_setting_changed_with_its_tag_and_redraws_the_tab_in_place(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->respond('PUT', '/api/v1/settings/sessionCancelHoursBefore', 200, ViolationAnswers::setting('sessionCancelHoursBefore', 72));
+        $this->api->respond('PUT', '/api/v1/settings/sessionCancelSecondsBefore', 200, ViolationAnswers::setting('sessionCancelSecondsBefore', 259200));
         $this->api->respond('PUT', '/api/v1/settings/sessionCancellationFeePercent', 200, ViolationAnswers::setting('sessionCancellationFeePercent', 50));
         $this->api->respond('PUT', '/api/v1/settings/sessionWaitlistMode', 200, self::answer('sessionWaitlistMode', 'text', 'inTurn'));
         $this->scriptSettings();
@@ -119,15 +119,15 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(self::PANEL))->assertOk()->getContent();
 
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionRegistrationClosesHoursBefore'), 'A setting typed as drawn is not sent.');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionRegistrationClosesSecondsBefore'), 'A setting typed as drawn is not sent.');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/reviewsAsked'));
-        $cancel = $this->api->callsTo('PUT', '/api/v1/settings/sessionCancelHoursBefore');
+        $cancel = $this->api->callsTo('PUT', '/api/v1/settings/sessionCancelSecondsBefore');
         $fee = $this->api->callsTo('PUT', '/api/v1/settings/sessionCancellationFeePercent');
         $mode = $this->api->callsTo('PUT', '/api/v1/settings/sessionWaitlistMode');
-        $this->assertSame([['value' => 72]], self::sent($cancel));
+        $this->assertSame([['value' => 259200]], self::sent($cancel));
         $this->assertSame([['value' => 50]], self::sent($fee));
         $this->assertSame([['value' => 'inTurn']], self::sent($mode), 'The cards of a tab are saved by its one Save.');
-        $this->assertSame(self::etag('sessionCancelHoursBefore'), $cancel[0]['headers']['If-Match']);
+        $this->assertSame(self::etag('sessionCancelSecondsBefore'), $cancel[0]['headers']['If-Match']);
         $this->assertSame(self::etag('sessionCancellationFeePercent'), $fee[0]['headers']['If-Match']);
         $this->assertSame(self::etag('sessionWaitlistMode'), $mode[0]['headers']['If-Match']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Session settings saved</div>', $html);
@@ -169,9 +169,9 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
 
-        $again = $this->sendThroughReauthentication('PUT', '/api/v1/settings/sessionRegistrationClosesHoursBefore', 200, ViolationAnswers::setting('sessionRegistrationClosesHoursBefore', 5), '/admin/session-settings', 'POST', '/admin/session-settings',
+        $again = $this->sendThroughReauthentication('PUT', '/api/v1/settings/sessionRegistrationClosesSecondsBefore', 200, ViolationAnswers::setting('sessionRegistrationClosesSecondsBefore', 18000), '/admin/session-settings', 'POST', '/admin/session-settings',
             // The tick's one-figure value is left out, since the helper looks for each value typed in the dialog's words.
-            [...array_diff_key(self::defaults(), ['keepsMaterialsFee' => true]), 'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours']], 'setSetting', ['settingKey' => 'sessionRegistrationClosesHoursBefore']);
+            [...array_diff_key(self::defaults(), ['keepsMaterialsFee' => true]), 'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours']], 'setSetting', ['settingKey' => 'sessionRegistrationClosesSecondsBefore']);
 
         $again->assertRedirect(self::PAGE);
         $this->assertSame('Session settings saved', session('admin.done'));
@@ -195,7 +195,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('PUT', '/api/v1/settings/reviewsAsked');
         $this->assertSame([['value' => false]], self::sent($sent));
         $this->assertSame(SessionTermsAnswers::reviews(true)['etag'], $sent[0]['headers']['If-Match']);
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionCancelHoursBefore'), 'Only what was changed is sent.');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionCancelSecondsBefore'), 'Only what was changed is sent.');
     }
 
     public function test_each_tab_draws_its_subjects_and_cards_in_order_with_each_setting_by_its_type(): void
@@ -440,7 +440,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
 
         return [
             'etag' => $etags,
-            'drawn' => ['registrationClosesHoursBefore' => '2', 'pricingLevelChangeHoursBefore' => '-1', 'cancelHoursBefore' => '48', 'keepsMaterialsFee' => '0', 'cancellationFeePercent' => '75', 'reviewsAsked' => '1', 'sessionWaitlistMode' => 'everyone'],
+            'drawn' => ['registrationClosesHoursBefore' => '7200', 'pricingLevelChangeHoursBefore' => '-1', 'cancelHoursBefore' => '172800', 'keepsMaterialsFee' => '0', 'cancellationFeePercent' => '75', 'reviewsAsked' => '1', 'sessionWaitlistMode' => 'everyone'],
             'type' => ['reviewsAsked' => 'boolean', 'sessionWaitlistMode' => 'text'],
             'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'hours'],
             'pricingLevelChangeHoursBefore' => ['amount' => '', 'unit' => 'hours'],

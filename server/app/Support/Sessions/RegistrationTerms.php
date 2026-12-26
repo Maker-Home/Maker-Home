@@ -15,24 +15,24 @@ final readonly class RegistrationTerms
      * @param  \DateTimeImmutable  $closesAt  When registration closes.
      * @param  \DateTimeImmutable  $fullRefundUntil  Until when, inclusive, a cancel gives back everything.
      * @param  \DateTimeImmutable  $startsAt  When the session starts, after which a person cancels no more.
-     * @param  int  $cancelHoursBefore  How many hours before the session starts the full refund ends.
+     * @param  int  $cancelSecondsBefore  How many seconds before the session starts the full refund ends.
      * @param  int  $cancellationFeePercent  The cancellation fee after that: the share of what was paid that is kept, in whole percent from 0 to 100.
      * @param  bool  $byTheOrganization  Whether they give back everything because the organization moved the session after the seat was taken, or canceled it (EVT-8), so nothing of a materials fee is kept (EVT-7).
-     * @param  int  $closesHoursBefore  How many hours before the session starts registration closes, from which $closesAt is worked out.
+     * @param  int  $closesSecondsBefore  How many seconds before the session starts registration closes, from which $closesAt is worked out.
      *
-     * @throws \InvalidArgumentException When either hours are below none or the fee is outside 0 to 100 percent.
+     * @throws \InvalidArgumentException When either seconds are below none or the fee is outside 0 to 100 percent.
      */
     public function __construct(
         public \DateTimeImmutable $closesAt,
         public \DateTimeImmutable $fullRefundUntil,
         public \DateTimeImmutable $startsAt,
-        public int $cancelHoursBefore,
+        public int $cancelSecondsBefore,
         public int $cancellationFeePercent,
         public bool $byTheOrganization = false,
-        public int $closesHoursBefore = 0,
+        public int $closesSecondsBefore = 0,
     ) {
-        if ($closesHoursBefore < 0 || $cancelHoursBefore < 0 || $cancellationFeePercent < 0 || $cancellationFeePercent > 100) {
-            throw new \InvalidArgumentException('A cancel deadline is no hours or more, and its cancellation fee is 0 to 100 percent.');
+        if ($closesSecondsBefore < 0 || $cancelSecondsBefore < 0 || $cancellationFeePercent < 0 || $cancellationFeePercent > 100) {
+            throw new \InvalidArgumentException('A cancel deadline is no seconds or more, and its cancellation fee is 0 to 100 percent.');
         }
     }
 
@@ -42,7 +42,7 @@ final readonly class RegistrationTerms
      */
     public function givingEverything(): self
     {
-        return new self($this->closesAt, $this->startsAt, $this->startsAt, $this->cancelHoursBefore, 0, true, $this->closesHoursBefore);
+        return new self($this->closesAt, $this->startsAt, $this->startsAt, $this->cancelSecondsBefore, 0, true, $this->closesSecondsBefore);
     }
 
     /**

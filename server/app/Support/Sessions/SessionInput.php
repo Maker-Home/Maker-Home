@@ -16,14 +16,14 @@ use App\Enums\Sessions\WaitlistMode;
 final readonly class SessionInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['programId', 'private', 'note', 'cancelHoursBefore', 'cancellationFeePercent', 'registrationClosesHoursBefore', 'guestLimit', 'waitlistMode'];
+    public const array FIELDS = ['programId', 'private', 'note', 'cancelSecondsBefore', 'cancellationFeePercent', 'registrationClosesSecondsBefore', 'guestLimit', 'waitlistMode'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
      * @param  ?string  $programId  The public id of the program it is a session of.
-     * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything; null, sent, for the setting.
+     * @param  ?int  $cancelSecondsBefore  The seconds before it starts until which a cancel gives back everything; null, sent, for the setting.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid; null, sent, for the setting.
-     * @param  ?int  $registrationClosesHoursBefore  The hours before it starts at which registration closes; null, sent, for the setting.
+     * @param  ?int  $registrationClosesSecondsBefore  The seconds before it starts at which registration closes; null, sent, for the setting.
      * @param  ?bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one session; null, sent, for none.
      * @param  ?int  $guestLimit  How many guests one registration may bring, 0 to 8.
@@ -34,9 +34,9 @@ final readonly class SessionInput
     public function __construct(
         public array $sent,
         public ?string $programId = null,
-        public ?int $cancelHoursBefore = null,
+        public ?int $cancelSecondsBefore = null,
         public ?int $cancellationFeePercent = null,
-        public ?int $registrationClosesHoursBefore = null,
+        public ?int $registrationClosesSecondsBefore = null,
         public ?bool $private = null,
         public ?string $note = null,
         public ?int $guestLimit = null,

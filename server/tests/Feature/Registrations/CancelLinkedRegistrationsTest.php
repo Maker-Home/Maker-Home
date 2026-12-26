@@ -45,13 +45,13 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
     public function test_with_cancel_linked_a_chain_of_three_is_canceled_together_each_given_back_by_its_own_terms(): void
     {
         // Each class takes its program's terms: the later two a deadline a month before they start, so a cancel now is past it.
-        $first = $this->program(2500, cancelHoursBefore: 24, cancellationFeePercent: 60);
+        $first = $this->program(2500, cancelSecondsBefore: 86400, cancellationFeePercent: 60);
         $one = $this->grants($first);
-        $second = $this->program(2000, $one, cancelHoursBefore: 24 * 30, cancellationFeePercent: 60);
+        $second = $this->program(2000, $one, cancelSecondsBefore: 24 * 30 * 3600, cancellationFeePercent: 60);
         $two = $this->grants($second);
         $firstSession = $this->classOf($first, 3);
         $secondSession = $this->classOf($second, 10);
-        $thirdSession = $this->classOf($this->program(1500, $two, cancelHoursBefore: 24 * 30, cancellationFeePercent: 100), 17);
+        $thirdSession = $this->classOf($this->program(1500, $two, cancelSecondsBefore: 24 * 30 * 3600, cancellationFeePercent: 100), 17);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         foreach ([$firstSession, $secondSession, $thirdSession] as $session) {
@@ -101,11 +101,11 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
 
     public function test_a_cancel_of_the_later_is_refused_naming_the_earlier_and_cancels_both_each_by_its_own_terms(): void
     {
-        $first = $this->program(1000, cancelHoursBefore: 24, cancellationFeePercent: 0);
+        $first = $this->program(1000, cancelSecondsBefore: 86400, cancellationFeePercent: 0);
         $safety = $this->grants($first);
         $earlier = $this->classOf($first, 3);
         // The later class takes its program's deadline a month before it starts, so a cancel now is past it.
-        $later = $this->classOf($this->program(2000, $safety, cancelHoursBefore: 24 * 30, cancellationFeePercent: 60), 10);
+        $later = $this->classOf($this->program(2000, $safety, cancelSecondsBefore: 24 * 30 * 3600, cancellationFeePercent: 60), 10);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         foreach ([$earlier, $later] as $session) {

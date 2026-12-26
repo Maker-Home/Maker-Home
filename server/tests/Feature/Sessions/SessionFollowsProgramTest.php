@@ -77,29 +77,29 @@ final class SessionFollowsProgramTest extends SessionsTestCase
     {
         [, $programs] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
         $program = $this->ground->twoPriceProgram($this->money(1000), $this->money(2000), $this->money(300));
-        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->id, ['cancelHoursBefore' => 72, 'cancellationFeePercent' => 25, 'registrationClosesHoursBefore' => 5], $programs)->assertStatus(200)
-            ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->id, ['cancelSecondsBefore' => 259200, 'cancellationFeePercent' => 25, 'registrationClosesSecondsBefore' => 18000], $programs)->assertStatus(200)
+            ->assertJsonPath('cancelSecondsBefore', 259200)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesSecondsBefore', 18000);
 
         $session = $this->sessions->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['programId' => $program->id]);
-        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->id, ['cancelHoursBefore' => 24, 'registrationClosesHoursBefore' => null], $programs)->assertStatus(200)
-            ->assertJsonPath('cancelHoursBefore', 24)->assertJsonMissingPath('registrationClosesHoursBefore');
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->id, ['cancelSecondsBefore' => 86400, 'registrationClosesSecondsBefore' => null], $programs)->assertStatus(200)
+            ->assertJsonPath('cancelSecondsBefore', 86400)->assertJsonMissingPath('registrationClosesSecondsBefore');
 
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)
-            ->assertJsonPath('effectiveTerms.cancelHoursBefore', 72)->assertJsonPath('effectiveTerms.cancellationFeePercent', 25)->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 5)
-            ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
+            ->assertJsonPath('effectiveTerms.cancelSecondsBefore', 259200)->assertJsonPath('effectiveTerms.cancellationFeePercent', 25)->assertJsonPath('effectiveTerms.registrationClosesSecondsBefore', 18000)
+            ->assertJsonPath('cancelSecondsBefore', 259200)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesSecondsBefore', 18000);
         $stored = $this->fresh($session);
-        $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->cancellation_fee_percent, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
+        $this->assertSame([259200, 25, 18000], [$stored->cancel_seconds_before, $stored->cancellation_fee_percent, $stored->registration_closes_seconds_before], 'The class keeps the terms it was made with.');
         $later = $this->sessions->event('A later class', [$this->ground->category()], self::elsewhere(), $this->at(8), ['programId' => $program->id]);
-        $this->callOperation('GET', '/api/v1/sessions/'.$later->public_id)->assertStatus(200)->assertJsonPath('cancelHoursBefore', 24)->assertJsonMissingPath('registrationClosesHoursBefore');
+        $this->callOperation('GET', '/api/v1/sessions/'.$later->public_id)->assertStatus(200)->assertJsonPath('cancelSecondsBefore', 86400)->assertJsonMissingPath('registrationClosesSecondsBefore');
         $storedLater = $this->fresh($later);
-        $this->assertSame([24, 25, null], [$storedLater->cancel_hours_before, $storedLater->cancellation_fee_percent, $storedLater->registration_closes_hours_before], 'A class takes the program\'s terms exactly as it states them, null where it follows the setting.');
+        $this->assertSame([86400, 25, null], [$storedLater->cancel_seconds_before, $storedLater->cancellation_fee_percent, $storedLater->registration_closes_seconds_before], 'A class takes the program\'s terms exactly as it states them, null where it follows the setting.');
 
         [, $as] = $this->admin();
         $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(12, 10))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
-            ->assertStatus(201)->assertJsonPath('effectiveTerms.cancelHoursBefore', 72)->assertJsonPath('effectiveTerms.cancellationFeePercent', 25)->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 5);
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['cancelHoursBefore' => null, 'cancellationFeePercent' => null, 'registrationClosesHoursBefore' => null], $as)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonPath('effectiveTerms.cancelHoursBefore', 24)
-            ->assertJsonMissingPath('cancelHoursBefore')->assertJsonMissingPath('cancellationFeePercent')->assertJsonMissingPath('registrationClosesHoursBefore');
+            ->assertStatus(201)->assertJsonPath('effectiveTerms.cancelSecondsBefore', 259200)->assertJsonPath('effectiveTerms.cancellationFeePercent', 25)->assertJsonPath('effectiveTerms.registrationClosesSecondsBefore', 18000);
+        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['cancelSecondsBefore' => null, 'cancellationFeePercent' => null, 'registrationClosesSecondsBefore' => null], $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonPath('effectiveTerms.cancelSecondsBefore', 86400)
+            ->assertJsonMissingPath('cancelSecondsBefore')->assertJsonMissingPath('cancellationFeePercent')->assertJsonMissingPath('registrationClosesSecondsBefore');
     }
 
     public function test_a_class_sent_with_no_end_takes_the_programs_length_at_that_moment_and_a_later_change_moves_no_class(): void

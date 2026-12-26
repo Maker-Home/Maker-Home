@@ -402,10 +402,10 @@ final class RegistrationsServiceProvider extends ServiceProvider
             $settings->declare($declaration, SettingGroup::Programs);
         }
         $checks = $this->app->make(SettingChecks::class);
-        $checks->add(SessionTermsSettings::CANCEL_HOURS_BEFORE, SettingChecks::atLeast(0));
+        $checks->add(SessionTermsSettings::CANCEL_SECONDS_BEFORE, SettingChecks::atLeast(0));
         $checks->add(SessionTermsSettings::CANCELLATION_FEE_PERCENT, SettingChecks::between(0, 100));
-        $checks->add(SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, SettingChecks::atLeast(0));
-        $checks->add(SessionTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE, SettingChecks::between(SessionTermsSettings::NO_PRICING_LEVEL_CHANGE, SessionTermsSettings::MOST_PRICING_LEVEL_CHANGE_HOURS));
+        $checks->add(SessionTermsSettings::REGISTRATION_CLOSES_SECONDS_BEFORE, SettingChecks::atLeast(0));
+        $checks->add(SessionTermsSettings::PRICING_LEVEL_CHANGE_SECONDS_BEFORE, SettingChecks::between(SessionTermsSettings::NO_PRICING_LEVEL_CHANGE, SessionTermsSettings::MOST_PRICING_LEVEL_CHANGE_SECONDS));
         $checks->add(RegistrationSettings::SEAT_HOLD_SECONDS, SettingChecks::atLeast(60));
         $checks->add(RegistrationSettings::FREE_SEATS_PER_ADDRESS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SEATS_HELD_PER_ADDRESS, SettingChecks::atLeast(1));

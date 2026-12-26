@@ -221,7 +221,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_late_cancel_given_its_share_is_queued_for_the_rest_when_the_events_cancel_cannot_make_it_whole_and_told_nothing_more(): void
     {
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24);
+        $this->settings->set(SessionTermsSettings::CANCEL_SECONDS_BEFORE, 86400);
         $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $session = $this->classOf($this->program(self::PRICE), 10);
         $member = $this->member();

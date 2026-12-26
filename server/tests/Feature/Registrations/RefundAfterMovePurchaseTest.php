@@ -30,7 +30,7 @@ final class RefundAfterMovePurchaseTest extends SessionPurchasesTestCase
 {
     public function test_a_purchase_opened_before_the_move_and_paid_after_it_is_refunded_in_full_and_one_opened_after_has_the_events_terms(): void
     {
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24);
+        $this->settings->set(SessionTermsSettings::CANCEL_SECONDS_BEFORE, 86400);
         $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         $session = $this->openClass();
         $before = $this->buy($session, $this->nonmember())->assertStatus(201);

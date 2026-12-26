@@ -114,15 +114,15 @@ final readonly class Program implements ShownForRecord
      * @param  ?ProgramPicture  $picture  Its picture, which every session of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  ?ProgramRecord  $record  The program the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every session of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true.
+     * @param  ?int  $pricingLevelChangeSecondsBefore  Until how many seconds before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true.
      * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a session of it at all; false allows no change, whatever the setting says (EVT-44).
      * @param  ?list<ProgramLink>  $links  The links it lists of its own, such as a video every session of it uses or a page to read before coming, in order; every session of it shows them after its documents and before its own links. Given to whoever manages programs, who sets them, and empty where it lists none; left out for every other caller (EVT-11).
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, as the program states it (EVT-7); left out where it states none, for the setting sessionKeepsMaterialsFee.
      * @param  ?bool  $reviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in (EVT-47), as the program states it; left out where it states none, for the setting reviewsAsked. Given to a caller signed in, and to no visitor.
      * @param  ?bool  $effectiveReviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in, in force: its own, or the setting reviewsAsked's where it states none (EVT-47). Given to a caller signed in, as reviewsAsked is, and left out for a program of type event, which asks none.
-     * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelHoursBefore.
+     * @param  ?int  $cancelSecondsBefore  The seconds before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelSecondsBefore.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; left out where it states none, for the setting sessionCancellationFeePercent.
-     * @param  ?int  $registrationClosesHoursBefore  How many hours before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesHoursBefore.
+     * @param  ?int  $registrationClosesSecondsBefore  How many seconds before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesSecondsBefore.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<ProgramInclude>  $includable  Every include this caller may be given for this program, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
      * @param  ?list<ProgramInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
@@ -166,15 +166,15 @@ final readonly class Program implements ShownForRecord
         #[MayBeLeftOut] public ?ProgramPicture $picture = null,
         private ?ProgramRecord $record = null,
         #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit)] public array $taxClasses = [],
-        #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
+        #[MayBeLeftOut] public ?int $pricingLevelChangeSecondsBefore = null,
         #[MayBeLeftOut] public ?bool $pricingLevelChangeAllowed = null,
         #[ShownWith(Permission::EventsProgramEdit)] #[MayBeLeftOut] public ?array $links = null,
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         #[MayBeLeftOut] public ?bool $reviewsAsked = null,
         #[MayBeLeftOut] #[Derived] public ?bool $effectiveReviewsAsked = null,
-        #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
+        #[MayBeLeftOut] public ?int $cancelSecondsBefore = null,
         #[MayBeLeftOut] public ?int $cancellationFeePercent = null,
-        #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,
+        #[MayBeLeftOut] public ?int $registrationClosesSecondsBefore = null,
         /** @var array<string, object> */
         #[IncludeDependent(ProgramInclude::class)] public ?array $included = null,
         /** @var list<ProgramInclude> */

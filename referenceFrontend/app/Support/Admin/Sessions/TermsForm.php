@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
  * The group Registration and cancellation of a program's form and a session's (EVT-1, EVT-3,
  * EVT-7, EVT-43, EVT-44; admin/shared/termsFields.blade.php): when registration closes, until when a person
  * can switch pricing level and until when a cancel gives back everything, each a time before the start
- * (<x-time-before>) sent as whole hours, and the cancellation fee after that deadline, a whole percent from
+ * (<x-time-before>) typed as whole hours and sent in seconds, and the cancellation fee after that deadline, a whole percent from
  * 0 to 100, sent as typed. The switch of pricing level is a program's and a session's alone. The switch
  * Use the organization's settings ({@see FOLLOWS}) heads the group: on, the deadlines follow the settings,
  * so a new record is sent null for each, since one left out would take the settings' values, or its
@@ -27,16 +27,16 @@ use Illuminate\Http\Request;
  */
 final readonly class TermsForm
 {
-    /** When registration closes, in hours before the start, as the API names it. */
+    /** The form's field of when registration closes, in hours before the start; the API takes it in seconds as `registrationClosesSecondsBefore`. */
     public const string CLOSES = 'registrationClosesHoursBefore';
 
-    /** Until when a cancel gives back everything, in hours before the start. */
+    /** The form's field of until when a cancel gives back everything, in hours before the start; the API takes it in seconds as `cancelSecondsBefore`. */
     public const string CANCEL = 'cancelHoursBefore';
 
     /** The cancellation fee after the deadline, in whole percent, as the API names it. */
     public const string FEE = 'cancellationFeePercent';
 
-    /** Until when a person can change their option, in hours before the start (EVT-43). */
+    /** The form's field of until when a person can change their option, in hours before the start (EVT-43); the API takes it in seconds as `pricingLevelChangeSecondsBefore`. */
     public const string CHANGE = 'pricingLevelChangeHoursBefore';
 
     /** Whether a person can switch pricing level at all, as the API names it (EVT-44). */
@@ -102,7 +102,7 @@ final readonly class TermsForm
      * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
      * @param  bool  $optionChange  Whether the switch of pricing level is read: false for a class, whose is its program's.
      * @param  ?bool  $changeAllowed  Set to whether a person can switch pricing level, where that is to be sent; left null otherwise.
-     * @return array<string, ?int> Each field to send, by the API's name.
+     * @return array<string, ?int> Each field to send, by the form's name, a time in seconds.
      */
     public static function toSend(Request $request, ?array $drawn, array &$faults, bool $optionChange = true, ?bool &$changeAllowed = null): array
     {
@@ -147,7 +147,7 @@ final readonly class TermsForm
         foreach ($typed as $field => $value) {
             $was = $drawn === null ? null : ($drawn[$field] ?? null);
             if ($drawn === null ? $value !== null : (! is_string($was) || $was !== ($value === null ? '' : (string) $value))) {
-                $send[$field] = $value;
+                $send[$field] = $value === null || $field === self::FEE ? $value : $value * TimeBefore::HOUR;
             }
         }
         if ($follows) {
@@ -205,7 +205,7 @@ final readonly class TermsForm
      * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
      * @param  bool  $follows  Whether the switch is on.
      * @param  bool  $own  Whether the switch is off.
-     * @return array{0: int|Omitted|null, 1: ?bool} The hours to send, or Omitted, and whether it is allowed, null where that is not sent.
+     * @return array{0: int|Omitted|null, 1: ?bool} The seconds to send, or Omitted, and whether it is allowed, null where that is not sent.
      */
     private static function changeToSend(Request $request, ?array $drawn, array &$faults, bool $follows, bool $own): array
     {
@@ -234,7 +234,7 @@ final readonly class TermsForm
         return match ($now) {
             '' => [null, true],
             self::NONE => [Omitted::Field, false],
-            default => [(int) $now, null],
+            default => [(int) $now * TimeBefore::HOUR, null],
         };
     }
 }

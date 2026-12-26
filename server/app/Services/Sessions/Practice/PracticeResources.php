@@ -162,8 +162,8 @@ final readonly class PracticeResources
             over: $now >= $starts->modify('+'.self::LENGTH.' seconds'),
             started: $now >= $starts,
             pricingLevelChangeAllowed: false,
-            registrationClosesHoursBefore: 0,
-            cancelHoursBefore: 24,
+            registrationClosesSecondsBefore: 0,
+            cancelSecondsBefore: 86_400,
             cancellationFeePercent: 0,
             effectiveTerms: self::effectiveTerms($starts),
             effectiveReviewsAsked: false,
@@ -614,7 +614,7 @@ final readonly class PracticeResources
      */
     private static function effectiveTerms(?\DateTimeImmutable $starts = null): EffectiveTerms
     {
-        return new EffectiveTerms(0, false, 24, 0, false, null, $starts?->modify('-24 hours'), $starts);
+        return new EffectiveTerms(0, false, 86_400, 0, false, null, $starts?->modify('-86400 seconds'), $starts);
     }
 
     /**

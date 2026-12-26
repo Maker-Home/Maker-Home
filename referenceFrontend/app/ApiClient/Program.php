@@ -52,15 +52,15 @@ final readonly class Program
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new session; left out while it is offered.
      * @param  ProgramPicture|null  $picture  Its picture, which every session of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every session of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true.
+     * @param  int|null  $pricingLevelChangeSecondsBefore  Until how many seconds before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true.
      * @param  bool|null  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a session of it at all; false allows no change, whatever the setting says (EVT-44).
      * @param  list<ProgramLink>|null  $links  The links it lists of its own, such as a video every session of it uses or a page to read before coming, in order; every session of it shows them after its documents and before its own links. Given to whoever manages programs, who sets them, and empty where it lists none; left out for every other caller (EVT-11).
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, as the program states it (EVT-7); left out where it states none, for the setting sessionKeepsMaterialsFee.
      * @param  bool|null  $reviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in (EVT-47), as the program states it; left out where it states none, for the setting reviewsAsked. Given to a caller signed in, and to no visitor.
      * @param  bool|null  $effectiveReviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in, in force: its own, or the setting reviewsAsked's where it states none (EVT-47). Given to a caller signed in, as reviewsAsked is, and left out for a program of type event, which asks none.
-     * @param  int|null  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelHoursBefore.
+     * @param  int|null  $cancelSecondsBefore  The seconds before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelSecondsBefore.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; left out where it states none, for the setting sessionCancellationFeePercent.
-     * @param  int|null  $registrationClosesHoursBefore  How many hours before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesHoursBefore.
+     * @param  int|null  $registrationClosesSecondsBefore  How many seconds before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesSecondsBefore.
      * @param  list<ProgramInclude|string>|null  $includable
      * @param  list<ProgramInclude|string>|null  $includeWaiting
      */
@@ -103,15 +103,15 @@ final readonly class Program
         public ?\DateTimeImmutable $retiredAt,
         public ?ProgramPicture $picture,
         public ?array $taxClasses,
-        public ?int $pricingLevelChangeHoursBefore,
+        public ?int $pricingLevelChangeSecondsBefore,
         public ?bool $pricingLevelChangeAllowed,
         public ?array $links,
         public ?bool $keepsMaterialsFee,
         public ?bool $reviewsAsked,
         public ?bool $effectiveReviewsAsked,
-        public ?int $cancelHoursBefore,
+        public ?int $cancelSecondsBefore,
         public ?int $cancellationFeePercent,
-        public ?int $registrationClosesHoursBefore,
+        public ?int $registrationClosesSecondsBefore,
         public ?ProgramIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -165,15 +165,15 @@ final readonly class Program
             retiredAt: ($data['retiredAt'] ?? null) === null ? null : Decode::asMoment($data['retiredAt'] ?? null),
             picture: ($data['picture'] ?? null) === null ? null : ProgramPicture::fromArray(Decode::asObject($data['picture'] ?? null)),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
-            pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
+            pricingLevelChangeSecondsBefore: ($data['pricingLevelChangeSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeSecondsBefore'] ?? null),
             pricingLevelChangeAllowed: ($data['pricingLevelChangeAllowed'] ?? null) === null ? null : Decode::asBool($data['pricingLevelChangeAllowed'] ?? null),
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): ProgramLink => ProgramLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
             reviewsAsked: ($data['reviewsAsked'] ?? null) === null ? null : Decode::asBool($data['reviewsAsked'] ?? null),
             effectiveReviewsAsked: ($data['effectiveReviewsAsked'] ?? null) === null ? null : Decode::asBool($data['effectiveReviewsAsked'] ?? null),
-            cancelHoursBefore: ($data['cancelHoursBefore'] ?? null) === null ? null : Decode::asInt($data['cancelHoursBefore'] ?? null),
+            cancelSecondsBefore: ($data['cancelSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['cancelSecondsBefore'] ?? null),
             cancellationFeePercent: ($data['cancellationFeePercent'] ?? null) === null ? null : Decode::asInt($data['cancellationFeePercent'] ?? null),
-            registrationClosesHoursBefore: ($data['registrationClosesHoursBefore'] ?? null) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'] ?? null),
+            registrationClosesSecondsBefore: ($data['registrationClosesSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['registrationClosesSecondsBefore'] ?? null),
             included: ($data['included'] ?? null) === null ? null : ProgramIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): ProgramInclude|string => Decode::caseOrValue(ProgramInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): ProgramInclude|string => Decode::caseOrValue(ProgramInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -226,15 +226,15 @@ final readonly class Program
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
-        $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        $fields['pricingLevelChangeSecondsBefore'] = $this->pricingLevelChangeSecondsBefore;
         $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
         $fields['links'] = $this->links === null ? null : array_map(static fn (ProgramLink $item): array => $item->toArray(), $this->links);
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         $fields['reviewsAsked'] = $this->reviewsAsked;
         $fields['effectiveReviewsAsked'] = $this->effectiveReviewsAsked;
-        $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        $fields['cancelSecondsBefore'] = $this->cancelSecondsBefore;
         $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
-        $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
+        $fields['registrationClosesSecondsBefore'] = $this->registrationClosesSecondsBefore;
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (ProgramInclude|string $item): string => ($item instanceof ProgramInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (ProgramInclude|string $item): string => ($item instanceof ProgramInclude ? $item->value : $item), $this->includeWaiting);

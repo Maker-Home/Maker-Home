@@ -89,7 +89,7 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
      * @param  ?list<SessionLink>  $links  The links its session lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, to a caller given the session's links, as the session's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
      * @param  ?Reference  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer.
      * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its session sets, where the session offers several levels and sets one; an admin who manages events, and an instructor of the session, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
-     * @param  ?\DateTimeInterface  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the session's number of hours before its start; null where no person may.
+     * @param  ?\DateTimeInterface  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the session's number of seconds before its start; null where no person may.
      */
     public function __construct(
         #[AlwaysPresent] public PublicId $id,

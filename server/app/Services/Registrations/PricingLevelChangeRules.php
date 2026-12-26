@@ -160,8 +160,8 @@ final readonly class PricingLevelChangeRules
      */
     public function decide(Registration $registration, Session $session, SessionRuleSet $rules, \DateTimeImmutable $startsAt, bool $byStaff, \DateTimeImmutable $now): PricingLevelChangeRule
     {
-        $hours = $rules->pricingLevelChangeHoursBefore;
-        $until = $byStaff || $hours === null ? null : $startsAt->modify("-{$hours} hours");
+        $seconds = $rules->pricingLevelChangeSecondsBefore;
+        $until = $byStaff || $seconds === null ? null : $startsAt->modify("-{$seconds} seconds");
         $what = $rules->program->isClass() ? 'class' : 'event';
         $refusal = match (true) {
             $registration->canceled_at !== null => new Refusal(RefusalCode::RegistrationNotValid, 'This registration was canceled, so its option can\'t be changed.', 'A canceled registration keeps its pricing level.'),
@@ -169,8 +169,8 @@ final readonly class PricingLevelChangeRules
             ! $rules->several() => new Refusal(RefusalCode::PricingLevelChangeNotAllowed, "This {$what} doesn't allow changes.", 'The event offers one pricing level, so there is none to change to.'),
             $byStaff && $session->attendance_submitted_at !== null => new Refusal(RefusalCode::AttendanceSubmitted, 'You can\'t change this after attendance is submitted.', 'The event\'s attendance is submitted, after which no pricing level changes.'),
             $byStaff => null,
-            $hours === null => new Refusal(RefusalCode::PricingLevelChangeNotAllowed, "This {$what} doesn't allow changes.", 'The event lets no person change the pricing level of their own registration.'),
-            $until !== null && $now >= $until => new Refusal(RefusalCode::PricingLevelChangeClosed, 'You can\'t change this after '.$this->days->local($until)->format('l, F j \a\t g:i a').'.', "A person changes the pricing level until {$hours} hours before the event starts."),
+            $seconds === null => new Refusal(RefusalCode::PricingLevelChangeNotAllowed, "This {$what} doesn't allow changes.", 'The event lets no person change the pricing level of their own registration.'),
+            $until !== null && $now >= $until => new Refusal(RefusalCode::PricingLevelChangeClosed, 'You can\'t change this after '.$this->days->local($until)->format('l, F j \a\t g:i a').'.', "A person changes the pricing level until {$seconds} seconds before the event starts."),
             default => null,
         };
 

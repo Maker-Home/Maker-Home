@@ -30,15 +30,15 @@ final class SessionTermsAnswers
      */
     public static function inForce(array $record): array
     {
-        $hours = ($record['pricingLevelChangeAllowed'] ?? true) !== false ? $record['pricingLevelChangeHoursBefore'] ?? null : null;
+        $seconds = ($record['pricingLevelChangeAllowed'] ?? true) !== false ? $record['pricingLevelChangeSecondsBefore'] ?? null : null;
 
         return [
-            'registrationClosesHoursBefore' => $record['registrationClosesHoursBefore'] ?? 0,
-            'pricingLevelChangeAllowed' => $hours !== null,
-            'cancelHoursBefore' => $record['cancelHoursBefore'] ?? 24,
+            'registrationClosesSecondsBefore' => $record['registrationClosesSecondsBefore'] ?? 0,
+            'pricingLevelChangeAllowed' => $seconds !== null,
+            'cancelSecondsBefore' => $record['cancelSecondsBefore'] ?? 86400,
             'cancellationFeePercent' => $record['cancellationFeePercent'] ?? 100,
             'keepsMaterialsFee' => $record['keepsMaterialsFee'] ?? false,
-            ...($hours !== null ? ['pricingLevelChangeHoursBefore' => $hours] : []),
+            ...($seconds !== null ? ['pricingLevelChangeSecondsBefore' => $seconds] : []),
         ];
     }
 

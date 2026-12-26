@@ -9545,7 +9545,7 @@
             },
             "pricingLevelChangeClosed": {
                 "status": 409,
-                "meaning": "The time until which a person changes the pricing level of their own registration has passed: the session's number of hours before it starts (EVT-44). An admin or an instructor of the session still may, until attendance is submitted."
+                "meaning": "The time until which a person changes the pricing level of their own registration has passed: the session's number of seconds before it starts (EVT-44). An admin or an instructor of the session still may, until attendance is submitted."
             },
             "pricingLevelChangeNotAllowed": {
                 "status": 409,
@@ -76371,7 +76371,7 @@
                     "registrations"
                 ],
                 "summary": "Change the pricing level of a registration for a session",
-                "description": "To another level the session offers that is not sold out. A person changes their own, their child's, or one they registered and paid for, until the number of hours before the session starts that the session sets, and not where it sets none; an admin who manages events changes any, and an instructor of the session one of a person on their roster, until the session's attendance is submitted. An integration key given the permission changes any as an admin does.\n\nThe new level is priced as it would be for the person today, the seat and the materials fee each against what the registration's lines of that type stand at, and a discount code the registration was priced with is worked again on the new prices. Where it costs the same, it changes at once. Where it costs less, it changes at once and the difference is given back as a cancel gives back: to the method that paid, and as credit the payer can spend at once where it cannot go back. Where it costs more, nothing changes yet. Where the call sends the amount the caller was shown, `expectedTotal`, the difference is charged to the payer's saved method at once, as a registration is: it is invoiced to the payer, their credit spent on it first, and the answer carries the charge, still to settle, which the client reads until it is; the registration takes the new level when the charge succeeds, and a charge that fails voids the invoice and leaves the registration at its level. The new level's number is held while the charge is not settled. The payer charges their own method with no reauthentication; anyone else, an admin or an integration key, also holds the permission to charge any invoice and the permission of the session's matter, and has given a recent reauthentication, as an admin's charge of an invoice asks. Where the call sends no amount, the answer is a purchase of the difference, which the registration's payer pays as a registration's own purchase is paid, and the registration takes the new level in the transaction that completes it; the purchase holds a seat of the new level's number while it is open. Nobody ever owes for a change. A change made by an admin or an instructor tells the person, naming who made it. It is refused while a payment for the registration is going through, and without an `Idempotency-Key`.",
+                "description": "To another level the session offers that is not sold out. A person changes their own, their child's, or one they registered and paid for, until the number of seconds before the session starts that the session sets, and not where it sets none; an admin who manages events changes any, and an instructor of the session one of a person on their roster, until the session's attendance is submitted. An integration key given the permission changes any as an admin does.\n\nThe new level is priced as it would be for the person today, the seat and the materials fee each against what the registration's lines of that type stand at, and a discount code the registration was priced with is worked again on the new prices. Where it costs the same, it changes at once. Where it costs less, it changes at once and the difference is given back as a cancel gives back: to the method that paid, and as credit the payer can spend at once where it cannot go back. Where it costs more, nothing changes yet. Where the call sends the amount the caller was shown, `expectedTotal`, the difference is charged to the payer's saved method at once, as a registration is: it is invoiced to the payer, their credit spent on it first, and the answer carries the charge, still to settle, which the client reads until it is; the registration takes the new level when the charge succeeds, and a charge that fails voids the invoice and leaves the registration at its level. The new level's number is held while the charge is not settled. The payer charges their own method with no reauthentication; anyone else, an admin or an integration key, also holds the permission to charge any invoice and the permission of the session's matter, and has given a recent reauthentication, as an admin's charge of an invoice asks. Where the call sends no amount, the answer is a purchase of the difference, which the registration's payer pays as a registration's own purchase is paid, and the registration takes the new level in the transaction that completes it; the purchase holds a seat of the new level's number while it is open. Nobody ever owes for a change. A change made by an admin or an instructor tells the person, naming who made it. It is refused while a payment for the registration is going through, and without an `Idempotency-Key`.",
                 "operationId": "changeRegistrationPricingLevel",
                 "x-permission": "events.registration.changePricingLevel",
                 "x-builtIn": {
@@ -144043,27 +144043,27 @@
                         "maxItems": 8,
                         "description": "The categories every session of the program is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference."
                     },
-                    "pricingLevelChangeHoursBefore": {
+                    "pricingLevelChangeSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "Until how many hours before the session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null for the setting sessionPricingLevelChangeHoursBefore, which allows none until it is set. Sent with pricingLevelChangeAllowed false it is refused with invalidArgument, and a number sent alone allows a change. An admin who manages events, and an instructor of the session, change it until attendance is submitted whatever it says. It matters only where several levels are offered. A registration already made follows it from now."
+                        "maximum": 31536000,
+                        "description": "Until how many seconds before the session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 31536000; null for the setting sessionPricingLevelChangeSecondsBefore, which allows none until it is set. Sent with pricingLevelChangeAllowed false it is refused with invalidArgument, and a number sent alone allows a change. An admin who manages events, and an instructor of the session, change it until attendance is submitted whatever it says. It matters only where several levels are offered. A registration already made follows it from now."
                     },
                     "pricingLevelChangeAllowed": {
                         "type": "boolean",
-                        "description": "Whether a person changes the pricing level of their own registration at all: false allows no change, whatever the setting sessionPricingLevelChangeHoursBefore says, and takes away the hours; true allows it until pricingLevelChangeHoursBefore, or follows the setting where those are null. A registration already made follows it from now. Left out, it is unchanged."
+                        "description": "Whether a person changes the pricing level of their own registration at all: false allows no change, whatever the setting sessionPricingLevelChangeSecondsBefore says, and takes away the seconds; true allows it until pricingLevelChangeSecondsBefore, or follows the setting where those are null. A registration already made follows it from now. Left out, it is unchanged."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made."
+                        "maximum": 31536000,
+                        "description": "The seconds before the session starts until which a person who cancels is given back everything they paid, from 0 to 31536000; null for the setting sessionCancelSecondsBefore. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made."
                     },
                     "cancellationFeePercent": {
                         "type": [
@@ -144074,21 +144074,21 @@
                         "maximum": 100,
                         "description": "The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made."
                     },
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made."
+                        "maximum": 31536000,
+                        "description": "How many seconds before the session starts registration closes, from 0, at the start, to 31536000; null for the setting sessionRegistrationClosesSecondsBefore. A session moved moves the close with it. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made."
                     },
                     "keepsMaterialsFee": {
                         "type": [
                             "boolean",
                             "null"
                         ],
-                        "description": "Whether a person's cancel after the full-refund deadline (cancelHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization's setting sessionKeepsMaterialsFee. A registration already made follows it from now."
+                        "description": "Whether a person's cancel after the full-refund deadline (cancelSecondsBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization's setting sessionKeepsMaterialsFee. A registration already made follows it from now."
                     },
                     "rosterType": {
                         "type": "string",
@@ -144383,14 +144383,14 @@
                         "minLength": 1,
                         "description": "A word for this one session, as plain text, shown beneath its program's description; null or empty takes it away."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore."
+                        "maximum": 31536000,
+                        "description": "The seconds before the session starts until which a person who cancels is given back everything they paid, from 0 to 31536000; null for the setting sessionCancelSecondsBefore."
                     },
                     "cancellationFeePercent": {
                         "type": [
@@ -144401,14 +144401,14 @@
                         "maximum": 100,
                         "description": "The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent."
                     },
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it."
+                        "maximum": 31536000,
+                        "description": "How many seconds before the session starts registration closes, from 0, at the start, to 31536000; null for the setting sessionRegistrationClosesSecondsBefore. A session moved moves the close with it."
                     },
                     "guestLimit": {
                         "type": "integer",
@@ -148113,27 +148113,27 @@
                         "maxItems": 8,
                         "description": "The categories every session of the program is listed under, none to eight. A category not on record, or retired, is refused with unknownReference."
                     },
-                    "pricingLevelChangeHoursBefore": {
+                    "pricingLevelChangeSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "Until how many hours before the session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null for the setting sessionPricingLevelChangeHoursBefore, which allows none until it is set. Sent with pricingLevelChangeAllowed false it is refused with invalidArgument, and a number sent alone allows a change. An admin who manages events, and an instructor of the session, change it until attendance is submitted whatever it says. It matters only where several levels are offered. Left out, it follows the setting."
+                        "maximum": 31536000,
+                        "description": "Until how many seconds before the session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 31536000; null for the setting sessionPricingLevelChangeSecondsBefore, which allows none until it is set. Sent with pricingLevelChangeAllowed false it is refused with invalidArgument, and a number sent alone allows a change. An admin who manages events, and an instructor of the session, change it until attendance is submitted whatever it says. It matters only where several levels are offered. Left out, it follows the setting."
                     },
                     "pricingLevelChangeAllowed": {
                         "type": "boolean",
-                        "description": "Whether a person changes the pricing level of their own registration at all: false allows no change, whatever the setting sessionPricingLevelChangeHoursBefore says, and takes away the hours; true allows it until pricingLevelChangeHoursBefore, or follows the setting where those are null. Left out, it is true."
+                        "description": "Whether a person changes the pricing level of their own registration at all: false allows no change, whatever the setting sessionPricingLevelChangeSecondsBefore says, and takes away the seconds; true allows it until pricingLevelChangeSecondsBefore, or follows the setting where those are null. Left out, it is true."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null."
+                        "maximum": 31536000,
+                        "description": "The seconds before the session starts until which a person who cancels is given back everything they paid, from 0 to 31536000; null for the setting sessionCancelSecondsBefore. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null."
                     },
                     "cancellationFeePercent": {
                         "type": [
@@ -148144,21 +148144,21 @@
                         "maximum": 100,
                         "description": "The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null."
                     },
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null."
+                        "maximum": 31536000,
+                        "description": "How many seconds before the session starts registration closes, from 0, at the start, to 31536000; null for the setting sessionRegistrationClosesSecondsBefore. A session moved moves the close with it. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null."
                     },
                     "keepsMaterialsFee": {
                         "type": [
                             "boolean",
                             "null"
                         ],
-                        "description": "Whether a person's cancel after the full-refund deadline (cancelHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization's setting sessionKeepsMaterialsFee. Left out, it is null."
+                        "description": "Whether a person's cancel after the full-refund deadline (cancelSecondsBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization's setting sessionKeepsMaterialsFee. Left out, it is null."
                     },
                     "rosterType": {
                         "type": "string",
@@ -148548,14 +148548,14 @@
                         "minLength": 1,
                         "description": "A word for this one session, as plain text, shown beneath its program's description; null or left out for none."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore. Left out, it is the program's where it states it, else the previous session's, else the setting's."
+                        "maximum": 31536000,
+                        "description": "The seconds before the session starts until which a person who cancels is given back everything they paid, from 0 to 31536000; null for the setting sessionCancelSecondsBefore. Left out, it is the program's where it states it, else the previous session's, else the setting's."
                     },
                     "cancellationFeePercent": {
                         "type": [
@@ -148566,14 +148566,14 @@
                         "maximum": 100,
                         "description": "The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent. Left out, it is the program's where it states it, else the previous session's, else the setting's."
                     },
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": [
                             "integer",
                             "null"
                         ],
                         "minimum": 0,
-                        "maximum": 8760,
-                        "description": "How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it. Left out, it is the program's where it states it, else the previous session's, else the setting's."
+                        "maximum": 31536000,
+                        "description": "How many seconds before the session starts registration closes, from 0, at the start, to 31536000; null for the setting sessionRegistrationClosesSecondsBefore. A session moved moves the close with it. Left out, it is the program's where it states it, else the previous session's, else the setting's."
                     },
                     "guestLimit": {
                         "type": "integer",
@@ -150874,25 +150874,25 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                    "registrationClosesHoursBefore",
+                    "registrationClosesSecondsBefore",
                     "pricingLevelChangeAllowed",
-                    "cancelHoursBefore",
+                    "cancelSecondsBefore",
                     "cancellationFeePercent",
                     "keepsMaterialsFee"
                 ],
                 "description": "The terms for registering and canceling in force on a session or a program: what the record states, or the organization's setting where it states none, worked out at each answer, so a client draws what applies without reading a setting.",
                 "properties": {
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": "integer",
-                        "description": "How many hours before the session starts registration closes; 0 at the start."
+                        "description": "How many seconds before the session starts registration closes; 0 at the start."
                     },
                     "pricingLevelChangeAllowed": {
                         "type": "boolean",
                         "description": "Whether a person changes the pricing level of their own registration at all."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": "integer",
-                        "description": "The hours before the session starts until which a cancel gives back everything."
+                        "description": "The seconds before the session starts until which a cancel gives back everything."
                     },
                     "cancellationFeePercent": {
                         "type": "integer",
@@ -150902,19 +150902,19 @@
                         "type": "boolean",
                         "description": "Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee."
                     },
-                    "pricingLevelChangeHoursBefore": {
+                    "pricingLevelChangeSecondsBefore": {
                         "type": "integer",
-                        "description": "Until how many hours before the session starts a person changes the pricing level of their own registration; left out where no change is allowed."
+                        "description": "Until how many seconds before the session starts a person changes the pricing level of their own registration; left out where no change is allowed."
                     },
                     "fullRefundUntil": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "The moment the full refund ends, the session's cancellation deadline: its start less the hours of the full refund. Left out of a program's answer."
+                        "description": "The moment the full refund ends, the session's cancellation deadline: its start less the seconds of the full refund. Left out of a program's answer."
                     },
                     "registrationClosesAt": {
                         "type": "string",
                         "format": "date-time",
-                        "description": "When registration closes: the session's start less the hours before it. Left out of a program's answer."
+                        "description": "When registration closes: the session's start less the seconds before it. Left out of a program's answer."
                     }
                 }
             },
@@ -161662,7 +161662,7 @@
                 "description": "What the organization calls itself, how it counts time and money, which of those nobody has set, the headline of its public home and the line under it, its reasons to join, what it says of teaching there and of membership, its postal address, where a problem with the system's security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, whether the Feedback button is drawn, the name of the chat service a direct message goes by and of the transports that carry email and texts, and the general sender of an admin's message with the choice its form starts on, and its own terms for registering and canceling: all of it but the feed's address and the card readers is what a frontend needs before anyone signs in, and where a security problem is reported is what it publishes at its own `/.well-known/security.txt`.",
                 "examples": [
                     {
-                        "etag": "\"r8b76614523a7067680584e63c83ff057\"",
+                        "etag": "\"rc0528b39e5be2d5b2336f133b1a0903c\"",
                         "name": "Organization name",
                         "timeZone": "Etc/UTC",
                         "currency": "USD",
@@ -161697,9 +161697,9 @@
                         "adminMessageSentAs": "organization",
                         "firstTermStartsWithinDays": 60,
                         "sessionTerms": {
-                            "registrationClosesHoursBefore": 0,
+                            "registrationClosesSecondsBefore": 0,
                             "pricingLevelChangeAllowed": false,
-                            "cancelHoursBefore": 24,
+                            "cancelSecondsBefore": 86400,
                             "cancellationFeePercent": 100,
                             "keepsMaterialsFee": false,
                             "reviewsAsked": true
@@ -161901,26 +161901,26 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                    "registrationClosesHoursBefore",
+                    "registrationClosesSecondsBefore",
                     "pricingLevelChangeAllowed",
-                    "cancelHoursBefore",
+                    "cancelSecondsBefore",
                     "cancellationFeePercent",
                     "keepsMaterialsFee",
                     "reviewsAsked"
                 ],
                 "description": "The organization's own terms for registering and canceling and whether its classes ask for reviews: its settings, read at each read, in the shape of a session's terms in force.",
                 "properties": {
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": "integer",
-                        "description": "How many hours before a session starts registration closes; 0 at the start."
+                        "description": "How many seconds before a session starts registration closes; 0 at the start."
                     },
                     "pricingLevelChangeAllowed": {
                         "type": "boolean",
                         "description": "Whether a person changes the pricing level of their own registration at all."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": "integer",
-                        "description": "The hours before a session starts until which a cancel gives back everything."
+                        "description": "The seconds before a session starts until which a cancel gives back everything."
                     },
                     "cancellationFeePercent": {
                         "type": "integer",
@@ -161934,9 +161934,9 @@
                         "type": "boolean",
                         "description": "Whether a class asks the people checked in for a review once its attendance is handed in."
                     },
-                    "pricingLevelChangeHoursBefore": {
+                    "pricingLevelChangeSecondsBefore": {
                         "type": "integer",
-                        "description": "Until how many hours before a session starts a person changes the pricing level of their own registration; left out where no change is allowed."
+                        "description": "Until how many seconds before a session starts a person changes the pricing level of their own registration; left out where no change is allowed."
                     }
                 }
             },
@@ -168617,9 +168617,9 @@
                             "money.taxClass.edit"
                         ]
                     },
-                    "pricingLevelChangeHoursBefore": {
+                    "pricingLevelChangeSecondsBefore": {
                         "type": "integer",
-                        "description": "Until how many hours before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true."
+                        "description": "Until how many seconds before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true."
                     },
                     "pricingLevelChangeAllowed": {
                         "type": "boolean",
@@ -168647,17 +168647,17 @@
                         "type": "boolean",
                         "description": "Whether its sessions ask the people checked in for a review once attendance is handed in, in force: its own, or the setting reviewsAsked's where it states none (EVT-47). Given to a caller signed in, as reviewsAsked is, and left out for a program of type event, which asks none."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": "integer",
-                        "description": "The hours before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelHoursBefore."
+                        "description": "The seconds before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelSecondsBefore."
                     },
                     "cancellationFeePercent": {
                         "type": "integer",
                         "description": "The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; left out where it states none, for the setting sessionCancellationFeePercent."
                     },
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": "integer",
-                        "description": "How many hours before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesHoursBefore."
+                        "description": "How many seconds before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesSecondsBefore."
                     },
                     "included": {
                         "$ref": "#/components/schemas/programIncluded"
@@ -173185,7 +173185,7 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "The moment after which its person changes its pricing level no more: the session's number of hours before its start; null where no person may."
+                        "description": "The moment after which its person changes its pricing level no more: the session's number of seconds before its start; null where no person may."
                     },
                     "pricingLevelChanges": {
                         "type": [
@@ -178256,21 +178256,21 @@
                             "events.session.view"
                         ]
                     },
-                    "pricingLevelChangeHoursBefore": {
+                    "pricingLevelChangeSecondsBefore": {
                         "type": "integer",
-                        "description": "Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force."
+                        "description": "Until how many seconds before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force."
                     },
                     "pricingLevelChangeAllowed": {
                         "type": "boolean",
                         "description": "Whether a person changes the pricing level of their own registration at all, as its program says; false allows no change, whatever the setting says (EVT-44)."
                     },
-                    "registrationClosesHoursBefore": {
+                    "registrationClosesSecondsBefore": {
                         "type": "integer",
-                        "description": "How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore. `effectiveTerms` gives the hours in force."
+                        "description": "How many seconds before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesSecondsBefore. `effectiveTerms` gives the seconds in force."
                     },
-                    "cancelHoursBefore": {
+                    "cancelSecondsBefore": {
                         "type": "integer",
-                        "description": "The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore."
+                        "description": "The seconds before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelSecondsBefore."
                     },
                     "cancellationFeePercent": {
                         "type": "integer",

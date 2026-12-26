@@ -31,7 +31,7 @@ final readonly class ProgramDetails
      * @param  SessionAccess  $access  What a session's registrations open, a usual arrangement a class takes when it is made (EVT-34).
      * @param  ProgramType  $type  Whether it is a class or an event.
      * @param  ?string  $rosterType  The key of the roster type it stores, declared or not; null for a program read while the migration that adds it is pending.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration, as the program states it; null for the setting where a change is allowed (EVT-44).
+     * @param  ?int  $pricingLevelChangeSecondsBefore  Until how many seconds before a session starts a person changes the pricing level of their own registration, as the program states it; null for the setting where a change is allowed (EVT-44).
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel of a session's registration after the full-refund deadline keeps the materials fee, in force: the program's own, or the setting sessionKeepsMaterialsFee's where it states none (EVT-7).
      * @param  StatedTerms  $terms  The terms for registering and canceling a new session of it starts with, each null for the setting (EVT-1, EVT-7).
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a session of it at all (EVT-44).
@@ -53,7 +53,7 @@ final readonly class ProgramDetails
         public SessionAccess $access,
         public ProgramType $type,
         public ?string $rosterType = null,
-        public ?int $pricingLevelChangeHoursBefore = null,
+        public ?int $pricingLevelChangeSecondsBefore = null,
         public bool $keepsMaterialsFee = false,
         public StatedTerms $terms = new StatedTerms,
         public bool $pricingLevelChangeAllowed = true,

@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * is sent, in the page's order, as a setting of its own with the tag it was drawn with, each asking a
  * reauthentication as every setting does. The card Registration and cancellation is read as the forms'
  * table: when registration closes, until when a person can switch pricing level and until when a cancel
- * gives back everything, each typed as hours or days before the start and sent as whole hours, and the
+ * gives back everything, each typed as hours or days before the start and sent in seconds, and the
  * cancellation fee after that deadline, a whole percent. Each is required but the switch of pricing level,
  * which left empty allows no switching, sent as -1, since a setting holds no null. The tick Refund
  * materials fee is read as the forms send it, `1` kept and `0` refunded, and sent as the setting that is
@@ -202,6 +202,7 @@ final readonly class SaveSessionSettings
         foreach (SessionTermsSettings::SETTINGS as $field => $key) {
             $value = $field === TermsForm::FEE ? self::percent($request) : TimeBefore::hours($request, $field);
             $value = is_string($value) && $field !== TermsForm::FEE ? TermsForm::NOT_WHOLE : $value;
+            $value = is_int($value) && $field !== TermsForm::FEE ? $value * TimeBefore::HOUR : $value;
             $value = $value === null && $field === TermsForm::CHANGE ? SessionTermsSettings::NO_CHANGE : $value;
             $read[$field] = [$key, is_int($value) ? $value : new ShownRefusal(RefusalCode::InvalidArgument->value, $value ?? self::NEEDED)];
         }

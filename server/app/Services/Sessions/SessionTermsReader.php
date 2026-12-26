@@ -13,14 +13,14 @@ use App\Support\Sessions\TermsInForce;
 
 /**
  * The one reader of a session's terms for registering and canceling (EVT-3, EVT-7, EVT-8): the
- * hours of its full refund, the cancellation fee after them and the hours
+ * seconds of its full refund, the cancellation fee after them and the seconds
  * before it starts at which registration closes, as the session states them, or the settings' where it
- * states none; and the moment registration closes, worked out from those hours and its start, so a session
+ * states none; and the moment registration closes, worked out from those seconds and its start, so a session
  * moved moves it with it. Those are the session's own terms, which a move changes nothing of. A registration whose seat was taken before the
  * session's last move after it was published gives back everything to a cancel until the session starts,
  * whatever its deadline; worked out from the two moments each time, and never stored (P6). It is also the one
  * place each term in force is worked out from what a session or a program states and the settings (EVT-7,
- * EVT-44, EVT-47): the hours of changing a pricing level, whether the materials fee is kept, whether a class
+ * EVT-44, EVT-47): the seconds of changing a pricing level, whether the materials fee is kept, whether a class
  * asks for reviews, and the whole of the terms a session's, a program's and the organization's answers give.
  */
 final readonly class SessionTermsReader
@@ -38,32 +38,32 @@ final readonly class SessionTermsReader
      */
     public function termsOf(Session $session, ?\DateTimeImmutable $seatTakenAt = null): RegistrationTerms
     {
-        $hours = $this->cancelHours($session->cancel_hours_before);
+        $seconds = $this->cancelSeconds($session->cancel_seconds_before);
         $fee = $this->cancellationFee($session->cancellation_fee_percent);
         $start = $session->starts_at->toDateTimeImmutable();
-        $closesHours = $this->closesHours($session->registration_closes_hours_before);
-        $closesAt = $start->modify("-{$closesHours} hours");
+        $closesSeconds = $this->closesSeconds($session->registration_closes_seconds_before);
+        $closesAt = $start->modify("-{$closesSeconds} seconds");
         $movedAt = $session->moved_at?->toDateTimeImmutable();
         $movedSince = $seatTakenAt !== null && $movedAt !== null && $seatTakenAt < $movedAt;
-        $fullUntil = $movedSince ? $start : $start->modify("-{$hours} hours");
+        $fullUntil = $movedSince ? $start : $start->modify("-{$seconds} seconds");
 
-        return new RegistrationTerms($closesAt, $fullUntil, $start, $hours, $fee, $movedSince, $closesHours);
+        return new RegistrationTerms($closesAt, $fullUntil, $start, $seconds, $fee, $movedSince, $closesSeconds);
     }
 
     /**
      * The terms in force of a record that states some of them: each as stated, or the setting's where it
      * states none.
      *
-     * @param  ?int  $closesHours  The hours before the start at which registration closes; null for the setting.
+     * @param  ?int  $closesSeconds  The seconds before the start at which registration closes; null for the setting.
      * @param  bool  $changeAllowed  Whether the record allows a change of pricing level at all.
-     * @param  ?int  $changeHours  The hours before the start until which a person changes their pricing level; null for the setting.
-     * @param  ?int  $cancelHours  The hours of the full refund; null for the setting.
+     * @param  ?int  $changeSeconds  The seconds before the start until which a person changes their pricing level; null for the setting.
+     * @param  ?int  $cancelSeconds  The seconds of the full refund; null for the setting.
      * @param  ?int  $feePercent  The cancellation fee after them; null for the setting.
      * @param  ?bool  $keepsFee  Whether a cancel after the deadline keeps the materials fee; null for the setting.
      */
-    public function inForce(?int $closesHours, bool $changeAllowed, ?int $changeHours, ?int $cancelHours, ?int $feePercent, ?bool $keepsFee): TermsInForce
+    public function inForce(?int $closesSeconds, bool $changeAllowed, ?int $changeSeconds, ?int $cancelSeconds, ?int $feePercent, ?bool $keepsFee): TermsInForce
     {
-        return new TermsInForce($this->closesHours($closesHours), $this->pricingLevelChangeHours($changeAllowed, $changeHours), $this->cancelHours($cancelHours), $this->cancellationFee($feePercent), $this->keepsMaterialsFee($keepsFee));
+        return new TermsInForce($this->closesSeconds($closesSeconds), $this->pricingLevelChangeSeconds($changeAllowed, $changeSeconds), $this->cancelSeconds($cancelSeconds), $this->cancellationFee($feePercent), $this->keepsMaterialsFee($keepsFee));
     }
 
     /**
@@ -75,21 +75,21 @@ final readonly class SessionTermsReader
     }
 
     /**
-     * Until how many hours before a session starts a person changes their pricing level (EVT-44): none where
-     * the record allows no change, its own hours where it states them, and otherwise the setting, which may
+     * Until how many seconds before a session starts a person changes their pricing level (EVT-44): none where
+     * the record allows no change, its own seconds where it states them, and otherwise the setting, which may
      * allow none.
      *
      * @param  bool  $allowed  Whether the record allows a change.
-     * @param  ?int  $hours  The hours it states; null for the setting.
-     * @return ?int The hours; null where a person may not.
+     * @param  ?int  $seconds  The seconds it states; null for the setting.
+     * @return ?int The seconds; null where a person may not.
      */
-    public function pricingLevelChangeHours(bool $allowed, ?int $hours): ?int
+    public function pricingLevelChangeSeconds(bool $allowed, ?int $seconds): ?int
     {
         if (! $allowed) {
             return null;
         }
 
-        return $hours ?? SessionTermsSettings::pricingLevelChangeHours($this->settings->integer(SessionTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE));
+        return $seconds ?? SessionTermsSettings::pricingLevelChangeSeconds($this->settings->integer(SessionTermsSettings::PRICING_LEVEL_CHANGE_SECONDS_BEFORE));
     }
 
     /**
@@ -113,23 +113,23 @@ final readonly class SessionTermsReader
     }
 
     /**
-     * The hours before the start at which registration closes, never below none.
+     * The seconds before the start at which registration closes, never below none.
      *
-     * @param  ?int  $stated  The hours stated; null for the setting.
+     * @param  ?int  $stated  The seconds stated; null for the setting.
      */
-    private function closesHours(?int $stated): int
+    private function closesSeconds(?int $stated): int
     {
-        return max(0, $stated ?? $this->settings->integer(SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE));
+        return max(0, $stated ?? $this->settings->integer(SessionTermsSettings::REGISTRATION_CLOSES_SECONDS_BEFORE));
     }
 
     /**
-     * The hours of the full refund, never below none.
+     * The seconds of the full refund, never below none.
      *
-     * @param  ?int  $stated  The hours stated; null for the setting.
+     * @param  ?int  $stated  The seconds stated; null for the setting.
      */
-    private function cancelHours(?int $stated): int
+    private function cancelSeconds(?int $stated): int
     {
-        return max(0, $stated ?? $this->settings->integer(SessionTermsSettings::CANCEL_HOURS_BEFORE));
+        return max(0, $stated ?? $this->settings->integer(SessionTermsSettings::CANCEL_SECONDS_BEFORE));
     }
 
     /**

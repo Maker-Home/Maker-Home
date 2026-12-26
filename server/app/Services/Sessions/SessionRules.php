@@ -81,27 +81,27 @@ final readonly class SessionRules
             if ($session->recorded_at !== null) {
                 $whoCanCome = new WhoCanCome($session->audience ?? $program->whoCanCome->audience, $program->whoCanCome->ageLines);
                 $rules[$session->id] = new SessionRuleSet((string) $session->title, (string) $session->description, $program->categoryKeys, $whoCanCome, $program->agreementsAsked, $program,
-                    SessionDetails::seatsFor($program->registration, $session->seat_limit, self::offeredOf($stated)), self::priced($stated, $session, $program, $whoCanCome->audience, $currency), $this->changeHoursOf($program), $program->keepsMaterialsFee);
+                    SessionDetails::seatsFor($program->registration, $session->seat_limit, self::offeredOf($stated)), self::priced($stated, $session, $program, $whoCanCome->audience, $currency), $this->changeSecondsOf($program), $program->keepsMaterialsFee);
 
                 continue;
             }
             $rules[$session->id] = new SessionRuleSet($program->name, $program->description, $program->categoryKeys, $program->whoCanCome, $program->agreementsAsked, $program,
-                SessionDetails::seatsFor($program->registration, $program->seats, self::offeredOf($stated)), self::priced($stated, $session, $program, $program->whoCanCome->audience, $currency), $this->changeHoursOf($program), $program->keepsMaterialsFee);
+                SessionDetails::seatsFor($program->registration, $program->seats, self::offeredOf($stated)), self::priced($stated, $session, $program, $program->whoCanCome->audience, $currency), $this->changeSecondsOf($program), $program->keepsMaterialsFee);
         }
 
         return $rules;
     }
 
     /**
-     * Until how many hours before a session starts a person changes their pricing level, as its program
+     * Until how many seconds before a session starts a person changes their pricing level, as its program
      * leaves it, by the one reader of the terms (EVT-44, P6).
      *
      * @param  ProgramDetails  $program  The program.
-     * @return ?int The hours; null where a person may not.
+     * @return ?int The seconds; null where a person may not.
      */
-    private function changeHoursOf(ProgramDetails $program): ?int
+    private function changeSecondsOf(ProgramDetails $program): ?int
     {
-        return $this->terms->pricingLevelChangeHours($program->pricingLevelChangeAllowed, $program->pricingLevelChangeHoursBefore);
+        return $this->terms->pricingLevelChangeSeconds($program->pricingLevelChangeAllowed, $program->pricingLevelChangeSecondsBefore);
     }
 
     /**

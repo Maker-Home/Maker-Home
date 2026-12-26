@@ -387,10 +387,10 @@ final readonly class SessionResources
                 savesMethod: $pays ? SessionPurchases::SAVES_METHOD : null,
                 asks: $this->asks($set, $agreements[$session->id] ?? []),
                 agreementsAsked: $set->agreementsAsked,
-                pricingLevelChangeHoursBefore: $set->program->pricingLevelChangeHoursBefore,
+                pricingLevelChangeSecondsBefore: $set->program->pricingLevelChangeSecondsBefore,
                 pricingLevelChangeAllowed: $set->program->pricingLevelChangeAllowed,
-                registrationClosesHoursBefore: $session->registration_closes_hours_before,
-                cancelHoursBefore: $session->cancel_hours_before,
+                registrationClosesSecondsBefore: $session->registration_closes_seconds_before,
+                cancelSecondsBefore: $session->cancel_seconds_before,
                 cancellationFeePercent: $session->cancellation_fee_percent,
                 keepsMaterialsFee: $set->keepsMaterialsFee,
                 itemIds: $withItems ? $items[$session->id] ?? [] : null,
@@ -626,7 +626,7 @@ final readonly class SessionResources
     {
         $terms = $this->terms->termsOf($session);
 
-        return EffectiveTerms::of(new TermsInForce($terms->closesHoursBefore, $set->pricingLevelChangeHoursBefore, $terms->cancelHoursBefore, $terms->cancellationFeePercent, $set->keepsMaterialsFee), $terms->fullRefundUntil, $terms->closesAt);
+        return EffectiveTerms::of(new TermsInForce($terms->closesSecondsBefore, $set->pricingLevelChangeSecondsBefore, $terms->cancelSecondsBefore, $terms->cancellationFeePercent, $set->keepsMaterialsFee), $terms->fullRefundUntil, $terms->closesAt);
     }
 
     /**

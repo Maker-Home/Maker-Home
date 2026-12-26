@@ -53,7 +53,7 @@ final class PricingLevelChangeRacesTest extends WalkInsTestCase
         $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $session = $this->leveledSession([['Regular', 3000, 3000, 500], ['Kit', 3000, 3000, 900, 1]]);
         $ids = $this->levelIds($session);
-        $this->byHand($this->programOf($session), ['pricing_level_change_hours_before' => 24]);
+        $this->byHand($this->programOf($session), ['pricing_level_change_seconds_before' => 86400]);
         $registrations = [];
         foreach ([$this->member(), $this->member()] as $member) {
             $this->registerWith($member, $session, null, ['pricingLevelIds' => [$ids['Regular']]])->assertStatus(201);

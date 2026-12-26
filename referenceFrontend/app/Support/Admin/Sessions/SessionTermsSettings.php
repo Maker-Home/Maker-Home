@@ -6,8 +6,8 @@ namespace App\Support\Admin\Sessions;
 
 /**
  * The settings of the organization's terms for registering and canceling and of reviews, which the Session
- * settings page reads and sets (EVT-7, EVT-44, EVT-47, ADM-21): `sessionRegistrationClosesHoursBefore`,
- * `sessionPricingLevelChangeHoursBefore`, `sessionCancelHoursBefore` and `sessionCancellationFeePercent`, by
+ * settings page reads and sets (EVT-7, EVT-44, EVT-47, ADM-21): `sessionRegistrationClosesSecondsBefore`,
+ * `sessionPricingLevelChangeSecondsBefore`, `sessionCancelSecondsBefore` and `sessionCancellationFeePercent`, by
  * the field of the terms' table each is drawn in; `sessionKeepsMaterialsFee`, whether a person's cancel after
  * the full-refund deadline keeps the materials fee; and `reviewsAsked`, whether a program's classes ask
  * their attendees for a review. The setting of switching pricing level holds -1 ({@see NO_CHANGE}) where no
@@ -18,9 +18,9 @@ final readonly class SessionTermsSettings
 {
     /** The setting of each field, by the field's name. */
     public const array SETTINGS = [
-        TermsForm::CLOSES => 'sessionRegistrationClosesHoursBefore',
-        TermsForm::CHANGE => 'sessionPricingLevelChangeHoursBefore',
-        TermsForm::CANCEL => 'sessionCancelHoursBefore',
+        TermsForm::CLOSES => 'sessionRegistrationClosesSecondsBefore',
+        TermsForm::CHANGE => 'sessionPricingLevelChangeSecondsBefore',
+        TermsForm::CANCEL => 'sessionCancelSecondsBefore',
         TermsForm::FEE => 'sessionCancellationFeePercent',
     ];
 

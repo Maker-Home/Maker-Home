@@ -14,22 +14,22 @@ final readonly class EffectiveTerms
     /**
      * The fields, as the contract names them.
      *
-     * @param  int  $registrationClosesHoursBefore  How many hours before the session starts registration closes; 0 at the start.
+     * @param  int  $registrationClosesSecondsBefore  How many seconds before the session starts registration closes; 0 at the start.
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all.
-     * @param  int  $cancelHoursBefore  The hours before the session starts until which a cancel gives back everything.
+     * @param  int  $cancelSecondsBefore  The seconds before the session starts until which a cancel gives back everything.
      * @param  int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before the session starts a person changes the pricing level of their own registration; left out where no change is allowed.
-     * @param  \DateTimeImmutable|null  $fullRefundUntil  The moment the full refund ends, the session's cancellation deadline: its start less the hours of the full refund. Left out of a program's answer.
-     * @param  \DateTimeImmutable|null  $registrationClosesAt  When registration closes: the session's start less the hours before it. Left out of a program's answer.
+     * @param  int|null  $pricingLevelChangeSecondsBefore  Until how many seconds before the session starts a person changes the pricing level of their own registration; left out where no change is allowed.
+     * @param  \DateTimeImmutable|null  $fullRefundUntil  The moment the full refund ends, the session's cancellation deadline: its start less the seconds of the full refund. Left out of a program's answer.
+     * @param  \DateTimeImmutable|null  $registrationClosesAt  When registration closes: the session's start less the seconds before it. Left out of a program's answer.
      */
     public function __construct(
-        public int $registrationClosesHoursBefore,
+        public int $registrationClosesSecondsBefore,
         public bool $pricingLevelChangeAllowed,
-        public int $cancelHoursBefore,
+        public int $cancelSecondsBefore,
         public int $cancellationFeePercent,
         public bool $keepsMaterialsFee,
-        public ?int $pricingLevelChangeHoursBefore,
+        public ?int $pricingLevelChangeSecondsBefore,
         public ?\DateTimeImmutable $fullRefundUntil,
         public ?\DateTimeImmutable $registrationClosesAt,
     ) {}
@@ -44,12 +44,12 @@ final readonly class EffectiveTerms
     public static function fromArray(array $data): self
     {
         return new self(
-            registrationClosesHoursBefore: Decode::asInt(Decode::field($data, 'registrationClosesHoursBefore')),
+            registrationClosesSecondsBefore: Decode::asInt(Decode::field($data, 'registrationClosesSecondsBefore')),
             pricingLevelChangeAllowed: Decode::asBool(Decode::field($data, 'pricingLevelChangeAllowed')),
-            cancelHoursBefore: Decode::asInt(Decode::field($data, 'cancelHoursBefore')),
+            cancelSecondsBefore: Decode::asInt(Decode::field($data, 'cancelSecondsBefore')),
             cancellationFeePercent: Decode::asInt(Decode::field($data, 'cancellationFeePercent')),
             keepsMaterialsFee: Decode::asBool(Decode::field($data, 'keepsMaterialsFee')),
-            pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
+            pricingLevelChangeSecondsBefore: ($data['pricingLevelChangeSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeSecondsBefore'] ?? null),
             fullRefundUntil: ($data['fullRefundUntil'] ?? null) === null ? null : Decode::asMoment($data['fullRefundUntil'] ?? null),
             registrationClosesAt: ($data['registrationClosesAt'] ?? null) === null ? null : Decode::asMoment($data['registrationClosesAt'] ?? null),
         );
@@ -63,12 +63,12 @@ final readonly class EffectiveTerms
     public function toArray(): array
     {
         $fields = [];
-        $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
+        $fields['registrationClosesSecondsBefore'] = $this->registrationClosesSecondsBefore;
         $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
-        $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        $fields['cancelSecondsBefore'] = $this->cancelSecondsBefore;
         $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
-        $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        $fields['pricingLevelChangeSecondsBefore'] = $this->pricingLevelChangeSecondsBefore;
         $fields['fullRefundUntil'] = $this->fullRefundUntil === null ? null : Decode::moment($this->fullRefundUntil);
         $fields['registrationClosesAt'] = $this->registrationClosesAt === null ? null : Decode::moment($this->registrationClosesAt);
 

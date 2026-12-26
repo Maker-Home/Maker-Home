@@ -35,7 +35,7 @@ final class SessionYoursTest extends RegistrationsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200);
 
-        $response->assertJsonPath('effectiveTerms.cancelHoursBefore', 24)->assertJsonPath('effectiveTerms.cancellationFeePercent', 100)
+        $response->assertJsonPath('effectiveTerms.cancelSecondsBefore', 86400)->assertJsonPath('effectiveTerms.cancellationFeePercent', 100)
             ->assertJsonPath('effectiveTerms.registrationClosesAt', $start->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('effectiveTerms.fullRefundUntil', $start->subHours(24)->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('yours', null);
@@ -244,26 +244,26 @@ final class SessionYoursTest extends RegistrationsTestCase
     public function test_an_event_takes_its_terms_and_closes_registration_hours_before_its_start(): void
     {
         [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 48);
+        $this->settings->set(SessionTermsSettings::CANCEL_SECONDS_BEFORE, 172800);
         $closes = CarbonImmutable::instance($this->at(6))->subHours(5);
         $program = $this->ground->membersProgram($this->money(0), 4);
         $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [
             'place' => ['type' => 'area'], 'startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $this->ground->area()->id]],
-            'cancellationFeePercent' => 50, 'registrationClosesHoursBefore' => 5,
+            'cancellationFeePercent' => 50, 'registrationClosesSecondsBefore' => 18000,
         ], [...$admin, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
         $id = (string) $made->json('id');
-        $made->assertJsonPath('effectiveTerms.cancelHoursBefore', 48)->assertJsonPath('effectiveTerms.cancellationFeePercent', 50)
-            ->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 5)->assertJsonPath('effectiveTerms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 12);
-        $this->settings->set(SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, 2);
+        $made->assertJsonPath('effectiveTerms.cancelSecondsBefore', 172800)->assertJsonPath('effectiveTerms.cancellationFeePercent', 50)
+            ->assertJsonPath('effectiveTerms.registrationClosesSecondsBefore', 18000)->assertJsonPath('effectiveTerms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
+        $this->settings->set(SessionTermsSettings::CANCEL_SECONDS_BEFORE, 43200);
+        $this->settings->set(SessionTermsSettings::REGISTRATION_CLOSES_SECONDS_BEFORE, 7200);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$id, ['cancellationFeePercent' => 30, 'registrationClosesHoursBefore' => null], $admin)->assertStatus(200)
-            ->assertJsonPath('effectiveTerms.cancelHoursBefore', 12)->assertJsonPath('effectiveTerms.cancellationFeePercent', 30)
-            ->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 2)
+        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$id, ['cancellationFeePercent' => 30, 'registrationClosesSecondsBefore' => null], $admin)->assertStatus(200)
+            ->assertJsonPath('effectiveTerms.cancelSecondsBefore', 43200)->assertJsonPath('effectiveTerms.cancellationFeePercent', 30)
+            ->assertJsonPath('effectiveTerms.registrationClosesSecondsBefore', 7200)
             ->assertJsonPath('effectiveTerms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->subHours(2)->format('Y-m-d\TH:i:s\Z'));
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$id, ['cancellationFeePercent' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $stored = $this->stored(Session::class)->where('public_id', $id)->sole();
-        $this->assertNull($stored->cancel_hours_before, 'An event that states no hours of its own follows the setting as it stands.');
+        $this->assertNull($stored->cancel_seconds_before, 'An event that states no hours of its own follows the setting as it stands.');
     }
 
     /**

@@ -72,9 +72,9 @@ final class RegistrationsCatalogueTest extends TestCase
     public function test_the_terms_start_at_a_day_before_and_a_whole_cancellation_fee_after_and_registration_closing_at_the_start(): void
     {
         $declared = $this->app->make(SettingDeclarations::class)->all();
-        $this->assertSame(24, $declared[SessionTermsSettings::CANCEL_HOURS_BEFORE]->default);
+        $this->assertSame(86400, $declared[SessionTermsSettings::CANCEL_SECONDS_BEFORE]->default);
         $this->assertSame(100, $declared[SessionTermsSettings::CANCELLATION_FEE_PERCENT]->default, 'A cancel after the deadline keeps all of what was paid.');
-        $this->assertSame(0, $declared[SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE]->default);
+        $this->assertSame(0, $declared[SessionTermsSettings::REGISTRATION_CLOSES_SECONDS_BEFORE]->default);
         $this->assertFalse($declared[SessionTermsSettings::KEEPS_MATERIALS_FEE]->default, 'A cancel after the deadline gives back the materials fee less the cancellation fee.');
     }
 }

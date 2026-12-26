@@ -137,7 +137,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
     public function test_a_new_session_starts_from_its_programs_terms_in_hours_or_days_and_sends_the_three_typed_once_switched_off(): void
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
-        $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::program(self::PROGRAM, 'Sample program'), 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 75, 'registrationClosesHoursBefore' => 5]);
+        $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::program(self::PROGRAM, 'Sample program'), 'cancelSecondsBefore' => 172800, 'cancellationFeePercent' => 75, 'registrationClosesSecondsBefore' => 18000]);
         $this->scriptChoices();
         $this->api->respond('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions', 201, self::managed());
 
@@ -157,7 +157,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->assertMatchesRegularExpression('#name="session\[followsOrganizationSettings\]"[^>]*checked#', $html, 'A new session starts with its program\'s terms.');
         $body = $this->api->callsTo('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions')[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame([5, 72, 75], [$body['registrationClosesHoursBefore'] ?? null, $body['cancelHoursBefore'] ?? null, $body['cancellationFeePercent'] ?? null]);
+        $this->assertSame([18000, 259200, 75], [$body['registrationClosesSecondsBefore'] ?? null, $body['cancelSecondsBefore'] ?? null, $body['cancellationFeePercent'] ?? null]);
     }
 
     public function test_a_new_session_that_uses_its_programs_terms_sends_none_of_the_three(): void
@@ -176,7 +176,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->assertSame(3, substr_count($html, 'data-mh-enabled-when="session[followsOrganizationSettings]:" disabled'), 'The three rows are disabled while it uses the program\'s.');
         $body = $this->api->callsTo('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions')[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame([], array_intersect_key($body, array_flip(['registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent'])), 'None is sent, so the session starts with its program\'s terms.');
+        $this->assertSame([], array_intersect_key($body, array_flip(['registrationClosesSecondsBefore', 'cancelSecondsBefore', 'cancellationFeePercent'])), 'None is sent, so the session starts with its program\'s terms.');
     }
 
     public function test_a_classs_form_follows_the_settings_where_its_read_leaves_its_terms_out_and_is_its_own_where_it_states_them(): void
@@ -185,8 +185,8 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::program(self::PROGRAM, 'Sample program')]);
         // The organization's settings in force, as the session's answer gives them: a full refund until three days before.
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['effectiveTerms' => SessionTermsAnswers::inForce(['cancelHoursBefore' => 72])]));
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['cancelHoursBefore' => 48]));
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['effectiveTerms' => SessionTermsAnswers::inForce(['cancelSecondsBefore' => 259200])]));
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['cancelSecondsBefore' => 172800]));
 
         $follows = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
         $own = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();

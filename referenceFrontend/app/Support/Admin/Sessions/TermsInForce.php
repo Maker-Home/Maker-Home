@@ -6,6 +6,7 @@ namespace App\Support\Admin\Sessions;
 
 use App\ApiClient\EffectiveTerms;
 use App\ApiClient\OrganizationSessionTerms;
+use App\Support\Kit\TimeBefore;
 
 /**
  * The terms for registering and canceling in force, as a record's answer gives them, `effectiveTerms`, or
@@ -16,7 +17,7 @@ use App\ApiClient\OrganizationSessionTerms;
 final readonly class TermsInForce
 {
     /**
-     * @param  array<string, ?int>  $values  Each field's hours or percent, by the field's name ({@see TermsForm}); Switch pricing level null where no switching is allowed.
+     * @param  array<string, ?int>  $values  Each field's whole hours, which the answer gives in seconds, or percent, by the field's name ({@see TermsForm}); Switch pricing level null where no switching is allowed.
      * @param  bool  $keepsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee.
      */
     public function __construct(
@@ -36,9 +37,9 @@ final readonly class TermsInForce
         }
 
         return new self([
-            TermsForm::CLOSES => $terms->registrationClosesHoursBefore,
-            TermsForm::CHANGE => $terms->pricingLevelChangeAllowed ? $terms->pricingLevelChangeHoursBefore : null,
-            TermsForm::CANCEL => $terms->cancelHoursBefore,
+            TermsForm::CLOSES => TimeBefore::hoursOf($terms->registrationClosesSecondsBefore),
+            TermsForm::CHANGE => $terms->pricingLevelChangeAllowed ? TimeBefore::hoursOf($terms->pricingLevelChangeSecondsBefore) : null,
+            TermsForm::CANCEL => TimeBefore::hoursOf($terms->cancelSecondsBefore),
             TermsForm::FEE => $terms->cancellationFeePercent,
         ], $terms->keepsMaterialsFee);
     }

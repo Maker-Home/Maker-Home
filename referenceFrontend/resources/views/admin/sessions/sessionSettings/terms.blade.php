@@ -7,19 +7,20 @@
     each a time before the start, the last with the tick Refund materials fee, which is the setting that keeps
     the fee the other way round, a hidden `1` and the tick's `0`; Cancellation fee after deadline is a percent.
     Each is required but Switch pricing level, drawn empty with "Not allowed" while its setting holds -1, which
-    empty saves. The card carries each value as drawn, so the tab's Save sends only the settings typed
-    otherwise.
+    empty saves. The three times are kept in seconds and drawn in whole hours. The card carries each value as
+    the setting holds it, so the tab's Save sends only the settings typed otherwise.
 --}}
 @use('App\Support\Admin\Sessions\SessionTermsSettings')
 @use('App\Support\Admin\Sessions\PricingLevelForm')
 @use('App\Support\Admin\Sessions\SessionSettingCards')
 @use('App\Support\Admin\Sessions\TermsForm')
 @use('App\Support\Admin\SettingWords')
+@use('App\Support\Kit\TimeBefore')
 @php
     $tabForm = SessionSettingCards::form($tab);
     $values = array_map(static fn (string $key): ?int => is_int($cardSettings[$key]->value) ? $cardSettings[$key]->value : null, SessionTermsSettings::SETTINGS);
     $fee = $values[TermsForm::FEE];
-    $change = $values[TermsForm::CHANGE] !== null && $values[TermsForm::CHANGE] > SessionTermsSettings::NO_CHANGE ? $values[TermsForm::CHANGE] : null;
+    $change = $values[TermsForm::CHANGE] !== null && $values[TermsForm::CHANGE] > SessionTermsSettings::NO_CHANGE ? TimeBefore::hoursOf($values[TermsForm::CHANGE]) : null;
     $keepsFee = $cardSettings[SessionTermsSettings::KEEPS_FEE]->value === true;
     $cardId = SessionSettingCards::id($card);
 @endphp
@@ -31,13 +32,13 @@
     <x-field-table label="Registration and cancellation" hide-label :headings="['Before the session starts', 'Until']"
                    :no-permission="! $maySet" testid="eventTermsFields">
         <x-field-table.row label="Registration closes" testid="eventTermsClosesRow">
-            <x-time-before :form="$tabForm" :faults="$faults" :field="TermsForm::CLOSES" label="Registration closes" :hours="$values[TermsForm::CLOSES]" after="before" hide-label testid="eventTermsCloses" />
+            <x-time-before :form="$tabForm" :faults="$faults" :field="TermsForm::CLOSES" label="Registration closes" :hours="TimeBefore::hoursOf($values[TermsForm::CLOSES])" after="before" hide-label testid="eventTermsCloses" />
         </x-field-table.row>
         <x-field-table.row label="Switch pricing level" testid="eventTermsChangeRow">
             <x-time-before :form="$tabForm" :faults="$faults" :field="TermsForm::CHANGE" label="Switch pricing level" :hours="$change" placeholder="—" :hint="$change === null ? 'Not allowed' : null" after="before" hide-label testid="eventTermsChange" />
         </x-field-table.row>
         <x-field-table.row label="Cancel for a full refund" testid="eventTermsCancelRow">
-            <x-time-before :form="$tabForm" :faults="$faults" :field="TermsForm::CANCEL" label="Cancel for a full refund" :hours="$values[TermsForm::CANCEL]" after="before" hide-label testid="eventTermsCancel" />
+            <x-time-before :form="$tabForm" :faults="$faults" :field="TermsForm::CANCEL" label="Cancel for a full refund" :hours="TimeBefore::hoursOf($values[TermsForm::CANCEL])" after="before" hide-label testid="eventTermsCancel" />
             <x-slot:tick>
                 <input type="hidden" name="{{ PricingLevelForm::KEEPS_FEE }}" value="1">
                 <x-field :form="$tabForm" :faults="$faults" :field="PricingLevelForm::KEEPS_FEE" :id="$cardId.'-'.PricingLevelForm::KEEPS_FEE" label="Refund materials fee" type="checkbox" value="0"

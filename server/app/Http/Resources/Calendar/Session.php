@@ -214,14 +214,14 @@ final readonly class Session
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsSessionView, countsAsUse: false)] public ?array $listings = null,
         /** @var ?SessionRangeCounts How many sessions, and how many people registered on them, a cancel or a move would change for each of the three choices: this session, this and following sessions, and all sessions of its run, the last two null for a session of no run. Given by the read alone, only to a caller who reads every session. */
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] public ?SessionRangeCounts $ranges = null,
-        /** @var ?int Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force. */
-        #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
+        /** @var ?int Until how many seconds before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force. */
+        #[MayBeLeftOut] public ?int $pricingLevelChangeSecondsBefore = null,
         /** @var ?bool Whether a person changes the pricing level of their own registration at all, as its program says; false allows no change, whatever the setting says (EVT-44). */
         #[MayBeLeftOut] public ?bool $pricingLevelChangeAllowed = null,
-        /** @var ?int How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore. `effectiveTerms` gives the hours in force. */
-        #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,
-        /** @var ?int The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore. */
-        #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
+        /** @var ?int How many seconds before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesSecondsBefore. `effectiveTerms` gives the seconds in force. */
+        #[MayBeLeftOut] public ?int $registrationClosesSecondsBefore = null,
+        /** @var ?int The seconds before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelSecondsBefore. */
+        #[MayBeLeftOut] public ?int $cancelSecondsBefore = null,
         /** @var ?int The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent. */
         #[MayBeLeftOut] public ?int $cancellationFeePercent = null,
         /** @var ?list<string> The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which Registrations reads; left out of every other list. */

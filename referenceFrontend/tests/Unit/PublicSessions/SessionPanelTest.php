@@ -191,7 +191,7 @@ final class SessionPanelTest extends TestCase
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
             'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
-            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'registrationClosesHoursBefore' => 0], 'yours' => null,
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100, 'registrationClosesSecondsBefore' => 0], 'yours' => null,
             ...$fields,
         ]));
     }

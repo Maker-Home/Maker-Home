@@ -17,9 +17,9 @@ final readonly class ChangeSessionRequest
      * @param  string|Omitted  $programId  The program it is a session of. It changes only while the session is not published and not over, or it is refused with programFixed. A session of a class given a program while someone named on it is not on that program's list of instructors is refused with notProgramInstructor.
      * @param  bool|Omitted  $private  Whether it is a private use of an area. A published session is never made private: that is refused with privateNotPublished.
      * @param  string|null|Omitted  $note  A word for this one session, as plain text, shown beneath its program's description; null or empty takes it away.
-     * @param  int|null|Omitted  $cancelHoursBefore  The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore.
+     * @param  int|null|Omitted  $cancelSecondsBefore  The seconds before the session starts until which a person who cancels is given back everything they paid, from 0 to 31536000; null for the setting sessionCancelSecondsBefore.
      * @param  int|null|Omitted  $cancellationFeePercent  The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent.
-     * @param  int|null|Omitted  $registrationClosesHoursBefore  How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it.
+     * @param  int|null|Omitted  $registrationClosesSecondsBefore  How many seconds before the session starts registration closes, from 0, at the start, to 31536000; null for the setting sessionRegistrationClosesSecondsBefore. A session moved moves the close with it.
      * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Taken only by a session registered for here, with nothing to pay, no agreements asked and every age alone.
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, it stays as it is.
      * @param  list<ChangeSessionRequestListingChoices>|Omitted  $listingChoices  Where it is posted when it is published: a choice for each place listSessionPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of program. Once the session is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the session is refused with unknownReference, and a repeat, which is posted with the first session of its run, is refused with invalidArgument. Left out, the choices stay as they are.
@@ -35,9 +35,9 @@ final readonly class ChangeSessionRequest
         public string|Omitted $programId = Omitted::Field,
         public bool|Omitted $private = Omitted::Field,
         public string|null|Omitted $note = Omitted::Field,
-        public int|null|Omitted $cancelHoursBefore = Omitted::Field,
+        public int|null|Omitted $cancelSecondsBefore = Omitted::Field,
         public int|null|Omitted $cancellationFeePercent = Omitted::Field,
-        public int|null|Omitted $registrationClosesHoursBefore = Omitted::Field,
+        public int|null|Omitted $registrationClosesSecondsBefore = Omitted::Field,
         public int|Omitted $guestLimit = Omitted::Field,
         public WaitlistMode|null|Omitted $waitlistMode = Omitted::Field,
         public array|Omitted $listingChoices = Omitted::Field,
@@ -63,9 +63,9 @@ final readonly class ChangeSessionRequest
             programId: array_key_exists('programId', $data) ? (Decode::asString($data['programId'])) : Omitted::Field,
             private: array_key_exists('private', $data) ? (Decode::asBool($data['private'])) : Omitted::Field,
             note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
-            cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (($data['cancelHoursBefore']) === null ? null : Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
+            cancelSecondsBefore: array_key_exists('cancelSecondsBefore', $data) ? (($data['cancelSecondsBefore']) === null ? null : Decode::asInt($data['cancelSecondsBefore'])) : Omitted::Field,
             cancellationFeePercent: array_key_exists('cancellationFeePercent', $data) ? (($data['cancellationFeePercent']) === null ? null : Decode::asInt($data['cancellationFeePercent'])) : Omitted::Field,
-            registrationClosesHoursBefore: array_key_exists('registrationClosesHoursBefore', $data) ? (($data['registrationClosesHoursBefore']) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'])) : Omitted::Field,
+            registrationClosesSecondsBefore: array_key_exists('registrationClosesSecondsBefore', $data) ? (($data['registrationClosesSecondsBefore']) === null ? null : Decode::asInt($data['registrationClosesSecondsBefore'])) : Omitted::Field,
             guestLimit: array_key_exists('guestLimit', $data) ? (Decode::asInt($data['guestLimit'])) : Omitted::Field,
             waitlistMode: array_key_exists('waitlistMode', $data) ? (($data['waitlistMode']) === null ? null : Decode::case(WaitlistMode::class, Decode::asString($data['waitlistMode']))) : Omitted::Field,
             listingChoices: array_key_exists('listingChoices', $data) ? (array_map(static fn (mixed $item): ChangeSessionRequestListingChoices => ChangeSessionRequestListingChoices::fromArray(Decode::asObject($item)), Decode::asList($data['listingChoices']))) : Omitted::Field,
@@ -96,14 +96,14 @@ final readonly class ChangeSessionRequest
         if ($this->note !== Omitted::Field) {
             $fields['note'] = $this->note;
         }
-        if ($this->cancelHoursBefore !== Omitted::Field) {
-            $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        if ($this->cancelSecondsBefore !== Omitted::Field) {
+            $fields['cancelSecondsBefore'] = $this->cancelSecondsBefore;
         }
         if ($this->cancellationFeePercent !== Omitted::Field) {
             $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         }
-        if ($this->registrationClosesHoursBefore !== Omitted::Field) {
-            $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
+        if ($this->registrationClosesSecondsBefore !== Omitted::Field) {
+            $fields['registrationClosesSecondsBefore'] = $this->registrationClosesSecondsBefore;
         }
         if ($this->guestLimit !== Omitted::Field) {
             $fields['guestLimit'] = $this->guestLimit;

@@ -315,7 +315,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         $book = $this->app->make(SessionRepository::class);
         $start = $session->starts_at;
         $hours = intdiv($start->getTimestamp() - $moment->getTimestamp(), 3600);
-        $this->assertInstanceOf(Session::class, $book->change($session, new SessionInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: $hours)));
+        $this->assertInstanceOf(Session::class, $book->change($session, new SessionInput(['registrationClosesSecondsBefore'], registrationClosesSecondsBefore: $hours * 3600)));
     }
 
     /**

@@ -78,7 +78,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
 
     public function test_when_the_window_passes_the_system_cancels_it_with_the_policys_share_tells_the_person_and_does_it_once(): void
     {
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
+        $this->settings->set(SessionTermsSettings::CANCEL_SECONDS_BEFORE, 24 * 30 * 3600);
         $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         [, $earlier, , $later, $member, $resting] = $this->resting(2000);
 
@@ -197,7 +197,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
 
     public function test_a_chain_goes_together_each_given_back_by_its_own_terms_and_the_notice_names_each(): void
     {
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24);
+        $this->settings->set(SessionTermsSettings::CANCEL_SECONDS_BEFORE, 86400);
         $first = $this->program();
         $one = $this->grants($first);
         $second = $this->program(2000, $one);

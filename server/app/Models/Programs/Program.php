@@ -46,11 +46,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $description Markdown, as a document's text is written (CNT-7), every line ended by a line feed.
  * @property ?int $length_seconds The length of a new session of it, in seconds, which a class sent with no end takes; null for none.
  * @property ?int $seats The seats of every session of it; null for no limit.
- * @property ?int $pricing_level_change_hours_before Until how many hours before a session starts a person changes the pricing level of their own registration; null for the setting sessionPricingLevelChangeHoursBefore where it allows a change (EVT-44).
+ * @property ?int $pricing_level_change_seconds_before Until how many seconds before a session starts a person changes the pricing level of their own registration; null for the setting sessionPricingLevelChangeSecondsBefore where it allows a change (EVT-44).
  * @property bool $pricing_level_change_allowed Whether a person changes the pricing level of their own registration to a session of it (EVT-44).
- * @property ?int $cancel_hours_before The hours before a session starts until which a cancel gives back everything, which a new session of it starts with; null for the setting (EVT-7).
+ * @property ?int $cancel_seconds_before The seconds before a session starts until which a cancel gives back everything, which a new session of it starts with; null for the setting (EVT-7).
  * @property ?int $cancellation_fee_percent The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; null for the setting.
- * @property ?int $registration_closes_hours_before The hours before a session starts at which registration closes, which a new session of it starts with; null for the setting.
+ * @property ?int $registration_closes_seconds_before The seconds before a session starts at which registration closes, which a new session of it starts with; null for the setting.
  * @property ?bool $keeps_materials_fee Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7); null where it follows the setting sessionKeepsMaterialsFee.
  * @property SessionRegistration $registration How a person comes to every session of it: registering here, or just coming, free (EVT-28).
  * @property bool $agreements_asked Whether its sessions ask the agreements required for classes and events and those of the place they are held in; true for a class (EVT-1).
@@ -67,7 +67,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('programs')]
-#[Fillable(['type', 'name', 'description', 'length_seconds', 'seats', 'audience', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'pricing_level_change_allowed', 'keeps_materials_fee', 'registration', 'agreements_asked', 'reviews_asked', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before'])]
+#[Fillable(['type', 'name', 'description', 'length_seconds', 'seats', 'audience', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_seconds_before', 'pricing_level_change_allowed', 'keeps_materials_fee', 'registration', 'agreements_asked', 'reviews_asked', 'cancel_seconds_before', 'cancellation_fee_percent', 'registration_closes_seconds_before'])]
 final class Program extends Model implements AuditedRecord, InstructedProgramRecord, Referable
 {
     use Audited;
@@ -97,15 +97,15 @@ final class Program extends Model implements AuditedRecord, InstructedProgramRec
             'instructor_certification_id' => AuditClass::Ordinary,
             'roster_type' => AuditClass::Ordinary,
             'roster_scope' => AuditClass::Ordinary,
-            'pricing_level_change_hours_before' => AuditClass::Ordinary,
+            'pricing_level_change_seconds_before' => AuditClass::Ordinary,
             'pricing_level_change_allowed' => AuditClass::Ordinary,
             'keeps_materials_fee' => AuditClass::Ordinary,
             'registration' => AuditClass::Ordinary,
             'agreements_asked' => AuditClass::Ordinary,
             'reviews_asked' => AuditClass::Ordinary,
-            'cancel_hours_before' => AuditClass::Ordinary,
+            'cancel_seconds_before' => AuditClass::Ordinary,
             'cancellation_fee_percent' => AuditClass::Ordinary,
-            'registration_closes_hours_before' => AuditClass::Ordinary,
+            'registration_closes_seconds_before' => AuditClass::Ordinary,
         ];
     }
 
@@ -176,11 +176,11 @@ final class Program extends Model implements AuditedRecord, InstructedProgramRec
         return [
             'length_seconds' => 'integer',
             'seats' => 'integer',
-            'pricing_level_change_hours_before' => 'integer',
+            'pricing_level_change_seconds_before' => 'integer',
             'pricing_level_change_allowed' => 'boolean',
-            'cancel_hours_before' => 'integer',
+            'cancel_seconds_before' => 'integer',
             'cancellation_fee_percent' => 'integer',
-            'registration_closes_hours_before' => 'integer',
+            'registration_closes_seconds_before' => 'integer',
             'keeps_materials_fee' => 'boolean',
             'agreements_asked' => 'boolean',
             'reviews_asked' => 'boolean',

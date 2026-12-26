@@ -12,7 +12,9 @@ use Tests\TestCase;
  * a query field, begins `is`, since a boolean is named for what it says, as `hasValue` or `secret`; and no property
  * and no query field is named `status`, since where a record stands in its lifecycle is its `state`, but the
  * glossary's status of a membership and of a person, their four filters, and the health check's, which a monitor
- * reads by the name widely used systems give it.
+ * reads by the name widely used systems give it; and no name ends in a unit smaller than a second or in minutes, or holds
+ * `Hours` before another word, since a duration is kept in seconds, but the page's own measures of a recording and of a
+ * request, which the feedback widget keeps in milliseconds.
  */
 final class FieldNamesContractTest extends TestCase
 {
@@ -48,6 +50,35 @@ final class FieldNamesContractTest extends TestCase
             'setting.status: a field is named status',
             'listSettings ?status: a field is named status',
         ], self::statusFindings($contract), 'A name that only holds the word, as httpStatus, is passed by.');
+    }
+
+    /** The places that keep a unit other than seconds: the feedback widget's own measures, in milliseconds. */
+    private const array UNIT_KEPT = [
+        'feedbackFile.durationMs',
+        'feedbackNetworkRequest.durationMs',
+    ];
+
+    public function test_no_duration_is_named_in_a_unit_but_seconds_but_the_two_feedback_fields(): void
+    {
+        $this->assertSame([], self::unitFindings(ContractFiles::read($this->app->make(ContractFiles::class)->contractPath())));
+    }
+
+    public function test_the_walk_fails_a_field_named_in_another_unit_in_a_schema_and_in_a_query(): void
+    {
+        $contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
+        $contract['components']['schemas']['setting']['properties']['waitMs'] = ['type' => 'integer'];
+        $contract['components']['schemas']['setting']['properties']['holdMinutes'] = ['type' => 'integer'];
+        $contract['components']['schemas']['setting']['properties']['closesHoursBefore'] = ['type' => 'integer'];
+        $contract['components']['schemas']['setting']['properties']['items'] = ['type' => 'integer'];
+        $contract['components']['schemas']['setting']['properties']['openingHours'] = ['type' => 'string'];
+        $contract['paths']['/api/v1/settings']['get']['parameters'][] = ['name' => 'lagMillis', 'in' => 'query', 'schema' => ['type' => 'integer']];
+
+        $this->assertSame([
+            'setting.waitMs: a field is named in a unit other than seconds',
+            'setting.holdMinutes: a field is named in a unit other than seconds',
+            'setting.closesHoursBefore: a field is named in a unit other than seconds',
+            'listSettings ?lagMillis: a field is named in a unit other than seconds',
+        ], self::unitFindings($contract), 'A name that only ends in the letters, as items, is passed by, and so is Hours at the end, as openingHours.');
     }
 
     public function test_the_walk_fails_a_boolean_that_begins_is_in_a_schema_and_in_a_query(): void
@@ -132,6 +163,50 @@ final class FieldNamesContractTest extends TestCase
             static fn (string $where): string => "{$where}: a field is named status",
             array_filter(array_unique($found), static fn (string $where): bool => ! in_array($where, self::STATUS_KEPT, true)),
         ));
+    }
+
+    /**
+     * Each property of a named schema at any depth, and each query field of an operation, whose name ends in `Ms`,
+     * `Millis`, `Milliseconds` or `Minutes`, or holds `Hours` before another word, but those the standards keep.
+     *
+     * @param  array<string, mixed>  $contract  The contract, decoded.
+     * @return list<string>
+     */
+    private static function unitFindings(array $contract): array
+    {
+        $found = [];
+        foreach ((array) ($contract['components']['schemas'] ?? []) as $name => $schema) {
+            foreach (array_keys(self::properties((array) $schema, (string) $name)) as $where) {
+                if (self::namesAnotherUnit(substr($where, (int) strrpos($where, '.') + 1))) {
+                    $found[] = $where;
+                }
+            }
+        }
+        foreach ((array) $contract['paths'] as $item) {
+            foreach ((array) $item as $operation) {
+                if (! is_array($operation) || ! is_string($operation['operationId'] ?? null)) {
+                    continue;
+                }
+                foreach ((array) ($operation['parameters'] ?? []) as $parameter) {
+                    if (is_array($parameter) && ($parameter['in'] ?? null) === 'query' && is_string($parameter['name'] ?? null) && self::namesAnotherUnit($parameter['name'])) {
+                        $found[] = "{$operation['operationId']} ?{$parameter['name']}";
+                    }
+                }
+            }
+        }
+
+        return array_values(array_map(
+            static fn (string $where): string => "{$where}: a field is named in a unit other than seconds",
+            array_filter(array_unique($found), static fn (string $where): bool => ! in_array($where, self::UNIT_KEPT, true)),
+        ));
+    }
+
+    /**
+     * Whether a name ends in a unit smaller than a second or in minutes, or holds `Hours` before another word.
+     */
+    private static function namesAnotherUnit(string $name): bool
+    {
+        return preg_match('/(?:[a-z]Ms|Millis|Milliseconds|Minutes)$|[a-z]Hours[A-Z]/', $name) === 1;
     }
 
     /**

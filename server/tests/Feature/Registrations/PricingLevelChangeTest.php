@@ -112,7 +112,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole();
         $cash = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($member, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
         $this->assertInstanceOf(Payment::class, $cash);
-        $this->byHand($this->programOf($session), ['pricing_level_change_hours_before' => 24]);
+        $this->byHand($this->programOf($session), ['pricing_level_change_seconds_before' => 86400]);
 
         $this->change($registration, $ids['Basic'], $this->signedIn(person: $member)[1])->assertStatus(200)
             ->assertJsonPath('heldAsCredit.amount', 500)->assertJsonPath('givenBack', null);
@@ -163,7 +163,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         $this->registerWith($member, $session, null, ['pricingLevelIds' => [$ids['Regular']], 'code' => $code->code])->assertStatus(201);
         $this->work();
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole();
-        $this->byHand($this->programOf($session), ['pricing_level_change_hours_before' => 24]);
+        $this->byHand($this->programOf($session), ['pricing_level_change_seconds_before' => 86400]);
         $as = $this->signedIn(person: $member)[1];
         $this->assertSame(1250, $this->standingOf($registration), 'Half of the seat and of its fee.');
 
@@ -211,12 +211,12 @@ final class PricingLevelChangeTest extends WalkInsTestCase
     {
         [$session, $ids, , $registration, $as] = $this->registered();
 
-        $this->byHand($this->programOf($session), ['pricing_level_change_hours_before' => null]);
+        $this->byHand($this->programOf($session), ['pricing_level_change_seconds_before' => null]);
         $refused = $this->change($registration, $ids['Twin'], $as)->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelChangeNotAllowed');
         $this->assertSame('This event doesn\'t allow changes.', $refused->json('error.message'));
         $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertJsonPath('mayChangePricingLevel', false)->assertJsonPath('pricingLevelChanges', null);
 
-        $this->byHand($this->programOf($session), ['pricing_level_change_hours_before' => 24 * 20]);
+        $this->byHand($this->programOf($session), ['pricing_level_change_seconds_before' => 24 * 20 * 3600]);
         $closed = $this->change($registration, $ids['Twin'], $as)->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelChangeClosed');
         $this->assertStringStartsWith('You can\'t change this after ', (string) $closed->json('error.message'));
         $this->assertSame($this->keyOf($ids['Regular']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
@@ -227,17 +227,17 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         [$session, $ids, , $registration, $as] = $this->registered();
         $may = fn (): mixed => $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->json('mayChangePricingLevel');
 
-        $this->byHand($this->programOf($session), ['pricing_level_change_hours_before' => null]);
-        $this->settings->set(SessionTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE, 24);
+        $this->byHand($this->programOf($session), ['pricing_level_change_seconds_before' => null]);
+        $this->settings->set(SessionTermsSettings::PRICING_LEVEL_CHANGE_SECONDS_BEFORE, 86400);
         $this->assertTrue($may(), 'It follows the setting.');
 
         $this->byHand($this->programOf($session), ['pricing_level_change_allowed' => false]);
         $this->assertFalse($may(), 'It allows none, whatever the setting.');
         $this->change($registration, $ids['Twin'], $as)->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelChangeNotAllowed');
 
-        $this->byHand($this->programOf($session), ['pricing_level_change_allowed' => true, 'pricing_level_change_hours_before' => 24 * 20]);
+        $this->byHand($this->programOf($session), ['pricing_level_change_allowed' => true, 'pricing_level_change_seconds_before' => 24 * 20 * 3600]);
         $this->assertFalse($may(), 'Its own hours stand over the setting.');
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertJsonPath('pricingLevelChangeHoursBefore', 24 * 20)->assertJsonPath('pricingLevelChangeAllowed', true);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertJsonPath('pricingLevelChangeSecondsBefore', 24 * 20 * 3600)->assertJsonPath('pricingLevelChangeAllowed', true);
     }
 
     public function test_a_program_states_that_it_allows_no_change_and_hours_sent_with_that_are_refused(): void
@@ -245,23 +245,23 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         [, $manager] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
         $level = fn (string $name): array => ['name' => $name, 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY]];
         $body = ['type' => 'class', 'name' => 'Sample kit program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level('Regular'), $level('Twin')], 'pricingLevelChangeAllowed' => false];
-        $this->callOperation('POST', '/api/v1/programs', [...$body, 'pricingLevelChangeHoursBefore' => 48], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelChangeHoursBefore']]]);
+        $this->callOperation('POST', '/api/v1/programs', [...$body, 'pricingLevelChangeSecondsBefore' => 172800], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelChangeSecondsBefore']]]);
         $made = $this->callOperation('POST', '/api/v1/programs', $body, [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
-            ->assertStatus(201)->assertJsonPath('pricingLevelChangeAllowed', false)->assertJsonMissingPath('pricingLevelChangeHoursBefore');
+            ->assertStatus(201)->assertJsonPath('pricingLevelChangeAllowed', false)->assertJsonMissingPath('pricingLevelChangeSecondsBefore');
 
-        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$made->json('id'), ['pricingLevelChangeHoursBefore' => 12], $manager)
-            ->assertStatus(200)->assertJsonPath('pricingLevelChangeAllowed', true)->assertJsonPath('pricingLevelChangeHoursBefore', 12);
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$made->json('id'), ['pricingLevelChangeSecondsBefore' => 43200], $manager)
+            ->assertStatus(200)->assertJsonPath('pricingLevelChangeAllowed', true)->assertJsonPath('pricingLevelChangeSecondsBefore', 43200);
     }
 
     public function test_an_admin_and_an_instructor_change_it_after_the_time_until_attendance_is_submitted_and_the_person_is_told(): void
     {
         [, $manager] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
         $level = fn (string $name, int $fee): array => ['name' => $name, 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY], 'nonmemberPrice' => ['amount' => 3000, 'currency' => self::CURRENCY], 'materialsFee' => ['amount' => $fee, 'currency' => self::CURRENCY]];
-        $made = $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample kit program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level('Regular', 500), $level('Twin', 500)], 'pricingLevelChangeHoursBefore' => 48], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
-            ->assertStatus(201)->assertJsonPath('pricingLevelChangeHoursBefore', 48);
+        $made = $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample kit program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level('Regular', 500), $level('Twin', 500)], 'pricingLevelChangeSecondsBefore' => 172800], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
+            ->assertStatus(201)->assertJsonPath('pricingLevelChangeSecondsBefore', 172800);
         $programId = (string) $made->json('id');
-        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$programId, ['pricingLevelChangeHoursBefore' => null], $manager)->assertStatus(200)->assertJsonPath('pricingLevelChangeHoursBefore', null);
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$programId, ['pricingLevelChangeSecondsBefore' => null], $manager)->assertStatus(200)->assertJsonPath('pricingLevelChangeSecondsBefore', null);
         $program = $this->app->make(Programs::class)->find($programId);
         $this->assertNotNull($program);
         $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, $this->at(10));
@@ -447,7 +447,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
     private function levels(?int $kitSeats = null): Session
     {
         $session = $this->leveledSession([['Regular', 2000, 3000, 500], ['Twin', 2000, 3000, 500], ['Basic', 2000, 3000, null], ['Kit', 2000, 3000, 2500, $kitSeats]]);
-        $this->byHand($this->programOf($session), ['pricing_level_change_hours_before' => 24]);
+        $this->byHand($this->programOf($session), ['pricing_level_change_seconds_before' => 86400]);
         // Every line in a class with no tax, whatever the usual classes of the run hold, so the amounts are the prices.
         $untaxed = $this->app->make(PricingFixture::class)->taxClass(taxed: false);
         foreach ($this->stored(PricingLevel::class)->where('program_id', $session->program_id)->get() as $level) {

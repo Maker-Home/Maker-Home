@@ -173,9 +173,9 @@ final readonly class SessionInput
             startsAt: $times['startsAt'],
             private: $private ?? Omitted::Field,
             note: $this->text('note') === '' ? Omitted::Field : $this->text('note'),
-            cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
+            cancelSecondsBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
-            registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
+            registrationClosesSecondsBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
             waitlistMode: $fits ? $this->waitlistModeToSend($waitlistMode, true) : Omitted::Field,
             fromSessionId: $this->text('fromSessionId') === '' ? Omitted::Field : $this->text('fromSessionId'),
@@ -247,11 +247,11 @@ final readonly class SessionInput
             pricingLevels: $prices ?? Omitted::Field,
             seats: $seats ?? Omitted::Field,
             categoryIds: $categories === [] ? Omitted::Field : $categories,
-            pricingLevelChangeHoursBefore: $terms[TermsForm::CHANGE] ?? Omitted::Field,
+            pricingLevelChangeSecondsBefore: $terms[TermsForm::CHANGE] ?? Omitted::Field,
             pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
-            cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
+            cancelSecondsBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
-            registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
+            registrationClosesSecondsBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             keepsMaterialsFee: TermsForm::keepsFeeToSend($this->request, null),
             agreementsAsked: $agreements ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
@@ -285,7 +285,7 @@ final readonly class SessionInput
      * its fields being disabled; off, each typed otherwise than drawn, an emptied one as null for the
      * organization's setting.
      *
-     * @param  ?array{registrationClosesHoursBefore: ?int, cancelHoursBefore: ?int, cancellationFeePercent: ?int}  $programTerms  The program's terms, where the switch was turned on; null otherwise.
+     * @param  ?array{registrationClosesHoursBefore: ?int, cancelHoursBefore: ?int, cancellationFeePercent: ?int}  $programTerms  The program's terms, the two times in seconds by the form's names, where the switch was turned on; null otherwise.
      * @param  array<string, string>  $faults  The fields at fault, by the API's name.
      * @return array<string, ?int>
      */
@@ -334,7 +334,7 @@ final readonly class SessionInput
      *
      * @param  SessionAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
      * @param  bool  $withTimes  Whether the form's times and location are read: the page drew them open to the person.
-     * @param  ?array{registrationClosesHoursBefore: ?int, cancelHoursBefore: ?int, cancellationFeePercent: ?int}  $programTerms  The program's terms as they stand now, where its switch Use the program's terms was turned on; null otherwise.
+     * @param  ?array{registrationClosesHoursBefore: ?int, cancelHoursBefore: ?int, cancellationFeePercent: ?int}  $programTerms  The program's terms, the two times in seconds by the form's names, as they stand now, where its switch Use the program's terms was turned on; null otherwise.
      * @return ChangeSessionRequest|Refusal|null Malformed, on the field, for a choice, a number, a time
      *                                           that cannot be sent or a place not chosen; unavailable when
      *                                           the zone could not be read; null when nothing was changed.
@@ -362,9 +362,9 @@ final readonly class SessionInput
             note: $this->changed('note') ? ($this->text('note') === '' ? null : $this->text('note')) : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $fits ? $this->waitlistModeToSend($waitlistMode, false) : Omitted::Field,
-            cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
+            cancelSecondsBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
-            registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
+            registrationClosesSecondsBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             listingChoices: $alone ? ListingChoices::toChange($this->request, false) : Omitted::Field,
             access: $access,
             startsAt: $times['startsAt'],

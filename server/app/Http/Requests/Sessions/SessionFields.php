@@ -307,9 +307,9 @@ final class SessionFields
         return new SessionInput(
             sent: $sent,
             programId: is_string($body['programId'] ?? null) ? $body['programId'] : null,
-            cancelHoursBefore: $terms->cancelHoursBefore,
+            cancelSecondsBefore: $terms->cancelSecondsBefore,
             cancellationFeePercent: $terms->cancellationFeePercent,
-            registrationClosesHoursBefore: $terms->registrationClosesHoursBefore,
+            registrationClosesSecondsBefore: $terms->registrationClosesSecondsBefore,
             private: is_bool($body['private'] ?? null) ? $body['private'] : null,
             note: is_string($note) ? DocumentText::body($note) : null,
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,

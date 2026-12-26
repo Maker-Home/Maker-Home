@@ -84,10 +84,10 @@ final readonly class Session
      * @param  SessionPayArrangement|null  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who reads every session and holds the permission to read the pay of instructors or to set it.
      * @param  list<SessionListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place a session can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every session.
      * @param  SessionRangeCounts|null  $ranges  How many sessions, and how many people registered on them, a cancel or a move would change for each of the three choices: this session, this and following sessions, and all sessions of its run, the last two null for a session of no run. Given by the read alone, only to a caller who reads every session.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force.
+     * @param  int|null  $pricingLevelChangeSecondsBefore  Until how many seconds before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force.
      * @param  bool|null  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all, as its program says; false allows no change, whatever the setting says (EVT-44).
-     * @param  int|null  $registrationClosesHoursBefore  How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore. `effectiveTerms` gives the hours in force.
-     * @param  int|null  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore.
+     * @param  int|null  $registrationClosesSecondsBefore  How many seconds before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesSecondsBefore. `effectiveTerms` gives the seconds in force.
+     * @param  int|null  $cancelSecondsBefore  The seconds before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelSecondsBefore.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent.
      * @param  list<string>|null  $itemIds  The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which Registrations reads; left out of every other list.
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7).
@@ -168,10 +168,10 @@ final readonly class Session
         public ?SessionPayArrangement $payArrangement,
         public ?array $listings,
         public ?SessionRangeCounts $ranges,
-        public ?int $pricingLevelChangeHoursBefore,
+        public ?int $pricingLevelChangeSecondsBefore,
         public ?bool $pricingLevelChangeAllowed,
-        public ?int $registrationClosesHoursBefore,
-        public ?int $cancelHoursBefore,
+        public ?int $registrationClosesSecondsBefore,
+        public ?int $cancelSecondsBefore,
         public ?int $cancellationFeePercent,
         public ?array $itemIds,
         public ?bool $keepsMaterialsFee,
@@ -263,10 +263,10 @@ final readonly class Session
             payArrangement: ($data['payArrangement'] ?? null) === null ? null : SessionPayArrangement::fromArray(Decode::asObject($data['payArrangement'] ?? null)),
             listings: ($data['listings'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionListing => SessionListing::fromArray(Decode::asObject($item)), Decode::asList($data['listings'] ?? null)),
             ranges: ($data['ranges'] ?? null) === null ? null : SessionRangeCounts::fromArray(Decode::asObject($data['ranges'] ?? null)),
-            pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
+            pricingLevelChangeSecondsBefore: ($data['pricingLevelChangeSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeSecondsBefore'] ?? null),
             pricingLevelChangeAllowed: ($data['pricingLevelChangeAllowed'] ?? null) === null ? null : Decode::asBool($data['pricingLevelChangeAllowed'] ?? null),
-            registrationClosesHoursBefore: ($data['registrationClosesHoursBefore'] ?? null) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'] ?? null),
-            cancelHoursBefore: ($data['cancelHoursBefore'] ?? null) === null ? null : Decode::asInt($data['cancelHoursBefore'] ?? null),
+            registrationClosesSecondsBefore: ($data['registrationClosesSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['registrationClosesSecondsBefore'] ?? null),
+            cancelSecondsBefore: ($data['cancelSecondsBefore'] ?? null) === null ? null : Decode::asInt($data['cancelSecondsBefore'] ?? null),
             cancellationFeePercent: ($data['cancellationFeePercent'] ?? null) === null ? null : Decode::asInt($data['cancellationFeePercent'] ?? null),
             itemIds: ($data['itemIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds'] ?? null)),
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
@@ -357,10 +357,10 @@ final readonly class Session
         $fields['payArrangement'] = $this->payArrangement === null ? null : $this->payArrangement->toArray();
         $fields['listings'] = $this->listings === null ? null : array_map(static fn (SessionListing $item): array => $item->toArray(), $this->listings);
         $fields['ranges'] = $this->ranges === null ? null : $this->ranges->toArray();
-        $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        $fields['pricingLevelChangeSecondsBefore'] = $this->pricingLevelChangeSecondsBefore;
         $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
-        $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
-        $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        $fields['registrationClosesSecondsBefore'] = $this->registrationClosesSecondsBefore;
+        $fields['cancelSecondsBefore'] = $this->cancelSecondsBefore;
         $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         $fields['itemIds'] = $this->itemIds;
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;

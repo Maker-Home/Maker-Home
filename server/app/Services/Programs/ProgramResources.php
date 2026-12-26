@@ -235,17 +235,17 @@ final readonly class ProgramResources
                 links: $managed ? $links[$program->id] ?? [] : null,
                 record: $everyProgram || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($program->id, $taught, true) ? $program : null,
                 taxClasses: LineTypeTaxClass::setApart($levels[$program->id]),
-                pricingLevelChangeHoursBefore: $program->pricing_level_change_hours_before,
+                pricingLevelChangeSecondsBefore: $program->pricing_level_change_seconds_before,
                 pricingLevelChangeAllowed: $program->pricing_level_change_allowed,
                 itemIds: array_map(static fn (Item $item): string => $item->public_id, $items[$program->id] ?? []),
                 keepsMaterialsFee: $program->keeps_materials_fee,
                 reviewsAsked: $signedIn ? $program->reviews_asked : null,
                 effectiveReviewsAsked: $signedIn && $class ? $this->terms->reviewsAsked($program->reviews_asked) : null,
                 sessionReviewPictures: $reviewPictures[$program->id] ?? [],
-                effectiveTerms: EffectiveTerms::of($this->terms->inForce($program->registration_closes_hours_before, $program->pricing_level_change_allowed, $program->pricing_level_change_hours_before, $program->cancel_hours_before, $program->cancellation_fee_percent, $program->keeps_materials_fee)),
-                cancelHoursBefore: $program->cancel_hours_before,
+                effectiveTerms: EffectiveTerms::of($this->terms->inForce($program->registration_closes_seconds_before, $program->pricing_level_change_allowed, $program->pricing_level_change_seconds_before, $program->cancel_seconds_before, $program->cancellation_fee_percent, $program->keeps_materials_fee)),
+                cancelSecondsBefore: $program->cancel_seconds_before,
                 cancellationFeePercent: $program->cancellation_fee_percent,
-                registrationClosesHoursBefore: $program->registration_closes_hours_before,
+                registrationClosesSecondsBefore: $program->registration_closes_seconds_before,
             );
         }
 

@@ -72,7 +72,7 @@ final class ProgramGalleryTest extends PortalTestCase
      */
     private static function program(array $pictures): array
     {
-        return ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'effectiveTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false], 'sessionReviewPictures' => $pictures]);
+        return ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'effectiveTerms' => ['registrationClosesSecondsBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false], 'sessionReviewPictures' => $pictures]);
     }
 
     /**

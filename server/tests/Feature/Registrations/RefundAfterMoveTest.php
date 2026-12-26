@@ -266,7 +266,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     public function test_registration_closes_the_events_hours_before_it_starts_and_a_move_moves_the_close_with_it(): void
     {
         $session = $this->movableClass(10);
-        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->change($session, new SessionInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: 5)));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->change($session, new SessionInput(['registrationClosesSecondsBefore'], registrationClosesSecondsBefore: 18000)));
         $closesAt = fn (): \DateTimeImmutable => $this->app->make(SessionTermsReader::class)->termsOf($this->stored(Session::class)->whereKey($session->id)->sole())->closesAt;
         $this->assertEquals(CarbonImmutable::instance($this->at(10))->subHours(5)->toDateTimeImmutable(), $closesAt());
 
@@ -573,7 +573,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
      */
     private function terms(int $hours): void
     {
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, $hours);
+        $this->settings->set(SessionTermsSettings::CANCEL_SECONDS_BEFORE, $hours * 3600);
         $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
     }
 

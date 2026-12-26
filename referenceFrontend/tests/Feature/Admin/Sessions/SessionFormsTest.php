@@ -367,7 +367,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptChoices();
-        $general = self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'registrationClosesHoursBefore' => 0, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100]);
+        $general = self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'registrationClosesSecondsBefore' => 0, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100]);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $general);
         $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $general);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'programId' => 'none',
@@ -387,7 +387,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
         $body = array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body')[0] ?? [];
         $this->assertIsArray($body);
         ksort($body);
-        $this->assertSame(['cancellationFeePercent' => null, 'registrationClosesHoursBefore' => 48], $body,
+        $this->assertSame(['cancellationFeePercent' => null, 'registrationClosesSecondsBefore' => 172800], $body,
             'Each row typed otherwise is sent in whole hours, and one emptied as null.');
     }
 
@@ -395,10 +395,10 @@ final class SessionFormsTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptChoices();
-        $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r8f06b96343387a4826b92ce850759d69"', ...self::program(self::PROGRAM, 'Sample program'), 'registrationClosesHoursBefore' => 0, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100]);
-        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['registrationClosesHoursBefore' => 0, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100]));
+        $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r8f06b96343387a4826b92ce850759d69"', ...self::program(self::PROGRAM, 'Sample program'), 'registrationClosesSecondsBefore' => 0, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['registrationClosesSecondsBefore' => 0, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100]));
         $same = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
-        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['registrationClosesHoursBefore' => 48, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['registrationClosesSecondsBefore' => 172800, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100]));
         $own = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
         $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, self::managed());
         $form = self::editAsDrawn($own);
@@ -411,7 +411,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
         $this->assertDoesNotMatchRegularExpression('#name="followsOrganizationSettings" value="1"[^>]*checked#', $own, 'Off where the session has its own.');
         $this->assertStringContainsString('Use the program&#039;s terms', $own);
         $this->assertStringContainsString('The program&#039;s are: closes at the start · full refund until a day before · 100% after.', $own, 'The line under the switch says the program\'s.');
-        $this->assertSame([['cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'registrationClosesHoursBefore' => 0]], array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body'), 'Turned on, the program\'s three as they stand now.');
+        $this->assertSame([['cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 100, 'registrationClosesSecondsBefore' => 0]], array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body'), 'Turned on, the program\'s three as they stand now.');
     }
 
     public function test_when_a_seat_frees_follows_the_organizations_way_behind_its_switch_and_is_sent_only_as_the_switch_says(): void

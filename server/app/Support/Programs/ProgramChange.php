@@ -32,8 +32,8 @@ final readonly class ProgramChange
      * @param  ?list<string>  $categoryIds  The public ids of the categories that replace its own; null where none were sent.
      * @param  ?string  $rosterType  The key of the roster type its classes' instructors use from now; null where not sent.
      * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where not sent.
-     * @param  bool  $pricingLevelChangeHoursBeforeSent  Whether until when a person changes their pricing level was sent.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
+     * @param  bool  $pricingLevelChangeSecondsBeforeSent  Whether until when a person changes their pricing level was sent.
+     * @param  ?int  $pricingLevelChangeSecondsBefore  Until how many seconds before a session starts a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
      * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent, as a yes, a no or null.
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee from now (EVT-7); null for the setting sessionKeepsMaterialsFee where sent.
      * @param  ?bool  $reviewsAsked  Whether its classes ask their attendees for a review from now (EVT-47); null for the setting reviewsAsked where sent.
@@ -56,8 +56,8 @@ final readonly class ProgramChange
         public ?array $categoryIds = null,
         public ?string $rosterType = null,
         public ?RosterScope $rosterScope = null,
-        public bool $pricingLevelChangeHoursBeforeSent = false,
-        public ?int $pricingLevelChangeHoursBefore = null,
+        public bool $pricingLevelChangeSecondsBeforeSent = false,
+        public ?int $pricingLevelChangeSecondsBefore = null,
         public bool $keepsMaterialsFeeSent = false,
         public ?bool $keepsMaterialsFee = null,
         public ?bool $reviewsAsked = null,

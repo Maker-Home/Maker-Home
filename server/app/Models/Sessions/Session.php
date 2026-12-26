@@ -62,9 +62,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $cancel_reason
  * @property ?int $first_of_run_session_id The first session of its run, for a repeat.
  * @property ?string $recurrence The rule its run recurs by, as the calendar standard's text (EVT-15), on a run's first session alone; null for any other.
- * @property ?int $cancel_hours_before The hours before it starts until which a cancel gives back everything; null for the setting sessionCancelHoursBefore.
+ * @property ?int $cancel_seconds_before The seconds before it starts until which a cancel gives back everything; null for the setting sessionCancelSecondsBefore.
  * @property ?int $cancellation_fee_percent The cancellation fee after that, in whole percent of what was paid; null for the setting sessionCancellationFeePercent.
- * @property ?int $registration_closes_hours_before How many hours before it starts registration closes; null for the setting sessionRegistrationClosesHoursBefore.
+ * @property ?int $registration_closes_seconds_before How many seconds before it starts registration closes; null for the setting sessionRegistrationClosesSecondsBefore.
  * @property int $access_starts_before_seconds How long before it starts its registrations open its places (EVT-34).
  * @property int $access_ends_after_seconds How long after it ends they stop.
  * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the session (EVT-34).
@@ -73,7 +73,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('sessions')]
-#[Fillable(['title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'])]
+#[Fillable(['title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_seconds_before', 'cancellation_fee_percent', 'registration_closes_seconds_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'])]
 final class Session extends Model implements AuditedRecord, PointedHardwareRecord
 {
     use Audited;
@@ -89,7 +89,7 @@ final class Session extends Model implements AuditedRecord, PointedHardwareRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_seconds_before', 'cancellation_fee_percent', 'registration_closes_seconds_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -156,9 +156,9 @@ final class Session extends Model implements AuditedRecord, PointedHardwareRecor
             'moved_at' => 'immutable_datetime',
             'canceled_at' => 'immutable_datetime',
             'first_of_run_session_id' => 'integer',
-            'cancel_hours_before' => 'integer',
+            'cancel_seconds_before' => 'integer',
             'cancellation_fee_percent' => 'integer',
-            'registration_closes_hours_before' => 'integer',
+            'registration_closes_seconds_before' => 'integer',
             'access_starts_before_seconds' => 'integer',
             'access_ends_after_seconds' => 'integer',
             'instructor_first_at_outside_doors' => 'boolean',

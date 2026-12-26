@@ -44,6 +44,9 @@ final readonly class TimeBefore
     /** Hours in a day. */
     private const int DAY = 24;
 
+    /** Seconds in an hour: a time before a start the server keeps in seconds is drawn and typed in whole hours. */
+    public const int HOUR = 3_600;
+
     /** What a person is told of an amount that is not a whole number. */
     public const string NOT_WHOLE = 'Enter a whole number, or leave it empty.';
 
@@ -64,6 +67,18 @@ final readonly class TimeBefore
         }
 
         return [self::AMOUNT => (string) $hours, self::UNIT => self::HOURS];
+    }
+
+    /**
+     * The whole hours of a time before a start the server keeps in seconds, as the field draws it: a part of an
+     * hour is left out.
+     *
+     * @param  ?int  $seconds  The seconds; null for none.
+     * @return ($seconds is null ? null : int)
+     */
+    public static function hoursOf(?int $seconds): ?int
+    {
+        return $seconds === null ? null : intdiv($seconds, self::HOUR);
     }
 
     /**

@@ -17,22 +17,22 @@ use App\Support\Sessions\TermsInForce;
 final readonly class EffectiveTerms
 {
     /**
-     * @param  int  $registrationClosesHoursBefore  How many hours before the session starts registration closes; 0 at the start.
+     * @param  int  $registrationClosesSecondsBefore  How many seconds before the session starts registration closes; 0 at the start.
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all.
-     * @param  int  $cancelHoursBefore  The hours before the session starts until which a cancel gives back everything.
+     * @param  int  $cancelSecondsBefore  The seconds before the session starts until which a cancel gives back everything.
      * @param  int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before the session starts a person changes the pricing level of their own registration; left out where no change is allowed.
-     * @param  ?\DateTimeInterface  $fullRefundUntil  The moment the full refund ends, the session's cancellation deadline: its start less the hours of the full refund. Left out of a program's answer.
-     * @param  ?\DateTimeInterface  $registrationClosesAt  When registration closes: the session's start less the hours before it. Left out of a program's answer.
+     * @param  ?int  $pricingLevelChangeSecondsBefore  Until how many seconds before the session starts a person changes the pricing level of their own registration; left out where no change is allowed.
+     * @param  ?\DateTimeInterface  $fullRefundUntil  The moment the full refund ends, the session's cancellation deadline: its start less the seconds of the full refund. Left out of a program's answer.
+     * @param  ?\DateTimeInterface  $registrationClosesAt  When registration closes: the session's start less the seconds before it. Left out of a program's answer.
      */
     public function __construct(
-        public int $registrationClosesHoursBefore,
+        public int $registrationClosesSecondsBefore,
         public bool $pricingLevelChangeAllowed,
-        public int $cancelHoursBefore,
+        public int $cancelSecondsBefore,
         public int $cancellationFeePercent,
         public bool $keepsMaterialsFee,
-        #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
+        #[MayBeLeftOut] public ?int $pricingLevelChangeSecondsBefore = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $fullRefundUntil = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $registrationClosesAt = null,
     ) {}
@@ -46,6 +46,6 @@ final readonly class EffectiveTerms
      */
     public static function of(TermsInForce $terms, ?\DateTimeInterface $fullRefundUntil = null, ?\DateTimeInterface $registrationClosesAt = null): self
     {
-        return new self($terms->registrationClosesHoursBefore, $terms->pricingLevelChangeHoursBefore !== null, $terms->cancelHoursBefore, $terms->cancellationFeePercent, $terms->keepsMaterialsFee, $terms->pricingLevelChangeHoursBefore, $fullRefundUntil, $registrationClosesAt);
+        return new self($terms->registrationClosesSecondsBefore, $terms->pricingLevelChangeSecondsBefore !== null, $terms->cancelSecondsBefore, $terms->cancellationFeePercent, $terms->keepsMaterialsFee, $terms->pricingLevelChangeSecondsBefore, $fullRefundUntil, $registrationClosesAt);
     }
 }

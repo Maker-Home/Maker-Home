@@ -19,12 +19,12 @@ final readonly class CreateProgramRequest
      * @param  int|null|Omitted  $lengthSeconds  The length of a new session of it, in seconds, which a session sent with no end takes. Left out or null, it is not set.
      * @param  int|null|Omitted  $seats  The seats of every session of it, counting the people who attend and never an instructor. Left out or null, there is no limit.
      * @param  list<string>|Omitted  $categoryIds  The categories every session of the program is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.
-     * @param  int|null|Omitted  $pricingLevelChangeHoursBefore  Until how many hours before the session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null for the setting sessionPricingLevelChangeHoursBefore, which allows none until it is set. Sent with pricingLevelChangeAllowed false it is refused with invalidArgument, and a number sent alone allows a change. An admin who manages events, and an instructor of the session, change it until attendance is submitted whatever it says. It matters only where several levels are offered. Left out, it follows the setting.
-     * @param  bool|Omitted  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all: false allows no change, whatever the setting sessionPricingLevelChangeHoursBefore says, and takes away the hours; true allows it until pricingLevelChangeHoursBefore, or follows the setting where those are null. Left out, it is true.
-     * @param  int|null|Omitted  $cancelHoursBefore  The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null.
+     * @param  int|null|Omitted  $pricingLevelChangeSecondsBefore  Until how many seconds before the session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 31536000; null for the setting sessionPricingLevelChangeSecondsBefore, which allows none until it is set. Sent with pricingLevelChangeAllowed false it is refused with invalidArgument, and a number sent alone allows a change. An admin who manages events, and an instructor of the session, change it until attendance is submitted whatever it says. It matters only where several levels are offered. Left out, it follows the setting.
+     * @param  bool|Omitted  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all: false allows no change, whatever the setting sessionPricingLevelChangeSecondsBefore says, and takes away the seconds; true allows it until pricingLevelChangeSecondsBefore, or follows the setting where those are null. Left out, it is true.
+     * @param  int|null|Omitted  $cancelSecondsBefore  The seconds before the session starts until which a person who cancels is given back everything they paid, from 0 to 31536000; null for the setting sessionCancelSecondsBefore. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null.
      * @param  int|null|Omitted  $cancellationFeePercent  The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null.
-     * @param  int|null|Omitted  $registrationClosesHoursBefore  How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null.
-     * @param  bool|null|Omitted  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline (cancelHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization's setting sessionKeepsMaterialsFee. Left out, it is null.
+     * @param  int|null|Omitted  $registrationClosesSecondsBefore  How many seconds before the session starts registration closes, from 0, at the start, to 31536000; null for the setting sessionRegistrationClosesSecondsBefore. A session moved moves the close with it. A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program's changes no session already made. Left out, it is null.
+     * @param  bool|null|Omitted  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline (cancelSecondsBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization's setting sessionKeepsMaterialsFee. Left out, it is null.
      * @param  string|Omitted  $rosterType  The key of the roster type its sessions' instructors use: which page they use for each session's people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.
      * @param  RosterScope|Omitted  $rosterScope  Whom its sessions' instructors see: `registered`, the people registered for the sessions they teach; or `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. `notCompleted` asks the permission members.personList.view for every person too, or it is refused with permissionMissing and nothing is changed; and a program that grants no certification is refused it with programGrantsNothing. A program that later grants nothing reads as `registered`. Left out, it starts `registered`.
      * @param  list<string>|Omitted  $grantedCertificationIds  The certifications completing a session of it grants, whole: each one named becomes this program's and leaves the program that granted it before, and one this program granted that is not named is granted by no program. Up to 25. Sending it needs the permission certifications.certification.edit too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller's to manage, is refused with unknownReference. One the caller may not manage that the program grants is kept as it is.
@@ -47,11 +47,11 @@ final readonly class CreateProgramRequest
         public int|null|Omitted $lengthSeconds = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
         public array|Omitted $categoryIds = Omitted::Field,
-        public int|null|Omitted $pricingLevelChangeHoursBefore = Omitted::Field,
+        public int|null|Omitted $pricingLevelChangeSecondsBefore = Omitted::Field,
         public bool|Omitted $pricingLevelChangeAllowed = Omitted::Field,
-        public int|null|Omitted $cancelHoursBefore = Omitted::Field,
+        public int|null|Omitted $cancelSecondsBefore = Omitted::Field,
         public int|null|Omitted $cancellationFeePercent = Omitted::Field,
-        public int|null|Omitted $registrationClosesHoursBefore = Omitted::Field,
+        public int|null|Omitted $registrationClosesSecondsBefore = Omitted::Field,
         public bool|null|Omitted $keepsMaterialsFee = Omitted::Field,
         public string|Omitted $rosterType = Omitted::Field,
         public RosterScope|Omitted $rosterScope = Omitted::Field,
@@ -85,11 +85,11 @@ final readonly class CreateProgramRequest
             lengthSeconds: array_key_exists('lengthSeconds', $data) ? (($data['lengthSeconds']) === null ? null : Decode::asInt($data['lengthSeconds'])) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
-            pricingLevelChangeHoursBefore: array_key_exists('pricingLevelChangeHoursBefore', $data) ? (($data['pricingLevelChangeHoursBefore']) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'])) : Omitted::Field,
+            pricingLevelChangeSecondsBefore: array_key_exists('pricingLevelChangeSecondsBefore', $data) ? (($data['pricingLevelChangeSecondsBefore']) === null ? null : Decode::asInt($data['pricingLevelChangeSecondsBefore'])) : Omitted::Field,
             pricingLevelChangeAllowed: array_key_exists('pricingLevelChangeAllowed', $data) ? (Decode::asBool($data['pricingLevelChangeAllowed'])) : Omitted::Field,
-            cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (($data['cancelHoursBefore']) === null ? null : Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
+            cancelSecondsBefore: array_key_exists('cancelSecondsBefore', $data) ? (($data['cancelSecondsBefore']) === null ? null : Decode::asInt($data['cancelSecondsBefore'])) : Omitted::Field,
             cancellationFeePercent: array_key_exists('cancellationFeePercent', $data) ? (($data['cancellationFeePercent']) === null ? null : Decode::asInt($data['cancellationFeePercent'])) : Omitted::Field,
-            registrationClosesHoursBefore: array_key_exists('registrationClosesHoursBefore', $data) ? (($data['registrationClosesHoursBefore']) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'])) : Omitted::Field,
+            registrationClosesSecondsBefore: array_key_exists('registrationClosesSecondsBefore', $data) ? (($data['registrationClosesSecondsBefore']) === null ? null : Decode::asInt($data['registrationClosesSecondsBefore'])) : Omitted::Field,
             keepsMaterialsFee: array_key_exists('keepsMaterialsFee', $data) ? (($data['keepsMaterialsFee']) === null ? null : Decode::asBool($data['keepsMaterialsFee'])) : Omitted::Field,
             rosterType: array_key_exists('rosterType', $data) ? (Decode::asString($data['rosterType'])) : Omitted::Field,
             rosterScope: array_key_exists('rosterScope', $data) ? (Decode::case(RosterScope::class, Decode::asString($data['rosterScope']))) : Omitted::Field,
@@ -132,20 +132,20 @@ final readonly class CreateProgramRequest
         if ($this->categoryIds !== Omitted::Field) {
             $fields['categoryIds'] = $this->categoryIds;
         }
-        if ($this->pricingLevelChangeHoursBefore !== Omitted::Field) {
-            $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        if ($this->pricingLevelChangeSecondsBefore !== Omitted::Field) {
+            $fields['pricingLevelChangeSecondsBefore'] = $this->pricingLevelChangeSecondsBefore;
         }
         if ($this->pricingLevelChangeAllowed !== Omitted::Field) {
             $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
         }
-        if ($this->cancelHoursBefore !== Omitted::Field) {
-            $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        if ($this->cancelSecondsBefore !== Omitted::Field) {
+            $fields['cancelSecondsBefore'] = $this->cancelSecondsBefore;
         }
         if ($this->cancellationFeePercent !== Omitted::Field) {
             $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         }
-        if ($this->registrationClosesHoursBefore !== Omitted::Field) {
-            $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
+        if ($this->registrationClosesSecondsBefore !== Omitted::Field) {
+            $fields['registrationClosesSecondsBefore'] = $this->registrationClosesSecondsBefore;
         }
         if ($this->keepsMaterialsFee !== Omitted::Field) {
             $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;

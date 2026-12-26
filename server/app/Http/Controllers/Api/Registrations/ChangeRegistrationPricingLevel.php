@@ -33,7 +33,7 @@ use App\Support\Refusal;
 /**
  * Change the pricing level of a registration for a session (EVT-44): to another level the
  * session offers that is not sold out. A person changes their own, their child's, or one they registered and
- * paid for, until the number of hours before the session starts that the session sets, and not where it
+ * paid for, until the number of seconds before the session starts that the session sets, and not where it
  * sets none; an admin who manages events changes any, and an instructor of the session one of a person on their
  * roster, until the session's attendance is submitted. An integration key given the permission changes any as
  * an admin does.

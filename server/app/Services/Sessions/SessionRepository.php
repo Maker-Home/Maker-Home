@@ -1014,9 +1014,9 @@ final readonly class SessionRepository
             $session->program_id,
             $session->private,
             $session->note,
-            $session->cancel_hours_before,
+            $session->cancel_seconds_before,
             $session->cancellation_fee_percent,
-            $session->registration_closes_hours_before,
+            $session->registration_closes_seconds_before,
             $session->guest_limit,
             $session->waitlist_mode,
         );
@@ -1163,7 +1163,7 @@ final readonly class SessionRepository
     {
         $facts = $this->getDetails($from);
 
-        return new SessionDetails($facts->programKey, $facts->private, null, $facts->cancelHoursBefore, $facts->cancellationFeePercent, $facts->registrationClosesHoursBefore, $facts->guestLimit);
+        return new SessionDetails($facts->programKey, $facts->private, null, $facts->cancelSecondsBefore, $facts->cancellationFeePercent, $facts->registrationClosesSecondsBefore, $facts->guestLimit);
     }
 
     /**
@@ -1180,8 +1180,8 @@ final readonly class SessionRepository
     {
         $terms = $program->terms;
 
-        return new SessionDetails($program->key, $base->private, $base->note, $takesTerms ? $terms->cancelHoursBefore : $base->cancelHoursBefore,
-            $takesTerms ? $terms->cancellationFeePercent : $base->cancellationFeePercent, $takesTerms ? $terms->registrationClosesHoursBefore : $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
+        return new SessionDetails($program->key, $base->private, $base->note, $takesTerms ? $terms->cancelSecondsBefore : $base->cancelSecondsBefore,
+            $takesTerms ? $terms->cancellationFeePercent : $base->cancellationFeePercent, $takesTerms ? $terms->registrationClosesSecondsBefore : $base->registrationClosesSecondsBefore, $base->guestLimit, $base->waitlistMode);
     }
 
     /**
@@ -1219,9 +1219,9 @@ final readonly class SessionRepository
             $programKey,
             $input->has('private') && $input->private !== null ? $input->private : $base->private,
             $input->has('note') ? ($input->note === null || trim($input->note) === '' ? null : $input->note) : $base->note,
-            $input->has('cancelHoursBefore') ? $input->cancelHoursBefore : $base->cancelHoursBefore,
+            $input->has('cancelSecondsBefore') ? $input->cancelSecondsBefore : $base->cancelSecondsBefore,
             $input->has('cancellationFeePercent') ? $input->cancellationFeePercent : $base->cancellationFeePercent,
-            $input->has('registrationClosesHoursBefore') ? $input->registrationClosesHoursBefore : $base->registrationClosesHoursBefore,
+            $input->has('registrationClosesSecondsBefore') ? $input->registrationClosesSecondsBefore : $base->registrationClosesSecondsBefore,
             $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
             $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
         );
@@ -1414,9 +1414,9 @@ final readonly class SessionRepository
             ...($session->recorded_at !== null ? [] : ['program_id' => $facts->programKey]),
             'private' => $facts->private,
             'note' => $facts->note,
-            'cancel_hours_before' => $facts->cancelHoursBefore,
+            'cancel_seconds_before' => $facts->cancelSecondsBefore,
             'cancellation_fee_percent' => $facts->cancellationFeePercent,
-            'registration_closes_hours_before' => $facts->registrationClosesHoursBefore,
+            'registration_closes_seconds_before' => $facts->registrationClosesSecondsBefore,
             'guest_limit' => $facts->guestLimit,
             'waitlist_mode' => $facts->waitlistMode,
         ]);
@@ -1530,8 +1530,8 @@ final readonly class SessionRepository
             'programId' => $before->programKey !== $after->programKey,
             'private' => $before->private !== $after->private,
             'note' => $before->note !== $after->note,
-            'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->cancellationFeePercent !== $after->cancellationFeePercent,
-            'registrationClosesHoursBefore' => $before->registrationClosesHoursBefore !== $after->registrationClosesHoursBefore,
+            'terms' => $before->cancelSecondsBefore !== $after->cancelSecondsBefore || $before->cancellationFeePercent !== $after->cancellationFeePercent,
+            'registrationClosesSecondsBefore' => $before->registrationClosesSecondsBefore !== $after->registrationClosesSecondsBefore,
             'guestLimit' => $before->guestLimit !== $after->guestLimit,
             'waitlistMode' => $before->waitlistMode !== $after->waitlistMode,
         ];

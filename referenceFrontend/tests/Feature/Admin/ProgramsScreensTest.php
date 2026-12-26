@@ -730,7 +730,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_the_program_forms_tick_refund_materials_fee_follows_the_switch_and_sends_its_own_only_while_it_is_off(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
-        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelHoursBefore' => 48, 'keepsMaterialsFee' => true]));
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelSecondsBefore' => 172800, 'keepsMaterialsFee' => true]));
         $this->api->respond('POST', '/api/v1/programs', 201, self::program('made'));
         $this->api->respond('POST', '/api/v1/programs', 201, self::program('made'));
         foreach (range(1, 3) as $press) {
@@ -762,7 +762,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_the_program_form_draws_its_class_terms_in_hours_or_days_and_the_fee_and_sends_those_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5, 'cancellationFeePercent' => 75]));
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelSecondsBefore' => 172800, 'registrationClosesSecondsBefore' => 18000, 'cancellationFeePercent' => 75]));
         $this->api->respond('PATCH', $this->programPath('two'), 200, self::twoPrices('two'));
         $drawn = [...self::edited([])['drawn'], 'registrationClosesHoursBefore' => '5', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75'];
 
@@ -775,14 +775,14 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
         $this->assertMatchesRegularExpression('#name="cancellationFeePercent"\s+value="75"#', $html, 'The record\'s fee is drawn as it is.');
-        $this->assertSame([['cancelHoursBefore' => 72, 'cancellationFeePercent' => 30]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'), 'The fee is sent as typed.');
+        $this->assertSame([['cancelSecondsBefore' => 259200, 'cancellationFeePercent' => 30]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'), 'The fee is sent as typed.');
     }
 
     public function test_the_cancellation_fee_row_is_drawn_hidden_while_the_full_refund_deadline_is_at_the_start_and_shown_otherwise(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelHoursBefore' => 0]));
-        $this->api->respond('GET', $this->programPath('two'), 200, self::program('two', ['cancelHoursBefore' => 24]));
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelSecondsBefore' => 0]));
+        $this->api->respond('GET', $this->programPath('two'), 200, self::program('two', ['cancelSecondsBefore' => 86400]));
 
         $row = static fn (string $html): ?Element => HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFeeRow"]');
         $atStart = $row((string) $this->get('/admin/programs/'.A::id('members'))->getContent());
@@ -830,7 +830,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_a_program_with_terms_of_its_own_draws_the_switch_off_and_its_rows_enabled(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
-        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelHoursBefore' => 48]));
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelSecondsBefore' => 172800]));
 
         $html = (string) $this->get('/admin/programs/'.A::id('members'))->getContent();
 
@@ -855,8 +855,8 @@ final class ProgramsScreensTest extends AdminScreenTestCase
 
         $bodies = array_column($this->api->callsTo('POST', '/api/v1/programs'), 'body');
         $this->assertCount(2, $bodies, 'A row left empty with the switch off sends nothing.');
-        $this->assertSame([5, 48, 50], [$bodies[0]['registrationClosesHoursBefore'] ?? null, $bodies[0]['cancelHoursBefore'] ?? null, $bodies[0]['cancellationFeePercent'] ?? null]);
-        $this->assertEqualsCanonicalizing(['registrationClosesHoursBefore' => null, 'cancelHoursBefore' => null, 'cancellationFeePercent' => null], array_intersect_key((array) $bodies[1], array_flip(['registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent'])), 'On, each is sent as null, so the program follows the settings.');
+        $this->assertSame([18000, 172800, 50], [$bodies[0]['registrationClosesSecondsBefore'] ?? null, $bodies[0]['cancelSecondsBefore'] ?? null, $bodies[0]['cancellationFeePercent'] ?? null]);
+        $this->assertEqualsCanonicalizing(['registrationClosesSecondsBefore' => null, 'cancelSecondsBefore' => null, 'cancellationFeePercent' => null], array_intersect_key((array) $bodies[1], array_flip(['registrationClosesSecondsBefore', 'cancelSecondsBefore', 'cancellationFeePercent'])), 'On, each is sent as null, so the program follows the settings.');
         $empty->assertRedirect('http://localhost/admin/programs/new');
         $again = $this->get('/admin/programs/new');
         $again->assertSee('Enter a number, or use the organization&#039;s settings.', false);
@@ -899,7 +899,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
 
         $this->patch('/admin/programs/'.A::id('two'), [...$edited, 'drawn' => [...$edited['drawn'], 'registrationClosesHoursBefore' => '', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75']]);
 
-        $this->assertSame([['cancelHoursBefore' => null, 'cancellationFeePercent' => null]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'), 'Only what the program held is cleared.');
+        $this->assertSame([['cancelSecondsBefore' => null, 'cancellationFeePercent' => null]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'), 'Only what the program held is cleared.');
     }
 
     public function test_switch_pricing_level_emptied_with_the_switch_off_allows_none_and_switched_on_follows_the_setting(): void
@@ -915,12 +915,12 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->patch('/admin/programs/'.A::id('two'), [...$off, 'drawn' => [...$off['drawn'], ...$drawn, 'pricingLevelChangeHoursBefore' => '24']]);
         $this->patch('/admin/programs/'.A::id('two'), [...$on, 'drawn' => [...$on['drawn'], 'registrationClosesHoursBefore' => '', 'cancelHoursBefore' => '', 'cancellationFeePercent' => '', 'pricingLevelChangeHoursBefore' => 'none']]);
 
-        $this->assertSame([['pricingLevelChangeAllowed' => false], ['pricingLevelChangeHoursBefore' => null, 'pricingLevelChangeAllowed' => true]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'));
+        $this->assertSame([['pricingLevelChangeAllowed' => false], ['pricingLevelChangeSecondsBefore' => null, 'pricingLevelChangeAllowed' => true]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'));
     }
 
     public function test_a_new_programs_rows_and_reviews_show_the_organizations_terms_in_force_and_no_setting_is_read(): void
     {
-        $this->signInWithTerms(['registrationClosesHoursBefore' => 5, 'pricingLevelChangeAllowed' => true, 'cancelHoursBefore' => 72, 'cancellationFeePercent' => 30, 'keepsMaterialsFee' => true, 'reviewsAsked' => false, 'pricingLevelChangeHoursBefore' => 12]);
+        $this->signInWithTerms(['registrationClosesSecondsBefore' => 18000, 'pricingLevelChangeAllowed' => true, 'cancelSecondsBefore' => 259200, 'cancellationFeePercent' => 30, 'keepsMaterialsFee' => true, 'reviewsAsked' => false, 'pricingLevelChangeSecondsBefore' => 43200]);
 
         $html = (string) $this->get('/admin/programs/new')->getContent();
 
@@ -937,7 +937,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_a_program_that_follows_the_settings_shows_the_terms_in_force_its_answer_gives_and_no_setting_is_read(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['effectiveTerms' => SessionTermsAnswers::inForce(['cancelHoursBefore' => 72, 'keepsMaterialsFee' => true]), 'effectiveReviewsAsked' => false]));
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['effectiveTerms' => SessionTermsAnswers::inForce(['cancelSecondsBefore' => 259200, 'keepsMaterialsFee' => true]), 'effectiveReviewsAsked' => false]));
 
         $html = (string) $this->get('/admin/programs/'.A::id('members'))->getContent();
 

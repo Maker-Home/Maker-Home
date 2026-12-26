@@ -56,9 +56,9 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD, checkedBeyondRules: true)]
 #[Describes(PricingLevelChangeFields::ALLOWED_WORDS.' A registration already made follows it from now. Left out, it is unchanged.', field: PricingLevelChangeFields::ALLOWED)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now.', field: KeepsMaterialsFeeFields::FIELD)]
-#[Describes(SessionTermsFields::CANCEL_WORDS.' '.ProgramFields::TERMS_WORDS, field: SessionTermsFields::CANCEL_HOURS)]
+#[Describes(SessionTermsFields::CANCEL_WORDS.' '.ProgramFields::TERMS_WORDS, field: SessionTermsFields::CANCEL_SECONDS)]
 #[Describes(SessionTermsFields::CANCELLATION_FEE_WORDS.' '.ProgramFields::TERMS_WORDS, field: SessionTermsFields::CANCELLATION_FEE)]
-#[Describes(SessionTermsFields::CLOSES_WORDS.' '.ProgramFields::TERMS_WORDS, field: SessionTermsFields::CLOSES_HOURS)]
+#[Describes(SessionTermsFields::CLOSES_WORDS.' '.ProgramFields::TERMS_WORDS, field: SessionTermsFields::CLOSES_SECONDS)]
 #[Describes(AgreementsAskedFields::WORDS, field: AgreementsAskedFields::FIELD)]
 #[Describes(ProgramFields::REGISTRATION_WORDS, field: 'registration')]
 #[Describes(ProgramFields::REVIEWS_WORDS.' A session whose attendance was handed in already asks nothing more. Left out, it is unchanged.', field: 'reviewsAsked')]
@@ -149,8 +149,8 @@ final class ChangeProgramRequest extends ApiRequest
             categoryIds: ProgramFields::categoryIds($this),
             rosterType: is_string($this->validated('rosterType')) ? (string) $this->validated('rosterType') : null,
             rosterScope: ProgramFields::rosterScope($this),
-            pricingLevelChangeHoursBeforeSent: PricingLevelChangeFields::sent($this->validated()),
-            pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
+            pricingLevelChangeSecondsBeforeSent: PricingLevelChangeFields::sent($this->validated()),
+            pricingLevelChangeSecondsBefore: PricingLevelChangeFields::of($this->validated()),
             pricingLevelChangeAllowed: PricingLevelChangeFields::allowed($this->validated()),
             keepsMaterialsFeeSent: KeepsMaterialsFeeFields::sent($this->validated()),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),

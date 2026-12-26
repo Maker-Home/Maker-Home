@@ -398,8 +398,8 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         $session = $this->aClass(3);
         // The practice session states its three terms, so the real class states the same, as a class whose program states them does.
         DB::transaction(static function () use ($session): void {
-            $session->registration_closes_hours_before = 0;
-            $session->cancel_hours_before = 24;
+            $session->registration_closes_seconds_before = 0;
+            $session->cancel_seconds_before = 86400;
             $session->cancellation_fee_percent = 0;
             $session->save();
         });

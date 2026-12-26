@@ -163,15 +163,15 @@ final readonly class Programs implements ProgramRepository
                 'description' => $program->description,
                 'length_seconds' => $program->lengthSeconds,
                 'seats' => $program->seats,
-                'pricing_level_change_hours_before' => $program->pricingLevelChangeAllowed ? $program->pricingLevelChangeHoursBefore : null,
+                'pricing_level_change_seconds_before' => $program->pricingLevelChangeAllowed ? $program->pricingLevelChangeSecondsBefore : null,
                 'pricing_level_change_allowed' => $program->pricingLevelChangeAllowed,
                 'keeps_materials_fee' => $program->keepsMaterialsFee,
                 'reviews_asked' => $program->type === ProgramType::ClassProgram ? $program->reviewsAsked : false,
                 'agreements_asked' => $program->type === ProgramType::ClassProgram || $program->agreementsAsked,
                 'registration' => $program->registration,
-                'cancel_hours_before' => $program->terms->cancelHoursBefore,
+                'cancel_seconds_before' => $program->terms->cancelSecondsBefore,
                 'cancellation_fee_percent' => $program->terms->cancellationFeePercent,
-                'registration_closes_hours_before' => $program->terms->registrationClosesHoursBefore,
+                'registration_closes_seconds_before' => $program->terms->registrationClosesSecondsBefore,
                 'audience' => $program->audience,
                 ...self::accessColumns($access),
                 ...($this->rosterTypeColumn->isThere() ? ['roster_type' => $program->rosterType] : []),
@@ -251,17 +251,17 @@ final readonly class Programs implements ProgramRepository
             if ($change->seatsSent) {
                 $columns['seats'] = $change->seats;
             }
-            // Hours sent allow a change; a change not allowed states no hours (EVT-44).
-            if ($change->pricingLevelChangeHoursBeforeSent) {
-                $columns['pricing_level_change_hours_before'] = $change->pricingLevelChangeHoursBefore;
-                if ($change->pricingLevelChangeHoursBefore !== null) {
+            // Seconds sent allow a change; a change not allowed states none (EVT-44).
+            if ($change->pricingLevelChangeSecondsBeforeSent) {
+                $columns['pricing_level_change_seconds_before'] = $change->pricingLevelChangeSecondsBefore;
+                if ($change->pricingLevelChangeSecondsBefore !== null) {
                     $columns['pricing_level_change_allowed'] = true;
                 }
             }
             if ($change->pricingLevelChangeAllowed !== null) {
                 $columns['pricing_level_change_allowed'] = $change->pricingLevelChangeAllowed;
                 if (! $change->pricingLevelChangeAllowed) {
-                    $columns['pricing_level_change_hours_before'] = null;
+                    $columns['pricing_level_change_seconds_before'] = null;
                 }
             }
             if ($change->keepsMaterialsFeeSent) {
@@ -271,9 +271,9 @@ final readonly class Programs implements ProgramRepository
             // made keeps its own (EVT-1, EVT-7).
             $terms = $change->terms;
             foreach ([
-                'cancel_hours_before' => [StatedTerms::CANCEL_HOURS, $terms->cancelHoursBefore],
+                'cancel_seconds_before' => [StatedTerms::CANCEL_SECONDS, $terms->cancelSecondsBefore],
                 'cancellation_fee_percent' => [StatedTerms::CANCELLATION_FEE, $terms->cancellationFeePercent],
-                'registration_closes_hours_before' => [StatedTerms::CLOSES_HOURS, $terms->registrationClosesHoursBefore],
+                'registration_closes_seconds_before' => [StatedTerms::CLOSES_SECONDS, $terms->registrationClosesSecondsBefore],
             ] as $column => [$field, $value]) {
                 if ($terms->has($field)) {
                     $columns[$column] = $value;
@@ -718,7 +718,7 @@ final readonly class Programs implements ProgramRepository
      */
     public static function termsOf(Program $program): StatedTerms
     {
-        return new StatedTerms($program->cancel_hours_before, $program->cancellation_fee_percent, $program->registration_closes_hours_before);
+        return new StatedTerms($program->cancel_seconds_before, $program->cancellation_fee_percent, $program->registration_closes_seconds_before);
     }
 
     /**
@@ -749,7 +749,7 @@ final readonly class Programs implements ProgramRepository
                 $access[$program->id],
                 $program->type,
                 $program->roster_type,
-                $program->pricing_level_change_hours_before,
+                $program->pricing_level_change_seconds_before,
                 $this->terms->keepsMaterialsFee($program->keeps_materials_fee),
                 self::termsOf($program),
                 $program->pricing_level_change_allowed,

@@ -52,8 +52,8 @@ final class ReadOrganizationTest extends SystemTestCase
             AccessSettings::DOOR_UNLOCK_MAX_SECONDS => 27000,
             AdminMessageSettings::SENDER_NAME => 'The front desk',
             AdminMessageSettings::SENT_AS => 'admin',
-            SessionTermsSettings::CANCEL_HOURS_BEFORE => 48,
-            SessionTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE => 12,
+            SessionTermsSettings::CANCEL_SECONDS_BEFORE => 172800,
+            SessionTermsSettings::PRICING_LEVEL_CHANGE_SECONDS_BEFORE => 43200,
             SessionReviewSettings::ASKED => false,
         ]));
 
@@ -76,7 +76,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'adminMessageSender' => 'The front desk',
             'adminMessageSentAs' => 'admin',
             'firstTermStartsWithinDays' => 60,
-            'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => true, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => false, 'pricingLevelChangeHoursBefore' => 12],
+            'sessionTerms' => ['registrationClosesSecondsBefore' => 0, 'pricingLevelChangeAllowed' => true, 'cancelSecondsBefore' => 172800, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => false, 'pricingLevelChangeSecondsBefore' => 43200],
             // The logo and the transports are no settings: what the run's other tests left of them is given
             // as it stands, and their own tests prove them.
             ...array_intersect_key($answer, array_flip(['logo', 'chatTransportName', 'emailTransportName', 'textTransportName'])),

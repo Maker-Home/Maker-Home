@@ -22,9 +22,9 @@ final readonly class SessionDetails
      * @param  int  $programKey  The row key of its program.
      * @param  bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one session; null for none.
-     * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything; null for the settings'.
+     * @param  ?int  $cancelSecondsBefore  The seconds before it starts until which a cancel gives back everything; null for the settings'.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid; null for the settings'.
-     * @param  ?int  $registrationClosesHoursBefore  The hours before it starts at which registration closes; null for the settings'.
+     * @param  ?int  $registrationClosesSecondsBefore  The seconds before it starts at which registration closes; null for the settings'.
      * @param  int  $guestLimit  How many guests one registration may bring, as set, 0 to 8: taken only while the session qualifies.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list works, as it states it; null for the organization's default.
      */
@@ -32,9 +32,9 @@ final readonly class SessionDetails
         public int $programKey,
         public bool $private,
         public ?string $note,
-        public ?int $cancelHoursBefore = null,
+        public ?int $cancelSecondsBefore = null,
         public ?int $cancellationFeePercent = null,
-        public ?int $registrationClosesHoursBefore = null,
+        public ?int $registrationClosesSecondsBefore = null,
         public int $guestLimit = 0,
         public ?WaitlistMode $waitlistMode = null,
     ) {}
