@@ -26,8 +26,8 @@
     $addWhyOff = in_array(true, $editableFields['allowed'], true) ? null : \App\Support\Kit\NoPermission::WORDS;
 @endphp
 @if ($program !== null)
-    <input type="hidden" name="{{ ProgramInput::DRAWN }}[{{ ProgramInput::ROSTER_SCOPE }}]" value="{{ RosterScopeWords::value($program->rosterScope) }}">
-    <input type="hidden" name="{{ ProgramInput::DRAWN }}[{{ ProgramInput::EDITABLE }}]" value="{{ implode(' ', array_map(static fn (\App\ApiClient\EditableField $item): string => EditableFieldWords::token($item), $program->instructorEditableFields)) }}">
+    <input type="hidden" name="{{ ProgramInput::DRAWN }}[{{ ProgramInput::ROSTER_SCOPE }}]" value="{{ RosterScopeWords::value($program->rosterScope ?? 'registered') }}">
+    <input type="hidden" name="{{ ProgramInput::DRAWN }}[{{ ProgramInput::EDITABLE }}]" value="{{ implode(' ', array_map(static fn (\App\ApiClient\EditableField $item): string => EditableFieldWords::token($item), $program->instructorEditableFields ?? [])) }}">
 @endif
 <div class="mb-3" data-testid="programRosterScope">
     <x-choices :name="ProgramInput::ROSTER_SCOPE" :id="$form.'-rosterScope'" label="Roster scope" :value="$scopeChosen" :choices="RosterScopeWords::CHOICES" :disabled="! $mayManage"
