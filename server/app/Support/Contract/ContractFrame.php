@@ -464,7 +464,7 @@ TEXT;
             'name' => 'limit',
             'in' => 'query',
             'required' => false,
-            'description' => 'The most items to return. A list has a largest page (SEC-48).',
+            'description' => 'The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).',
             'schema' => [
                 'type' => 'integer',
                 'minimum' => 1,

@@ -38,7 +38,7 @@ final readonly class ApiClient
      * @param  string|null  $notCompletedProgramId  Only the people who have not completed this program, by its id, as completedProgramId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A program not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the program grants, a holding of it limited to the program counting, or it is refused with permissionMissing.
      * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for a session not canceled that has not ended. It asks events.registration.view for every person, or it is refused with permissionMissing naming it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -513,7 +513,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -730,7 +730,7 @@ final readonly class ApiClient
      * `GET /api/v1/profileFields`, public.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -893,7 +893,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -950,7 +950,7 @@ final readonly class ApiClient
      *
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1071,7 +1071,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1152,7 +1152,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1207,7 +1207,7 @@ final readonly class ApiClient
      *
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1335,7 +1335,7 @@ final readonly class ApiClient
      * @param  string|null  $areaId  Only the violations that name this area as where they happened.
      * @param  string|null  $toolId  Only the violations that name this tool as where they happened.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1643,7 +1643,7 @@ final readonly class ApiClient
      * @param  string|null  $householdId  Only memberships of this household.
      * @param  MembershipSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1773,7 +1773,7 @@ final readonly class ApiClient
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1886,7 +1886,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -1917,7 +1917,7 @@ final readonly class ApiClient
      * `GET /api/v1/plans`, public.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -2349,7 +2349,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -2406,7 +2406,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -2553,7 +2553,7 @@ final readonly class ApiClient
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
      * @param  string|null  $programId  Only the items this program lists for every session of it, by the program's id, in the order it lists them, those the Store does not show among them. A program that lists none, or an id that names no program, gives none.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -2757,7 +2757,7 @@ final readonly class ApiClient
      * @param  string|null  $location  Only units at exactly this place, as a unit's location reads. Left out for every place.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -2856,7 +2856,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -2936,7 +2936,7 @@ final readonly class ApiClient
      * @param  bool|null  $included  `true` for only the holdings whose latest term was given under an item's included units, `false` for only those whose latest term was not. Left out for both.
      * @param  MembershipBiller|null  $billedBy  Only holdings this system bills (`here`), or only those the store they came from still bills (`importSource`).
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -3068,7 +3068,7 @@ final readonly class ApiClient
      *
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -3211,7 +3211,7 @@ final readonly class ApiClient
      * @param  string  $itemId  The item's id.
      * @param  ItemWaitlistEntryState|null  $state  Only entries in this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -3246,7 +3246,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -3323,7 +3323,7 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $state  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -3360,7 +3360,7 @@ final readonly class ApiClient
      * @param  string|null  $referredId  Only the referral of this person. An id that names nobody lists nothing.
      * @param  string|null  $state  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -3421,7 +3421,7 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $types  Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     * @param  int|null  $limit  How many lines at most, from 1 to 50; more is brought down to 50.
      * @param  bool|null  $returnTotalSize  `true` for how many lines every page gives together, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4263,7 +4263,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4295,7 +4295,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4405,7 +4405,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4476,7 +4476,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $personId  Only the personal tokens of this person. It is never refused: the tokens of a person whose sign-in the caller is not shown are left out before the list is paged, so such a person answers an empty page, as an id that names nobody does, whether or not the caller may see people.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4581,7 +4581,7 @@ final readonly class ApiClient
      * @param  string|null  $raisedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4723,7 +4723,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4801,7 +4801,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $personId  Only payments this person made.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -4929,7 +4929,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -5004,7 +5004,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -5078,7 +5078,7 @@ final readonly class ApiClient
      * `GET /api/v1/discountCodes`, permission money.discountCode.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -5391,7 +5391,7 @@ final readonly class ApiClient
      * @param  string  $discountCodeId  The discount code's id.
      * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -5427,7 +5427,7 @@ final readonly class ApiClient
      * @param  string|null  $state  Only charges that stand in one of these states now, by their values with a comma between, as `sending,pending`. Left out for every state.
      * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -5562,7 +5562,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -5703,7 +5703,7 @@ final readonly class ApiClient
      * `GET /api/v1/paymentPlugins`, public.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @param  PaymentPluginUse  $use  What the checkout is for, the column of the payment settings it offers: the checkoutUse of the invoice or the purchase it pays; recurringCharges for a checkout that saves a payment method; adminCharges for a caller who pays or saves a method for someone else.
      *
@@ -6045,7 +6045,7 @@ final readonly class ApiClient
      * @param  string|null  $until  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6134,7 +6134,7 @@ final readonly class ApiClient
      * @param  string|null  $until  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6241,7 +6241,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @param  string|null  $state  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      *
@@ -6283,7 +6283,7 @@ final readonly class ApiClient
      * @param  bool|null  $contacted  Only cases on which a personal contact with the payer was logged, or, with false, on which none was.
      * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6406,7 +6406,7 @@ final readonly class ApiClient
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6486,7 +6486,7 @@ final readonly class ApiClient
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6679,7 +6679,7 @@ final readonly class ApiClient
      * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6813,7 +6813,7 @@ final readonly class ApiClient
      *
      * @param  bool|null  $open  Whether to list only the disputes opened and not decided. Left out, every dispute is listed.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6959,7 +6959,7 @@ final readonly class ApiClient
      * `GET /api/v1/legacySubscriptionComparisons`, permission money.legacySubscription.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -6994,7 +6994,7 @@ final readonly class ApiClient
      * @param  LegacySubscriptionLinkedBy|null  $linkedBy  Only the subscriptions linked to their membership so. Left out for every one.
      * @param  bool|null  $paymentLate  Only the subscriptions whose payment is late past the setting's days with no word from the payment company, or, with false, those whose payment is not.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7127,7 +7127,7 @@ final readonly class ApiClient
      *
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7162,7 +7162,7 @@ final readonly class ApiClient
      * @param  SourceRenewal|null  $sourceRenewal  Only the memberships the source says renew this way.
      * @param  BillerSwitchSort|null  $sort  The order: by the last day paid for (`paidThrough`), one with none last. Left out, by the member's name.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7284,7 +7284,7 @@ final readonly class ApiClient
      * @param  string|null  $differences  Only the rows that show one of these differences, by their values with a comma between, as `amount,tax`. Left out for every row.
      * @param  string|null  $personId  Only the rows of this payer.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7356,7 +7356,7 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  PersonEarningState|null  $state  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7391,7 +7391,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7424,7 +7424,7 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  int|null  $year  Only the sessions whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7461,7 +7461,7 @@ final readonly class ApiClient
      * @param  string|null  $sessionId  Only the lines of this session. An id that names no session lists nothing.
      * @param  PersonEarningState|null  $state  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7551,7 +7551,7 @@ final readonly class ApiClient
      * @param  string|null  $from  Only the payments made on this day or later, in the organization's time zone.
      * @param  string|null  $until  Only the payments made on this day or earlier, in the organization's time zone.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7655,7 +7655,7 @@ final readonly class ApiClient
      * `GET /api/v1/personPaymentsDue`, permission money.personPayment.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7710,7 +7710,7 @@ final readonly class ApiClient
      * `GET /api/v1/accountingBalances`, permission money.accountingPosting.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7745,7 +7745,7 @@ final readonly class ApiClient
      * @param  string|null  $recordId  Only the posting of this record, by its id, as a record's page asks for its own.
      * @param  string|null  $personId  Only postings of records of this person.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7846,7 +7846,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7905,7 +7905,7 @@ final readonly class ApiClient
      * @param  string|null  $sessionId  Only the requests on this session, as the session's card asks. An id that names no session lists nothing.
      * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting`. Left out for every request.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -7970,7 +7970,7 @@ final readonly class ApiClient
      * @param  bool|null  $onSession  `true` for only the requests that name a session, as Instructor pay reads them, `false` for only those that name none. Left out for both.
      * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting` or `approved,voided`. Left out for every request.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -8220,7 +8220,7 @@ final readonly class ApiClient
      * `GET /api/v1/categories`, public.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -8329,7 +8329,7 @@ final readonly class ApiClient
      * @param  ProgramSort|null  $sort  The field to sort on: `name`, or `lastSession`, when its last session started. A leading minus sorts from last to first. A program never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -8485,7 +8485,7 @@ final readonly class ApiClient
      *
      * @param  string  $programId  The program's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -8761,7 +8761,7 @@ final readonly class ApiClient
      * `GET /api/v1/rosterTypes`, permission events.program.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -8812,7 +8812,7 @@ final readonly class ApiClient
      *
      * @param  string  $programId  The program's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -8866,7 +8866,7 @@ final readonly class ApiClient
      * `GET /api/v1/sessionAreas`, permission events.sessionArea.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -9224,7 +9224,7 @@ final readonly class ApiClient
      * `GET /api/v1/sessionPublishers`, permission events.sessionPublisher.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -9304,7 +9304,7 @@ final readonly class ApiClient
      * @param  string  $from  The span's first day, where the organization is.
      * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -9354,7 +9354,7 @@ final readonly class ApiClient
      * @param  bool|null  $needsTeacher  `true` for only the sessions that need a teacher: coming, of a program, and with no instructor; `false` for only the sessions that do not. Left out for both.
      * @param  string|null  $search  Words to find in the session's name, case ignored. A session is listed where every word is found.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -9617,7 +9617,7 @@ final readonly class ApiClient
      * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in. Every registration where left out.
      * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By when each was made, the newest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -9928,7 +9928,7 @@ final readonly class ApiClient
      * @param  string  $sessionId  The session's id.
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -9963,7 +9963,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10040,7 +10040,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10119,7 +10119,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10174,7 +10174,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10232,7 +10232,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10364,7 +10364,7 @@ final readonly class ApiClient
      * @param  string  $sessionId  The session's id.
      * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10445,7 +10445,7 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  WaitlistEntryState|null  $state  Only places in this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10522,7 +10522,7 @@ final readonly class ApiClient
      * @param  string  $sessionId  The session's id.
      * @param  WaitlistEntryState|null  $state  Only places in this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10582,7 +10582,7 @@ final readonly class ApiClient
      *
      * @param  string  $registrationId  The registration's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10684,7 +10684,7 @@ final readonly class ApiClient
      * @param  SessionRequestState|null  $state  Only the requests of this status.
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a program. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10752,7 +10752,7 @@ final readonly class ApiClient
      * @param  SessionRequestState|null  $state  Only the requests of this status.
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a program. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10816,7 +10816,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionRequestId  The session request's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10897,7 +10897,7 @@ final readonly class ApiClient
      * @param  string|null  $sessionId  Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.
      * @param  TeachingOfferState|null  $state  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -10965,7 +10965,7 @@ final readonly class ApiClient
      * @param  string|null  $sessionId  Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.
      * @param  TeachingOfferState|null  $state  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -11083,7 +11083,7 @@ final readonly class ApiClient
      * @param  string|null  $programId  Only the applications for this program, by its id.
      * @param  InstructorApplicationState|null  $state  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -11198,7 +11198,7 @@ final readonly class ApiClient
      * @param  string|null  $programId  Only the applications for this program, by its id.
      * @param  InstructorApplicationState|null  $state  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -11261,7 +11261,7 @@ final readonly class ApiClient
      *
      * @param  SessionChangeRequestState|null  $state  Only the requests in this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -11391,7 +11391,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -11514,7 +11514,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -11547,7 +11547,7 @@ final readonly class ApiClient
      * @param  string|null  $state  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
      * @param  string|null  $personId  Only the blocks of this person.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -11844,7 +11844,7 @@ final readonly class ApiClient
      * @param  \DateTimeImmutable|null  $answeredBefore  Only the reviews answered before this moment.
      * @param  string|null  $answeredPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12038,7 +12038,7 @@ final readonly class ApiClient
      * `GET /api/v1/closures`, permission events.closure.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12155,7 +12155,7 @@ final readonly class ApiClient
      *
      * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12230,7 +12230,7 @@ final readonly class ApiClient
      * @param  CertificationState|null  $state  Only the holdings that stand so today, in the organization's time zone.
      * @param  bool|null  $carriesPermissions  `true` for only the holdings of the certifications that carry any permission, `false` for only those of the certifications that carry none. Left out for both. Taken only from a caller who sees the roles of every person.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12290,7 +12290,7 @@ final readonly class ApiClient
      *
      * @param  string  $certificationHoldingId  The certification holding's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12348,7 +12348,7 @@ final readonly class ApiClient
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12587,7 +12587,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12673,7 +12673,7 @@ final readonly class ApiClient
      * @param  \DateTimeImmutable|null  $checkedBefore  Only the checks answered before this moment.
      * @param  string|null  $checkedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12757,7 +12757,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $areaId  Only the people in this area at the top, by its id. An area inside another is refused.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12797,7 +12797,7 @@ final readonly class ApiClient
      * @param  \DateTimeImmutable|null  $startedBefore  Only the sessions started before this moment.
      * @param  string|null  $startedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12867,7 +12867,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -12939,7 +12939,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -13020,7 +13020,7 @@ final readonly class ApiClient
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -13434,7 +13434,7 @@ final readonly class ApiClient
      *
      * @param  HardwareType|null  $type  Only releases for this type of hardware.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -13513,7 +13513,7 @@ final readonly class ApiClient
      * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -13768,7 +13768,7 @@ final readonly class ApiClient
      * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14069,7 +14069,7 @@ final readonly class ApiClient
      * `GET /api/v1/chatTransports`, permission messages.chatTransport.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14100,7 +14100,7 @@ final readonly class ApiClient
      * `GET /api/v1/messageTransports`, permission messages.messageTransport.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14132,7 +14132,7 @@ final readonly class ApiClient
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14171,7 +14171,7 @@ final readonly class ApiClient
      * @param  string|null  $personId  Only messages to this person.
      * @param  string|null  $search  Words each found in the display name of the person a message went to.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14286,7 +14286,7 @@ final readonly class ApiClient
      * @param  NotificationGroup|null  $group  Only the notifications of this group.
      * @param  string|null  $enabled  Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14496,7 +14496,7 @@ final readonly class ApiClient
      * @param  \DateTimeImmutable|null  $createdBefore  Only messages recorded before this time.
      * @param  string|null  $createdPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14546,7 +14546,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14838,7 +14838,7 @@ final readonly class ApiClient
      * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -14962,7 +14962,7 @@ final readonly class ApiClient
      *
      * @param  string  $mailingListId  The mailing list's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -15084,7 +15084,7 @@ final readonly class ApiClient
      * `GET /api/v1/peopleSets`, permission messages.peopleSet.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -15120,7 +15120,7 @@ final readonly class ApiClient
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -15408,7 +15408,7 @@ final readonly class ApiClient
      *
      * @param  string  $documentId  The document's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -15546,7 +15546,7 @@ final readonly class ApiClient
      *
      * @param  BroadcastState|null  $state  Only broadcasts that stand so.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -15782,7 +15782,7 @@ final readonly class ApiClient
      * @param  AnnouncementState|null  $state  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -15934,7 +15934,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -15968,7 +15968,7 @@ final readonly class ApiClient
      * `GET /api/v1/directorySyncTransports`, permission messages.directorySync.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16001,7 +16001,7 @@ final readonly class ApiClient
      * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
      * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a program's page lists the channels of its set this way.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16154,7 +16154,7 @@ final readonly class ApiClient
      * `GET /api/v1/reportSchedules`, permission reports.reportSchedule.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16229,7 +16229,7 @@ final readonly class ApiClient
      * `GET /api/v1/reports`, permission reports.report.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16281,7 +16281,7 @@ final readonly class ApiClient
      * @param  string|null  $reportKey  Only the views of the report of this key. A key of no report answers an empty page.
      * @param  bool|null  $mine  Only the caller's own views, with true; with false or left out, the views other people share as well.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16444,7 +16444,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $key  Only the metrics of these keys, with a comma between, as `membersInGoodStanding,membersInGrace`, each once: a key named twice is refused. A key that names no metric, or one the caller may not be given, matches nothing. Left out for every metric the caller may be given.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16479,7 +16479,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16579,7 +16579,7 @@ final readonly class ApiClient
      * `GET /api/v1/permissions`, permission system.role.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16611,7 +16611,7 @@ final readonly class ApiClient
      *
      * @param  string  $permissionKey  A permission key from the catalogue.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16644,7 +16644,7 @@ final readonly class ApiClient
      * @param  string|null  $roleId  Only holdings of this role.
      * @param  RoleGrantState|null  $state  Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16681,7 +16681,7 @@ final readonly class ApiClient
      * `GET /api/v1/roles`, permission system.role.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16839,7 +16839,7 @@ final readonly class ApiClient
      * `GET /api/v1/taskLists`, built in for taskListRole.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -16915,7 +16915,7 @@ final readonly class ApiClient
      * @param  string|null  $assigneeId  Only the tasks assigned to the person of this id, or `none` for the tasks assigned to nobody.
      * @param  TaskSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By since when, the oldest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -17048,7 +17048,7 @@ final readonly class ApiClient
      * `GET /api/v1/clients`, permission system.client.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -17184,7 +17184,7 @@ final readonly class ApiClient
      * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
      * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -17423,7 +17423,7 @@ final readonly class ApiClient
      * @param  Capability|null  $capability  Only plugins of this capability.
      * @param  PluginState|null  $state  Only plugins in this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -17566,7 +17566,7 @@ final readonly class ApiClient
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -17648,7 +17648,7 @@ final readonly class ApiClient
      * @param  string  $list  The plugin's list, as a setting of type choice, or a field of a choice map, gives it in `list`.
      * @param  string|null  $search  Words each name must hold, ignoring case. Left out for every one.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -17732,7 +17732,7 @@ final readonly class ApiClient
      * @param  string|null  $pluginId  Only calls to this plugin.
      * @param  IncomingWebhookState|null  $state  Only calls in this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -17885,7 +17885,7 @@ final readonly class ApiClient
      * @param  WebhookDeliveryState|null  $state  Only deliveries in this state.
      * @param  HookName|null  $hookName  Only deliveries of this hook.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18000,7 +18000,7 @@ final readonly class ApiClient
      * `GET /api/v1/webhookSubscriptions`, permission system.webhookSubscription.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18133,7 +18133,7 @@ final readonly class ApiClient
      * `GET /api/v1/schedulableJobs`, permission system.scheduledJob.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18167,7 +18167,7 @@ final readonly class ApiClient
      * @param  string|null  $scheduledJobId  Only runs of this job a person scheduled.
      * @param  ScheduledJobRunState|null  $state  Only runs with this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18207,7 +18207,7 @@ final readonly class ApiClient
      * `GET /api/v1/scheduledJobs`, permission system.scheduledJob.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18299,7 +18299,7 @@ final readonly class ApiClient
      * @param  string|null  $aboutPersonId  Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
      * @param  string|null  $settingKey  Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18390,7 +18390,7 @@ final readonly class ApiClient
      * @param  string|null  $aboutPersonId  Only transactions with an entry about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
      * @param  string|null  $settingKey  Only transactions with an entry about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18474,7 +18474,7 @@ final readonly class ApiClient
      * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one task of the system faults list.
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18530,7 +18530,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $rateLimitClass  Only hits of this rate limit class.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18583,7 +18583,7 @@ final readonly class ApiClient
      * `GET /api/v1/blockedAddresses`, permission system.blockedAddress.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18713,7 +18713,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $key  Only the settings of these keys, with a comma between, as `violationSuspendAtPoints,violationEndAtPoints`. A key no part declares names none. Left out for every setting.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18861,7 +18861,7 @@ final readonly class ApiClient
      * @param  ImportRunState|null  $state  Only runs in this state.
      * @param  ImportRunType|null  $type  Only runs of this type.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18996,7 +18996,7 @@ final readonly class ApiClient
      *
      * @param  string  $importRunId  The import run's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -19108,7 +19108,7 @@ final readonly class ApiClient
      * @param  JobQueueItemState|null  $state  Only items in this state.
      * @param  string|null  $type  Only items of this type of work.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -19166,7 +19166,7 @@ final readonly class ApiClient
      * @param  MigrationState|null  $state  Only migrations in this state.
      * @param  MigrationStepsState|null  $stepsState  Only migrations whose deferred steps stand so.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -19292,7 +19292,7 @@ final readonly class ApiClient
      * `GET /api/v1/checkoutAlerts`, permission system.checkoutAlert.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -19386,7 +19386,7 @@ final readonly class ApiClient
      * @param  string|null  $groups  Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.
      * @param  int|null  $resultLimit  How many lines at most each group answers, from 1 to 10.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -19426,7 +19426,7 @@ final readonly class ApiClient
      * @param  SearchGroup  $searchGroupKey  The key of a group of search.
      * @param  string  $search  The words to find, one to eight with spaces between, as given for the page before.
      * @param  string|null  $cursor  The `nextCursor` of the page before, given for these words and this group alone.
-     * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     * @param  int|null  $limit  How many lines at most, from 1 to 50; more is brought down to 50.
      * @param  bool|null  $returnTotalSize  `true` for the list's total beside the page, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -19523,7 +19523,7 @@ final readonly class ApiClient
      * @param  string|null  $page  Only the reports sent from a page whose address holds this text, in any case.
      * @param  string|null  $senderId  Only the reports this person sent. An id that names nobody lists nothing.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.

@@ -133,7 +133,21 @@ final class SessionAreasTest extends SessionsTestCase
 
         $this->callOperation('GET', '/api/v1/sessionAreas?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/sessionAreas?retired=true', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('GET', '/api/v1/sessionAreas?limit=201', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertLessThanOrEqual(200, count((array) $this->callOperation('GET', '/api/v1/sessionAreas?limit=201', headers: $as)->assertStatus(200)->json('items')), 'A limit over the largest is brought down to it.');
+    }
+
+    public function test_a_limit_over_the_largest_page_answers_a_full_page_of_the_largest_and_a_limit_under_one_is_refused(): void
+    {
+        $as = $this->holding(StartingRoles::EVENTS);
+        for ($made = 0; $made < 201; $made++) {
+            $this->areas->area('Bench');
+        }
+
+        $page = $this->callOperation('GET', '/api/v1/sessionAreas?limit=201', headers: $as)->assertStatus(200);
+
+        $this->assertCount(200, (array) $page->json('items'), 'A limit over the largest answers a full page of the largest.');
+        $this->assertIsString($page->json('nextCursor'));
+        $this->callOperation('GET', '/api/v1/sessionAreas?limit=0', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

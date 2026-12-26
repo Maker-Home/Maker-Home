@@ -33064,7 +33064,7 @@
                         "name": "limit",
                         "in": "query",
                         "required": false,
-                        "description": "How many lines at most, from 1 to 50.",
+                        "description": "How many lines at most, from 1 to 50; more is brought down to 50.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -118066,7 +118066,7 @@
                         "name": "limit",
                         "in": "query",
                         "required": false,
-                        "description": "The most items to return. A list has a largest page (SEC-48).",
+                        "description": "The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -133042,7 +133042,7 @@
                         "name": "limit",
                         "in": "query",
                         "required": false,
-                        "description": "The most items to return. A list has a largest page (SEC-48).",
+                        "description": "The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -133192,7 +133192,7 @@
                         "name": "limit",
                         "in": "query",
                         "required": false,
-                        "description": "How many lines at most, from 1 to 50.",
+                        "description": "How many lines at most, from 1 to 50; more is brought down to 50.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -135661,7 +135661,7 @@
                 "name": "limit",
                 "in": "query",
                 "required": false,
-                "description": "The most items to return. A list has a largest page (SEC-48).",
+                "description": "The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).",
                 "schema": {
                     "type": "integer",
                     "minimum": 1,

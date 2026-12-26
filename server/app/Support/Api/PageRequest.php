@@ -33,7 +33,8 @@ final readonly class PageRequest
      * @param  bool  $returnTotalSize  Whether the page carries the list's total; nothing is counted when it is not asked.
      * @param  int  $largest  The most items the list's page may have: {@see MAXIMUM_LIMIT}, or the cap of the catalogue that caps its rows.
      *
-     * @throws \InvalidArgumentException When the limit is outside that range; the form request refuses it first.
+     * @throws \InvalidArgumentException When the limit is outside that range; the form request refuses one under 1
+     *                                   and brings one over the largest down to it first (AIP-158).
      */
     public function __construct(
         public ?string $cursor = null,

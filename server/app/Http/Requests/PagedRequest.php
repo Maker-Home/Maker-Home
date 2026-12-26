@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Support\Api\PageRequest;
+use App\Support\Contract\LargestLimit;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -12,7 +13,7 @@ use App\Support\Contract\QueryBoolean;
  * of the page before, `limit`, from 1 to 200, 50 when not given, and `returnTotalSize`, true for the
  * list's total beside the page. A list whose rows a catalogue caps declares that cap as its largest page,
  * above 200 where the catalogue holds more, so one page holds it all; a page not sized is then 50 or the
- * cap, whichever is less.
+ * cap, whichever is less. A larger limit is brought down to the largest, never refused (AIP-158).
  */
 trait PagedRequest
 {
@@ -25,7 +26,7 @@ trait PagedRequest
     {
         return [
             'cursor' => ['sometimes', 'string', 'max:512'],
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:'.$this->largestLimit()],
+            'limit' => ['sometimes', 'integer', 'min:1', new LargestLimit($this->largestLimit())],
             'returnTotalSize' => ['sometimes', new QueryBoolean],
         ];
     }
@@ -41,7 +42,7 @@ trait PagedRequest
     }
 
     /**
-     * The page asked for.
+     * The page asked for: a limit over the largest is brought down to the largest (AIP-158).
      */
     public function page(): PageRequest
     {
@@ -51,7 +52,7 @@ trait PagedRequest
 
         return new PageRequest(
             is_string($cursor) ? $cursor : null,
-            is_numeric($limit) ? (int) $limit : PageRequest::defaultLimit($this->largestLimit()),
+            is_numeric($limit) ? min((int) $limit, $this->largestLimit()) : PageRequest::defaultLimit($this->largestLimit()),
             $total === true || $total === 'true',
             $this->largestLimit(),
         );

@@ -285,17 +285,18 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->assertSame(['key_activity'], array_values(array_filter($tables, static fn (string $table): bool => str_contains($table, 'activit'))));
     }
 
-    public function test_an_undeclared_field_a_type_not_in_the_list_a_limit_over_fifty_and_a_cursor_this_list_did_not_give_are_refused(): void
+    public function test_an_undeclared_field_a_type_not_in_the_list_a_limit_under_one_and_a_cursor_this_list_did_not_give_are_refused(): void
     {
         [, $as] = $this->signedIn(self::READER);
         $person = $this->people->person();
 
         $this->callOperation('GET', $this->activityOf($person).'?since=yesterday', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['since']]]);
-        foreach (['types=door', 'types=scan,', 'types=scan%20message', 'limit=51', 'limit=0'] as $query) {
+        foreach (['types=door', 'types=scan,', 'types=scan%20message', 'limit=0'] as $query) {
             $this->callOperation('GET', $this->activityOf($person).'?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->callOperation('GET', $this->activityOf($person).'?cursor=notOneThisListGave', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', $this->activityOf($person).'?limit=50&types=scan,message', headers: $as)->assertStatus(200);
+        $this->callOperation('GET', $this->activityOf($person).'?limit=51', headers: $as)->assertStatus(200);
     }
 
     public function test_a_cursor_another_list_sealed_is_refused(): void

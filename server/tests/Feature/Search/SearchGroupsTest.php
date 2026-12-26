@@ -243,6 +243,21 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertCount(SearchResources::DEEPEST, array_unique($seen));
     }
 
+    public function test_a_limit_over_fifty_lines_answers_a_full_page_of_fifty_and_a_limit_under_one_is_refused(): void
+    {
+        [, $member] = $this->signedIn();
+        foreach (range(1, 60) as $n) {
+            $this->sessionsSource->write(sprintf('evtBand%03d', $n), "Band saw {$n}");
+        }
+        $this->rebuilt();
+
+        $page = $this->lines(SearchGroup::Sessions, 'band', $member, ['limit' => 51])->assertStatus(200);
+
+        $this->assertCount(50, (array) $page->json('items'), 'A limit over the largest answers a full page of the largest.');
+        $this->assertIsString($page->json('nextCursor'));
+        $this->lines(SearchGroup::Sessions, 'band', $member, ['limit' => 0])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+    }
+
     public function test_a_group_whose_second_ask_fails_is_refused_as_unavailable_and_gives_no_part_of_its_lines(): void
     {
         [, $member] = $this->signedIn();
@@ -285,10 +300,9 @@ final class SearchGroupsTest extends SearchTestCase
         $this->search('one two three four five six seven eight nine', $member)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['search']]]);
         $this->search('lathe', $member, ['groups' => 'people,nothing'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->search('lathe', $member, ['resultLimit' => 11])->assertStatus(400);
-        $this->search('lathe', $member, ['limit' => count(SearchGroup::cases()) + 1])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertLessThanOrEqual(count(SearchGroup::cases()), count((array) $this->search('lathe', $member, ['limit' => count(SearchGroup::cases()) + 1])->assertStatus(200)->json('items')), 'A limit over the groups is brought down to them.');
         $this->search('lathe', $member, ['cursor' => 'notACursor'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->lines(SearchGroup::Sessions, 'lathe', $member, ['resultLimit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->lines(SearchGroup::Sessions, 'lathe', $member, ['limit' => 51])->assertStatus(400);
         $this->callOperation('GET', '/api/v1/searchGroups/nothing/results?search=lathe', null, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 

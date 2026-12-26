@@ -7,6 +7,7 @@ namespace Tests\Unit\Contract;
 use App\Services\Contract\SchemaValidator;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\DeclaresSchema;
+use App\Support\Contract\LargestLimit;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\Integrations\PickSettingValue;
@@ -29,7 +30,9 @@ final class DeclaredRuleSchemasTest extends TestCase
 {
     /**
      * The values each rule is fed, as JSON: those both accept, and those both refuse. A query's boolean
-     * is held by its own test, since a query carries text and the schema says what a client writes.
+     * is held by its own test, since a query carries text and the schema says what a client writes. A largest
+     * limit is held by the lists' tests: its schema says the largest, and its rule lets a larger limit through for
+     * the form request to bring down (AIP-158).
      *
      * @return array<class-string<DeclaresSchema>, array{0: DeclaresSchema, 1: list<string>, 2: list<string>}>
      */
@@ -89,7 +92,7 @@ final class DeclaredRuleSchemasTest extends TestCase
             }
         }
         sort($found);
-        $held = [...array_keys($this->samples()), QueryBoolean::class];
+        $held = [...array_keys($this->samples()), QueryBoolean::class, LargestLimit::class];
         sort($held);
 
         $this->assertSame($held, $found);

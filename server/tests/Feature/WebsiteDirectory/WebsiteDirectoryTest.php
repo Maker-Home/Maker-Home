@@ -143,7 +143,7 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $this->assertSame([$people['Cal']->public_id], array_column((array) $second->json('items'), 'personId'));
         $this->assertSame([$people['Cal']->public_id], array_column($this->found("Cal {$word}", $as), 'personId'));
 
-        $this->callOperation('GET', '/api/v1/websiteDirectoryListings?limit=26', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);
+        $this->assertLessThanOrEqual(25, count((array) $this->callOperation('GET', '/api/v1/websiteDirectoryListings?limit=26', headers: $as)->assertStatus(200)->json('items')), 'A limit over the largest is brought down to it.');
         $this->callOperation('GET', '/api/v1/websiteDirectoryListings?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', '/api/v1/websiteDirectoryListings?export=all', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['export']]]);
     }

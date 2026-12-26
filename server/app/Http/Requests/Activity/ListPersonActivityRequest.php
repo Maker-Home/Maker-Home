@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\LargestLimit;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -16,7 +17,7 @@ use App\Support\Contract\QueryBoolean;
  * optional, and the page, of 50 lines at most.
  */
 #[Describes('Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.', field: 'types')]
-#[Describes('How many lines at most, from 1 to 50.', field: 'limit')]
+#[Describes('How many lines at most, from 1 to 50; more is brought down to 50.', field: 'limit')]
 #[Describes('`true` for how many lines every page gives together, as `totalSize` and `totalSizeIsMore`; left out, nothing is counted.', field: 'returnTotalSize')]
 #[InputDefault('limit', self::MOST_LINES)]
 #[Filter('types', reads: 'type')]
@@ -38,7 +39,7 @@ final class ListPersonActivityRequest extends ApiRequest
         return [
             'types' => ['sometimes', 'string', 'max:512', 'regex:/^'.$type.'(?:,'.$type.')*$/'],
             'cursor' => ['sometimes', 'string', 'max:512'],
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MOST_LINES],
+            'limit' => ['sometimes', 'integer', 'min:1', new LargestLimit(self::MOST_LINES)],
             'returnTotalSize' => ['sometimes', new QueryBoolean],
         ];
     }
@@ -67,12 +68,12 @@ final class ListPersonActivityRequest extends ApiRequest
         return is_string($cursor) ? $cursor : null;
     }
 
-    /** How many lines at most. */
+    /** How many lines at most: a limit over the largest is brought down to the largest (AIP-158). */
     public function limit(): int
     {
         $limit = $this->validated('limit');
 
-        return is_numeric($limit) ? (int) $limit : (int) InputDefault::of(self::class, 'limit');
+        return is_numeric($limit) ? min((int) $limit, self::MOST_LINES) : (int) InputDefault::of(self::class, 'limit');
     }
 
     /** Whether the page carries the list's total. */
