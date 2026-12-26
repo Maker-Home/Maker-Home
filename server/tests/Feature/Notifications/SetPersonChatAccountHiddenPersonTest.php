@@ -14,12 +14,12 @@ use Tests\Support\Api\HidingAuthorizer;
  * Tying a chat account to a person the caller reaches and may not name, and untying one, are answered exactly as for an
  * id that names nobody, before the input is looked at (SEC-10).
  */
-final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
+final class SetPersonChatAccountHiddenPersonTest extends NotificationsTestCase
 {
     public function test_a_person_the_caller_may_not_name_is_answered_as_an_unknown_id_and_nothing_is_tied(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
         $hiding = new HidingAuthorizer($this->permissions);
@@ -27,9 +27,9 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->swap(Authorizer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
-        $badInput = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as);
-        $tie = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U0001SAMPLE'], $as);
-        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as);
+        $badInput = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => ''], $as);
+        $tie = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U0001SAMPLE'], $as);
+        $unknown = $this->callOperation('PUT', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts/'.$chat->id->value, ['account' => ''], $as);
 
         $this->assertSame($unknown->assertStatus(403)->getContent(), $badInput->getContent());
         $this->assertSame($unknown->getContent(), $tie->getContent());
@@ -40,7 +40,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
     public function test_untying_the_account_of_a_person_the_caller_may_not_name_is_answered_as_an_unknown_id_and_nothing_is_untied(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);

@@ -14642,28 +14642,27 @@ final readonly class ApiClient
     }
 
     /**
-     * Tie a person to their account at a chat transport by hand, where the transport found none by matching their email address.
+     * Set a person's account at a chat transport by hand, where the transport found none by matching their email address.
      *
-     * `POST /api/v1/people/{personId}/chatAccounts`, permission messages.chatAccount.create.
+     * `PUT /api/v1/people/{personId}/chatAccounts/{pluginId}`, permission messages.chatAccount.edit.
      *
      * @param  string  $personId  The person's id.
-     * @param  TieChatAccountRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $pluginId  The plugin's id.
+     * @param  SetPersonChatAccountRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function tieChatAccount(string $personId, TieChatAccountRequest $body, ?string $idempotencyKey = null): ChatAccount|Refusal
+    public function setPersonChatAccount(string $personId, string $pluginId, SetPersonChatAccountRequest $body, string $ifMatch): Person|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/chatAccounts', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/chatAccounts/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ChatAccount::fromArray(Decode::asObject($response->object()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**

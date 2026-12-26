@@ -273,7 +273,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     public function test_an_account_untied_by_hand_is_not_tied_again_by_a_run_or_a_new_sign_in_address_until_tied_by_hand(): void
     {
         $chat = $this->finder();
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->knownPerson();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
         $account = $this->accountFor($person);
@@ -287,9 +287,9 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->signInAddressChanged($person);
 
         $this->assertSame([], $this->tiesOf($person));
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertCreated();
+        $this->callOperation('PUT', $tie.'/'.$chat->id->value, ['account' => $account], $as)->assertOk();
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertCreated();
+        $this->callOperation('PUT', $tie.'/'.$chat->id->value, ['account' => $account], $as)->assertOk();
         $this->app->make(ChatAccountService::class)->untieMatch($person, (int) $chat->recordId);
         $this->assertSame([[$chat->recordId, $account, LinkedBy::Hand]], $this->tiesOf($person), 'A tie by hand is no match to untie.');
         $this->assertSame(0, (new UnlinkedChatAccount)->newQuery()->where('person_id', $person->id)->count(), 'A tie by hand clears the mark.');

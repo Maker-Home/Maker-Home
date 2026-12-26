@@ -694,14 +694,18 @@ final readonly class ListBars
                 $named[$start.$period] = $group;
             }
         }
+        $fits = static fn (DatePreset $one): bool => $filter->mostDays === null || $one->longestDays() <= $filter->mostDays;
         $modes = [];
         foreach ($named as $value => $group) {
             $one = DatePreset::of($value);
+            if (! $fits($one)) {
+                continue;
+            }
             $modes[] = new BarRangeMode($value, $group === self::TO_DATE ? $one->unit : $one->label(), $one->label(), $group, PresetDays::words($one, $today), $value === $preset?->value);
         }
         $counted = $preset?->type === DatePresetType::Count ? $preset : DatePreset::of('last'.BarRange::OPENING_COUNT.BarRange::OPENING_UNIT);
         $quarters = [];
-        foreach (PresetDays::quarters($today) as [$name, $start, $end]) {
+        foreach ($fits(DatePreset::of('thisQuarter')) ? PresetDays::quarters($today) : [] as [$name, $start, $end]) {
             $quarters[] = new BarRangeQuarter(
                 substr($name, 3).'Q'.substr($name, 1, 1),
                 $name,
@@ -726,6 +730,7 @@ final readonly class ListBars
             PresetDays::words($counted, $today),
             $quarters,
             $quarter,
+            DatePreset::mostCounts($filter->mostDays),
         );
 
         return new BarPill($filter->field, $filter->label, $shown === null ? $filter->label : $filter->label.': '.$shown, $shown !== null, ! $filter->shown, [], [], $remove, $range);

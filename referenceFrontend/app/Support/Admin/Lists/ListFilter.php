@@ -57,6 +57,7 @@ final readonly class ListFilter
      * @param  ?string  $default  For a choice, the choice the list holds while the address sets none; null for none, where Any is.
      * @param  ?string  $sentAs  For a choice that is the address's own, the operation's and the report's field it sends; null where it is that field.
      * @param  array<string, ?string>  $sends  For a choice that is the address's own, what each choice sends that field, null for nothing.
+     * @param  ?int  $mostDays  For a range of days, the most days the operation takes it to span, both ends included; null where it takes any.
      */
     private function __construct(
         public string $field,
@@ -77,6 +78,7 @@ final readonly class ListFilter
         public ?string $default = null,
         public ?string $sentAs = null,
         public array $sends = [],
+        public ?int $mostDays = null,
     ) {}
 
     /**
@@ -209,13 +211,15 @@ final readonly class ListFilter
     /**
      * The same range of days, which the operation also takes by a preset, one value of the contract's
      * `datePreset` ({@see DatePreset}) in its own field: the bar offers the presets beside a custom
-     * range, and the address holds the preset alone or the days alone, never both.
+     * range, and the address holds the preset alone or the days alone, never both. Where the operation
+     * takes a range of at most `$mostDays` days, the bar offers only the presets that can never cover more.
      *
      * @param  string  $field  The operation's query field of the preset.
+     * @param  ?int  $mostDays  The most days the operation takes the range to span, both ends included; null where it takes any.
      */
-    public function withPreset(string $field): self
+    public function withPreset(string $field, ?int $mostDays = null): self
     {
-        return clone ($this, ['preset' => $field]);
+        return clone ($this, ['preset' => $field, 'mostDays' => $mostDays]);
     }
 
     /**

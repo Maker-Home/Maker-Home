@@ -555,6 +555,17 @@
         const field = event.target;
         const own = field instanceof HTMLInputElement || field instanceof HTMLSelectElement;
         const range = own ? field.closest('[data-mh-list-bar] [data-mh-range]') : null;
+        if (range && field instanceof HTMLSelectElement && field.hasAttribute('data-mh-range-unit')) {
+            // The number is held to the most the chosen unit takes, so no count covers more days than the list does.
+            const count = range.querySelector('[data-mh-range-count]');
+            const most = field.selectedOptions[0] ? field.selectedOptions[0].getAttribute('data-most') : null;
+            if (count instanceof HTMLInputElement && most) {
+                count.max = most;
+                if (Number(count.value) > Number(most)) {
+                    count.value = most;
+                }
+            }
+        }
         if (range && (field.hasAttribute('data-mh-range-count') || field.hasAttribute('data-mh-range-unit'))) {
             const last = range.querySelector('input[data-mh-range-last]');
             if (last instanceof HTMLInputElement) {

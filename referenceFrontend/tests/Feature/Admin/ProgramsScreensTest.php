@@ -841,6 +841,26 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertSame(['0', '2', '100'], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']), 'Its own value, and the setting\'s where it holds none.');
     }
 
+    public function test_a_program_with_terms_of_its_own_sends_only_the_term_set_and_leaves_the_others_to_the_settings(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelSecondsBefore' => 172800]));
+        $this->api->respond('PATCH', $this->programPath('members'), 200, self::program('members'));
+
+        $html = (string) $this->get('/admin/programs/'.A::id('members'))->getContent();
+        $terms = [];
+        foreach (HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('input[name^="drawn["]') as $input) {
+            $terms[substr((string) $input->getAttribute('name'), 6, -1)] = (string) $input->getAttribute('value');
+        }
+        $terms = array_intersect_key($terms, array_flip(['registrationClosesHoursBefore', 'pricingLevelChangeHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent', 'keepsMaterialsFee', 'followsOrganizationSettings']));
+        $this->assertEqualsCanonicalizing(['registrationClosesHoursBefore' => '0', 'pricingLevelChangeHoursBefore' => 'none', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '100', 'keepsMaterialsFee' => '0', 'followsOrganizationSettings' => '0'], $terms, 'A term the program leaves to the settings is drawn as the value in force.');
+        $edited = self::edited(['followsOrganizationSettings' => '0']);
+        $this->patch('/admin/programs/'.A::id('members'), [...$edited, 'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'pricingLevelChangeHoursBefore' => ['amount' => '', 'unit' => 'hours'],
+            'cancelHoursBefore' => ['amount' => '2', 'unit' => 'days'], 'cancellationFeePercent' => '100', 'keepsMaterialsFee' => '0', 'drawn' => [...$edited['drawn'], ...$terms]]);
+
+        $this->assertSame([['registrationClosesSecondsBefore' => 18000]], array_column($this->api->callsTo('PATCH', $this->programPath('members')), 'body'), 'Only the term typed otherwise is sent.');
+    }
+
     public function test_the_switch_off_sends_the_three_typed_and_refuses_one_left_empty_and_on_sends_each_as_null(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);

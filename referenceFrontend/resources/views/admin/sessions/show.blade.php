@@ -121,7 +121,7 @@
         ];
         $termsDrawn = ['closes' => \App\Support\Kit\TimeBefore::hoursOf($session->registrationClosesSecondsBefore), 'cancel' => \App\Support\Kit\TimeBefore::hoursOf($session->cancelSecondsBefore), 'refund' => $session->cancellationFeePercent];
         $termsInForce = \App\Support\Admin\Sessions\TermsInForce::of($session->effectiveTerms);
-        $values += TermsForm::drawn($termsDrawn['closes'], $termsDrawn['cancel'], $termsDrawn['refund']);
+        $values += TermsForm::drawn($termsDrawn['closes'], $termsDrawn['cancel'], $termsDrawn['refund'], $termsInForce, $termsFollow);
         $typedKept = is_array(old(SessionInput::DRAWN));
         $fromLabel = null;
         // A canceled session's whole form is drawn disabled, and no group then says it is not the person's.

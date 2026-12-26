@@ -32,17 +32,17 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     public function test_an_admin_ties_an_account_by_hand_and_the_person_shows_it(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->personWithEveryDetail();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
         $tie = '/api/v1/people/'.$person->public_id.'/chatAccounts';
 
-        $tied = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0001SAMPLE'], $as);
+        $tied = $this->callOperationFromRead('PUT', $tie.'/'.$chat->id->value, ['account' => 'U0001SAMPLE'], $as);
         $response = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as);
 
-        $tied->assertCreated();
-        $this->assertSame(['plugin' => ['id' => $chat->id->value, 'name' => $chat->name()], 'account' => 'U0001SAMPLE'], ApiTestCase::withoutTags((array) $tied->json()), 'It answers the account tied.');
+        $tied->assertOk();
+        $this->assertSame(ApiTestCase::withoutTags((array) $response->json()), ApiTestCase::withoutTags((array) $tied->json()), 'It answers the person as their read gives them, the account tied among the ways to reach them.');
         $this->assertSame('no-store', $tied->headers->get('Cache-Control'));
         $response->assertOk()->assertJsonPath('id', $person->public_id)->assertJsonPath('displayName', $person->display_name)
             ->assertJsonPath('email', $this->emailOf($person))->assertJsonPath('suspended', false)->assertJsonPath('postalAddress.country', 'US')
@@ -51,39 +51,39 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->assertContains(['channel' => 'email', 'plugin' => null, 'address' => $this->emailOf($person), 'working' => true, 'suppressionReason' => null, 'linkedBy' => null], ApiTestCase::withoutTags((array) $response->json('contactPoints')));
         $entry = DB::table('audit_entries')->where('record_type', 'chatAccount')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
-        $this->assertSame([$admin->public_id, 'tieChatAccount'], [$entry->actor_person_id, $entry->operation_id]);
+        $this->assertSame([$admin->public_id, 'setPersonChatAccount'], [$entry->actor_person_id, $entry->operation_id]);
 
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0002SAMPLE'], $as)->assertCreated();
+        $this->callOperationFromRead('PUT', $tie.'/'.$chat->id->value, ['account' => 'U0002SAMPLE'], $as)->assertOk();
         $this->assertSame(['U0002SAMPLE'], (new ChatAccount)->newQuery()->where('person_id', $person->id)->pluck('account')->all(), 'A new tie takes the place of the one before.');
     }
 
     public function test_the_person_s_answer_carries_the_accounts_untied_by_hand_until_one_is_tied_by_hand_again(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
         $tie = '/api/v1/people/'.$person->public_id.'/chatAccounts';
         $read = '/api/v1/people/'.$person->public_id;
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0003SAMPLE'], $as)->assertCreated();
+        $this->callOperationFromRead('PUT', $tie.'/'.$chat->id->value, ['account' => 'U0003SAMPLE'], $as)->assertOk();
         $this->callOperation('GET', $read, headers: $as)->assertOk()->assertJsonPath('unlinkedChatAccounts', []);
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
 
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0004SAMPLE'], $as)->assertCreated();
+        $this->callOperationFromRead('PUT', $tie.'/'.$chat->id->value, ['account' => 'U0004SAMPLE'], $as)->assertOk();
         $other = $this->callOperation('GET', $read, headers: $as)->assertOk();
 
         $this->assertSame([['plugin' => ['id' => $chat->id->value, 'name' => $chat->name()], 'account' => 'U0003SAMPLE']], ApiTestCase::withoutTags($other->json('unlinkedChatAccounts')));
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0003SAMPLE'], $as)->assertCreated();
+        $this->callOperationFromRead('PUT', $tie.'/'.$chat->id->value, ['account' => 'U0003SAMPLE'], $as)->assertOk();
         $this->callOperation('GET', $read, headers: $as)->assertOk()->assertJsonPath('unlinkedChatAccounts', []);
-        [, $stranger] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0005SAMPLE'], $stranger)->assertStatus(403);
+        [, $stranger] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        $this->callOperation('PUT', $tie.'/'.$chat->id->value, ['account' => 'U0005SAMPLE'], $stranger)->assertStatus(403);
     }
 
     public function test_an_account_is_untied_once_and_then_there_is_none_to_untie(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);
@@ -99,22 +99,22 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $email = $this->transport(['carriesEmail']);
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         [, $plain] = $this->signedIn();
         $person = $this->people->person();
         $stranger = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
 
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $email->id->value, 'account' => 'U1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $this->unknownId()->value, 'account' => 'U1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$stranger->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $as);
-        $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $as);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$email->id->value, ['account' => 'U1'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$this->unknownId()->value, ['account' => 'U1'], $as)->assertStatus(403);
+        $notTheirs = $this->callOperation('PUT', '/api/v1/people/'.$stranger->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U1'], $as);
+        $missing = $this->callOperation('PUT', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts/'.$chat->id->value, ['account' => 'U1'], $as);
         $notTheirs->assertStatus(403);
         $this->assertSame($missing->json('error'), $notTheirs->json('error'));
         $this->callOperation('DELETE', '/api/v1/people/'.$stranger->public_id.'/chatAccounts/'.$chat->id->value, headers: $as)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $plain)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['account']]]);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1', 'linkedBy' => 'match'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['linkedBy']]]);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U1'], $plain)->assertStatus(403);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['account']]]);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U1', 'linkedBy' => 'match'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['linkedBy']]]);
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value.'?force=1', headers: $as)->assertStatus(400);
         $this->assertSame(0, (new ChatAccount)->newQuery()->whereIn('person_id', [$person->id, $stranger->id])->count());
     }
@@ -122,13 +122,13 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     public function test_an_account_another_person_holds_is_refused_by_hand_and_by_a_match_without_saying_who(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $holder = $this->people->person();
         $person = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
         $account = $this->tieChat($holder, $chat);
 
-        $refused = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => $account], $as);
+        $refused = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => $account], $as);
         $matched = $this->app->make(ChatAccounts::class)->link($person, $chat, $account, LinkedBy::Match);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'chatAccountTaken');
@@ -221,11 +221,11 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $chat = $this->transport(['carriesChat']);
         $this->changeState($chat, PluginState::Off);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
 
-        $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1WINDING'], $as);
+        $response = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U1WINDING'], $as);
 
         $response->assertStatus(422)->assertJsonPath('error.code', 'chatTransportOff');
         $this->assertSame([], $this->app->make(ChatAccounts::class)->getAccounts($person));
@@ -254,7 +254,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat', 'findsAccountByEmail']);
         $off = $this->transport(['carriesChat']);
         $this->changeState($off, PluginState::Off);
-        [, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         [, $plain] = $this->signedIn([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $response = $this->callOperation('GET', '/api/v1/chatTransports?limit=200', headers: $as);
@@ -279,7 +279,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $one = $this->transport(['carriesChat']);
         $two = $this->transport(['carriesChat']);
-        [, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
 
         $first = $this->callOperation('GET', '/api/v1/chatTransports?limit=1', headers: $as)->assertStatus(200);
         $cursor = $first->json('nextCursor');
@@ -302,16 +302,16 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->app->forgetInstance(PluginRegistry::class);
         $unfit = $this->plugin($chat->name());
         $this->assertNotNull($unfit->unfit);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountEdit, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->authorize($admin->publicId(), $person->public_id);
 
         $listed = $this->callOperation('GET', '/api/v1/chatTransports?limit=200', headers: $as)->assertStatus(200);
-        $tie = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U'.strtoupper(bin2hex(random_bytes(5)))], $as);
+        $tie = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U'.strtoupper(bin2hex(random_bytes(5)))], $as);
 
         $item = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['pluginId'] === $chat->id->value));
         $this->assertSame([true], array_column($item, 'takesTies'));
-        $tie->assertCreated();
+        $tie->assertOk();
     }
 
     public function test_an_account_is_never_tied_to_a_record_a_merge_took_away(): void

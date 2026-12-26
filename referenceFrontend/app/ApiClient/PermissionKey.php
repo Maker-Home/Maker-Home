@@ -337,8 +337,8 @@ enum PermissionKey: string
     case MessagesBroadcastEdit = 'messages.broadcast.edit';
     case MessagesBroadcastSend = 'messages.broadcast.send';
     case MessagesBroadcastView = 'messages.broadcast.view';
-    case MessagesChatAccountCreate = 'messages.chatAccount.create';
     case MessagesChatAccountDelete = 'messages.chatAccount.delete';
+    case MessagesChatAccountEdit = 'messages.chatAccount.edit';
     case MessagesChatChannelView = 'messages.chatChannel.view';
     case MessagesChatTransportView = 'messages.chatTransport.view';
     case MessagesDirectorySyncCreate = 'messages.directorySync.create';

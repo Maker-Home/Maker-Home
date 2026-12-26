@@ -565,7 +565,7 @@ final class OperationReauthentications
         'setPersonNotificationPreference' => Reauthentication::None,
         'beginPhoneConfirmation' => Reauthentication::None,
         'answerPhoneConfirmation' => Reauthentication::None,
-        'tieChatAccount' => Reauthentication::None,
+        'setPersonChatAccount' => Reauthentication::None,
         'removeChatAccount' => Reauthentication::None,
         'readPersonTextConsent' => Reauthentication::None,
         'setTextConsent' => Reauthentication::None,

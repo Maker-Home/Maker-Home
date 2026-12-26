@@ -23,7 +23,9 @@ use Illuminate\Http\Request;
  * The tick Refund materials fee, a program's alone, follows the switch too. Where
  * the form draws no switch, as on a session started from another, a field left empty is left out on a
  * new record, the server taking that session's. The change form carries the value each field was drawn with,
- * under the form's drawn values, so only a field typed otherwise is sent.
+ * under the form's drawn values, the value in force for a row the record leaves to the setting, so only a
+ * field typed otherwise is sent and a row left as drawn stays the setting's; and whether the switch was
+ * drawn on, so a switch left on sends nothing.
  */
 final readonly class TermsForm
 {
@@ -61,31 +63,84 @@ final readonly class TermsForm
     public const array FOLLOWED = [self::CLOSES, self::CANCEL, self::FEE];
 
     /**
-     * The values the change form carries as drawn, by field: the hours or the fee's percent as text, empty
-     * for the setting.
+     * The values the change form carries as drawn, by field: the hours or the fee's percent as text. A term
+     * the record leaves to the setting is the value in force, as the group draws it, so a row left as drawn
+     * is not sent and stays the setting's; empty where no terms in force are given. Where the group draws
+     * the switch, whether it was drawn on, `1` or `0` ({@see FOLLOWS}), is carried too.
      *
      * @param  ?int  $closes  The hours before the start registration closes.
      * @param  ?int  $cancel  The hours of the full refund.
      * @param  ?int  $fee  The cancellation fee after them, in whole percent.
+     * @param  ?TermsInForce  $inForce  The terms in force, drawn in a row the record does not state; null for none.
+     * @param  ?bool  $follows  Whether the switch was drawn on; null where the form draws it from elsewhere.
      * @return array<string, string>
      */
-    public static function drawn(?int $closes, ?int $cancel, ?int $fee): array
+    public static function drawn(?int $closes, ?int $cancel, ?int $fee, ?TermsInForce $inForce = null, ?bool $follows = null): array
     {
-        $text = static fn (?int $value): string => $value === null ? '' : (string) $value;
+        $text = static fn (?int $value, string $field): string => ($value ?? $inForce?->values[$field]) === null ? '' : (string) ($value ?? $inForce?->values[$field]);
+        $drawn = [self::CLOSES => $text($closes, self::CLOSES), self::CANCEL => $text($cancel, self::CANCEL), self::FEE => $text($fee, self::FEE)];
 
-        return [self::CLOSES => $text($closes), self::CANCEL => $text($cancel), self::FEE => $text($fee)];
+        return $follows === null ? $drawn : $drawn + [self::FOLLOWS => $follows ? '1' : '0'];
+    }
+
+    /**
+     * Whether a record follows the organization's settings in every term, as the group draws its switch:
+     * none of its deadlines or its fee stated, switching pricing level allowed with no hours of its own, and
+     * no materials fee of its own.
+     *
+     * @param  ?int  $closes  The hours before the start registration closes.
+     * @param  ?int  $cancel  The hours of the full refund.
+     * @param  ?int  $fee  The cancellation fee after them, in whole percent.
+     * @param  ?int  $changeHours  The hours of switching pricing level the record states.
+     * @param  ?bool  $changeAllowed  Whether it allows switching; null where the answer left it out, read as allowed.
+     * @param  ?bool  $keepsFee  Whether a cancel keeps the materials fee; null for the setting.
+     */
+    public static function follows(?int $closes, ?int $cancel, ?int $fee, ?int $changeHours, ?bool $changeAllowed, ?bool $keepsFee): bool
+    {
+        return $closes === null && $cancel === null && $fee === null && $changeHours === null && $changeAllowed !== false && $keepsFee === null;
     }
 
     /**
      * The value the change form carries as drawn for the switch of pricing level: the hours as text, {@see NONE}
-     * where the record allows no switching, and empty where it follows the setting.
+     * where the record allows no switching; where it follows the setting, the setting in force as the group
+     * draws it, the hours or {@see NONE}, and empty where no terms in force are given.
      *
      * @param  ?int  $hours  The hours the record states; null for none.
      * @param  ?bool  $allowed  Whether it allows switching; null where the answer left it out, read as allowed.
+     * @param  ?TermsInForce  $inForce  The terms in force; null for none.
      */
-    public static function changeDrawn(?int $hours, ?bool $allowed): string
+    public static function changeDrawn(?int $hours, ?bool $allowed, ?TermsInForce $inForce = null): string
     {
-        return $allowed === false ? self::NONE : ($hours === null ? '' : (string) $hours);
+        return match (true) {
+            $allowed === false => self::NONE,
+            $hours !== null => (string) $hours,
+            $inForce === null => '',
+            default => $inForce->values[self::CHANGE] === null ? self::NONE : (string) $inForce->values[self::CHANGE],
+        };
+    }
+
+    /**
+     * The value the change form carries as drawn for the tick Refund materials fee: `1` kept, `0` refunded;
+     * where the record follows the setting, the setting in force, and empty where no terms in force are given.
+     *
+     * @param  ?bool  $keepsFee  Whether the record's cancel keeps the fee; null for the setting.
+     * @param  ?TermsInForce  $inForce  The terms in force; null for none.
+     */
+    public static function keepsFeeDrawn(?bool $keepsFee, ?TermsInForce $inForce = null): string
+    {
+        $shown = $keepsFee ?? $inForce?->keepsFee;
+
+        return $shown === null ? '' : ($shown ? '1' : '0');
+    }
+
+    /**
+     * Whether the change form was drawn with the switch on, so that the switch left on sends nothing.
+     *
+     * @param  ?array<string, mixed>  $drawn  What the change form carries as drawn; null for a new record.
+     */
+    private static function drawnFollowing(?array $drawn): bool
+    {
+        return $drawn !== null && ($drawn[self::FOLLOWS] ?? null) === '1';
     }
 
     /**
@@ -150,7 +205,7 @@ final readonly class TermsForm
                 $send[$field] = $value === null || $field === self::FEE ? $value : $value * TimeBefore::HOUR;
             }
         }
-        if ($follows) {
+        if ($follows && ! self::drawnFollowing($drawn)) {
             foreach (self::FOLLOWED as $field) {
                 $was = $drawn === null ? null : ($drawn[$field] ?? null);
                 if ($drawn === null || (is_string($was) && $was !== '')) {
@@ -184,7 +239,7 @@ final readonly class TermsForm
     {
         $was = $drawn === null ? null : ($drawn[PricingLevelForm::KEEPS_FEE] ?? null);
         if ($request->request->get(self::FOLLOWS) === '1') {
-            return $drawn === null || (is_string($was) && $was !== '') ? null : Omitted::Field;
+            return $drawn === null || (! self::drawnFollowing($drawn) && is_string($was) && $was !== '') ? null : Omitted::Field;
         }
         $now = FormInput::text($request, PricingLevelForm::KEEPS_FEE);
         if (($now !== '1' && $now !== '0') || ($drawn !== null && is_string($was) && $was === $now)) {
@@ -210,6 +265,9 @@ final readonly class TermsForm
     private static function changeToSend(Request $request, ?array $drawn, array &$faults, bool $follows, bool $own): array
     {
         if ($follows) {
+            if (self::drawnFollowing($drawn)) {
+                return [Omitted::Field, null];
+            }
             $now = '';
         } else {
             if (! TimeBefore::sent($request, self::CHANGE)) {

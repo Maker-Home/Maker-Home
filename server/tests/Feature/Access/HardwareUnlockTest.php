@@ -8,6 +8,7 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Hardware\CannotUnlockReason;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\Sessions\SessionRegistration;
 use App\Models\Access\AccessRecord;
@@ -142,6 +143,20 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertSame('noLatch', $this->callOperation('GET', '/api/v1/hardware/'.$display, headers: $as)->json('cannotUnlockReason'));
         $this->unlock($display, 600, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->lock($display, $as)->assertStatus(404);
+    }
+
+    public function test_a_piece_at_a_tool_out_of_service_is_refused_the_unlock_as_the_access_decision_refuses_the_tool(): void
+    {
+        $admin = $this->manager();
+        $tool = $this->tool($admin['headers']);
+        $reader = $this->readerAt($admin['headers'], 'tool', $tool);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$tool.'/takeOutOfService', ['reason' => 'Sample repair'], $admin['headers'])->assertStatus(200);
+
+        $this->unlock($reader['id'], 600, $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'cannotUnlock')
+            ->assertJsonPath('error.message', CannotUnlockReason::OutOfService->words());
+
+        $this->assertNull(DB::table('hardware')->where('public_id', $reader['id'])->value('unlock_ends_at'));
+        $this->assertNull($this->askUnlock($reader['key'])->assertStatus(200)->json('unlockedUntil'), 'Its reader is told it stays locked.');
     }
 
     public function test_a_time_under_5_seconds_or_over_the_limit_is_refused(): void

@@ -50,6 +50,22 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page->assertSee('<label class="form-label" for="bar-until">To</label>', false)->assertDontSee('data-testid="runFilters"', false);
     }
 
+    public function test_the_billing_runs_offer_only_the_presets_of_at_most_ninety_two_days(): void
+    {
+        $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
+        $this->signInHolding(self::TREASURER);
+        $this->api->respond('GET', '/api/v1/billingRuns', 200, A::list([]));
+
+        $pill = (string) $this->get('/admin/billing/runs')->assertOk()->getContent();
+
+        preg_match_all('#name="datePreset" value="([A-Za-z0-9]*)"#', $pill, $modes);
+        $this->assertSame(['today', 'yesterday', 'last', 'weekToDate', 'monthToDate', 'quarterToDate', 'thisWeek', 'thisMonth', 'thisQuarter', 'lastWeek', 'lastMonth', 'lastQuarter', 'quarter', ''], $modes[1]);
+        preg_match_all('#<option value="(Days|Weeks|Months|Years)"#', $pill, $units);
+        $this->assertSame(['Days', 'Weeks', 'Months'], $units[1], 'Last offers no unit longer than the list takes.');
+        preg_match_all('#<option value="(?:Days|Weeks|Months)" data-most="(\d+)"#', $pill, $most);
+        $this->assertSame(['92', '13', '2'], $most[1], 'Last\'s number is held, unit by unit, to no more days than the list takes.');
+    }
+
     public function test_the_billing_runs_take_the_days_set_with_no_line_and_show_a_refusal_of_them_above_the_rows(): void
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));

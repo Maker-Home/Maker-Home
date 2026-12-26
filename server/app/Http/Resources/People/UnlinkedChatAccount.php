@@ -11,14 +11,14 @@ use App\Support\People\UnlinkedChatAccountView;
 
 /**
  * An account an admin untied from the person by hand at a chat transport (SLK-2): the
- * match by email never ties it to them again, and tying the same account by hand (tieChatAccount) is
+ * match by email never ties it to them again, and tying the same account by hand (setPersonChatAccount) is
  * what clears it.
  */
 #[Example(['account' => 'U0SAMPLE42'])]
 final readonly class UnlinkedChatAccount
 {
     /**
-     * @param  Reference  $plugin  The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.
+     * @param  Reference  $plugin  The message transport it was untied at, the path's `pluginId` of `setPersonChatAccount`.
      * @param  string  $account  The transport's own id for the account.
      */
     public function __construct(

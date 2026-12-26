@@ -50,7 +50,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->assertSame(['Today', 'Yesterday', 'Last', 'Week', 'Month', 'Quarter', 'Year', 'This week', 'This month', 'This quarter', 'This year', 'Last week', 'Last month', 'Last quarter', 'Last year', 'Quarter', 'Custom range'], $modes[2]);
         $this->assertMatchesRegularExpression('#value="last" data-mh-range-last data-days="Feb 14 – Mar 15"\s+checked#', $pill, 'A count the address holds chooses Last.');
         $this->assertStringContainsString('name="raisedPresetCount" value="30"', $pill);
-        $this->assertMatchesRegularExpression('#<option value="Days"\s+selected>Days</option>#', $pill);
+        $this->assertMatchesRegularExpression('#<option value="Days" data-most="999"\s+selected>Days</option>#', $pill);
         foreach (['Period to date', 'This period', 'Previous period'] as $heading) {
             $this->assertStringContainsString('<legend class="mh-bar__mode-heading">'.$heading.'</legend>', $pill);
         }
@@ -111,7 +111,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
         $this->assertStringContainsString('>Created: Last 2 weeks<', $pill);
         $this->assertStringContainsString('name="raisedPresetCount" value="2"', $pill);
-        $this->assertMatchesRegularExpression('#<option value="Weeks"\s+selected>Weeks</option>#', $pill);
+        $this->assertMatchesRegularExpression('#<option value="Weeks" data-most="999"\s+selected>Weeks</option>#', $pill);
         $this->assertMatchesRegularExpression('#data-testid="rangeDays"\s*>Mar 2 – Mar 15<#', $pill);
     }
 

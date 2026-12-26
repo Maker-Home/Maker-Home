@@ -995,11 +995,11 @@ enum Permission: string
     /** View broadcasts. */
     case MessagesBroadcastView = 'messages.broadcast.view';
 
-    /** Link a person's chat account. */
-    case MessagesChatAccountCreate = 'messages.chatAccount.create';
-
     /** Unlink a person's chat account. */
     case MessagesChatAccountDelete = 'messages.chatAccount.delete';
+
+    /** Link a person's chat account. */
+    case MessagesChatAccountEdit = 'messages.chatAccount.edit';
 
     /** View chat channels. */
     case MessagesChatChannelView = 'messages.chatChannel.view';

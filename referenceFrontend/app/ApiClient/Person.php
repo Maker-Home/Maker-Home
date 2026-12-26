@@ -49,7 +49,7 @@ final readonly class Person
      * @param  Suspension|null  $suspension  The suspension that holds now.
      * @param  \DateTimeImmutable|null  $createdAt  When the record was made.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed.
-     * @param  list<UnlinkedChatAccount>|null  $unlinkedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
+     * @param  list<UnlinkedChatAccount>|null  $unlinkedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (setPersonChatAccount) clears that. Of the class of the record of their messages.
      * @param  list<ProfileFieldValue>|null  $profileFields  Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order.
      * @param  list<ProfileFieldValue>|null  $adminFields  Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order.
      * @param  bool|null  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read.

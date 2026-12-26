@@ -27,7 +27,7 @@ use App\Enums\Notifications\LinkedBy;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\People\SignInAddressResult;
-use App\Http\Requests\ChatAccounts\TieChatAccountRequest;
+use App\Http\Requests\ChatAccounts\SetPersonChatAccountRequest;
 use App\Http\Requests\Messages\ChangeNotificationRequest;
 use App\Http\Requests\Messages\ListNotificationsRequest;
 use App\Http\Requests\Messages\PreviewNotificationRequest;
@@ -145,7 +145,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, ListNotificationsRequest::class, ReadNotificationNeighborsRequest::class, ChangeNotificationRequest::class, PreviewNotificationRequest::class, SendNotificationTestRequest::class, TieChatAccountRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, ListNotificationsRequest::class, ReadNotificationNeighborsRequest::class, ChangeNotificationRequest::class, PreviewNotificationRequest::class, SendNotificationTestRequest::class, SetPersonChatAccountRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
         $this->actors->actAs(FakeActorContext::person());

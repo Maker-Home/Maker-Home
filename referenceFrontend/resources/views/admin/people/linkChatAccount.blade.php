@@ -3,7 +3,7 @@
     $transports, those that take a link now, each named with the account it replaces where $linked holds
     one, and the account's id on it. It is a form's own page (<x-modal-page>): the Channels card opens it in
     a modal, and it is a page of its own with script off. A refusal comes back here with the server's words
-    and what was typed. Where the chat services could not be read ($transportsRefusal), or none takes a
+    and what was typed. It carries the person's version tag it was drawn with. Where the chat services could not be read ($transportsRefusal), or none takes a
     link, the page says so and draws no form.
 --}}
 @use('App\Http\Controllers\Admin\People\ShowLinkChatAccount')
@@ -21,10 +21,10 @@
             <p data-testid="noChatTransport">No chat service can link accounts right now.</p>
         @endif
     @else
-        <x-modal-page operation="tieChatAccount" :title="ShowLinkChatAccount::TITLE" id="chatAccount" testid="linkChatAccountForm" save="Link"
+        <x-modal-page operation="setPersonChatAccount" :title="ShowLinkChatAccount::TITLE" id="chatAccount" testid="linkChatAccountForm" save="Link"
                       :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::MESSAGES"
                       :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
-                      :refusal="$faults->refusalFor($form)">
+                      :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $person->etag)">
             <x-slot:line>{{ $person->displayName }}</x-slot:line>
             @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
             <x-field id="chatAccount-pluginId" field="pluginId" label="Chat service" type="select" required :error="$fault">

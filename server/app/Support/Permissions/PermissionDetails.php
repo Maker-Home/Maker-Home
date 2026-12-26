@@ -401,7 +401,7 @@ final readonly class PermissionDetails
         'messages.announcement.create' => 'Post announcements',
         'messages.broadcast.cancelSend' => 'Cancel a broadcast\'s send',
         'messages.broadcast.send' => 'Send a broadcast',
-        'messages.chatAccount.create' => 'Link a person\'s chat account',
+        'messages.chatAccount.edit' => 'Link a person\'s chat account',
         'messages.chatAccount.delete' => 'Unlink a person\'s chat account',
         'messages.document.mine.view' => 'View the documents meant for them',
         'messages.document.view' => 'View every document',

@@ -37,13 +37,15 @@
         \App\Support\Admin\Sessions\PricingLevelForm::FIELD => \App\Support\Admin\Sessions\PricingLevelForm::signatureOf($program->pricingLevels),
         ProgramInput::LENGTH => $program->lengthSeconds === null ? '' : (string) intdiv($program->lengthSeconds, ProgramInput::MINUTE),
         'seats' => $program->seats === null ? '' : (string) $program->seats,
-        \App\Support\Admin\Sessions\TermsForm::CHANGE => \App\Support\Admin\Sessions\TermsForm::changeDrawn(\App\Support\Kit\TimeBefore::hoursOf($program->pricingLevelChangeSecondsBefore), $program->pricingLevelChangeAllowed),
-        \App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE => $program->keepsMaterialsFee === null ? '' : ($program->keepsMaterialsFee ? '1' : '0'),
+        \App\Support\Admin\Sessions\TermsForm::CHANGE => \App\Support\Admin\Sessions\TermsForm::changeDrawn(\App\Support\Kit\TimeBefore::hoursOf($program->pricingLevelChangeSecondsBefore), $program->pricingLevelChangeAllowed, \App\Support\Admin\Sessions\TermsInForce::of($program->effectiveTerms)),
+        \App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE => \App\Support\Admin\Sessions\TermsForm::keepsFeeDrawn($program->keepsMaterialsFee, \App\Support\Admin\Sessions\TermsInForce::of($program->effectiveTerms)),
         ProgramInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\SessionNamed $category): string => $category->id, $program->categories)),
         ProgramInput::SESSION_REVIEWS => $program->reviewsAsked === null ? '' : ($program->reviewsAsked ? '1' : '0'),
         ProgramInput::ROSTER_TYPE => $program->rosterType,
         ProgramInput::REGISTRATION => $program->registration->value,
-        ...\App\Support\Admin\Sessions\TermsForm::drawn(\App\Support\Kit\TimeBefore::hoursOf($program->registrationClosesSecondsBefore), \App\Support\Kit\TimeBefore::hoursOf($program->cancelSecondsBefore), $program->cancellationFeePercent),
+        ...\App\Support\Admin\Sessions\TermsForm::drawn(\App\Support\Kit\TimeBefore::hoursOf($program->registrationClosesSecondsBefore), \App\Support\Kit\TimeBefore::hoursOf($program->cancelSecondsBefore), $program->cancellationFeePercent,
+            \App\Support\Admin\Sessions\TermsInForce::of($program->effectiveTerms), \App\Support\Admin\Sessions\TermsForm::follows(\App\Support\Kit\TimeBefore::hoursOf($program->registrationClosesSecondsBefore),
+                \App\Support\Kit\TimeBefore::hoursOf($program->cancelSecondsBefore), $program->cancellationFeePercent, \App\Support\Kit\TimeBefore::hoursOf($program->pricingLevelChangeSecondsBefore), $program->pricingLevelChangeAllowed, $program->keepsMaterialsFee)),
     ];
     $certificationIds = static fn (?array $named): array => array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->id, $named ?? []);
     $seesCertifications = $fieldsPerson->mayCall('listCertifications');

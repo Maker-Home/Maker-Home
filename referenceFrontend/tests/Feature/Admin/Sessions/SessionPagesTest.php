@@ -160,6 +160,28 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $this->assertStringContainsString('A session of a class is not published without one.', $html);
     }
 
+    public function test_a_sessions_term_left_to_the_settings_is_drawn_as_the_value_in_force_and_left_as_drawn_is_not_sent(): void
+    {
+        $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
+        $this->scriptChoices();
+        $general = self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening',
+            'registrationClosesSecondsBefore' => 0, 'cancellationFeePercent' => 100,
+            'effectiveTerms' => ['registrationClosesSecondsBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelSecondsBefore' => 259200, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false]]);
+        unset($general['cancelSecondsBefore']);
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $general);
+        $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $general);
+
+        $html = (string) $this->get('/admin/sessions/'.self::EVENT)->getContent();
+        $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'programId' => 'none',
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => '',
+            'registrationClosesHoursBefore' => '0', 'cancelHoursBefore' => '72', 'cancellationFeePercent' => '100'];
+        $this->patch('/admin/sessions/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::EVENT_TAG,
+            'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'days'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '100']);
+
+        $this->assertStringContainsString('name="drawn[cancelHoursBefore]" value="72"', $html, 'A term the session leaves to the settings is drawn as the value in force.');
+        $this->assertSame([['registrationClosesSecondsBefore' => 172800]], array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body'), 'The term left as drawn stays the settings\'.');
+    }
+
     public function test_a_published_event_is_saved_or_canceled_and_never_published_again(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
@@ -171,6 +193,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
 
         $page->assertDontSee('data-testid="publishBox"', false)->assertSee('data-testid="save"', false)->assertDontSee('>Move</a>', false)->assertSee('data-testid="cancelBox"', false);
         $page->assertSee('Moved after it was published')->assertSee('The room was needed.')->assertSee('data-testid="moveReason"', false)->assertSee('data-testid="programLink"', false);
+        $this->assertMatchesRegularExpression('#Moved <time datetime="[^"]+">[^<]+</time>\.</p>#', (string) $page->getContent(), 'The sentence closes on its full stop, with no space before it.');
         $page->assertDontSee('name="private"', false);
     }
 

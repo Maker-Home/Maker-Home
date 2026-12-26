@@ -37,6 +37,9 @@ final readonly class UpcomingRenewalList
     /** How many days on from today the list runs where its address sets no last day. */
     public const int DAYS_ON = 30;
 
+    /** The most days the operation takes a range to span, both ends included. */
+    public const int MOST_DAYS = 92;
+
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationDays  $days  Today.
@@ -55,7 +58,7 @@ final readonly class UpcomingRenewalList
             routeName: self::ROUTE,
             operation: self::OPERATION,
             filters: [
-                ListFilter::days('from', 'until', 'Due')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
+                ListFilter::days('from', 'until', 'Due')->throughLastDay()->withPreset('datePreset', self::MOST_DAYS)->shownFromStart(),
             ],
         );
     }

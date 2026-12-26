@@ -32,7 +32,7 @@ final readonly class DiscountCodeWithClaims
      * @param  bool  $appliesByItself  Whether it applies to people with that affiliation with no code typed.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
-     * @param  list<DiscountCodeClaim>  $claims  Its claims not released, the newest first, at most 200.
+     * @param  list<DiscountCodeClaim>|null  $claims  Its claims not released, the newest first, at most 200: given to a caller who may view the code or its claims, and left out for one who may only change or end it.
      */
     public function __construct(
         public string $id,
@@ -53,7 +53,7 @@ final readonly class DiscountCodeWithClaims
         public bool $appliesByItself,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
-        public array $claims,
+        public ?array $claims,
     ) {}
 
     /**
@@ -84,7 +84,7 @@ final readonly class DiscountCodeWithClaims
             appliesByItself: Decode::asBool(Decode::field($data, 'appliesByItself')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
-            claims: array_map(static fn (mixed $item): DiscountCodeClaim => DiscountCodeClaim::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'claims'))),
+            claims: ($data['claims'] ?? null) === null ? null : array_map(static fn (mixed $item): DiscountCodeClaim => DiscountCodeClaim::fromArray(Decode::asObject($item)), Decode::asList($data['claims'] ?? null)),
         );
     }
 
@@ -114,7 +114,7 @@ final readonly class DiscountCodeWithClaims
         $fields['appliesByItself'] = $this->appliesByItself;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
-        $fields['claims'] = array_map(static fn (DiscountCodeClaim $item): array => $item->toArray(), $this->claims);
+        $fields['claims'] = $this->claims === null ? null : array_map(static fn (DiscountCodeClaim $item): array => $item->toArray(), $this->claims);
 
         return $fields;
     }

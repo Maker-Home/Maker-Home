@@ -85,7 +85,7 @@ final class HolderCallers
      *
      * @var list<string>
      */
-    public const array MESSAGES_EDIT = ['messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.send', 'messages.broadcast.view', 'messages.chatAccount.create', 'messages.chatAccount.delete', 'messages.chatTransport.view', 'messages.directorySync.view', 'messages.document.view', 'messages.mailingList.view', 'messages.mailingListMember.view', 'messages.message.view', 'messages.messageTransport.view', 'messages.notification.view', 'messages.notificationPreference.view', 'messages.textConsent.delete', 'messages.textConsent.view'];
+    public const array MESSAGES_EDIT = ['messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.send', 'messages.broadcast.view', 'messages.chatAccount.delete', 'messages.chatAccount.edit', 'messages.chatTransport.view', 'messages.directorySync.view', 'messages.document.view', 'messages.mailingList.view', 'messages.mailingListMember.view', 'messages.message.view', 'messages.messageTransport.view', 'messages.notification.view', 'messages.notificationPreference.view', 'messages.textConsent.delete', 'messages.textConsent.view'];
 
     /** @var array<string, string> The token of each column made once, by column. */
     private array $tokens = [];

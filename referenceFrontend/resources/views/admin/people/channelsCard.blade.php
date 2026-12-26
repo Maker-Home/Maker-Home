@@ -3,7 +3,7 @@
     the API answered the contact points (of the profile class): the channel, or the chat service for a chat
     account, the address, Working or Not working with the reason, and how a chat account was linked. Link
     chat account opens its form in a modal, and each chat account's row has Unlink, behind an "are you
-    sure"; each is drawn disabled for a caller who may not make its call (tieChatAccount, removeChatAccount). The card is the
+    sure"; each is drawn disabled for a caller who may not make its call (setPersonChatAccount, removeChatAccount). The card is the
     part personChannels, drawn empty and hidden where there is no card, which the link's save and Unlink
     redraw in place (PersonMessagesReader::CHANNELS), a refusal in the card.
 --}}
@@ -26,7 +26,7 @@
     <section id="personChannels" data-mh-part class="card" aria-labelledby="channelsTitle" data-testid="channels">
         <div class="card-header">
             <h2 class="card-title" id="channelsTitle">Channels</h2>
-            <div class="card-actions"><x-button small :href="route('admin.people.chatAccounts.create', ['personId' => $person->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS" testid="linkChatAccount" operation="tieChatAccount">Link chat account</x-button></div>
+            <div class="card-actions"><x-button small :href="route('admin.people.chatAccounts.create', ['personId' => $person->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS" testid="linkChatAccount" operation="setPersonChatAccount">Link chat account</x-button></div>
         </div>
         @if ($faults->refusalFor('chatAccount') !== null)
             <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'chatAccount'])</div>

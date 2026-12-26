@@ -56,6 +56,7 @@ final readonly class BarRange
      * @param  string  $lastDays  The days Last covers today at its number and unit.
      * @param  list<BarRangeQuarter>  $quarters  The quarters Quarter offers, the latest first.
      * @param  bool  $quarter  Whether Quarter is chosen: the address's days are one of its quarters.
+     * @param  array<string, int>  $units  The units Last offers, as a preset spells them, each with the most its number may be there, so no count covers more days than the operation takes.
      */
     public function __construct(
         public ?string $field,
@@ -71,7 +72,16 @@ final readonly class BarRange
         public string $lastDays = '',
         public array $quarters = [],
         public bool $quarter = false,
+        public array $units = DatePreset::MOST_COUNTS,
     ) {}
+
+    /**
+     * The most Last's number may be at its unit as drawn.
+     */
+    public function mostCount(): int
+    {
+        return $this->units[$this->unit] ?? DatePreset::MOST_COUNT;
+    }
 
     /**
      * The modes of one group, in their order.

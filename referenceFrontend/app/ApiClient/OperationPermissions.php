@@ -570,7 +570,7 @@ final class OperationPermissions
         'setPersonNotificationPreference' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'beginPhoneConfirmation' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'answerPhoneConfirmation' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
-        'tieChatAccount' => ['permission' => PermissionKey::MessagesChatAccountCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'setPersonChatAccount' => ['permission' => PermissionKey::MessagesChatAccountEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'removeChatAccount' => ['permission' => PermissionKey::MessagesChatAccountDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readPersonTextConsent' => ['permission' => PermissionKey::MessagesTextConsentView, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'setTextConsent' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],

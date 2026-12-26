@@ -201,7 +201,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[Visibility(VisibilityClass::Admin)]
     public \DateTimeInterface $updatedAt;
 
-    /** @var list<UnlinkedChatAccount> The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages. */
+    /** @var list<UnlinkedChatAccount> The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (setPersonChatAccount) clears that. Of the class of the record of their messages. */
     #[Visibility(VisibilityClass::Messages)]
     public array $unlinkedChatAccounts;
 

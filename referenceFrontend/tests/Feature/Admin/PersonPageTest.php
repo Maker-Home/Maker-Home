@@ -372,7 +372,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_the_messages_section_reads_the_messages_with_the_person_and_shows_them_and_the_channels(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesChatAccountEdit, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'contactPoints' => [
                 ['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => false, 'suppressionReason' => 'bounced', 'linkedBy' => null],
@@ -466,15 +466,15 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_chat_account_is_linked_from_its_own_form_at_a_service_that_takes_links_and_a_taken_one_comes_back_to_the_form(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountEdit, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->always('GET', '/api/v1/chatTransports', 200, self::page([
             self::chatTransport('OtherCha', 'Another chat', true),
             self::chatTransport(self::TRANSPORT, 'Sample chat', true),
             self::chatTransport('OffChatO', 'Disabled chat', false),
         ]));
-        $this->api->respond('POST', self::PERSON.'/chatAccounts', 201, ['plugin' => ['id' => self::TRANSPORT, 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'account' => 'U0SAMPLE01']);
-        $this->api->respond('POST', self::PERSON.'/chatAccounts', 409, self::refusal('chatAccountTaken', 'Another person already holds that chat account.'));
+        $this->api->respond('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+        $this->api->respond('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 409, self::refusal('chatAccountTaken', 'Another person already holds that chat account.'));
         $form = self::PAGE.'/chat-accounts/new';
 
         $page = $this->get($form)->assertOk();
@@ -490,15 +490,30 @@ final class PersonPageTest extends AdminTestCase
         $page->assertSee('>Another chat</option>', false)->assertDontSee('Disabled chat');
         $again->assertSee('Another person already holds that chat account.')->assertSee('value="U0SAMPLE02"', false);
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*selected#', (string) $again->getContent());
-        $this->assertSame(['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'], $this->api->callsTo('POST', self::PERSON.'/chatAccounts')[0]['body']);
-        $this->assertArrayNotHasKey('If-Match', $this->api->callsTo('POST', self::PERSON.'/chatAccounts')[0]['headers'], 'A link adds to the person\'s set of accounts, and takes no tag.');
-        $this->assertCount(2, $this->api->callsTo('POST', self::PERSON.'/chatAccounts'), 'A form with no service reaches no address.');
+        $this->assertSame(['account' => 'U0SAMPLE01'], $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT)[0]['body']);
+        $this->assertSame(self::PERSON_TAG, $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT)[0]['headers']['If-Match'] ?? null, 'A link goes with the person\'s tag the form was drawn with.');
+        $page->assertSee('name="etag" value="'.e(self::PERSON_TAG).'"', false);
+        $this->assertCount(2, $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT), 'A form with no service reaches no address.');
         self::assertEveryFormCarriesTheToken($page);
+    }
+
+    public function test_a_link_over_a_change_made_since_is_refused_in_the_servers_words_and_keeps_the_tag_it_was_sent_with(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountEdit, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => '"r1111111111111111111111111111111a"']));
+        $this->api->always('GET', '/api/v1/chatTransports', 200, self::page([self::chatTransport(self::TRANSPORT, 'Sample chat', true)]));
+        $this->api->respond('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 412, self::refusal('changedSinceRead', 'Someone changed this person since you opened it.'));
+        $form = self::PAGE.'/chat-accounts/new';
+
+        $this->post(self::PAGE.'/chat-accounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
+        $again = $this->get($form)->assertOk();
+
+        $again->assertSee('Someone changed this person since you opened it.')->assertSee('name="etag" value="'.e(self::PERSON_TAG).'"', false);
     }
 
     public function test_where_no_chat_service_takes_a_link_the_form_says_so_and_draws_no_form(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountEdit, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->respond('GET', '/api/v1/chatTransports', 200, self::page([self::chatTransport(self::TRANSPORT, 'Sample chat', false)]));
 
@@ -510,7 +525,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_chat_account_is_unlinked_from_the_messages_tab_and_a_refusal_is_shown_there(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountEdit, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->respond('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->respond('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 404, self::refusal('notFound', 'That was not found.'));
@@ -808,7 +823,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_unlink_moves_the_persons_tag_so_it_redraws_the_form_with_the_new_tag(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit, PermissionKey::MessagesChatAccountEdit, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $moved = '"r77777777777777777777777777777777"';
         $this->api->respond('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => $moved]));
@@ -822,8 +837,8 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_chat_account_linked_from_the_modal_and_unlinked_redraws_the_channels_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
-        $this->api->respond('POST', self::PERSON.'/chatAccounts', 201, ['plugin' => ['id' => self::TRANSPORT, 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'account' => 'U0SAMPLE01']);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountEdit, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->api->respond('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->respond('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));

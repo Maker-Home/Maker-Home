@@ -22,8 +22,14 @@ final readonly class DatePreset
     /** The units of a count, as a value spells them, with the words the bar says for each. */
     public const array COUNT_UNITS = ['Days' => 'days', 'Weeks' => 'weeks', 'Months' => 'months', 'Years' => 'years'];
 
+    /** The most a count of each unit may be, as a value spells the unit, where a list takes any span. */
+    public const array MOST_COUNTS = ['Days' => self::MOST_COUNT, 'Weeks' => self::MOST_COUNT, 'Months' => self::MOST_COUNT, 'Years' => self::MOST_COUNT];
+
     /** The periods of a preset by period, as a value spells them. */
     public const array PERIODS = ['Week', 'Month', 'Quarter', 'Year'];
+
+    /** The most days one of each unit or period can cover, as a value spells it. */
+    private const array LONGEST_DAYS = ['Days' => 1, 'Weeks' => 7, 'Months' => 31, 'Years' => 366, 'Week' => 7, 'Month' => 31, 'Quarter' => 92, 'Year' => 366];
 
     /**
      * @param  string  $value  The value, as the operation takes it.
@@ -76,6 +82,38 @@ final readonly class DatePreset
     public static function count(string $count, string $unit): ?self
     {
         return preg_match('/^[1-9][0-9]{0,2}$/', $count) === 1 ? self::tryParse('last'.$count.$unit) : null;
+    }
+
+    /**
+     * The most days the preset can cover, whatever day it is read on, both ends included: 1 for today, 31
+     * for a month, 92 for a quarter, 366 for a year, and a count's number times its unit's most.
+     */
+    public function longestDays(): int
+    {
+        return $this->unit === '' ? 1 : self::LONGEST_DAYS[$this->unit] * $this->count;
+    }
+
+    /**
+     * The most a count of each unit may be where a list takes at most `$mostDays` days, so that no count
+     * can cover more: 92 days take 92 days, 13 weeks or 2 months. A unit of which not one fits is left out.
+     *
+     * @param  ?int  $mostDays  The most days the list takes; null where it takes any.
+     * @return array<string, int> The most count, by the unit as a value spells it.
+     */
+    public static function mostCounts(?int $mostDays): array
+    {
+        if ($mostDays === null) {
+            return self::MOST_COUNTS;
+        }
+        $most = [];
+        foreach (array_keys(self::MOST_COUNTS) as $unit) {
+            $count = min(self::MOST_COUNT, intdiv($mostDays, self::of('last1'.$unit)->longestDays()));
+            if ($count > 0) {
+                $most[$unit] = $count;
+            }
+        }
+
+        return $most;
     }
 
     /**

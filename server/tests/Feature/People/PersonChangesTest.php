@@ -146,6 +146,17 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertFalse($this->stored(Person::class)->where('display_name', $name)->exists(), 'The answer holds a record the key may not be given, so the write behind it is rolled back.');
     }
 
+    public function test_a_refusal_of_a_postal_address_names_each_field_in_words_and_never_by_its_path(): void
+    {
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
+
+        $fields = $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Sample', 'postalAddress' => ['lines' => [str_repeat('x', 201)], 'city' => 'Sample City']], $as)->assertStatus(400)->json('error.fields');
+
+        $this->assertIsArray($fields);
+        $this->assertSame('The postal address line 1 field must not be greater than 200 characters.', $fields['postalAddress.lines.0'] ?? null);
+        $this->assertSame('The postal address region field is required when postal address is present.', $fields['postalAddress.region'] ?? null);
+    }
+
     public function test_create_person_refuses_an_undeclared_field_a_bad_shape_and_a_member(): void
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));

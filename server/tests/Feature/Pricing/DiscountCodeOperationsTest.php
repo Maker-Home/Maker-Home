@@ -177,6 +177,23 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $agree($second, false, 'after a release');
     }
 
+    public function test_a_change_and_an_end_answer_the_code_without_its_claims_to_a_caller_who_may_not_view_them(): void
+    {
+        $code = $this->pricing->shareCode(usesAllowed: 3);
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($code->code, $this->people->person(), $this->order(), $this->fixture->day(0))));
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeDelete]);
+        [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeEdit]);
+        $path = '/api/v1/discountCodes/'.$code->public_id;
+
+        $changed = $this->callOperationFromRead('PATCH', $path, ['usesAllowed' => 2], $as)->assertStatus(200)->assertJsonPath('usesAllowed', 2);
+        $seen = $this->callOperationFromRead('PATCH', $path, ['usesAllowed' => 3], $viewer)->assertStatus(200);
+        $ended = $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200);
+
+        $this->assertArrayNotHasKey('claims', (array) $changed->json(), 'A change answers no claims to a caller who may not view them.');
+        $this->assertArrayNotHasKey('claims', (array) $ended->json(), 'Nor does an end.');
+        $this->assertCount(1, (array) $seen->json('claims'), 'A caller who may view the code is given them.');
+    }
+
     public function test_a_code_is_read_with_its_claims_that_stand_and_whether_each_counts(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 3);

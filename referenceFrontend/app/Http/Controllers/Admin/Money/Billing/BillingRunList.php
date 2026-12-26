@@ -32,6 +32,9 @@ final readonly class BillingRunList
     /** How many days before today the list starts where its address sets no first day. */
     public const int DAYS_BACK = 6;
 
+    /** The most days the operation takes a range to span, both ends included. */
+    public const int MOST_DAYS = 92;
+
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationDays  $days  Today.
@@ -50,7 +53,7 @@ final readonly class BillingRunList
             routeName: self::ROUTE,
             operation: self::OPERATION,
             filters: [
-                ListFilter::days('from', 'until', 'Ran')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
+                ListFilter::days('from', 'until', 'Ran')->throughLastDay()->withPreset('datePreset', self::MOST_DAYS)->shownFromStart(),
             ],
         );
     }

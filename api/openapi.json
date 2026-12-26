@@ -3980,16 +3980,6 @@
                 "row": "broadcasts",
                 "column": "view"
             },
-            "messages.chatAccount.create": {
-                "area": "messages",
-                "group": "chatAccounts",
-                "resource": "chatAccount",
-                "action": "create",
-                "words": "Link a person's chat account",
-                "meaning": "Link a person's chat account",
-                "row": "chatAccounts",
-                "column": "create"
-            },
             "messages.chatAccount.delete": {
                 "area": "messages",
                 "group": "chatAccounts",
@@ -3999,6 +3989,16 @@
                 "meaning": "Unlink a person's chat account",
                 "row": "chatAccounts",
                 "column": "delete"
+            },
+            "messages.chatAccount.edit": {
+                "area": "messages",
+                "group": "chatAccounts",
+                "resource": "chatAccount",
+                "action": "edit",
+                "words": "Link a person's chat account",
+                "meaning": "Link a person's chat account",
+                "row": "chatAccounts",
+                "column": "edit"
             },
             "messages.chatChannel.view": {
                 "area": "messages",
@@ -106010,20 +106010,23 @@
                 }
             }
         },
-        "/api/v1/people/{personId}/chatAccounts": {
+        "/api/v1/people/{personId}/chatAccounts/{pluginId}": {
             "parameters": [
                 {
                     "$ref": "#/components/parameters/personId"
+                },
+                {
+                    "$ref": "#/components/parameters/pluginId"
                 }
             ],
-            "post": {
+            "put": {
                 "tags": [
                     "chatAccounts"
                 ],
-                "summary": "Tie a person to their account at a chat transport by hand, where the transport found none by matching their email address",
-                "description": "It takes the place of any account tied at that transport before, and clears a mark that the account was untied from them by hand. An account another person holds is refused, without saying who, and so is a transport that is off after it was on. The plugin the body names is the message transport, asked as a record of the path is; one that does not carry chat is not found. It answers the account tied, as the transport holds it now: a match the call was not let replace stands, so its account can differ from the one sent. Tying the account tied already answers it again, and changes nothing.",
-                "operationId": "tieChatAccount",
-                "x-permission": "messages.chatAccount.create",
+                "summary": "Set a person's account at a chat transport by hand, where the transport found none by matching their email address",
+                "description": "It takes the place of any account tied at that transport before, and clears a mark that the account was untied from them by hand. An account another person holds is refused, without saying who, and so is a transport that is off after it was on. The transport the path names is a plugin that carries chat; one that does not is not found. It takes the person's tag, since their record lists the account among the ways to reach them, and answers the person, whose ways to reach them show the account as the transport holds it now: a match the call was not let replace stands, so its account can differ from the one sent. Setting the account set already answers the person again, and changes nothing.",
+                "operationId": "setPersonChatAccount",
+                "x-permission": "messages.chatAccount.edit",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
                 "x-scopes": [
@@ -106032,7 +106035,8 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "none": "setMember"
+                    "of": "personId",
+                    "readOperationId": "readPerson"
                 },
                 "security": [
                     {
@@ -106048,7 +106052,14 @@
                 ],
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/idempotencyKey"
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
                     },
                     {
                         "$ref": "#/components/parameters/callerAddress"
@@ -106062,26 +106073,29 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/tieChatAccountRequest"
+                                "$ref": "#/components/schemas/setPersonChatAccountRequest"
                             }
                         }
                     }
                 },
                 "responses": {
-                    "201": {
-                        "description": "Made.",
+                    "200": {
+                        "description": "The answer.",
                         "headers": {
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/chatAccount"
+                                    "$ref": "#/components/schemas/person"
                                 }
                             }
                         }
@@ -106123,9 +106137,28 @@
                     "409": {
                         "description": "Conflict.",
                         "x-refusalCodes": [
-                            "idempotencyKeyReused",
-                            "idempotencyKeyInFlight",
                             "chatAccountTaken"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -106149,8 +106182,28 @@
                     "422": {
                         "description": "Refused by a rule.",
                         "x-refusalCodes": [
-                            "chatTransportOff",
-                            "unknownReference"
+                            "chatTransportOff"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -106178,17 +106231,7 @@
                         "$ref": "#/components/responses/unavailable"
                     }
                 }
-            }
-        },
-        "/api/v1/people/{personId}/chatAccounts/{pluginId}": {
-            "parameters": [
-                {
-                    "$ref": "#/components/parameters/personId"
-                },
-                {
-                    "$ref": "#/components/parameters/pluginId"
-                }
-            ],
+            },
             "delete": {
                 "tags": [
                     "chatAccounts"
@@ -148990,36 +149033,6 @@
                 ],
                 "description": "What a message travels on, as a notification names it: email to a person, a direct message at a chat transport, a post to a destination at a chat transport, or a text to a person's phone. The portal and the reader's display are channels the design names that have no transport here yet; each is one more case when it has. A text goes only to a number its owner confirmed and consented to texts at, and only for the notices MSG-9 names.\n\n- `email`: Email to a person.\n- `chatDirectMessage`: A direct message at a chat transport.\n- `chatChannel`: A post to a destination at a chat transport.\n- `text`: A text message to a person's phone, for the few notices that may use one (MSG-9)."
             },
-            "chatAccount": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "plugin",
-                    "account"
-                ],
-                "description": "A person's account at a chat transport, tied to them: the transport, and the account's own id there.",
-                "examples": [
-                    {
-                        "plugin": {
-                            "id": "Kq7m8sHd",
-                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                            "name": "Example Name"
-                        },
-                        "account": "U0SAMPLE42"
-                    }
-                ],
-                "properties": {
-                    "plugin": {
-                        "$ref": "#/components/schemas/reference",
-                        "description": "The message transport it is tied at, the body's `pluginId` of `tieChatAccount`.",
-                        "x-references": "plugin"
-                    },
-                    "account": {
-                        "type": "string",
-                        "description": "The transport's own id for the account."
-                    }
-                }
-            },
             "chatChannel": {
                 "type": "object",
                 "additionalProperties": false,
@@ -149169,7 +149182,7 @@
                     "takesTies",
                     "findsAccounts"
                 ],
-                "description": "A chat transport a person's account can be tied at, as a holder of the permission to tie one reads it: its id, the path's `pluginId` of `tieChatAccount`, its name and state, whether it takes a new tie now and whether it finds accounts by email itself.",
+                "description": "A chat transport a person's account can be tied at, as a holder of the permission to tie one reads it: its id, the path's `pluginId` of `setPersonChatAccount`, its name and state, whether it takes a new tie now and whether it finds accounts by email itself.",
                 "examples": [
                     {
                         "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
@@ -155634,8 +155647,7 @@
                     "affiliationType",
                     "appliesByItself",
                     "createdAt",
-                    "updatedAt",
-                    "claims"
+                    "updatedAt"
                 ],
                 "description": "A discount code with its claims that stand, as reading one code gives it: every fact of DiscountCode, and each claim not released, the newest first, at most 200, with whether it counts as a use, so an admin can see which orders hold its uses and free one an order holds for good.",
                 "examples": [
@@ -155803,7 +155815,11 @@
                         "items": {
                             "$ref": "#/components/schemas/discountCodeClaim"
                         },
-                        "description": "Its claims not released, the newest first, at most 200."
+                        "description": "Its claims not released, the newest first, at most 200: given to a caller who may view the code or its claims, and left out for one who may only change or end it.",
+                        "x-shownWith": [
+                            "money.discountCode.view",
+                            "money.discountCodeClaim.view"
+                        ]
                     }
                 }
             },
@@ -175943,7 +175959,7 @@
                         "items": {
                             "$ref": "#/components/schemas/unlinkedChatAccount"
                         },
-                        "description": "The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.",
+                        "description": "The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (setPersonChatAccount) clears that. Of the class of the record of their messages.",
                         "x-visibility": "messages"
                     },
                     "profileFields": {
@@ -205963,6 +205979,26 @@
                     }
                 }
             },
+            "setPersonChatAccountRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "account"
+                ],
+                "examples": [
+                    {
+                        "account": "U0SAMPLE42"
+                    }
+                ],
+                "properties": {
+                    "account": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The transport's own id for the person's account."
+                    }
+                }
+            },
             "setPersonLegalNameRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -211748,34 +211784,6 @@
                     }
                 }
             },
-            "tieChatAccountRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "pluginId",
-                    "account"
-                ],
-                "examples": [
-                    {
-                        "pluginId": "Pm3xR7cV",
-                        "account": "U0SAMPLE42"
-                    }
-                ],
-                "properties": {
-                    "pluginId": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9]{8}$",
-                        "minLength": 1,
-                        "description": "The message transport, a plugin that carries chat."
-                    },
-                    "account": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 200,
-                        "description": "The transport's own id for the person's account."
-                    }
-                }
-            },
             "timeEntry": {
                 "type": "object",
                 "additionalProperties": false,
@@ -212966,7 +212974,7 @@
                     "plugin",
                     "account"
                 ],
-                "description": "An account an admin untied from the person by hand at a chat transport: the match by email never ties it to them again, and tying the same account by hand (tieChatAccount) is what clears it.",
+                "description": "An account an admin untied from the person by hand at a chat transport: the match by email never ties it to them again, and tying the same account by hand (setPersonChatAccount) is what clears it.",
                 "examples": [
                     {
                         "plugin": {
@@ -212980,7 +212988,7 @@
                 "properties": {
                     "plugin": {
                         "$ref": "#/components/schemas/reference",
-                        "description": "The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.",
+                        "description": "The message transport it was untied at, the path's `pluginId` of `setPersonChatAccount`.",
                         "x-references": "plugin"
                     },
                     "account": {

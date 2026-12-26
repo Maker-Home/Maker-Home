@@ -38,10 +38,10 @@
                         <input type="radio" class="form-check-input" name="{{ $range->field }}" value="{{ \App\Support\Admin\Lists\BarRange::LAST }}" data-mh-range-last data-days="{{ $range->lastDays }}" @checked($range->last)>
                         <span>Last</span>
                     </label>
-                    <input type="number" class="form-control form-control-sm mh-bar__mode-count" name="{{ $range->field }}{{ \App\Support\Admin\Lists\BarRange::COUNT }}" value="{{ $range->count }}" min="1" max="{{ \App\Support\Admin\Lists\DatePreset::MOST_COUNT }}" step="1" inputmode="numeric" aria-label="Number" data-mh-range-helper data-mh-range-count>
+                    <input type="number" class="form-control form-control-sm mh-bar__mode-count" name="{{ $range->field }}{{ \App\Support\Admin\Lists\BarRange::COUNT }}" value="{{ $range->count }}" min="1" max="{{ $range->mostCount() }}" step="1" inputmode="numeric" aria-label="Number" data-mh-range-helper data-mh-range-count>
                     <select class="form-select form-select-sm mh-bar__mode-unit" name="{{ $range->field }}{{ \App\Support\Admin\Lists\BarRange::UNIT }}" aria-label="Unit" data-mh-range-helper data-mh-range-unit>
-                        @foreach (\App\Support\Admin\Lists\DatePreset::COUNT_UNITS as $unit => $words)
-                            <option value="{{ $unit }}" @selected($unit === $range->unit)>{{ $unit }}</option>
+                        @foreach ($range->units as $unit => $mostCount)
+                            <option value="{{ $unit }}" data-most="{{ $mostCount }}" @selected($unit === $range->unit)>{{ $unit }}</option>
                         @endforeach
                     </select>
                 </div>

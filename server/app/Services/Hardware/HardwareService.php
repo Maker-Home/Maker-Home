@@ -20,8 +20,10 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Services\Places\PlaceResources;
+use App\Support\Access\UnlockQuestion;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
+use App\Support\Areas\AreaChain;
 use App\Support\Hardware\HardwareDetails;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\KeyHealthDetails;
@@ -345,15 +347,18 @@ final readonly class HardwareService
         });
     }
 
-    /** Why a piece cannot be unlocked by hand now; null where it can (HW-16). */
+    /**
+     * Why a piece cannot be unlocked by hand now; null where it can (HW-16). Whether its place is in service
+     * is the one decider's own question of the place (P5), so a place the decision keeps locked for being
+     * out of service is never unlocked by hand.
+     */
     private function cannotUnlockReason(Hardware $hardware): ?CannotUnlockReason
     {
-        $place = $this->locationOf($hardware);
         $start = $hardware->limitArea();
-        $inService = $place === null || $start === null ? $place === null || $place->inService() : $start->chain()->markAt($place) === null;
+        $question = UnlockQuestion::atPlace($this->locationOf($hardware), $start === null ? new AreaChain([]) : $start->chain(), $this->now());
         $state = $this->getDetails([$hardware])[$hardware->id]->state;
 
-        return CannotUnlockReason::of($hardware, $hardware->typeOf(), $state, $inService);
+        return CannotUnlockReason::of($hardware, $hardware->typeOf(), $state, $question->inService);
     }
 
     /**

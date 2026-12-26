@@ -7,6 +7,7 @@ namespace App\Http\Requests;
 use App\Support\Contract\MinimumFields;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -73,6 +74,32 @@ abstract class ApiRequest extends FormRequest
     final protected function shouldFailOnUnknownFields(): bool
     {
         return true;
+    }
+
+    /**
+     * The words a refused field is named by in the sentence for the person, for every field the rules
+     * declare: its path's parts in words, `postalAddress.lines` as "postal address lines", and an item of a
+     * list by its place, `postalAddress.lines.*` as "postal address line 2", so no sentence a person reads
+     * holds a field's path (API-3). No request names its fields otherwise.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    final public function attributes(): array
+    {
+        $words = [];
+        foreach (array_keys($this->rules()) as $field) {
+            $parts = explode('.', (string) $field);
+            $item = count($parts) > 1 && end($parts) === '*';
+            $named = array_values(array_filter($parts, static fn (string $part): bool => $part !== '*'));
+            if ($item) {
+                $named[count($named) - 1] = Str::singular($named[count($named) - 1]);
+            }
+            $phrase = implode(' ', array_map(static fn (string $part): string => str_replace('_', ' ', Str::snake($part)), $named));
+            $words[(string) $field] = $item ? $phrase.' :position' : $phrase;
+        }
+
+        return $words;
     }
 
     /**
