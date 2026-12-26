@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Broadcasts;
 use App\ApiClient\Broadcast;
 use App\ApiClient\BroadcastChannel;
 use App\ApiClient\BroadcastChannelResults;
-use App\ApiClient\BroadcastStatus;
+use App\ApiClient\BroadcastState;
 use App\ApiClient\DestinationState;
 use App\ApiClient\WordingVersion;
 use App\Enums\Tone;
@@ -45,11 +45,11 @@ final class BroadcastWords
     /**
      * What a status is called.
      *
-     * @param  BroadcastStatus|string  $status  The status.
+     * @param  BroadcastState|string  $status  The status.
      */
-    public static function status(BroadcastStatus|string $status): string
+    public static function status(BroadcastState|string $status): string
     {
-        $value = $status instanceof BroadcastStatus ? $status->value : $status;
+        $value = $status instanceof BroadcastState ? $status->value : $status;
 
         return self::STATUSES[$value] ?? Words::of($value);
     }
@@ -57,15 +57,15 @@ final class BroadcastWords
     /**
      * The tone of a status.
      *
-     * @param  BroadcastStatus|string  $status  The status.
+     * @param  BroadcastState|string  $status  The status.
      */
-    public static function tone(BroadcastStatus|string $status): Tone
+    public static function tone(BroadcastState|string $status): Tone
     {
-        return match ($status instanceof BroadcastStatus ? $status : BroadcastStatus::tryFrom($status)) {
-            BroadcastStatus::Draft => Tone::Neutral,
-            BroadcastStatus::Scheduled => Tone::Info,
-            BroadcastStatus::Sending => Tone::Warning,
-            BroadcastStatus::Sent => Tone::Success,
+        return match ($status instanceof BroadcastState ? $status : BroadcastState::tryFrom($status)) {
+            BroadcastState::Draft => Tone::Neutral,
+            BroadcastState::Scheduled => Tone::Info,
+            BroadcastState::Sending => Tone::Warning,
+            BroadcastState::Sent => Tone::Success,
             default => Tone::Neutral,
         };
     }
@@ -99,9 +99,9 @@ final class BroadcastWords
      */
     public static function started(Broadcast $broadcast): bool
     {
-        $status = $broadcast->status instanceof BroadcastStatus ? $broadcast->status : BroadcastStatus::tryFrom($broadcast->status);
+        $status = $broadcast->state instanceof BroadcastState ? $broadcast->state : BroadcastState::tryFrom($broadcast->state);
 
-        return $broadcast->startedAt !== null || in_array($status, [BroadcastStatus::Sending, BroadcastStatus::Sent], true);
+        return $broadcast->startedAt !== null || in_array($status, [BroadcastState::Sending, BroadcastState::Sent], true);
     }
 
     /**

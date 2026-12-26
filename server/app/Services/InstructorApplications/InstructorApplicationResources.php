@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorApplications;
 
-use App\Enums\InstructorApplications\InstructorApplicationStatus;
+use App\Enums\InstructorApplications\InstructorApplicationState;
 use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationResource;
 use App\Http\Resources\Reference;
 use App\Models\InstructorApplications\InstructorApplication;
@@ -62,7 +62,7 @@ final readonly class InstructorApplicationResources
                 $person instanceof Person ? Reference::of($person) : null,
                 Reference::of($program),
                 $application->note,
-                InstructorApplicationStatus::of($application->ended_as),
+                InstructorApplicationState::of($application->ended_as),
                 $application->created_at,
                 $application->ended_at,
             );

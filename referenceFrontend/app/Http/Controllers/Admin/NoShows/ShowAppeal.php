@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\NoShows;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\NoShowAppealStatus;
+use App\ApiClient\NoShowAppealState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationBlock;
-use App\ApiClient\RegistrationBlockStatus;
+use App\ApiClient\RegistrationBlockState;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -83,9 +83,9 @@ final readonly class ShowAppeal
         if ($appeal instanceof Refusal) {
             return $this->pages->refusedPage($appeal, 'readNoShowAppeal', self::TITLE);
         }
-        $waits = $appeal->status === NoShowAppealStatus::Pending;
+        $waits = $appeal->state === NoShowAppealState::Pending;
         $registration = $waits && $this->access->mayCall('excuseNoShow') && $this->access->mayCall('readRegistration') ? $this->pool->readRegistration($appeal->registration->id)->answer() : null;
-        $block = $waits && $this->access->mayCall('endRegistrationBlock') && $this->access->mayCall('readRegistrationBlock') && $appeal->block !== null && $appeal->block->status === RegistrationBlockStatus::Active ? $this->pool->readRegistrationBlock($appeal->block->id)->answer() : null;
+        $block = $waits && $this->access->mayCall('endRegistrationBlock') && $this->access->mayCall('readRegistrationBlock') && $appeal->block !== null && $appeal->block->state === RegistrationBlockState::Active ? $this->pool->readRegistrationBlock($appeal->block->id)->answer() : null;
 
         return new Response($this->views->make('admin.noShows.appeal', [
             'appeal' => $appeal,

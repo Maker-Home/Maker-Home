@@ -9,7 +9,7 @@ use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\ViolationList as Violations;
-use App\ApiClient\ViolationStatus;
+use App\ApiClient\ViolationState;
 use App\Http\Controllers\Admin\Sessions\AreaChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\BuiltInView;
@@ -38,7 +38,7 @@ final readonly class ViolationList implements NeighborsRead
     public const string TYPE = 'violationTypeId';
 
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /** The address's field of whether the person is at a threshold. */
     public const string AT_THRESHOLD = 'atThreshold';
@@ -75,9 +75,9 @@ final readonly class ViolationList implements NeighborsRead
                 ListFilter::record('toolId', 'Tool', ToolChoices::class, 'listTools'),
             ],
             views: [
-                new BuiltInView('Counting', [self::STATUS => ViolationStatus::Counting->value]),
+                new BuiltInView('Counting', [self::STATUS => ViolationState::Counting->value]),
                 new BuiltInView('At a threshold', [self::AT_THRESHOLD => 'yes']),
-                new BuiltInView('Withdrawn', [self::STATUS => ViolationStatus::Withdrawn->value]),
+                new BuiltInView('Withdrawn', [self::STATUS => ViolationState::Withdrawn->value]),
             ],
         );
     }
@@ -110,7 +110,7 @@ final readonly class ViolationList implements NeighborsRead
      * the list and a violation's neighbors in it both take them from, so the two cannot part.
      *
      * @param  ListQuery  $query  The list's query, as its reader kept it.
-     * @return array{personId: ?string, violationTypeId: ?string, status: ?string, atThreshold: ?bool, occurredFrom: ?\DateTimeImmutable, occurredBefore: ?\DateTimeImmutable, areaId: ?string, toolId: ?string}
+     * @return array{personId: ?string, violationTypeId: ?string, state: ?string, atThreshold: ?bool, occurredFrom: ?\DateTimeImmutable, occurredBefore: ?\DateTimeImmutable, areaId: ?string, toolId: ?string}
      */
     private function filters(ListQuery $query): array
     {
@@ -120,7 +120,7 @@ final readonly class ViolationList implements NeighborsRead
         return [
             'personId' => $query->get('personId'),
             'violationTypeId' => $query->get(self::TYPE),
-            'status' => $query->get(self::STATUS),
+            'state' => $query->get(self::STATUS),
             'atThreshold' => $query->bool(self::AT_THRESHOLD),
             'occurredFrom' => $query->moment(self::FROM, $zone),
             'occurredBefore' => $query->moment(self::BEFORE, $zone),

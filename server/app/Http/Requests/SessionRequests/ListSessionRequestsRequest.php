@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SessionRequests;
 
-use App\Enums\SessionRequests\SessionRequestStatus;
+use App\Enums\SessionRequests\SessionRequestState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Programs\ProgramFields;
@@ -18,10 +18,10 @@ use Illuminate\Validation\Rule;
  * or only suggestions or only asks for a program, a page at a time.
  */
 #[Describes('Only the requests for this program, by its id, a suggestion put under it among them.', field: 'programId')]
-#[Describes('Only the requests of this status.', field: 'status')]
+#[Describes('Only the requests of this status.', field: 'state')]
 #[Describes('`true` for only suggestions, `false` for only asks for a program. Left out for both.', field: 'suggestion')]
 #[Filter('programId', reads: 'program')]
-#[Filter('status')]
+#[Filter('state')]
 #[Filter('suggestion')]
 final class ListSessionRequestsRequest extends ApiRequest
 {
@@ -37,7 +37,7 @@ final class ListSessionRequestsRequest extends ApiRequest
     {
         return [
             'programId' => ['sometimes', 'string', ProgramFields::ID_PATTERN],
-            'status' => ['sometimes', Rule::enum(SessionRequestStatus::class)],
+            'state' => ['sometimes', Rule::enum(SessionRequestState::class)],
             'suggestion' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
@@ -52,11 +52,11 @@ final class ListSessionRequestsRequest extends ApiRequest
     }
 
     /** Only requests of this status; null for any. */
-    public function status(): ?SessionRequestStatus
+    public function state(): ?SessionRequestState
     {
-        $status = $this->validated('status');
+        $status = $this->validated('state');
 
-        return is_string($status) ? SessionRequestStatus::from($status) : null;
+        return is_string($status) ? SessionRequestState::from($status) : null;
     }
 
     /** Only suggestions, or only asks for a program; null for both. */

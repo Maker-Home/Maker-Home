@@ -51,9 +51,9 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         }
         $ids = static fn (array $cases): array => array_map(static fn (RecoveryCase $case): string => $case->public_id, $cases);
 
-        $board = $this->pages('/api/v1/recoveryCases?status=waitingOnMember&type=donation&limit=3', $as);
-        $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?status=waitingOnMember&limit=3', $as);
-        $theirsHeld = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?status=withAdmins&limit=1', $as);
+        $board = $this->pages('/api/v1/recoveryCases?state=waitingOnMember&type=donation&limit=3', $as);
+        $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?state=waitingOnMember&limit=3', $as);
+        $theirsHeld = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?state=withAdmins&limit=1', $as);
 
         $this->assertFullPages($board, 3);
         $this->assertFullPages($theirs, 3);
@@ -71,7 +71,7 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         foreach (range(1, 2) as $made) {
             $this->donationCase($payer, 100 + $made);
         }
-        $path = '/api/v1/people/'.$payer->public_id.'/recoveryCases?status=waitingOnMember&limit=2';
+        $path = '/api/v1/people/'.$payer->public_id.'/recoveryCases?state=waitingOnMember&limit=2';
         $page = fn (): TestResponse => $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
         $page();
         $few = $this->statementsOf($page);
@@ -106,15 +106,15 @@ final class RecoveryListPagesTest extends RecoveryTestCase
 
         foreach ($made as $standing => $cases) {
             $ids = array_map(static fn (RecoveryCase $case): string => $case->public_id, $cases);
-            $board = $this->pages('/api/v1/recoveryCases?status='.$standing.'&limit=1', $as);
+            $board = $this->pages('/api/v1/recoveryCases?state='.$standing.'&limit=1', $as);
             $this->assertFullPages($board, 1);
             $this->assertSame($ids, array_values(array_intersect(array_merge(...$board), $mine)), 'The board kept to '.$standing.' holds each case that stands so, the oldest first, and no other of these.');
             if ($standing !== 'retrying') {
-                $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?status='.$standing.'&limit=1', $as);
+                $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?state='.$standing.'&limit=1', $as);
                 $this->assertSame(array_map(static fn (string $id): array => [$id], array_reverse($ids)), $theirs, 'The payer\'s list kept to '.$standing.': one case a page, the newest first.');
             }
         }
-        $open = $this->pages('/api/v1/recoveryCases?status=retrying,waitingOnMember,withAdmins,recovered&limit=2', $as);
+        $open = $this->pages('/api/v1/recoveryCases?state=retrying,waitingOnMember,withAdmins,recovered&limit=2', $as);
         $this->assertFullPages($open, 2);
         $this->assertEqualsCanonicalizing(array_map(static fn (RecoveryCase $case): string => $case->public_id, [...$made['retrying'], ...$made['waitingOnMember'], ...$made['withAdmins'], ...$made['recovered']]), array_values(array_intersect(array_merge(...$open), $mine)), 'Every standing but ended keeps no closed case, one paid after it was closed included.');
     }
@@ -126,7 +126,7 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         foreach (range(1, 2) as $made) {
             $this->donationCase($payer, 100 + $made);
         }
-        $path = '/api/v1/recoveryCases?status=waitingOnMember,withAdmins&type=donation&limit=2';
+        $path = '/api/v1/recoveryCases?state=waitingOnMember,withAdmins&type=donation&limit=2';
         $page = fn (): TestResponse => $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
         $page();
         $few = $this->statementsOf($page);

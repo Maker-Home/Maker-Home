@@ -16,7 +16,7 @@ use App\Support\Contract\ShownWith;
  */
 #[Describes('Only the violations of this person.', field: 'personId')]
 #[Describes('Only the violations of this type.', field: 'violationTypeId')]
-#[Describes('Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.', field: 'status')]
+#[Describes('Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.', field: 'state')]
 #[Describes('Only the violations of people whose points are at or over the suspension threshold now. A caller whose holding is limited to an area is given none by it, since a tally reads every violation of the person.', field: 'atThreshold')]
 #[Describes('Only violations that happened at or after this time.', field: 'occurredFrom')]
 #[Describes('Only violations that happened before this time.', field: 'occurredBefore')]
@@ -24,7 +24,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('Only the violations that name this tool as where they happened.', field: 'toolId')]
 #[Filter('personId')]
 #[Filter('violationTypeId', reads: 'violationType')]
-#[Filter('status')]
+#[Filter('state')]
 #[Filter('atThreshold', shownWith: new ShownWith(Permission::MembersViolationView))]
 #[Filter('occurredFrom', reads: 'occurredAt')]
 #[Filter('occurredBefore', reads: 'occurredAt')]

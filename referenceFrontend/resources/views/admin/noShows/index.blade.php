@@ -27,7 +27,7 @@
                             <td><x-person-link :person="$block->person" /></td>
                             <td><a href="{{ route('admin.noShows.show', ['registrationBlockId' => $block->id, ...$bar->from]) }}" data-testid="blockLink">{{ $block->registration->session->name }}, {{ NoShowWords::calendarDay($block->registration->endsOn) }}</a></td>
                             <td>{{ $block->noShowCount ?? '—' }}</td>
-                            <td><x-status :tone="NoShowWords::tone($block->status)">{{ NoShowWords::status($block->status) }}</x-status></td>
+                            <td><x-status :tone="NoShowWords::tone($block->state)">{{ NoShowWords::status($block->state) }}</x-status></td>
                             <td>{{ NoShowWords::day($block->endsAt, $zone) }}</td>
                             <td>{{ $block->decidedBy?->name ?? '—' }}</td>
                         </tr>

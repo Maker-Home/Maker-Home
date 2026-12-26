@@ -19815,7 +19815,7 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.",
@@ -20817,7 +20817,7 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.",
@@ -32605,7 +32605,7 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.",
@@ -32752,7 +32752,7 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.",
@@ -55602,7 +55602,7 @@
                         "$ref": "#/components/parameters/returnTotalSize"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.",
@@ -55721,7 +55721,7 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.",
@@ -56613,7 +56613,7 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.",
@@ -60156,12 +60156,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the subscriptions that stand so now. Left out for every one.",
                         "schema": {
-                            "$ref": "#/components/schemas/legacySubscriptionStatus"
+                            "$ref": "#/components/schemas/legacySubscriptionState"
                         },
                         "x-shownWith": [
                             "money.account.view"
@@ -62167,12 +62167,12 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the lines waiting for approval, only those approved and not paid yet, or only those paid.",
                         "schema": {
-                            "$ref": "#/components/schemas/personEarningStatus"
+                            "$ref": "#/components/schemas/personEarningState"
                         }
                     },
                     {
@@ -62570,12 +62570,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the lines waiting for approval, only those approved and not paid yet, or only those paid.",
                         "schema": {
-                            "$ref": "#/components/schemas/personEarningStatus"
+                            "$ref": "#/components/schemas/personEarningState"
                         }
                     },
                     {
@@ -82155,12 +82155,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the requests of this status.",
                         "schema": {
-                            "$ref": "#/components/schemas/sessionRequestStatus"
+                            "$ref": "#/components/schemas/sessionRequestState"
                         }
                     },
                     {
@@ -82468,12 +82468,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the requests of this status.",
                         "schema": {
-                            "$ref": "#/components/schemas/sessionRequestStatus"
+                            "$ref": "#/components/schemas/sessionRequestState"
                         }
                     },
                     {
@@ -83343,12 +83343,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the offers of this status.",
                         "schema": {
-                            "$ref": "#/components/schemas/teachingOfferStatus"
+                            "$ref": "#/components/schemas/teachingOfferState"
                         }
                     },
                     {
@@ -83658,12 +83658,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the offers of this status.",
                         "schema": {
-                            "$ref": "#/components/schemas/teachingOfferStatus"
+                            "$ref": "#/components/schemas/teachingOfferState"
                         }
                     },
                     {
@@ -84392,12 +84392,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the applications of this status.",
                         "schema": {
-                            "$ref": "#/components/schemas/instructorApplicationStatus"
+                            "$ref": "#/components/schemas/instructorApplicationState"
                         }
                     },
                     {
@@ -85131,12 +85131,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the applications of this status.",
                         "schema": {
-                            "$ref": "#/components/schemas/instructorApplicationStatus"
+                            "$ref": "#/components/schemas/instructorApplicationState"
                         }
                     },
                     {
@@ -87140,7 +87140,7 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.",
@@ -87984,7 +87984,7 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.",
@@ -103490,7 +103490,7 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "enabled",
                         "in": "query",
                         "required": false,
                         "description": "Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.",
@@ -104278,7 +104278,7 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "enabled",
                         "in": "query",
                         "required": false,
                         "description": "Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.",
@@ -111384,12 +111384,12 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only broadcasts that stand so.",
                         "schema": {
-                            "$ref": "#/components/schemas/broadcastStatus"
+                            "$ref": "#/components/schemas/broadcastState"
                         }
                     },
                     {
@@ -112380,12 +112380,12 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only broadcasts that stand so.",
                         "schema": {
-                            "$ref": "#/components/schemas/broadcastStatus"
+                            "$ref": "#/components/schemas/broadcastState"
                         }
                     }
                 ],
@@ -112997,12 +112997,12 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.",
                         "schema": {
-                            "$ref": "#/components/schemas/announcementStatus"
+                            "$ref": "#/components/schemas/announcementState"
                         }
                     },
                     {
@@ -113785,12 +113785,12 @@
                         "$ref": "#/components/parameters/callerKey"
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website.",
                         "schema": {
-                            "$ref": "#/components/schemas/announcementStatus"
+                            "$ref": "#/components/schemas/announcementState"
                         }
                     },
                     {
@@ -117964,12 +117964,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.",
                         "schema": {
-                            "$ref": "#/components/schemas/roleGrantStatus"
+                            "$ref": "#/components/schemas/roleGrantState"
                         }
                     },
                     {
@@ -133356,12 +133356,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the reports that stand so.",
                         "schema": {
-                            "$ref": "#/components/schemas/feedbackStatus"
+                            "$ref": "#/components/schemas/feedbackState"
                         }
                     },
                     {
@@ -134179,12 +134179,12 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "required": false,
                         "description": "Only the reports that stand so.",
                         "schema": {
-                            "$ref": "#/components/schemas/feedbackStatus"
+                            "$ref": "#/components/schemas/feedbackState"
                         }
                     },
                     {
@@ -138238,7 +138238,7 @@
                     "etag",
                     "title",
                     "body",
-                    "status",
+                    "state",
                     "startsAt",
                     "endsAt",
                     "websiteVisibility",
@@ -138262,8 +138262,8 @@
                         "type": "string",
                         "description": "Its body, plain text with the documents' marks, but no file or picture."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/announcementStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/announcementState",
                         "description": "Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired."
                     },
                     "startsAt": {
@@ -138462,7 +138462,7 @@
                     }
                 }
             },
-            "announcementStatus": {
+            "announcementState": {
                 "type": "string",
                 "enum": [
                     "scheduled",
@@ -141222,7 +141222,7 @@
                     "id",
                     "etag",
                     "name",
-                    "status",
+                    "state",
                     "channels",
                     "longVersion",
                     "shortVersion",
@@ -141249,8 +141249,8 @@
                         "type": "string",
                         "description": "What it is called, for the admins; no recipient reads it."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/broadcastStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/broadcastState",
                         "description": "Where it stands, worked out from its send."
                     },
                     "channels": {
@@ -141687,7 +141687,7 @@
                     }
                 }
             },
-            "broadcastStatus": {
+            "broadcastState": {
                 "type": "string",
                 "enum": [
                     "draft",
@@ -145300,7 +145300,7 @@
                             "access.hardware.view"
                         ]
                     },
-                    "status": {
+                    "state": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/hardwareState"
@@ -146113,15 +146113,15 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                    "status"
+                    "resolution"
                 ],
                 "examples": [
                     {
-                        "status": "done"
+                        "resolution": "done"
                     }
                 ],
                 "properties": {
-                    "status": {
+                    "resolution": {
                         "$ref": "#/components/schemas/feedbackClose",
                         "description": "How it is closed."
                     }
@@ -146439,7 +146439,7 @@
                     }
                 }
             },
-            "completionStatus": {
+            "completionMark": {
                 "type": "string",
                 "enum": [
                     "completed",
@@ -151450,7 +151450,7 @@
                 "additionalProperties": false,
                 "required": [
                     "url",
-                    "status",
+                    "httpStatus",
                     "durationMs",
                     "at",
                     "page"
@@ -151461,7 +151461,7 @@
                         "type": "string",
                         "description": "Its address."
                     },
-                    "status": {
+                    "httpStatus": {
                         "type": [
                             "integer",
                             "null"
@@ -151530,7 +151530,7 @@
                     "id",
                     "etag",
                     "type",
-                    "status",
+                    "state",
                     "message",
                     "receivedAt",
                     "release",
@@ -151563,8 +151563,8 @@
                         "$ref": "#/components/schemas/feedbackType",
                         "description": "What the person picked."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/feedbackStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/feedbackState",
                         "description": "New, or how it was closed. Worked out from how it was closed."
                     },
                     "message": {
@@ -151751,7 +151751,7 @@
                     }
                 }
             },
-            "feedbackStatus": {
+            "feedbackState": {
                 "type": "string",
                 "enum": [
                     "new",
@@ -154160,7 +154160,7 @@
                     "etag",
                     "program",
                     "note",
-                    "status",
+                    "state",
                     "createdAt",
                     "endedAt"
                 ],
@@ -154188,8 +154188,8 @@
                         "type": "string",
                         "description": "What they know of the program, in their own words."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/instructorApplicationStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/instructorApplicationState",
                         "description": "Open, or how it ended."
                     },
                     "createdAt": {
@@ -154248,7 +154248,7 @@
                     }
                 }
             },
-            "instructorApplicationStatus": {
+            "instructorApplicationState": {
                 "type": "string",
                 "enum": [
                     "open",
@@ -156972,7 +156972,7 @@
                     "membershipId",
                     "amount",
                     "intervalMonths",
-                    "status",
+                    "state",
                     "paymentLate",
                     "linkedBy",
                     "lastPaymentOn",
@@ -157046,8 +157046,8 @@
                         "description": "The months each payment is for, last seen as the amount is; null where none is known.",
                         "x-visibility": "money"
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/legacySubscriptionStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/legacySubscriptionState",
                         "description": "Where it stands.",
                         "x-visibility": "money"
                     },
@@ -157629,7 +157629,7 @@
                     }
                 }
             },
-            "legacySubscriptionStatus": {
+            "legacySubscriptionState": {
                 "type": "string",
                 "enum": [
                     "active",
@@ -160613,7 +160613,7 @@
                     "etag",
                     "person",
                     "registration",
-                    "status",
+                    "state",
                     "reason",
                     "appealedAt",
                     "declinedAt",
@@ -160638,8 +160638,8 @@
                         "$ref": "#/components/schemas/registrationBlockRegistration",
                         "description": "The no-show appealed, its session and the day the session ended."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/noShowAppealStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/noShowAppealState",
                         "description": "Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise)."
                     },
                     "reason": {
@@ -160706,7 +160706,7 @@
                     }
                 }
             },
-            "noShowAppealStatus": {
+            "noShowAppealState": {
                 "type": "string",
                 "enum": [
                     "pending",
@@ -164442,7 +164442,7 @@
                     "corrects",
                     "reason",
                     "details",
-                    "status",
+                    "state",
                     "payment"
                 ],
                 "description": "A line of what one person earned for one session, or is owed back, as the API gives it: a `pay` line worked out when the session's attendance was submitted, a `correction` that names the line it corrects and says why, or a `reimbursement`, money paid back against a receipt and not pay, written by the approval of a reimbursement request paid out, for one person, naming a session only where the request does, or by its void, which names the line it voids and says why.",
@@ -164533,8 +164533,8 @@
                         ],
                         "description": "What the system worked it out from; null for a correction the treasurer made by hand."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/personEarningStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/personEarningState",
                         "description": "Whether it waits for the treasurer's approval, is approved and owed, or is paid."
                     },
                     "approvedByIntegrationKey": {
@@ -164603,7 +164603,7 @@
                     }
                 }
             },
-            "personEarningStatus": {
+            "personEarningState": {
                 "type": "string",
                 "enum": [
                     "waiting",
@@ -164843,7 +164843,7 @@
                 "required": [
                     "id",
                     "etag",
-                    "status"
+                    "state"
                 ],
                 "description": "The block from registering that a no-show called for, as a person's history of no-shows gives it: its id, to read it whole, and where it stands now.",
                 "properties": {
@@ -164855,8 +164855,8 @@
                         "type": "string",
                         "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/registrationBlockStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/registrationBlockState",
                         "description": "Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over)."
                     }
                 }
@@ -170378,7 +170378,7 @@
                     "forId",
                     "words",
                     "cause",
-                    "status",
+                    "state",
                     "openedAt",
                     "dueOn",
                     "owed",
@@ -170422,8 +170422,8 @@
                         "description": "Why it opened, which picks what is done.",
                         "x-visibility": "money"
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/recoveryCaseStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/recoveryCaseState",
                         "description": "Where it stands now. Derived.",
                         "x-visibility": "money"
                     },
@@ -170846,7 +170846,7 @@
                     }
                 }
             },
-            "recoveryCaseStatus": {
+            "recoveryCaseState": {
                 "type": "string",
                 "enum": [
                     "retrying",
@@ -171427,7 +171427,7 @@
                     "referred",
                     "code",
                     "joinedOn",
-                    "status"
+                    "state"
                 ],
                 "description": "A referral, as the API gives it: one shape for its read and a row of each list.",
                 "properties": {
@@ -171472,8 +171472,8 @@
                         "format": "date",
                         "description": "The day they joined, in the organization's time zone: the day of the referral."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/referralStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/referralState",
                         "description": "Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward."
                     },
                     "detail": {
@@ -171705,7 +171705,7 @@
                 ],
                 "description": "The type of reward a referral gives the referring member: never cash.\n\n- `freeMonths`: Free months, each covering one renewal of the referring member's membership.\n- `credit`: Credit on the referring member's account, spent on what they owe."
             },
-            "referralStatus": {
+            "referralState": {
                 "type": "string",
                 "enum": [
                     "pending",
@@ -171720,7 +171720,7 @@
                 "required": [
                     "referralId",
                     "referrer",
-                    "status"
+                    "state"
                 ],
                 "description": "The referral a person joined by, as the API gives it on their record: the referral, the member who referred them and where it stands now, worked out at each read.",
                 "properties": {
@@ -171740,8 +171740,8 @@
                         "description": "The member who referred them; null where they are not on file.",
                         "x-references": "person"
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/referralStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/referralState",
                         "description": "Where the referral stands now."
                     }
                 }
@@ -173318,7 +173318,7 @@
                     "id",
                     "etag",
                     "person",
-                    "status",
+                    "state",
                     "registration",
                     "noShowCount",
                     "days",
@@ -173343,8 +173343,8 @@
                         "description": "Who it blocks.",
                         "x-references": "person"
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/registrationBlockStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/registrationBlockState",
                         "description": "Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over)."
                     },
                     "registration": {
@@ -173524,7 +173524,7 @@
                     }
                 }
             },
-            "registrationBlockStatus": {
+            "registrationBlockState": {
                 "type": "string",
                 "enum": [
                     "pending",
@@ -173967,7 +173967,7 @@
                 "required": [
                     "id",
                     "etag",
-                    "status"
+                    "state"
                 ],
                 "description": "The appeal of a no-show, as the registration gives it: its id, to read it whole, and where it stands now.",
                 "properties": {
@@ -173979,8 +173979,8 @@
                         "type": "string",
                         "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/noShowAppealStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/noShowAppealState",
                         "description": "Waiting, granted (the no-show excused or its block ended early), declined, or withdrawn (the no-show stopped counting otherwise)."
                     }
                 }
@@ -176021,7 +176021,7 @@
                     "endsAt",
                     "lastUsedAt",
                     "limit",
-                    "status",
+                    "state",
                     "unmetNeeds",
                     "stopsOn",
                     "grantedBy",
@@ -176111,8 +176111,8 @@
                         "description": "The one record the holding is limited to; null for a holding with no limit.",
                         "x-visibility": "roles"
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/roleGrantStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/roleGrantState",
                         "description": "Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).",
                         "x-visibility": "roles"
                     },
@@ -176235,7 +176235,7 @@
                     }
                 }
             },
-            "roleGrantStatus": {
+            "roleGrantState": {
                 "type": "string",
                 "enum": [
                     "counting",
@@ -178892,7 +178892,7 @@
                 "required": [
                     "publisher",
                     "posted",
-                    "status",
+                    "state",
                     "due",
                     "url",
                     "postedAt",
@@ -178910,8 +178910,8 @@
                         "type": "boolean",
                         "description": "Whether the session is posted there: what whoever manages it chose, else the place's default for its type, else true. Fixed for each place when the session is published."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/sessionListingStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/sessionListingState",
                         "description": "Where it stands, worked out now."
                     },
                     "due": {
@@ -179016,7 +179016,7 @@
                     }
                 }
             },
-            "sessionListingStatus": {
+            "sessionListingState": {
                 "type": "string",
                 "enum": [
                     "notPosted",
@@ -179509,7 +179509,7 @@
                     "suggestion",
                     "weekdays",
                     "timesOfDay",
-                    "status",
+                    "state",
                     "session",
                     "createdAt",
                     "endedAt",
@@ -179567,8 +179567,8 @@
                         },
                         "description": "The times that suit, in the order of the day; empty for any."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/sessionRequestStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/sessionRequestState",
                         "description": "Open, or how it ended."
                     },
                     "session": {
@@ -179756,7 +179756,7 @@
                 ],
                 "description": "What the writer of a message about a program suggestion was to it when they wrote, kept as a fact: the person who suggested it, a steward of its area, or an admin who manages every session request.\n\n- `member`: The person who suggested the session.\n- `steward`: A steward of the suggestion's area: a holder of the permission limited to that area.\n- `admin`: An admin who manages every session request, or an integration key given the permission."
             },
-            "sessionRequestStatus": {
+            "sessionRequestState": {
                 "type": "string",
                 "enum": [
                     "open",
@@ -180254,7 +180254,7 @@
                 "required": [
                     "limit",
                     "left",
-                    "status",
+                    "state",
                     "waitlistOpen",
                     "reservedForWaitlistUntil"
                 ],
@@ -180274,8 +180274,8 @@
                         ],
                         "description": "The seats left; null where there is no limit."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/sessionSeatsStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/sessionSeatsState",
                         "description": "How they stand."
                     },
                     "waitlistOpen": {
@@ -180292,7 +180292,7 @@
                     }
                 }
             },
-            "sessionSeatsStatus": {
+            "sessionSeatsState": {
                 "type": "string",
                 "enum": [
                     "notNeeded",
@@ -181563,19 +181563,19 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                    "status"
+                    "mark"
                 ],
                 "examples": [
                     {
-                        "status": "completed",
+                        "mark": "completed",
                         "certificationIds": [
                             "Kq7m8sHd"
                         ]
                     }
                 ],
                 "properties": {
-                    "status": {
-                        "$ref": "#/components/schemas/completionStatus",
+                    "mark": {
+                        "$ref": "#/components/schemas/completionMark",
                         "description": "completed: they finished the session, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing."
                     },
                     "certificationIds": {
@@ -182775,7 +182775,7 @@
                 "required": [
                     "id",
                     "etag",
-                    "status",
+                    "state",
                     "expiresAt",
                     "agreement",
                     "forName",
@@ -182794,8 +182794,8 @@
                         "type": "string",
                         "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/signatureRequestStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/signatureRequestState",
                         "description": "Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too."
                     },
                     "expiresAt": {
@@ -183129,7 +183129,7 @@
                     }
                 }
             },
-            "signatureRequestStatus": {
+            "signatureRequestState": {
                 "type": "string",
                 "enum": [
                     "signed",
@@ -184542,7 +184542,7 @@
                 "required": [
                     "session",
                     "amount",
-                    "status"
+                    "state"
                 ],
                 "description": "What a line of earnings is, as the API gives it on a task of the list of instructor pay: its session, its amount and its status.",
                 "properties": {
@@ -184555,8 +184555,8 @@
                         "$ref": "#/components/schemas/money",
                         "description": "The line's amount, with its sign."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/personEarningStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/personEarningState",
                         "description": "`waiting` for approval, or `approved` and not paid yet."
                     }
                 }
@@ -185311,7 +185311,7 @@
                     "session",
                     "starts",
                     "note",
-                    "status",
+                    "state",
                     "createdAt",
                     "endedAt"
                 ],
@@ -185361,8 +185361,8 @@
                         ],
                         "description": "The instructor's note; null for none."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/teachingOfferStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/teachingOfferState",
                         "description": "Open, or how it ended."
                     },
                     "createdAt": {
@@ -185421,7 +185421,7 @@
                     }
                 }
             },
-            "teachingOfferStatus": {
+            "teachingOfferState": {
                 "type": "string",
                 "enum": [
                     "open",
@@ -186496,7 +186496,7 @@
                     "violationType",
                     "occurredAt",
                     "wordsForPerson",
-                    "status",
+                    "state",
                     "countsUntil",
                     "withdrawnAt"
                 ],
@@ -186531,8 +186531,8 @@
                         ],
                         "description": "The words for the person; null for none."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/violationStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/violationState",
                         "description": "Where it stands now: counting, expired, or withdrawn. Derived (VIO-3)."
                     },
                     "countsUntil": {
@@ -186859,7 +186859,7 @@
                     }
                 }
             },
-            "violationStatus": {
+            "violationState": {
                 "type": "string",
                 "enum": [
                     "counting",
@@ -187230,7 +187230,7 @@
                     "sessionId",
                     "createdAt",
                     "expiresAt",
-                    "status"
+                    "state"
                 ],
                 "description": "A walk-in code, as the API gives it: the session it lets a person into, when it was made and when it runs out, and where it stands now.",
                 "properties": {
@@ -187256,8 +187256,8 @@
                         "format": "date-time",
                         "description": "When it runs out."
                     },
-                    "status": {
-                        "$ref": "#/components/schemas/walkInCodeStatus",
+                    "state": {
+                        "$ref": "#/components/schemas/walkInCodeState",
                         "description": "Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise."
                     },
                     "secret": {
@@ -187387,7 +187387,7 @@
                     }
                 }
             },
-            "walkInCodeStatus": {
+            "walkInCodeState": {
                 "type": "string",
                 "enum": [
                     "open",

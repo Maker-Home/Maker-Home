@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Public\Sessions;
 
 use App\ApiClient\ProgramType;
 use App\ApiClient\Session;
-use App\ApiClient\SessionSeatsStatus;
+use App\ApiClient\SessionSeatsState;
 use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
 
@@ -51,7 +51,7 @@ final class WaitlistWords
      */
     public static function full(Session $session): ?string
     {
-        if ($session->seats?->status !== SessionSeatsStatus::Full) {
+        if ($session->seats?->state !== SessionSeatsState::Full) {
             return null;
         }
 

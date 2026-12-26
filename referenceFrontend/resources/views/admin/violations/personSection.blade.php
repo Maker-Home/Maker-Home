@@ -43,7 +43,7 @@
                         <td>{{ $violation->violationType->name }}</td>
                         <td>{{ $violation->points ?? '—' }}</td>
                         <td>
-                            <x-status :tone="ViolationWords::tone($violation->status)">{{ ViolationWords::status($violation->status) }}</x-status>
+                            <x-status :tone="ViolationWords::tone($violation->state)">{{ ViolationWords::status($violation->state) }}</x-status>
                             @if ($counts)
                                 <span class="d-block small text-secondary">until <x-moment :at="$violation->countsUntil" day /></span>
                             @elseif (ViolationWords::withdrawn($violation) && $violation->withdrawReason !== null)

@@ -29,6 +29,6 @@ final class ProgramRegistrationTest extends RegistrationsTestCase
         $this->registrations->canceled($registration, $admin);
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->public_id, ['registration' => 'none'], $as)->assertStatus(200)->assertJsonPath('registration', 'none');
         [, $memberAs] = $this->signedIn(person: $member);
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $memberAs)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.status', 'notNeeded');
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $memberAs)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.state', 'notNeeded');
     }
 }

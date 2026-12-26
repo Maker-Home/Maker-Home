@@ -54,7 +54,7 @@ final readonly class ListRoleGrants
             return new RoleGrantList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $mentionGiven = $this->mentions->givenTo(Caller::of($request));
-        $page = $this->grants->page($request->page(), $role, null, $mentionGiven, $request->status());
+        $page = $this->grants->page($request->page(), $role, null, $mentionGiven, $request->state());
         if ($page instanceof Refusal) {
             return $page;
         }

@@ -6,10 +6,10 @@ namespace App\Services\Announcements;
 
 use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\NamedLock;
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
@@ -243,10 +243,10 @@ final readonly class AnnouncementRepository
                 $broadcast = $this->lockedBroadcast($locked);
                 $now = $this->now();
                 $status = $locked->status($now);
-                if ($status === AnnouncementStatus::Ended) {
+                if ($status === AnnouncementState::Ended) {
                     throw new AnnouncementRefused(new Refusal(RefusalCode::AnnouncementEnded, 'This announcement has ended, so it can\'t be changed.', 'The announcement has ended, by its end or by being retired.'));
                 }
-                $waiting = $status === AnnouncementStatus::Scheduled && ($broadcast === null || $broadcast->started_at === null);
+                $waiting = $status === AnnouncementState::Scheduled && ($broadcast === null || $broadcast->started_at === null);
                 if ($change->startsAt !== null && ! $waiting) {
                     throw new AnnouncementRefused(StandardRefusals::invalidArgument(['startsAt' => 'The start has passed, so it can\'t be changed.'], 'The start changes only while the announcement is scheduled and its broadcast has not started.'));
                 }
@@ -270,7 +270,7 @@ final readonly class AnnouncementRepository
                 ], static fn (mixed $value): bool => $value !== null));
                 // Whatever the announcement's status, a broadcast whose send waits under its lock goes with the
                 // words as they now stand.
-                if ($broadcast !== null && $broadcast->status() === BroadcastStatus::Scheduled && $locked->isDirty(['title', 'body', 'starts_at'])) {
+                if ($broadcast !== null && $broadcast->status() === BroadcastState::Scheduled && $locked->isDirty(['title', 'body', 'starts_at'])) {
                     $this->carry($locked, $broadcast, $now, $changer, $allowed);
                 }
                 if ($locked->isDirty()) {
@@ -302,7 +302,7 @@ final readonly class AnnouncementRepository
             if ($broadcast !== null) {
                 $this->cancelNotStarted($broadcast);
             }
-            if ($locked->status($now) === AnnouncementStatus::Ended) {
+            if ($locked->status($now) === AnnouncementState::Ended) {
                 return $locked;
             }
             $locked->retired_at = $now;
@@ -328,7 +328,7 @@ final readonly class AnnouncementRepository
 
         return $this->connections->connection()->transaction(function () use ($announcement): bool {
             $locked = $this->lock($announcement);
-            if ($locked->status($this->now()) !== AnnouncementStatus::Ended) {
+            if ($locked->status($this->now()) !== AnnouncementState::Ended) {
                 return false;
             }
             $broadcast = $this->lockedBroadcast($locked);
@@ -373,12 +373,12 @@ final readonly class AnnouncementRepository
      * One page of the announcements, the newest start first.
      *
      * @param  PageRequest  $request  The page asked for.
-     * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  ?AnnouncementState  $status  Only those that stand so; null for all.
      * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
      * @return Page<Announcement>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(PageRequest $request, ?AnnouncementStatus $status, bool $retired, bool $everyoneOnly): Page|Refusal
+    public function page(PageRequest $request, ?AnnouncementState $status, bool $retired, bool $everyoneOnly): Page|Refusal
     {
         /** @var Page<Announcement>|Refusal */
         return $this->pager->page($this->listQuery($status, $retired, $everyoneOnly), $request);
@@ -390,12 +390,12 @@ final readonly class AnnouncementRepository
      * its start and its row key and is not in the list.
      *
      * @param  Announcement  $announcement  The announcement.
-     * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  ?AnnouncementState  $status  Only those that stand so; null for all.
      * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
      * @return Neighbors<Announcement>
      */
-    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, bool $retired, bool $everyoneOnly): Neighbors
+    public function neighbors(Announcement $announcement, ?AnnouncementState $status, bool $retired, bool $everyoneOnly): Neighbors
     {
         /** @var Neighbors<Announcement> */
         return $this->pager->neighbors($this->listQuery($status, $retired, $everyoneOnly), $announcement);
@@ -406,12 +406,12 @@ final readonly class AnnouncementRepository
      * start first, then the newest made, a total order of columns that hold no null. Where each stands is
      * {@see Announcement::status()}'s rule, kept here as query conditions.
      *
-     * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  ?AnnouncementState  $status  Only those that stand so; null for all.
      * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
      * @return Builder<Model> The pager takes any model's query.
      */
-    private function listQuery(?AnnouncementStatus $status, bool $retired, bool $everyoneOnly): Builder
+    private function listQuery(?AnnouncementState $status, bool $retired, bool $everyoneOnly): Builder
     {
         $now = $this->now();
         /** @var Builder<Model> $query The pager takes any model's query. */
@@ -419,9 +419,9 @@ final readonly class AnnouncementRepository
         $retired ? $query->whereNotNull('retired_at') : $query->whereNull('retired_at');
         match ($status) {
             null => null,
-            AnnouncementStatus::Scheduled => $query->whereNull('retired_at')->where('starts_at', '>', $now),
-            AnnouncementStatus::Current => $query->whereNull('retired_at')->where('starts_at', '<=', $now)->where('ends_at', '>', $now),
-            AnnouncementStatus::Ended => $query->where(static function (Builder $ended) use ($now): void {
+            AnnouncementState::Scheduled => $query->whereNull('retired_at')->where('starts_at', '>', $now),
+            AnnouncementState::Current => $query->whereNull('retired_at')->where('starts_at', '<=', $now)->where('ends_at', '>', $now),
+            AnnouncementState::Ended => $query->where(static function (Builder $ended) use ($now): void {
                 $ended->whereNotNull('retired_at')->orWhere('ends_at', '<=', $now);
             }),
         };
@@ -585,7 +585,7 @@ final readonly class AnnouncementRepository
      */
     private function cancelNotStarted(Broadcast $broadcast): void
     {
-        if ($broadcast->status() !== BroadcastStatus::Scheduled) {
+        if ($broadcast->status() !== BroadcastState::Scheduled) {
             return;
         }
         $canceled = $this->broadcasts->cancelSend($broadcast);

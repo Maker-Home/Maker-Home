@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\SignatureRequestDelivery;
-use App\Enums\Registrations\SignatureRequestStatus;
+use App\Enums\Registrations\SignatureRequestState;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
@@ -30,7 +30,7 @@ final readonly class SignatureRequest implements ShownForRecord
 {
     /**
      * @param  PublicId  $id  The request's id, which alone is no credential.
-     * @param  SignatureRequestStatus  $status  Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too.
+     * @param  SignatureRequestState  $state  Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too.
      * @param  \DateTimeInterface  $expiresAt  When it runs out.
      * @param  ?SignatureRequestAgreement  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the document the session asks that it was made for, or for a request made for a person of its own agreement; null where the session asks none, or none is set up.
      * @param  string  $forName  The display name of the person it is for.
@@ -51,7 +51,7 @@ final readonly class SignatureRequest implements ShownForRecord
      */
     public function __construct(
         public PublicId $id,
-        public SignatureRequestStatus $status,
+        public SignatureRequestState $state,
         public \DateTimeInterface $expiresAt,
         public ?SignatureRequestAgreement $agreement,
         public string $forName,

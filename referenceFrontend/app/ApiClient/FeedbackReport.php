@@ -17,7 +17,7 @@ final readonly class FeedbackReport
      * @param  string  $id  The report's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  FeedbackType|string  $type  What the person picked.
-     * @param  FeedbackStatus|string  $status  New, or how it was closed. Worked out from how it was closed.
+     * @param  FeedbackState|string  $state  New, or how it was closed. Worked out from how it was closed.
      * @param  string  $message  What the person typed.
      * @param  PersonReference|null  $sender  Who sent it, given to every caller who may read the report.
      * @param  \DateTimeImmutable  $receivedAt  When it arrived.
@@ -41,7 +41,7 @@ final readonly class FeedbackReport
         public string $id,
         public string $etag,
         public FeedbackType|string $type,
-        public FeedbackStatus|string $status,
+        public FeedbackState|string $state,
         public string $message,
         public ?PersonReference $sender,
         public \DateTimeImmutable $receivedAt,
@@ -75,7 +75,7 @@ final readonly class FeedbackReport
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(FeedbackType::class, Decode::asString(Decode::field($data, 'type'))),
-            status: Decode::caseOrValue(FeedbackStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(FeedbackState::class, Decode::asString(Decode::field($data, 'state'))),
             message: Decode::asString(Decode::field($data, 'message')),
             sender: ($data['sender'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['sender'] ?? null)),
             receivedAt: Decode::asMoment(Decode::field($data, 'receivedAt')),
@@ -108,7 +108,7 @@ final readonly class FeedbackReport
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof FeedbackType ? $this->type->value : $this->type);
-        $fields['status'] = ($this->status instanceof FeedbackStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof FeedbackState ? $this->state->value : $this->state);
         $fields['message'] = $this->message;
         $fields['sender'] = $this->sender === null ? null : $this->sender->toArray();
         $fields['receivedAt'] = Decode::moment($this->receivedAt);

@@ -108,7 +108,7 @@ final class ClassesTest extends PortalTestCase
             'suggestion' => $program === null ? ['name' => 'Sample suggested class', 'description' => 'Something new.', 'area' => null] : null,
             'weekdays' => $weekdays,
             'timesOfDay' => $times,
-            'status' => 'open',
+            'state' => 'open',
             'session' => null,
             'createdAt' => A::MOMENT,
             'endedAt' => null,
@@ -458,7 +458,7 @@ final class ClassesTest extends PortalTestCase
     public function test_withdraw_with_no_program_comes_back_to_the_page_of_classes_which_says_so_once(): void
     {
         $this->signInAsMember();
-        $this->api->respond('POST', '/api/v1/sessionRequests/'.A::id('mine').'/withdraw', 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.A::id('mine').'/withdraw', 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'state' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
@@ -471,7 +471,7 @@ final class ClassesTest extends PortalTestCase
     public function test_withdraw_on_a_program_page_comes_back_to_the_program_page(): void
     {
         $this->signInAsMember();
-        $this->api->respond('POST', '/api/v1/sessionRequests/'.A::id('mine').'/withdraw', 200, ['etag' => '"r7ad9292b87d0f7b874c0c9e600ab9ed0"', ...self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.A::id('mine').'/withdraw', 200, ['etag' => '"r7ad9292b87d0f7b874c0c9e600ab9ed0"', ...self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), 'state' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'programId' => A::id('asked')])->assertRedirect(url('/programs/'.A::id('asked')));
 

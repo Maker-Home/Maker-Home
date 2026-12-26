@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TeachingOffers;
 
-use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Enums\TeachingOffers\TeachingOfferState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionRequests\SessionSummary;
 use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferResource;
@@ -64,7 +64,7 @@ final readonly class TeachingOfferResources
                 $offer->session_id === null ? null : ($classes[$offer->session_id] ?? null),
                 $offer->startList(),
                 $offer->note,
-                TeachingOfferStatus::of($offer->ended_as),
+                TeachingOfferState::of($offer->ended_as),
                 $offer->created_at,
                 $offer->ended_at,
             );

@@ -29,7 +29,7 @@ final class HomeAnnouncementsTest extends PortalTestCase
         $page->assertDontSee('January 10');
         $calls = $this->api->callsTo('GET', '/api/v1/announcements');
         $this->assertCount(1, $calls, 'The card is one call.');
-        $this->assertSame(['status' => 'current', 'limit' => '3'], $calls[0]['query']);
+        $this->assertSame(['state' => 'current', 'limit' => '3'], $calls[0]['query']);
     }
 
     public function test_one_announcement_is_drawn_alone(): void
@@ -67,6 +67,6 @@ final class HomeAnnouncementsTest extends PortalTestCase
      */
     private static function announcement(string $word, string $title, string $body, string $startsAt): array
     {
-        return ['id' => A::id($word), 'etag' => '"r5d1f0a3b6c2e4d7f8a9b0c1d2e3f4a5b"', 'title' => $title, 'body' => $body, 'status' => 'current', 'startsAt' => $startsAt, 'endsAt' => '2030-02-14T09:30:00Z', 'websiteVisibility' => 'signedIn', 'postedAt' => '2030-01-10T15:00:00Z'];
+        return ['id' => A::id($word), 'etag' => '"r5d1f0a3b6c2e4d7f8a9b0c1d2e3f4a5b"', 'title' => $title, 'body' => $body, 'state' => 'current', 'startsAt' => $startsAt, 'endsAt' => '2030-02-14T09:30:00Z', 'websiteVisibility' => 'signedIn', 'postedAt' => '2030-01-10T15:00:00Z'];
     }
 }

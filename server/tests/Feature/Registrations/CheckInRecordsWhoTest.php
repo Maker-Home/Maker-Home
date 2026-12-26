@@ -21,7 +21,7 @@ final class CheckInRecordsWhoTest extends CheckInTabletTestCase
         $this->freezeTime();
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         $key = $this->keyOf($tablet);
 
         $byTeacher = $this->stored(CheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][0], $at['teacher'])->assertStatus(201)->json('id'))->sole();
@@ -39,7 +39,7 @@ final class CheckInRecordsWhoTest extends CheckInTabletTestCase
         $this->freezeTime();
         $released = $this->arrivedWaiting();
         $tablet = $this->hardwareOf();
-        $this->point($released['event'], $tablet['hardware']->public_id, $released['as'])->assertStatus(200);
+        $this->point($released['event'], $tablet['hardware']->public_id, $released['as'])->assertStatus(201);
         $this->app->make(SignedAgreementFixture::class)->sign($this->placeAgreement, $released['person']);
 
         $this->checkIn($released['event'], $released['registration'], $this->asHardware($tablet))->assertStatus(201)->assertJsonPath('id', $released['checkInId']);

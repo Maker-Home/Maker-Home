@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\TeachingOffers;
 
-use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Enums\TeachingOffers\TeachingOfferState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Programs\ProgramFields;
@@ -19,10 +19,10 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only the offers for this program or a session of it, by its id.', field: 'programId')]
 #[Describes('Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.', field: 'sessionId')]
-#[Describes('Only the offers of this status.', field: 'status')]
+#[Describes('Only the offers of this status.', field: 'state')]
 #[Filter('programId', reads: 'program')]
 #[Filter('sessionId', reads: 'session')]
-#[Filter('status')]
+#[Filter('state')]
 final class ListTeachingOffersRequest extends ApiRequest
 {
     use PagedRequest;
@@ -38,7 +38,7 @@ final class ListTeachingOffersRequest extends ApiRequest
         return [
             'programId' => ['sometimes', 'string', ProgramFields::ID_PATTERN],
             'sessionId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
-            'status' => ['sometimes', Rule::enum(TeachingOfferStatus::class)],
+            'state' => ['sometimes', Rule::enum(TeachingOfferState::class)],
             ...$this->pageRules(),
         ];
     }
@@ -60,10 +60,10 @@ final class ListTeachingOffersRequest extends ApiRequest
     }
 
     /** Only offers of this status; null for any. */
-    public function status(): ?TeachingOfferStatus
+    public function state(): ?TeachingOfferState
     {
-        $status = $this->validated('status');
+        $status = $this->validated('state');
 
-        return is_string($status) ? TeachingOfferStatus::from($status) : null;
+        return is_string($status) ? TeachingOfferState::from($status) : null;
     }
 }

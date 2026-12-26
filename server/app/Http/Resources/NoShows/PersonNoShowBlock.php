@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\NoShows;
 
-use App\Enums\NoShows\RegistrationBlockStatus;
+use App\Enums\NoShows\RegistrationBlockState;
 use App\Support\PublicId;
 
 /**
@@ -15,10 +15,10 @@ final readonly class PersonNoShowBlock
 {
     /**
      * @param  PublicId  $id  The block's id.
-     * @param  RegistrationBlockStatus  $status  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
+     * @param  RegistrationBlockState  $state  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
      */
     public function __construct(
         public PublicId $id,
-        public RegistrationBlockStatus $status,
+        public RegistrationBlockState $state,
     ) {}
 }

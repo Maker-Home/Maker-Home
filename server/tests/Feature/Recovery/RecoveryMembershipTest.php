@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Jobs\Billing\VoidEndedTerms;
 use App\Models\Ledger\Invoice;
 use App\Models\Recovery\RecoveryClosure;
@@ -62,7 +62,7 @@ final class RecoveryMembershipTest extends RecoveryTestCase
         $this->runMoments();
         $this->runSteps();
 
-        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case));
+        $this->assertSame(RecoveryCaseState::Ended, $this->standing($case));
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseClosed, $case->public_id));
         $comeBack = $this->sentTo(RecoveryNotices::COME_BACK, $payer);
         $this->assertCount(1, $comeBack, 'A lapse starts the come-back.');
@@ -90,7 +90,7 @@ final class RecoveryMembershipTest extends RecoveryTestCase
         $this->runSteps();
 
         $this->assertSame(LedgerInvoiceState::Void, $this->app->make(LedgerReader::class)->view($invoice)->state(), 'What was left of the term is voided.');
-        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case), 'A case whose lines are all void has ended, and is not recovered.');
+        $this->assertSame(RecoveryCaseState::Ended, $this->standing($case), 'A case whose lines are all void has ended, and is not recovered.');
         $comeBack = $this->sentTo(RecoveryNotices::COME_BACK, $payer);
         $this->assertCount(1, $comeBack, 'The come-back is sent though nothing is owed now.');
         $this->assertSame(self::FRONTEND.'/join', $comeBack[0]->parameters['address']);
@@ -116,7 +116,7 @@ final class RecoveryMembershipTest extends RecoveryTestCase
         $this->assertInstanceOf(RecoveryClosure::class, $again);
         $this->assertSame($closed->public_id, $again->public_id, 'A case closed already answers its closing.');
         $this->assertSame($admin->id, $closed->closed_by_person_id);
-        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case));
+        $this->assertSame(RecoveryCaseState::Ended, $this->standing($case));
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseClosed, $case->public_id));
         $this->assertCount(1, $this->chargesOf($case), 'A closed case is not retried.');
         $this->assertSame([], $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer));

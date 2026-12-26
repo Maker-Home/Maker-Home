@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionListings;
 
 use App\Enums\SessionListings\SessionListingDue;
-use App\Enums\SessionListings\SessionListingStatus;
+use App\Enums\SessionListings\SessionListingState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
@@ -21,7 +21,7 @@ final readonly class SessionListing
     /**
      * @param  Reference  $publisher  The place.
      * @param  bool  $posted  Whether the session is posted there: what whoever manages it chose, else the place's default for its type, else true. Fixed for each place when the session is published.
-     * @param  SessionListingStatus  $status  Where it stands, worked out now.
+     * @param  SessionListingState  $state  Where it stands, worked out now.
      * @param  ?SessionListingDue  $due  What is due there now; null for nothing.
      * @param  ?string  $url  Its URL at the place; null where none is known.
      * @param  ?\DateTimeInterface  $postedAt  When it was last posted, changed or canceled there; null until it is.
@@ -33,7 +33,7 @@ final readonly class SessionListing
     public function __construct(
         #[References('sessionPublisher')] public Reference $publisher,
         public bool $posted,
-        public SessionListingStatus $status,
+        public SessionListingState $state,
         public ?SessionListingDue $due,
         public ?string $url,
         public ?\DateTimeInterface $postedAt,

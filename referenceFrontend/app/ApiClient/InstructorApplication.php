@@ -19,7 +19,7 @@ final readonly class InstructorApplication
      * @param  PersonReference|null  $person  The person who applied; left out to a caller not signed in.
      * @param  Reference  $program  The program.
      * @param  string  $note  What they know of the program, in their own words.
-     * @param  InstructorApplicationStatus|string  $status  Open, or how it ended.
+     * @param  InstructorApplicationState|string  $state  Open, or how it ended.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $endedAt  When it ended; null while it is open.
      */
@@ -29,7 +29,7 @@ final readonly class InstructorApplication
         public ?PersonReference $person,
         public Reference $program,
         public string $note,
-        public InstructorApplicationStatus|string $status,
+        public InstructorApplicationState|string $state,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $endedAt,
     ) {}
@@ -49,7 +49,7 @@ final readonly class InstructorApplication
             person: ($data['person'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['person'] ?? null)),
             program: Reference::fromArray(Decode::asObject(Decode::field($data, 'program'))),
             note: Decode::asString(Decode::field($data, 'note')),
-            status: Decode::caseOrValue(InstructorApplicationStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(InstructorApplicationState::class, Decode::asString(Decode::field($data, 'state'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             endedAt: (Decode::field($data, 'endedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endedAt')),
         );
@@ -68,7 +68,7 @@ final readonly class InstructorApplication
         $fields['person'] = $this->person === null ? null : $this->person->toArray();
         $fields['program'] = $this->program->toArray();
         $fields['note'] = $this->note;
-        $fields['status'] = ($this->status instanceof InstructorApplicationStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof InstructorApplicationState ? $this->state->value : $this->state);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['endedAt'] = $this->endedAt === null ? null : Decode::moment($this->endedAt);
 

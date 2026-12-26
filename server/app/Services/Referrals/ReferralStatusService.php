@@ -11,7 +11,7 @@ use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Referrals\ReferralDetail;
 use App\Enums\Referrals\ReferralRewardType;
 use App\Enums\Referrals\ReferralSettlement;
-use App\Enums\Referrals\ReferralStatus;
+use App\Enums\Referrals\ReferralState;
 use App\Models\Ledger\Credit;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
@@ -108,15 +108,15 @@ final readonly class ReferralStatusService
             $reward = $rewards[self::sourceRecordOf($referral)] ?? null;
             if ($referral->settlement !== null) {
                 $views[$referral->id] = $referral->settlement === ReferralSettlement::Rewarded
-                    ? new ReferralStatusView(ReferralStatus::Rewarded, reward: $reward)
-                    : new ReferralStatusView(ReferralStatus::NoReward, ReferralDetail::from($referral->settlement->value), reward: $reward);
+                    ? new ReferralStatusView(ReferralState::Rewarded, reward: $reward)
+                    : new ReferralStatusView(ReferralState::NoReward, ReferralDetail::from($referral->settlement->value), reward: $reward);
 
                 continue;
             }
             [$qualified, $detail, $qualifiesOn] = $judged[$referral->id];
             $views[$referral->id] = $detail === null
-                ? new ReferralStatusView(ReferralStatus::Pending, qualifiesOn: $qualifiesOn, reward: $reward, qualified: $qualified)
-                : new ReferralStatusView(ReferralStatus::NoReward, $detail, reward: $reward);
+                ? new ReferralStatusView(ReferralState::Pending, qualifiesOn: $qualifiesOn, reward: $reward, qualified: $qualified)
+                : new ReferralStatusView(ReferralState::NoReward, $detail, reward: $reward);
         }
 
         return $views;

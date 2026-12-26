@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\SettingsReader;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\Sessions\Attendance;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
@@ -150,18 +150,18 @@ final readonly class NoShowLadder implements NoShows
                     $calling[$noShow->registration->id] = $noShow;
                 }
             }
-            $blocks = RegistrationBlock::query()->where('person_id', $person->id)->where('state', '<>', RegistrationBlockState::Withdrawn->value)->orderBy('id')->lockForUpdate()->get()->all();
+            $blocks = RegistrationBlock::query()->where('person_id', $person->id)->where('state', '<>', RegistrationBlockDecision::Withdrawn->value)->orderBy('id')->lockForUpdate()->get()->all();
             $waiting = false;
             $taken = [];
             foreach ($blocks as $block) {
-                if ($block->state === RegistrationBlockState::Pending && ! isset($calling[$block->registration_id])) {
-                    $block->state = RegistrationBlockState::Withdrawn;
+                if ($block->state === RegistrationBlockDecision::Pending && ! isset($calling[$block->registration_id])) {
+                    $block->state = RegistrationBlockDecision::Withdrawn;
                     $block->decided_at = CarbonImmutable::instance($this->days->now());
                     $block->save();
 
                     continue;
                 }
-                $waiting = $waiting || $block->state === RegistrationBlockState::Pending;
+                $waiting = $waiting || $block->state === RegistrationBlockDecision::Pending;
                 $taken[$block->registration_id] = true;
             }
             if ($waiting) {
@@ -173,7 +173,7 @@ final readonly class NoShowLadder implements NoShows
                     (new RegistrationBlock([
                         'person_id' => $person->id,
                         'registration_id' => $key,
-                        'state' => RegistrationBlockState::Pending,
+                        'state' => RegistrationBlockDecision::Pending,
                     ]))->save();
 
                     return;

@@ -44,7 +44,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $this->assertSame($id, $again->json('id'));
         $this->assertSame(1, $this->stored(TeachingOffer::class)->where('person_id', $teacher->id)->count());
         $made->assertJsonPath('person.id', $teacher->public_id)->assertJsonPath('program.id', $program->public_id)->assertJsonPath('session', null)
-            ->assertJsonPath('note', 'Evenings suit me.')->assertJsonPath('status', 'open')->assertJsonPath('endedAt', null)->assertJsonCount(2, 'starts');
+            ->assertJsonPath('note', 'Evenings suit me.')->assertJsonPath('state', 'open')->assertJsonPath('endedAt', null)->assertJsonCount(2, 'starts');
         $hooks = $this->hooksWith(HookName::TeachingOfferCreated, 'teachingOfferId', $id);
         $this->assertCount(1, $hooks);
         $this->assertEquals(['teachingOfferId' => $id, 'personId' => $teacher->public_id, 'programId' => $program->public_id], array_filter($hooks[0], static fn (mixed $value): bool => $value !== null));
@@ -117,12 +117,12 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $own = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/teachingOffers', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertSame([$second, $first], array_column((array) $own->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/teachingOffers', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $every = $this->callOperation('GET', '/api/v1/teachingOffers?programId='.$program->public_id.'&status=open', headers: $asAdmin)->assertStatus(200);
+        $every = $this->callOperation('GET', '/api/v1/teachingOffers?programId='.$program->public_id.'&state=open', headers: $asAdmin)->assertStatus(200);
         $this->assertSame([$theirs, $first], array_column((array) $every->json('items'), 'id'));
         $byClass = $this->callOperation('GET', '/api/v1/teachingOffers?sessionId='.$session->public_id, headers: $asAdmin)->assertStatus(200);
         $this->assertSame([$second], array_column((array) $byClass->json('items'), 'id'));
         $this->assertSame([], $this->callOperation('GET', '/api/v1/teachingOffers?programId='.$this->unknownId()->value, headers: $asAdmin)->assertStatus(200)->json('items'));
-        $this->callOperation('GET', '/api/v1/teachingOffers?state=open', headers: $asAdmin)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/teachingOffers?status=open', headers: $asAdmin)->assertStatus(400);
     }
 
     public function test_a_page_of_four_offers_by_four_instructors_costs_the_statements_of_one(): void
@@ -156,9 +156,9 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
 
         $this->callOperationFromRead('DELETE', '/api/v1/teachingOffers/'.$mine.'?reason=No', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->withdraw($theirs, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
+        $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->decline($theirs, [], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->decline($theirs, ['reason' => 'Another instructor is teaching it.'], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $this->decline($theirs, ['reason' => 'Another instructor is teaching it.'], $asAdmin)->assertStatus(200)->assertJsonPath('state', 'declined');
 
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferWithdrawn, 'teachingOfferId', $mine));
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $theirs));
@@ -243,7 +243,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         [, $asAdmin] = $this->sessionsAdmin();
         $this->accept($id, [], $asAdmin)->assertStatus(200);
 
-        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('state', 'accepted');
         $this->decline($id, ['reason' => 'Not this term.'], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'offerEnded')
             ->assertJsonPath('error.message', "You can't decline this offer. It was accepted already.");
 

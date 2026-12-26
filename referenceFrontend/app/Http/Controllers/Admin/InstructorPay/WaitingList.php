@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\PersonEarningList;
-use App\ApiClient\PersonEarningStatus;
+use App\ApiClient\PersonEarningState;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
@@ -91,7 +91,7 @@ final readonly class WaitingList
         return $this->pool->listAllPersonEarnings(
             personId: $query->get(self::INSTRUCTOR),
             sessionId: $query->get(self::CLASS_FIELD),
-            status: PersonEarningStatus::Waiting,
+            state: PersonEarningState::Waiting,
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

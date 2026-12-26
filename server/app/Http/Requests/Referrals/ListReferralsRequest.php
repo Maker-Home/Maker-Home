@@ -16,10 +16,10 @@ use App\Support\Contract\Filter;
  */
 #[Describes('Only the referrals this member made. An id that names nobody lists nothing.', field: 'referrerId')]
 #[Describes('Only the referral of this person. An id that names nobody lists nothing.', field: 'referredId')]
-#[Describes('Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.', field: 'status')]
+#[Describes('Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.', field: 'state')]
 #[Filter('referrerId', reads: 'referrer')]
 #[Filter('referredId', reads: 'referred')]
-#[Filter('status')]
+#[Filter('state')]
 final class ListReferralsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -39,7 +39,7 @@ final class ListReferralsRequest extends ApiRequest
         return [
             'referrerId' => ['sometimes', 'string', self::ID_PATTERN],
             'referredId' => ['sometimes', 'string', self::ID_PATTERN],
-            ...$this->statusRules(),
+            ...$this->stateRules(),
             ...$this->pageRules(),
         ];
     }

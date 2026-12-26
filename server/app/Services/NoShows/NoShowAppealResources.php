@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\NoShows;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\NoShows\NoShowAppeal as NoShowAppealResource;
 use App\Http\Resources\NoShows\PersonNoShowBlock;
 use App\Http\Resources\Reference;
@@ -53,7 +53,7 @@ final readonly class NoShowAppealResources
         }
         $block = null;
         foreach (RegistrationBlock::query()->where('registration_id', $registration->id)->orderBy('id')->get()->all() as $each) {
-            if ($block === null || $block->state === RegistrationBlockState::Withdrawn) {
+            if ($block === null || $block->state === RegistrationBlockDecision::Withdrawn) {
                 $block = $each;
             }
         }
@@ -71,7 +71,7 @@ final readonly class NoShowAppealResources
             $this->keys->referenceOf($appeal->declined_by_integration_key_id),
             $appeal->declined_at,
             $appeal->decline_reason,
-            $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockStatus::of($block->state, $block->ends_at, $this->terms->now())),
+            $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockState::of($block->state, $block->ends_at, $this->terms->now())),
             $registration,
         );
     }

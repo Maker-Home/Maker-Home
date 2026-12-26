@@ -9,7 +9,7 @@ use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -116,14 +116,14 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Ref
     /**
      * Where it stands, from its moments.
      */
-    public function status(): BroadcastStatus
+    public function status(): BroadcastState
     {
         return match (true) {
-            $this->canceled_at !== null => BroadcastStatus::Canceled,
-            $this->finished_at !== null => BroadcastStatus::Sent,
-            $this->started_at !== null => BroadcastStatus::Sending,
-            $this->send_at !== null => BroadcastStatus::Scheduled,
-            default => BroadcastStatus::Draft,
+            $this->canceled_at !== null => BroadcastState::Canceled,
+            $this->finished_at !== null => BroadcastState::Sent,
+            $this->started_at !== null => BroadcastState::Sending,
+            $this->send_at !== null => BroadcastState::Scheduled,
+            default => BroadcastState::Draft,
         };
     }
 

@@ -6,7 +6,7 @@ namespace App\Http\Resources\Violations;
 
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Violations\ViolationStatus;
+use App\Enums\Violations\ViolationState;
 use App\Http\Resources\Reference;
 use App\Models\Violations\Violation as ViolationRecord;
 use App\Support\Contract\AlwaysPresent;
@@ -33,7 +33,7 @@ final readonly class Violation implements PersonRecordResource, ShownForRecord
      * @param  Reference  $violationType  Its type, by id and name.
      * @param  \DateTimeInterface  $occurredAt  When it happened.
      * @param  ?string  $wordsForPerson  The words for the person; null for none.
-     * @param  ViolationStatus  $status  Where it stands now: counting, expired, or withdrawn. Derived (VIO-3).
+     * @param  ViolationState  $state  Where it stands now: counting, expired, or withdrawn. Derived (VIO-3).
      * @param  \DateTimeInterface  $countsUntil  The moment it stops counting: when it happened and its days after. A withdrawn one counts for nothing from its withdrawal.
      * @param  ?\DateTimeInterface  $withdrawnAt  When it was withdrawn; null while it is not.
      * @param  ?int  $points  What it adds to its person's points while it counts, as its type gave them when it was recorded.
@@ -59,7 +59,7 @@ final readonly class Violation implements PersonRecordResource, ShownForRecord
         #[AlwaysPresent] #[References('violationType')] public Reference $violationType,
         #[AlwaysPresent] public \DateTimeInterface $occurredAt,
         #[AlwaysPresent] public ?string $wordsForPerson,
-        #[AlwaysPresent] #[Derived] public ViolationStatus $status,
+        #[AlwaysPresent] #[Derived] public ViolationState $state,
         #[AlwaysPresent] public \DateTimeInterface $countsUntil,
         #[AlwaysPresent] public ?\DateTimeInterface $withdrawnAt,
         #[ShownWith(Permission::MembersViolationView)] public ?int $points,

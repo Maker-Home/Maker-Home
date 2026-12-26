@@ -19,7 +19,7 @@
 @php
     $form = ChangeAnnouncement::FORM;
     $title = $announcement->title;
-    $tone = AnnouncementWords::tone($announcement->status);
+    $tone = AnnouncementWords::tone($announcement->state);
     $chosen = $announcement->websiteVisibility instanceof AnnouncementWebsiteVisibility ? $announcement->websiteVisibility->value : $announcement->websiteVisibility;
     $website = $faults->form === $form ? old(AnnouncementInput::WEBSITE, $chosen) : $chosen;
     $postedBy = AnnouncementWords::postedBy($announcement);
@@ -34,7 +34,7 @@
                    :sections="['announcementSection' => 'Announcement', 'whereSection' => 'Where it went']"
                    :discard="route('admin.announcements.show', ['announcementId' => $announcement->id, ...$kept])" :redraw="ShowAnnouncement::SAVE" :changed="$faults->form === $form">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="status">{{ AnnouncementWords::status($announcement->status) }}</x-status>
+            <x-status :tone="$tone" data-testid="status">{{ AnnouncementWords::status($announcement->state) }}</x-status>
             <span data-testid="posted">Posted <x-moment :at="$announcement->postedAt" />@if ($postedBy !== null) by {{ $postedBy }}@endif</span>
         </x-slot:line>
         @if (! $ended)
@@ -114,7 +114,7 @@
                         </dl>
                     @endif
                     @if ($broadcast !== null)
-                        <p class="mt-3 mb-0" data-testid="whereBroadcast">{{ BroadcastWords::status($broadcast->status) }}. <a href="{{ route('admin.broadcasts.show', ['broadcastId' => $broadcast->id]) }}">Open the broadcast</a></p>
+                        <p class="mt-3 mb-0" data-testid="whereBroadcast">{{ BroadcastWords::status($broadcast->state) }}. <a href="{{ route('admin.broadcasts.show', ['broadcastId' => $broadcast->id]) }}">Open the broadcast</a></p>
                     @elseif ($broadcastRefused !== null)
                         <div class="mt-3"><x-refusal :refusal="$broadcastRefused" /></div>
                     @endif

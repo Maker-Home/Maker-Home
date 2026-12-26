@@ -25,7 +25,7 @@ final class CheckInTabletFailureLimitTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         [$front, $back] = [$this->hardwareOf(), $this->hardwareOf()];
         foreach ([$front, $back] as $tablet) {
-            $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+            $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         }
         $number = $this->settings->integer(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn));
         $pass = $this->app->make(SessionPasses::class)->issue($at['registrations'][1])->text();

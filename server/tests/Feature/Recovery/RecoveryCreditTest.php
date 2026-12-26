@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Models\Ledger\Credit;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -53,7 +53,7 @@ final class RecoveryCreditTest extends RecoveryTestCase
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame('caseNotOpen', $again->code->value);
         $this->assertCount(1, $this->chargesOf($case), 'Nothing more is charged.');
-        $this->assertSame([RecoveryCaseStatus::Recovered, 500, 0], [$this->standing($case), $this->reader()->spendableTotal($payer), $this->reader()->view($invoice)->owed()]);
+        $this->assertSame([RecoveryCaseState::Recovered, 500, 0], [$this->standing($case), $this->reader()->spendableTotal($payer), $this->reader()->view($invoice)->owed()]);
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseClosed, $case->public_id), 'The case is announced over once.');
     }
 
@@ -87,7 +87,7 @@ final class RecoveryCreditTest extends RecoveryTestCase
         $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('creditApplied.amount', 2500);
 
-        $this->assertSame([RecoveryCaseStatus::Recovered, 1], [$this->standing($case), count($this->chargesOf($case))]);
+        $this->assertSame([RecoveryCaseState::Recovered, 1], [$this->standing($case), count($this->chargesOf($case))]);
     }
 
     /**

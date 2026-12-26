@@ -16,12 +16,12 @@ final readonly class ReferredBy
      *
      * @param  string  $referralId  The referral, which readReferral reads whole.
      * @param  PersonReference|null  $referrer  The member who referred them; null where they are not on file.
-     * @param  ReferralStatus|string  $status  Where the referral stands now.
+     * @param  ReferralState|string  $state  Where the referral stands now.
      */
     public function __construct(
         public string $referralId,
         public ?PersonReference $referrer,
-        public ReferralStatus|string $status,
+        public ReferralState|string $state,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class ReferredBy
         return new self(
             referralId: Decode::asString(Decode::field($data, 'referralId')),
             referrer: (Decode::field($data, 'referrer')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'referrer'))),
-            status: Decode::caseOrValue(ReferralStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(ReferralState::class, Decode::asString(Decode::field($data, 'state'))),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class ReferredBy
         $fields = [];
         $fields['referralId'] = $this->referralId;
         $fields['referrer'] = $this->referrer === null ? null : $this->referrer->toArray();
-        $fields['status'] = ($this->status instanceof ReferralStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof ReferralState ? $this->state->value : $this->state);
 
         return $fields;
     }

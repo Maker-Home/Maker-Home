@@ -8,7 +8,7 @@ use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
@@ -58,7 +58,7 @@ final class RecoveryHouseholdPayerTest extends RecoveryTestCase
         $retries = array_values(array_filter($this->chargesOf($case), static fn (Charge $retry): bool => $retry->origin === PaymentsChargeOrigin::RecoveryRetry));
         $this->assertCount(1, $retries);
         $this->assertSame([$new->id, $newMethod->id, PaymentsChargeState::Succeeded], [$retries[0]->person_id, $retries[0]->payment_method_id, $retries[0]->state], 'The retry tries the new payer\'s saved method.');
-        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($case));
+        $this->assertSame(RecoveryCaseState::Recovered, $this->standing($case));
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
         $this->assertSame($new->id, $this->stored(Payment::class)->where('reference', $retries[0]->public_id)->sole()->payer_person_id, 'The new payer paid it.');
     }

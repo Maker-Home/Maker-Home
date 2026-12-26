@@ -51,7 +51,7 @@ final class WalkInCodePermissionsTest extends WalkInCodesTestCase
         [$session, $teacher] = $this->taughtClass();
         [, $as] = $this->signedIn(person: $teacher);
 
-        $made = $this->press($session, $as)->assertStatus(201)->assertJsonPath('sessionId', $session->public_id)->assertJsonPath('status', 'open');
+        $made = $this->press($session, $as)->assertStatus(201)->assertJsonPath('sessionId', $session->public_id)->assertJsonPath('state', 'open');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $secret = (string) $made->json('secret');
         $this->assertGreaterThanOrEqual(43, strlen($secret), '256 random bits.');
@@ -60,10 +60,10 @@ final class WalkInCodePermissionsTest extends WalkInCodesTestCase
         $this->assertNotSame($secret, $stored->secret_fingerprint);
         $this->assertEqualsWithDelta(600, $stored->created_at->diffInSeconds($stored->expires_at), 1, 'Ten minutes.');
 
-        $read = $this->read((string) $made->json('id'), $secret)->assertStatus(200)->assertJsonPath('status', 'open');
+        $read = $this->read((string) $made->json('id'), $secret)->assertStatus(200)->assertJsonPath('state', 'open');
         $this->assertNull($read->json('secret'), 'The secret is given by the press alone.');
         $this->assertNull($read->json('createdBy'));
-        $this->listed($session, $as)->assertStatus(200)->assertJsonPath('items.0.id', $made->json('id'))->assertJsonPath('items.0.status', 'open')->assertJsonMissingPath('items.0.secret');
+        $this->listed($session, $as)->assertStatus(200)->assertJsonPath('items.0.id', $made->json('id'))->assertJsonPath('items.0.state', 'open')->assertJsonMissingPath('items.0.secret');
     }
 
     public function test_another_classes_instructor_a_role_alone_no_live_second_factor_a_personal_token_and_a_key_are_refused(): void

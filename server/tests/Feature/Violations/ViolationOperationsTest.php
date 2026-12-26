@@ -30,7 +30,7 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $response = $this->callOperation('POST', $this->violationsOf($person), $this->body($type, ['wordsForPerson' => 'Stay with the lathe.', 'links' => ['https://files.example.org/one.jpg']]), $this->signedIn($admin));
 
         $response->assertStatus(201)->assertJsonPath('personId', $person->public_id)->assertJsonPath('violationType.id', $type->public_id)
-            ->assertJsonPath('status', 'counting')->assertJsonPath('points', 2)->assertJsonPath('consequence', 'A word with the steward.')
+            ->assertJsonPath('state', 'counting')->assertJsonPath('points', 2)->assertJsonPath('consequence', 'A word with the steward.')
             ->assertJsonPath('recordedBy.id', $admin->public_id)->assertJsonPath('links', ['https://files.example.org/one.jpg'])->assertJsonPath('files', []);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $stored = $this->stored(Violation::class)->where('public_id', $response->json('id'))->sole();
@@ -65,7 +65,7 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $own = $this->callOperation('GET', $this->violationsOf($person), headers: $this->signedIn($person))->assertStatus(200);
 
         $this->assertSame([$told->public_id], array_column((array) $own->json('items'), 'id'));
-        $this->assertSame(['id', 'etag', 'personId', 'violationType', 'occurredAt', 'wordsForPerson', 'status', 'countsUntil', 'withdrawnAt'], array_keys((array) $own->json('items.0')));
+        $this->assertSame(['id', 'etag', 'personId', 'violationType', 'occurredAt', 'wordsForPerson', 'state', 'countsUntil', 'withdrawnAt'], array_keys((array) $own->json('items.0')));
         $this->assertSame('Please stay with the lathe.', $own->json('items.0.wordsForPerson'));
         $admin = $this->callOperation('GET', $this->violationsOf($person), headers: $this->signedIn($this->staff(self::RECORDER)))->assertStatus(200);
         $this->assertCount(2, (array) $admin->json('items'));
@@ -112,7 +112,7 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $this->callOperationFromRead('PATCH', $path, ['happened' => 'Left the lathe running twice.', 'consequence' => null], $admin)
             ->assertStatus(200)->assertJsonPath('happened', 'Left the lathe running twice.')->assertJsonPath('consequence', null);
         $this->callOperationFromRead('POST', $path.'/withdraw', ['reason' => 'Recorded on the wrong person.'], $admin)
-            ->assertStatus(200)->assertJsonPath('status', 'withdrawn')->assertJsonPath('withdrawReason', 'Recorded on the wrong person.');
+            ->assertStatus(200)->assertJsonPath('state', 'withdrawn')->assertJsonPath('withdrawReason', 'Recorded on the wrong person.');
         $this->callOperationFromRead('POST', $path.'/withdraw', ['reason' => 'Again.'], $admin)->assertStatus(409)->assertJsonPath('error.code', 'violationWithdrawn');
         $this->callOperationFromRead('PATCH', $path, ['happened' => 'Changed after.'], $admin)->assertStatus(409)->assertJsonPath('error.code', 'violationWithdrawn');
         $this->callOperationFromRead('POST', $path.'/review', ['words' => 'Warned.'], $admin)->assertStatus(409)->assertJsonPath('error.code', 'violationWithdrawn');
@@ -160,7 +160,7 @@ final class ViolationOperationsTest extends ViolationsTestCase
 
         $list = $this->callOperation('GET', '/api/v1/violations?violationTypeId='.$type->public_id, headers: $admin)->assertStatus(200);
         $this->assertSame([$counting->public_id, $expired->public_id], array_column((array) $list->json('items'), 'id'));
-        $this->assertSame([$expired->public_id], array_column((array) $this->callOperation('GET', '/api/v1/violations?violationTypeId='.$type->public_id.'&status=expired', headers: $admin)->json('items'), 'id'));
+        $this->assertSame([$expired->public_id], array_column((array) $this->callOperation('GET', '/api/v1/violations?violationTypeId='.$type->public_id.'&state=expired', headers: $admin)->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/violations/'.$counting->public_id.'/neighbors?violationTypeId='.$type->public_id, headers: $admin)
             ->assertStatus(200)->assertJsonPath('next.id', $expired->public_id)->assertJsonPath('previous', null);
     }

@@ -62,7 +62,7 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         [$first, $approved, $last] = $this->blocks(3);
         $this->approve($approved, $this->decider())->assertStatus(200);
         [, $as] = $this->signedIn(self::LIST);
-        $query = '?status=pending';
+        $query = '?state=pending';
 
         $walked = $this->assertStepsAsListed('/api/v1/registrationBlocks'.$query, fn (string $id): string => $this->path($id).$query, $as, [$last->public_id, $first->public_id], 'the waiting blocks');
         $left = $this->callOperation('GET', $this->path($approved->public_id).$query, headers: $as)->assertStatus(200);

@@ -38,7 +38,7 @@ final class SigningCredentialTest extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
         $request = [
             'id' => $this->requestId,
-            'etag' => '"re513c680b267750987227be0645d15a8"', 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
+            'etag' => '"re513c680b267750987227be0645d15a8"', 'state' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
             'agreement' => ['documentId' => 'agr5ba32', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => 'The agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []], 'place' => null, 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
             'session' => ['id' => A::id('event'), 'etag' => '"rcde5de2ccdeb20559a70641f5b64aba0"', 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z'), 'toSign' => []],
         ];
@@ -48,7 +48,7 @@ final class SigningCredentialTest extends TestCase
             return match (true) {
                 str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'signatureRequest', 'recordId' => $this->requestId], 201),
                 str_ends_with($path, '/signatureRequests/'.$this->requestId) => Http::response($request),
-                str_ends_with($path, '/signatureRequests/'.$this->requestId.'/agreementSignatures') => Http::response(['status' => 'signed'] + $request),
+                str_ends_with($path, '/signatureRequests/'.$this->requestId.'/agreementSignatures') => Http::response(['state' => 'signed'] + $request),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
                 default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),

@@ -21,7 +21,7 @@ final readonly class TeachingOffer
      * @param  SessionSummary|null  $session  For an offer for a session, that session; for an offer for a program, the session made when it was accepted; null until then.
      * @param  list<\DateTimeImmutable>  $starts  For an offer for a program, the starts the instructor can teach, one to five; empty for an offer for a session.
      * @param  string|null  $note  The instructor's note; null for none.
-     * @param  TeachingOfferStatus|string  $status  Open, or how it ended.
+     * @param  TeachingOfferState|string  $state  Open, or how it ended.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $endedAt  When it ended; null while it is open.
      */
@@ -33,7 +33,7 @@ final readonly class TeachingOffer
         public ?SessionSummary $session,
         public array $starts,
         public ?string $note,
-        public TeachingOfferStatus|string $status,
+        public TeachingOfferState|string $state,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $endedAt,
     ) {}
@@ -55,7 +55,7 @@ final readonly class TeachingOffer
             session: (Decode::field($data, 'session')) === null ? null : SessionSummary::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             starts: array_map(static fn (mixed $item): \DateTimeImmutable => Decode::asMoment($item), Decode::asList(Decode::field($data, 'starts'))),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),
-            status: Decode::caseOrValue(TeachingOfferStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(TeachingOfferState::class, Decode::asString(Decode::field($data, 'state'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             endedAt: (Decode::field($data, 'endedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endedAt')),
         );
@@ -76,7 +76,7 @@ final readonly class TeachingOffer
         $fields['session'] = $this->session === null ? null : $this->session->toArray();
         $fields['starts'] = array_map(static fn (\DateTimeImmutable $item): string => Decode::moment($item), $this->starts);
         $fields['note'] = $this->note;
-        $fields['status'] = ($this->status instanceof TeachingOfferStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof TeachingOfferState ? $this->state->value : $this->state);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['endedAt'] = $this->endedAt === null ? null : Decode::moment($this->endedAt);
 

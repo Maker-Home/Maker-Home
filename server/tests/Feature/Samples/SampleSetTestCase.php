@@ -140,9 +140,9 @@ abstract class SampleSetTestCase extends ApiTestCase
         $laser = $this->nextComing('laserOrientation', []);
 
         $this->assertSame(3, $woodshop['seats']['left']);
-        $this->assertSame('few', $woodshop['seats']['status']);
+        $this->assertSame('few', $woodshop['seats']['state']);
         $this->assertSame(0, $laser['seats']['left']);
-        $this->assertSame('full', $laser['seats']['status']);
+        $this->assertSame('full', $laser['seats']['state']);
     }
 
     /**

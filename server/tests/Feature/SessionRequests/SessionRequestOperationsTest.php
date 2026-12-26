@@ -38,7 +38,7 @@ final class SessionRequestOperationsTest extends SessionRequestsTestCase
         $this->assertSame(1, $this->stored(SessionRequest::class)->where('person_id', $person->id)->count());
         $made->assertJsonPath('person.id', $person->public_id)->assertJsonPath('program.id', $program->id)->assertJsonPath('program.name', $program->name)
             ->assertJsonPath('suggestion', null)->assertJsonPath('weekdays', ['tuesday', 'saturday'])->assertJsonPath('timesOfDay', ['evening'])
-            ->assertJsonPath('status', 'open')->assertJsonPath('session', null)->assertJsonPath('endedAt', null);
+            ->assertJsonPath('state', 'open')->assertJsonPath('session', null)->assertJsonPath('endedAt', null);
         $this->assertSame([['sessionRequestId' => $id, 'personId' => $person->public_id, 'programId' => $program->id, 'suggestion' => false, 'areaId' => null]], $this->hooksAbout(HookName::SessionRequestCreated, $id));
     }
 
@@ -111,7 +111,7 @@ final class SessionRequestOperationsTest extends SessionRequestsTestCase
         }
 
         $this->ask($person, ['suggestion' => ['name' => 'One more', 'description' => 'What it teaches.']], $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$ids[0].'/withdraw', [], headers: $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
+        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$ids[0].'/withdraw', [], headers: $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->ask($person, ['suggestion' => ['name' => 'One more', 'description' => 'What it teaches.']], $as)->assertStatus(201);
         $this->assertTrue($this->hooksAbout(HookName::SessionRequestCreated, $ids[1])[0]['suggestion']);
     }
@@ -150,9 +150,9 @@ final class SessionRequestOperationsTest extends SessionRequestsTestCase
         $every = $this->callOperation('GET', '/api/v1/sessionRequests?programId='.$program->id, headers: $asAdmin)->assertStatus(200);
         $this->assertSame([$theirs, $mine], array_column((array) $every->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/sessionRequests?programId='.$this->unknownId()->value, headers: $asAdmin)->assertStatus(200)->assertJsonCount(0, 'items');
-        $this->callOperation('GET', '/api/v1/sessionRequests?status=open&suggestion=false&programId='.$program->id.'&limit=1', headers: $asAdmin)->assertJsonPath('items.0.id', $theirs)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/sessionRequests?status=someday', headers: $asAdmin)->assertStatus(400);
-        $this->callOperation('GET', '/api/v1/sessionRequests?state=open', headers: $asAdmin)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/sessionRequests?state=open&suggestion=false&programId='.$program->id.'&limit=1', headers: $asAdmin)->assertJsonPath('items.0.id', $theirs)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', '/api/v1/sessionRequests?state=someday', headers: $asAdmin)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/sessionRequests?status=open', headers: $asAdmin)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/sessionRequests', headers: $asAdmin)->assertStatus(200)->assertJsonPath('items.0.id', $theirs);
     }
 
@@ -191,11 +191,11 @@ final class SessionRequestOperationsTest extends SessionRequestsTestCase
         $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$mine.'/withdraw', ['reason' => 'Mine'], headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $withdrawn = $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$mine.'/withdraw', [], headers: $as)->assertStatus(200);
         $this->assertRespondsAsDeclared($withdrawn);
-        $withdrawn->assertJsonPath('status', 'withdrawn');
+        $withdrawn->assertJsonPath('state', 'withdrawn');
         $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$mine.'/withdraw', [], headers: $as)->assertStatus(200)->assertJsonPath('endedAt', $withdrawn->json('endedAt'));
         $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$suggested.'/withdraw', [], headers: $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.reason', 'Say why. The person is told.');
-        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$suggested.'/withdraw', ['reason' => 'We have no room for resin.'], headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
-        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$suggested.'/withdraw', ['reason' => 'Again'], headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
+        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$suggested.'/withdraw', ['reason' => 'We have no room for resin.'], headers: $asAdmin)->assertStatus(200)->assertJsonPath('state', 'closed');
+        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$suggested.'/withdraw', ['reason' => 'Again'], headers: $asAdmin)->assertStatus(200)->assertJsonPath('state', 'closed');
 
         $this->assertSame(1, $this->sendNotices());
         $this->assertSame([['program' => 'Resin casting', 'reason' => 'We have no room for resin.']], ApiTestCase::withoutTags($this->noticesTo(SessionRequestNotices::CLOSED, $person)));

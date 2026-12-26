@@ -52,7 +52,7 @@ final class EventMarkupTest extends TestCase
 
     public function test_a_full_session_is_sold_out(): void
     {
-        $markup = self::markupOf(['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]);
+        $markup = self::markupOf(['seats' => ['limit' => 8, 'left' => 0, 'state' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]);
 
         $this->assertSame('https://schema.org/SoldOut', $markup['offers']['availability'] ?? null);
     }

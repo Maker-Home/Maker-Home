@@ -13,7 +13,7 @@ use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
@@ -188,7 +188,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->work();
 
         $this->assertSame($charges, count($this->charges($payer)), 'A card saved months later charges nothing for the tote that ended.');
-        $this->assertSame(RecoveryCaseStatus::Ended, $this->app->make(RecoveryReader::class)->standing($case));
+        $this->assertSame(RecoveryCaseState::Ended, $this->app->make(RecoveryReader::class)->standing($case));
         $this->assertSame([], $this->openCases($payer));
     }
 

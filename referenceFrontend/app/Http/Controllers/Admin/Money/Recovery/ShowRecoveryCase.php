@@ -125,7 +125,7 @@ final readonly class ShowRecoveryCase
             $page = $this->pool->listRecoveryCaseNotes($recoveryCaseId, $cursors['notes'], returnTotalSize: true)->answer();
             $notes = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
         }
-        $open = BillingWords::caseIsOpen($case->status);
+        $open = BillingWords::caseIsOpen($case->state);
         // The membership is read for its version tag, which Remove extension carries, only where that press is
         // drawn and the person may read it; otherwise the press carries none, and the server asks none.
         $membership = $case->type === InvoiceLineType::MembershipTerm && $case->graceExtension !== null && $this->access->mayCall('readMembership')

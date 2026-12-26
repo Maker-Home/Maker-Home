@@ -130,7 +130,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
             'session' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => '"r6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d"', 'name' => 'Plywood and glue'],
             'type' => 'reimbursement', 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'details' => null,
-            'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
+            'state' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
         ];
         $this->api->respond('GET', '/api/v1/personPaymentsDue', 200, ['items' => [['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('instructor'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$line]]], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD'], 'earning' => A::id('back')])]));

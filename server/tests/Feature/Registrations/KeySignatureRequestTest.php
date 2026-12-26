@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Registrations\SignatureRequestStatus;
+use App\Enums\Registrations\SignatureRequestState;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\SignatureRequests;
@@ -28,7 +28,7 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
         $headers = KeysAlone::headers($made);
         $key = 'key-press-'.self::idempotencyKey();
 
-        $first = $this->pressFor($person, $headers, key: $key)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('status', 'open')
+        $first = $this->pressFor($person, $headers, key: $key)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('state', 'open')
             ->assertJsonPath('createdBy', null)->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id);
         $repeat = $this->pressFor($person, $headers, key: $key)->assertStatus(201);
         $this->assertSame([$first->json('id'), $first->json('secret')], [$repeat->json('id'), $repeat->json('secret')], 'The repeat answers the first.');
@@ -41,7 +41,7 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->assertNotNull($entry);
         $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
         KeyColumnChecks::assertHeld($this, $this->app, 'signature_requests', $stored->id, 'made', $person->id);
-        $this->signFor($first)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signFor($first)->assertStatus(200)->assertJsonPath('state', 'signed');
     }
 
     public function test_the_key_is_given_only_to_a_reader_who_may_see_keys_and_the_request_ends_once_the_key_is_revoked(): void
@@ -55,13 +55,13 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->assertSame(0, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count(), 'Nothing refused is made.');
         $first = $this->pressFor($person, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('createdBy', null)->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id);
         $stored = $this->storedRequest($first);
-        $this->assertSame([$stored->id => SignatureRequestStatus::Open], $this->app->make(SignatureRequests::class)->statusesOf([$stored]));
+        $this->assertSame([$stored->id => SignatureRequestState::Open], $this->app->make(SignatureRequests::class)->statusesOf([$stored]));
 
         $keys = $this->app->make(IntegrationKeyService::class);
         DB::transaction(static function () use ($keys, $made): void {
             $keys->revoke($made->key);
         });
 
-        $this->assertSame([$stored->id => SignatureRequestStatus::Ended], $this->app->make(SignatureRequests::class)->statusesOf([$stored]), 'A revoked key lets nobody sign.');
+        $this->assertSame([$stored->id => SignatureRequestState::Ended], $this->app->make(SignatureRequests::class)->statusesOf([$stored]), 'A revoked key lets nobody sign.');
     }
 }

@@ -38,7 +38,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame($id, $again->json('id'));
         $this->assertSame(1, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
         $made->assertJsonPath('person.id', $person->public_id)->assertJsonPath('program.id', $program->public_id)->assertJsonPath('program.name', $program->name)
-            ->assertJsonPath('note', 'I have used it for years.')->assertJsonPath('status', 'open')->assertJsonPath('endedAt', null);
+            ->assertJsonPath('note', 'I have used it for years.')->assertJsonPath('state', 'open')->assertJsonPath('endedAt', null);
         $this->assertSame([['instructorApplicationId' => $id, 'personId' => $person->public_id, 'programId' => $program->public_id]], $this->hooksOf(HookName::InstructorApplicationCreated, $id));
         $this->assertSame($program->name.' ('.$id.')', $this->app->make(RecordNames::class)->shown('instructorApplicationId', $id));
     }
@@ -138,11 +138,11 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/instructorApplications', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertRespondsAsDeclared($own);
         $this->assertSame([$second, $first], array_column((array) $own->json('items'), 'id'));
-        $this->assertSame([$second], array_column((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/instructorApplications?status=open', headers: $as)->json('items'), 'id'));
+        $this->assertSame([$second], array_column((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/instructorApplications?state=open', headers: $as)->json('items'), 'id'));
         $this->assertSame([$first], array_column((array) $this->callOperation('GET', '/api/v1/instructorApplications?programId='.$program->public_id, headers: $admin)->assertStatus(200)->json('items'), 'id'));
-        $this->assertSame([$first], array_column((array) $this->callOperation('GET', '/api/v1/instructorApplications?programId='.$program->public_id.'&status=withdrawn', headers: $admin)->json('items'), 'id'));
+        $this->assertSame([$first], array_column((array) $this->callOperation('GET', '/api/v1/instructorApplications?programId='.$program->public_id.'&state=withdrawn', headers: $admin)->json('items'), 'id'));
         $this->assertSame([], (array) $this->callOperation('GET', '/api/v1/instructorApplications?programId='.$this->unknownId()->value, headers: $admin)->assertStatus(200)->json('items'));
-        $this->callOperation('GET', '/api/v1/instructorApplications?status=maybe', headers: $admin)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/instructorApplications?state=maybe', headers: $admin)->assertStatus(400);
     }
 
     public function test_a_page_of_four_applications_by_four_members_costs_the_statements_of_one(): void
@@ -171,10 +171,10 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         [$theirs, $other] = $this->opened();
         [, $admin] = $this->sessionsAdmin();
 
-        $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
-        $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
+        $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
+        $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->decline($theirs, [], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->decline($theirs, ['reason' => 'We need a year at the machine.'], $admin)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $this->decline($theirs, ['reason' => 'We need a year at the machine.'], $admin)->assertStatus(200)->assertJsonPath('state', 'declined');
 
         $this->assertCount(1, $this->hooksOf(HookName::InstructorApplicationWithdrawn, $mine));
         $this->assertCount(1, $this->hooksOf(HookName::InstructorApplicationDeclined, $theirs));
@@ -195,10 +195,10 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         [$admin, $as] = $this->sessionsAdmin();
 
         $accepted = $this->accept($id, $as, 'accept-once-'.$id)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->accept($id, $as, 'accept-once-'.$id)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $as, 'accept-once-'.$id)->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $this->assertRespondsAsDeclared($accepted);
-        $accepted->assertJsonPath('status', 'accepted')->assertJsonPath('person.id', $person->public_id);
+        $accepted->assertJsonPath('state', 'accepted')->assertJsonPath('person.id', $person->public_id);
         $this->assertNotNull($accepted->json('endedAt'));
         $program->refresh();
         $this->assertNotNull($program->instructor_certification_id, 'The program names a certification for its teachers now.');
@@ -221,7 +221,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->app->make(ProgramInstructors::class)->change($program, $person, false);
         $holdings = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count();
 
-        $this->accept($id, $this->sessionsAdmin()[1])->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $this->sessionsAdmin()[1])->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $this->assertSame($holdings, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->assertNotContains($person->id, $this->activeKeys($program), 'Left as they were, not active.');
@@ -265,7 +265,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
 
         $this->assertNull($this->applicationRecord($id)->ended_as);
         $this->assertSame($id, $this->yours($program, $this->callers->signedIn($person)['headers'])['instructorApplication']['id'] ?? null);
-        $this->accept($id, $this->sessionsAdmin()[1])->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $this->sessionsAdmin()[1])->assertStatus(200)->assertJsonPath('state', 'accepted');
     }
 
     /**

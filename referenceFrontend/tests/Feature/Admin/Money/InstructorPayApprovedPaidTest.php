@@ -58,7 +58,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
                 'scheduledSeconds' => 10800, 'taughtSeconds' => 9000, 'headCount' => 12,
                 'feesCollected' => ['amount' => 48000, 'currency' => 'USD'], 'percent' => 100,
             ],
-            'status' => 'approved',
+            'state' => 'approved',
             'payment' => null,
             ...$fields,
         ];
@@ -96,7 +96,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'paidOn' => '2030-01-15',
             'note' => 'Handed over at the shop.',
             'amount' => ['amount' => 7500, 'currency' => 'USD'],
-            'earnings' => [self::line('pay', ['status' => 'paid', 'payment' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'paidOn' => '2030-01-15']])],
+            'earnings' => [self::line('pay', ['state' => 'paid', 'payment' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'paidOn' => '2030-01-15']])],
             'recordedAt' => A::MOMENT,
             'recordedBy' => A::personSummary('treasurer', 'Sample Treasurer'),
             'recordedByIntegrationKey' => null,
@@ -441,7 +441,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'taskListKey' => 'instructorPay', 'record' => ['type' => 'personEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'accountingPosting' => null, 'violationReview' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
-            'personEarning' => ['session' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
+            'personEarning' => ['session' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'state' => $status],
             'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
         $this->api->respond('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));

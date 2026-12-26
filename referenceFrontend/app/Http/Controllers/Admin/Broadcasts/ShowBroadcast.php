@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\BroadcastStatus;
+use App\ApiClient\BroadcastState;
 use App\ApiClient\Refusal;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
@@ -110,8 +110,8 @@ final readonly class ShowBroadcast
         if ($broadcast instanceof Refusal) {
             return $this->pages->refusedPage($broadcast, 'readBroadcast', self::TITLE);
         }
-        $status = $broadcast->status instanceof BroadcastStatus ? $broadcast->status : BroadcastStatus::tryFrom($broadcast->status);
-        $editable = $status === BroadcastStatus::Draft && $broadcast->announcementId === null;
+        $status = $broadcast->state instanceof BroadcastState ? $broadcast->state : BroadcastState::tryFrom($broadcast->state);
+        $editable = $status === BroadcastState::Draft && $broadcast->announcementId === null;
         $mayChange = $this->person->mayCall('changeBroadcast');
         $fieldsOpen = $editable && $mayChange;
         $choices = $fieldsOpen ? $this->choices->read() : ['lists' => null, 'transports' => null];

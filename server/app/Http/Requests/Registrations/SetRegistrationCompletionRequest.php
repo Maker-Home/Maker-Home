@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Registrations;
 
-use App\Enums\Sessions\CompletionStatus;
+use App\Enums\Sessions\CompletionMark;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Certifications\CertificationFields;
 use App\Support\Contract\Describes;
@@ -18,11 +18,11 @@ use Illuminate\Validation\Validator;
  * grants where none is named; or Did not complete, with a note for whoever teaches them next, and nothing
  * earned.
  */
-#[Describes('completed: they finished the session, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.', field: 'status')]
+#[Describes('completed: they finished the session, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.', field: 'mark')]
 #[Describes('The certifications the person earned, each one the session\'s program grants; left out for all that it grants. Sent only with completed.', field: 'certificationIds', checkedBeyondRules: true)]
 #[Describes('A certification the session\'s program grants.', field: 'certificationIds.*')]
 #[Describes('Why they did not complete it, and what is left to do, for whoever teaches them next. Required with incomplete, and sent with nothing else.', field: 'note', checkedBeyondRules: true)]
-#[Example(['status' => 'completed', 'certificationIds' => ['Kq7m8sHd']])]
+#[Example(['mark' => 'completed', 'certificationIds' => ['Kq7m8sHd']])]
 final class SetRegistrationCompletionRequest extends ApiRequest
 {
     /** The most certifications one marking names. */
@@ -40,7 +40,7 @@ final class SetRegistrationCompletionRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'string', Rule::enum(CompletionStatus::class)],
+            'mark' => ['required', 'string', Rule::enum(CompletionMark::class)],
             'certificationIds' => ['sometimes', 'list', 'max:'.self::MOST],
             'certificationIds.*' => ['string', CertificationFields::ID_PATTERN, 'distinct'],
             'note' => ['sometimes', 'string', 'min:1', 'max:'.self::LONGEST_NOTE],
@@ -57,16 +57,16 @@ final class SetRegistrationCompletionRequest extends ApiRequest
     {
         return [
             'note' => function (Validator $validator): void {
-                $status = $this->input('status');
-                if ($status === CompletionStatus::Incomplete->value && ! $this->filled('note')) {
+                $mark = $this->input('mark');
+                if ($mark === CompletionMark::Incomplete->value && ! $this->filled('note')) {
                     $validator->errors()->add('note', 'Write a note: why they did not complete the class, and what is left to do.');
                 }
-                if ($status === CompletionStatus::Completed->value && $this->has('note')) {
+                if ($mark === CompletionMark::Completed->value && $this->has('note')) {
                     $validator->errors()->add('note', 'A note goes only with Did not complete.');
                 }
             },
             'certificationIds' => function (Validator $validator): void {
-                if ($this->input('status') === CompletionStatus::Incomplete->value && $this->has('certificationIds')) {
+                if ($this->input('mark') === CompletionMark::Incomplete->value && $this->has('certificationIds')) {
                     $validator->errors()->add('certificationIds', 'A person who did not complete the class earns no certification.');
                 }
             },
@@ -76,11 +76,11 @@ final class SetRegistrationCompletionRequest extends ApiRequest
     /**
      * How the person is marked.
      */
-    public function status(): CompletionStatus
+    public function mark(): CompletionMark
     {
-        $value = $this->validated('status');
+        $value = $this->validated('mark');
 
-        return CompletionStatus::from(is_string($value) ? $value : '');
+        return CompletionMark::from(is_string($value) ? $value : '');
     }
 
     /**

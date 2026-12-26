@@ -38,7 +38,7 @@ final class PersonViolationsSectionTest extends AdminTestCase
         $this->api->respond('GET', self::PERSON.'/violations', 200, A::list([
             V::violation('newest', self::OTHER),
             V::violation('reviewed', self::OTHER, ['review' => ['words' => 'Spoke with the person.', 'reviewedBy' => ['id' => A::id('board'), 'etag' => '"r8d3a5b0c1e2f3a4b5c6d7e8f9a0b1c2d"', 'name' => 'Sample Board', 'photoUrl' => null], 'reviewedByIntegrationKey' => null, 'reviewedAt' => self::at('-5 days')]]),
-            V::violation('gone', self::OTHER, ['status' => 'withdrawn', 'points' => 1, 'withdrawnAt' => self::at('-1 day'), 'withdrawReason' => 'Recorded on the wrong person']),
+            V::violation('gone', self::OTHER, ['state' => 'withdrawn', 'points' => 1, 'withdrawnAt' => self::at('-1 day'), 'withdrawReason' => 'Recorded on the wrong person']),
         ]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -97,7 +97,7 @@ final class PersonViolationsSectionTest extends AdminTestCase
         $this->assertStringContainsString('name="on" value="person"', $form);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'#violations"', $form, 'Cancel leads back to the tab.');
 
-        $this->api->respond('POST', '/api/v1/violations/'.A::id('newest').'/withdraw', 200, V::violation('newest', self::OTHER, ['status' => 'withdrawn', 'withdrawnAt' => self::at('-1 minute'), 'withdrawReason' => 'Wrong person.']));
+        $this->api->respond('POST', '/api/v1/violations/'.A::id('newest').'/withdraw', 200, V::violation('newest', self::OTHER, ['state' => 'withdrawn', 'withdrawnAt' => self::at('-1 minute'), 'withdrawReason' => 'Wrong person.']));
         $this->call('POST', '/admin/violations/'.A::id('newest').'/withdraw', ['reason' => ' Wrong person. ', 'on' => 'person', 'etag' => V::TAG, 'idempotencyKey' => str_repeat('w', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 

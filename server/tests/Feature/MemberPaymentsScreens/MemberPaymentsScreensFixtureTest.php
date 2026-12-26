@@ -56,7 +56,7 @@ final class MemberPaymentsScreensFixtureTest extends RecoveryTestCase
         $this->ledgerRows->pay($made['invoice']);
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case, headers: ['Authorization' => 'Bearer '.$exchanged->json('token')])->assertStatus(401);
         [, $asMember] = $this->signedIn(person: $made['person']);
-        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case, headers: $asMember)->assertStatus(200)->assertJsonPath('owed.amount', 0)->assertJsonPath('status', 'recovered');
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case, headers: $asMember)->assertStatus(200)->assertJsonPath('owed.amount', 0)->assertJsonPath('state', 'recovered');
     }
 
     public function test_with_a_second_plugin_customers_are_offered_both_in_that_order_and_an_admin_the_first(): void

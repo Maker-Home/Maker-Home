@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Http\Resources\InstructorPay\EarningDetails;
 use App\Http\Resources\InstructorPay\EarningPayment;
 use App\Http\Resources\InstructorPay\PersonEarning as PersonEarningResource;
@@ -100,9 +100,9 @@ final readonly class PersonEarningResources
             $facts = $line->getDetails();
             $payment = $payments[$line->id] ?? null;
             $status = match (true) {
-                $payment !== null => PersonEarningStatus::Paid,
-                isset($approved[$line->id]) => PersonEarningStatus::Approved,
-                default => PersonEarningStatus::Waiting,
+                $payment !== null => PersonEarningState::Paid,
+                isset($approved[$line->id]) => PersonEarningState::Approved,
+                default => PersonEarningState::Waiting,
             };
 
             return new PersonEarningResource(

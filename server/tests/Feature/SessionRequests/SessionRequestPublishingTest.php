@@ -66,7 +66,7 @@ final class SessionRequestPublishingTest extends SessionRequestsTestCase
             $this->assertCount(1, $told, 'One notice for one request, however often the hook comes.');
             $this->assertSame($program->name, $told[0]['program']);
         }
-        $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/sessionRequests?status=scheduled', headers: $asFirst)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/sessionRequests?state=scheduled', headers: $asFirst)->assertStatus(200)
             ->assertJsonPath('items.0.id', $one)->assertJsonPath('items.0.session.id', $session->public_id)->assertJsonPath('items.0.session.title', $program->name);
     }
 
@@ -85,7 +85,7 @@ final class SessionRequestPublishingTest extends SessionRequestsTestCase
         $renamed = $programs->change($record, new ProgramChange('Renamed '.$program->name, null, null, false, null, false, null, null));
         $this->assertInstanceOf(Program::class, $renamed);
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests?status=scheduled', headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests?state=scheduled', headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.id', $id)->assertJsonPath('items.0.session.title', $program->name)->assertJsonPath('items.0.program.name', 'Renamed '.$program->name);
     }
 
@@ -126,7 +126,7 @@ final class SessionRequestPublishingTest extends SessionRequestsTestCase
         $this->assertNull($request->ended_at);
         $this->assertNull($request->ended_as);
         $this->assertNull($request->session_id);
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests', headers: $as)->assertJsonPath('items.0.status', 'open')->assertJsonPath('items.0.session', null);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests', headers: $as)->assertJsonPath('items.0.state', 'open')->assertJsonPath('items.0.session', null);
     }
 
     public function test_a_canceled_class_leaves_a_request_whose_person_asked_again_since(): void

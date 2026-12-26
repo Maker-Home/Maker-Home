@@ -7,7 +7,7 @@ namespace Tests\Unit\Admin\Money;
 use App\ApiClient\BillingRunOutcome;
 use App\ApiClient\DiscountCode;
 use App\ApiClient\Money;
-use App\ApiClient\RecoveryCaseStatus;
+use App\ApiClient\RecoveryCaseState;
 use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\TaxRate;
 use App\Http\Controllers\Admin\Money\Taxes\TaxForms;
@@ -69,9 +69,9 @@ final class BillingWordsTest extends TestCase
 
     public function test_the_open_cases_and_the_holds_an_admin_resumes(): void
     {
-        $this->assertTrue(BillingWords::caseIsOpen(RecoveryCaseStatus::WithAdmins));
-        $this->assertFalse(BillingWords::caseIsOpen(RecoveryCaseStatus::Recovered));
-        $this->assertFalse(BillingWords::caseIsOpen(RecoveryCaseStatus::Ended));
+        $this->assertTrue(BillingWords::caseIsOpen(RecoveryCaseState::WithAdmins));
+        $this->assertFalse(BillingWords::caseIsOpen(RecoveryCaseState::Recovered));
+        $this->assertFalse(BillingWords::caseIsOpen(RecoveryCaseState::Ended));
         $this->assertTrue(BillingWords::holdIsResumed(RenewalHoldReason::TermRefunded));
         $this->assertFalse(BillingWords::holdIsResumed(RenewalHoldReason::LegacySubscription));
         $this->assertSame('Skipped', BillingWords::runOutcome(BillingRunOutcome::LeftOut));

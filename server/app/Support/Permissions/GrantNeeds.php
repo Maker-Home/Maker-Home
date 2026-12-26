@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Permissions;
 
-use App\Enums\Permissions\RoleGrantStatus;
+use App\Enums\Permissions\RoleGrantState;
 use App\Models\Certifications\Certification;
 
 /**
@@ -19,13 +19,13 @@ final readonly class GrantNeeds
     /**
      * @param  list<UnmetNeed>  $unmet  The needed certifications that do not count for the holder now, in the order the certifications were made.
      * @param  ?string  $stopsOn  The first day a needed certification that is due for renewal stops counting, `Y-m-d`; null for none.
-     * @param  RoleGrantStatus  $status  Whether the holding counts: stopped where it lacks one and its role carries no global admin permission.
+     * @param  RoleGrantState  $status  Whether the holding counts: stopped where it lacks one and its role carries no global admin permission.
      * @param  list<Certification>  $stopsOnCertifications  The needed certifications that count for the holder and stop counting on `stopsOn`, in the order the certifications were made; empty where `stopsOn` is null.
      */
     public function __construct(
         public array $unmet,
         public ?string $stopsOn,
-        public RoleGrantStatus $status,
+        public RoleGrantState $status,
         public array $stopsOnCertifications = [],
     ) {}
 
@@ -34,6 +34,6 @@ final readonly class GrantNeeds
      */
     public static function none(): self
     {
-        return new self([], null, RoleGrantStatus::Counting);
+        return new self([], null, RoleGrantState::Counting);
     }
 }

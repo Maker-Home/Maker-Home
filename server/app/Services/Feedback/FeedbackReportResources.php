@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Feedback;
 
 use App\Enums\Feedback\FeedbackCaptureSurface;
-use App\Enums\Feedback\FeedbackStatus;
+use App\Enums\Feedback\FeedbackState;
 use App\Http\Resources\Feedback\FeedbackClient;
 use App\Http\Resources\Feedback\FeedbackError;
 use App\Http\Resources\Feedback\FeedbackFile;
@@ -54,7 +54,7 @@ final readonly class FeedbackReportResources
             return new FeedbackReportResource(
                 $report->publicId(),
                 $report->type,
-                FeedbackStatus::of($report->closed_as),
+                FeedbackState::of($report->closed_as),
                 $report->message,
                 $sender instanceof Person ? Reference::of($sender) : null,
                 $report->created_at,

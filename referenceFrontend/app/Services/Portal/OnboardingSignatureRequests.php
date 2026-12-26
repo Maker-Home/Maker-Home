@@ -10,7 +10,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignatureRequest;
 use App\ApiClient\SignatureRequestDelivery;
-use App\ApiClient\SignatureRequestStatus;
+use App\ApiClient\SignatureRequestState;
 use App\Enums\CodePanelState;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -163,7 +163,7 @@ final readonly class OnboardingSignatureRequests
         $sentAbout = null;
         $sentSeen = false;
         foreach ($requests ?? [] as $signatureRequest) {
-            $isOpen = $signatureRequest->status === SignatureRequestStatus::Open;
+            $isOpen = $signatureRequest->state === SignatureRequestState::Open;
             if ($sentSeen || $signatureRequest->delivery !== SignatureRequestDelivery::Email) {
                 continue;
             }
@@ -221,7 +221,7 @@ final readonly class OnboardingSignatureRequests
                 break;
             }
         }
-        if ($found === null || ($found->status === SignatureRequestStatus::Open && $kept['secret'] === null)) {
+        if ($found === null || ($found->state === SignatureRequestState::Open && $kept['secret'] === null)) {
             $this->codes->forget(self::SESSION, $personId);
 
             return [null, null];
@@ -231,7 +231,7 @@ final readonly class OnboardingSignatureRequests
             ? self::MINUTES
             : max(1, (int) ceil(($found->expiresAt->getTimestamp() - $found->createdAt->getTimestamp()) / 60));
         $words = ['steps' => self::steps($name, $minutes), 'used' => self::usedWords($name, $found->agreement?->title), 'ended' => self::endedWords($name)];
-        if ($found->status === SignatureRequestStatus::Open) {
+        if ($found->state === SignatureRequestState::Open) {
             return [[
                 'state' => CodePanelState::Open, 'name' => $name, 'minutes' => $minutes,
                 'address' => $this->urls->route('signing.land', ['request' => $found->id, 'secret' => $kept['secret']]),
@@ -239,6 +239,6 @@ final readonly class OnboardingSignatureRequests
         }
         $this->codes->forget(self::SESSION, $personId);
 
-        return [['state' => $found->status === SignatureRequestStatus::Signed ? CodePanelState::Used : CodePanelState::Ended, 'name' => $name, 'address' => null, 'minutes' => $minutes], $words];
+        return [['state' => $found->state === SignatureRequestState::Signed ? CodePanelState::Used : CodePanelState::Ended, 'name' => $name, 'address' => null, 'minutes' => $minutes], $words];
     }
 }

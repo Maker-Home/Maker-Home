@@ -43,7 +43,7 @@ final class WalkInLettingGoTest extends WalkInsTestCase
         $this->answered($this->buyWith($session, $code, $member), 201, 'a member by another card');
         $path = '/api/v1/walkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']);
 
-        $read = $this->callOperation('GET', $path, headers: $this->signedIn(person: $member)[1])->assertStatus(200)->assertJsonPath('status', 'paying');
+        $read = $this->callOperation('GET', $path, headers: $this->signedIn(person: $member)[1])->assertStatus(200)->assertJsonPath('state', 'paying');
         $this->assertSame(['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []], ApiTestCase::withoutTags($read->json('yours')));
         $other = $this->callOperation('GET', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(200);
         $this->assertFalse($other->json('yours.mayRegister'), 'Anyone else waits for it.');

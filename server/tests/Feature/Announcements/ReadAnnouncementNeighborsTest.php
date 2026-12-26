@@ -34,12 +34,12 @@ final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
 
         $this->assertStepsAsListed($reader, '', array_values(array_diff_key($made, ['endedByRetire' => true])), 'a reader');
         $this->assertStepsAsListed($reader, '&retired=true', [$made['endedByRetire']], 'a reader of the retired ones');
-        $this->assertStepsAsListed($reader, '&status=current', [$made['currentEveryone'], $made['currentSignedIn']], 'a reader of the current ones');
+        $this->assertStepsAsListed($reader, '&state=current', [$made['currentEveryone'], $made['currentSignedIn']], 'a reader of the current ones');
 
-        $kept = $this->neighborsOf($made['scheduled'], $reader, '?status=current')->assertStatus(200);
+        $kept = $this->neighborsOf($made['scheduled'], $reader, '?state=current')->assertStatus(200);
         $this->assertSame([false, null], [$kept->json('inList'), $kept->json('place')], 'One the filter does not keep is not in the list.');
         $this->assertSame($made['currentSignedIn'], $kept->json('next.id'), 'It holds its place by its start: the newest current one comes after it.');
-        $middle = $this->neighborsOf($made['currentSignedIn'], $reader, '?status=current')->assertStatus(200);
+        $middle = $this->neighborsOf($made['currentSignedIn'], $reader, '?state=current')->assertStatus(200);
         $this->assertSame($this->announcement($made['currentEveryone'])->title, $middle->json('next.name'), 'A neighbor is named by its title, as the list gives it.');
         $this->assertSame(['etag', 'previous', 'next', 'place', 'totalSize', 'totalSizeIsMore', 'inList'], array_keys((array) $middle->json()));
     }
@@ -74,9 +74,9 @@ final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
 
         foreach (['scheduled', 'ended'] as $status) {
             $counted = count($this->refused->counted);
-            $listed = $this->callOperation('GET', '/api/v1/announcements?status='.$status, headers: $member)->assertStatus(403);
+            $listed = $this->callOperation('GET', '/api/v1/announcements?state='.$status, headers: $member)->assertStatus(403);
             $countedByList = count($this->refused->counted) - $counted;
-            $placed = $this->neighborsOf($made['currentSignedIn'], $member, '?status='.$status)->assertStatus(403);
+            $placed = $this->neighborsOf($made['currentSignedIn'], $member, '?state='.$status)->assertStatus(403);
             $this->assertSame($listed->json('error'), $placed->json('error'), "The {$status} ones alone are refused as the list refuses them.");
             $this->assertSame(1, $countedByList);
             $this->assertSame($countedByList, count($this->refused->counted) - $counted - $countedByList, 'Counted as the list counts it.');

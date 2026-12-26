@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\BroadcastList;
-use App\ApiClient\BroadcastStatus;
+use App\ApiClient\BroadcastState;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
@@ -25,7 +25,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 final readonly class BroadcastsList implements NeighborsRead
 {
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /** The named route of the list. */
     public const string ROUTE = 'admin.broadcasts.index';
@@ -66,7 +66,7 @@ final readonly class BroadcastsList implements NeighborsRead
     public function page(ListQuery $query): BroadcastList|Refusal
     {
         return $this->pool->listBroadcasts(
-            BroadcastStatus::tryFrom($query->get(self::STATUS) ?? ''),
+            BroadcastState::tryFrom($query->get(self::STATUS) ?? ''),
             $query->get(ListDeclaration::CURSOR),
             self::PAGE_SIZE,
             returnTotalSize: true,
@@ -83,6 +83,6 @@ final readonly class BroadcastsList implements NeighborsRead
     #[\Override]
     public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->pool->readBroadcastNeighbors($recordId, BroadcastStatus::tryFrom($query->get(self::STATUS) ?? ''));
+        return $this->pool->readBroadcastNeighbors($recordId, BroadcastState::tryFrom($query->get(self::STATUS) ?? ''));
     }
 }

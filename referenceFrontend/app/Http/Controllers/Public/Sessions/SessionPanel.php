@@ -17,7 +17,7 @@ use App\ApiClient\SessionNamed;
 use App\ApiClient\SessionPlaceType;
 use App\ApiClient\SessionPriceFor;
 use App\ApiClient\SessionRegistration;
-use App\ApiClient\SessionSeatsStatus;
+use App\ApiClient\SessionSeatsState;
 use App\ApiClient\WaitlistMode;
 use App\Enums\CalendarTone;
 use App\Http\Controllers\Admin\Programs\ProgramWords;
@@ -361,11 +361,11 @@ final readonly class SessionPanel
         if ($session->registration === SessionRegistration::None) {
             $details[] = ['label' => 'Seats', 'value' => self::NO_SIGN_UP, 'attention' => false];
         } elseif ($session->registration === SessionRegistration::Here && $seats !== null && $seats->limit !== null && $seats->left !== null) {
-            $full = $seats->status === SessionSeatsStatus::Full;
+            $full = $seats->state === SessionSeatsState::Full;
             $details[] = [
                 'label' => 'Seats',
                 'value' => $full ? 'Full' : $seats->left.' of '.$seats->limit.' left',
-                'attention' => $full || $seats->status === SessionSeatsStatus::Few,
+                'attention' => $full || $seats->state === SessionSeatsState::Few,
             ];
         }
         // A materials fee is a fact of a session with one level; with several, each choice says its own.

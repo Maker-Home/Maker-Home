@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\NoShows;
 
 use App\Contracts\PersonRecordResource;
-use App\Enums\NoShows\RegistrationBlockStatus;
+use App\Enums\NoShows\RegistrationBlockState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
@@ -24,7 +24,7 @@ final readonly class RegistrationBlock implements PersonRecordResource
     /**
      * @param  PublicId  $id  The block's id.
      * @param  Reference  $person  Who it blocks.
-     * @param  RegistrationBlockStatus  $status  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
+     * @param  RegistrationBlockState  $state  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
      * @param  RegistrationBlockRegistration  $registration  The no-show that called for it.
      * @param  ?int  $noShowCount  That no-show's step on the person's ladder now; null where it does not count now.
      * @param  ?int  $days  How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show does not call for a block now.
@@ -41,7 +41,7 @@ final readonly class RegistrationBlock implements PersonRecordResource
     public function __construct(
         #[AlwaysPresent] public PublicId $id,
         #[AlwaysPresent] #[References('person')] public Reference $person,
-        #[AlwaysPresent] #[Derived] public RegistrationBlockStatus $status,
+        #[AlwaysPresent] #[Derived] public RegistrationBlockState $state,
         #[AlwaysPresent] public RegistrationBlockRegistration $registration,
         #[AlwaysPresent] #[Derived] public ?int $noShowCount,
         #[AlwaysPresent] #[Derived] public ?int $days,

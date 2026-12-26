@@ -199,7 +199,7 @@ final class ContractAnswers
         return [
             'id' => self::id($word),
             'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'person' => self::personSummary($personWord, $personName), 'role' => self::roleSummary($roleWord, $roleName),
-            'grantedByPersonId' => self::id('giver'), 'grantedAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null, 'status' => 'counting', 'unmetNeeds' => [], 'stopsOn' => null,
+            'grantedByPersonId' => self::id('giver'), 'grantedAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null, 'state' => 'counting', 'unmetNeeds' => [], 'stopsOn' => null,
             'grantedBy' => null, 'stopsOnCertifications' => [],
         ];
     }

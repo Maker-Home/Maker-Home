@@ -145,7 +145,7 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $seen = array_column($this->listedTablets($at['event'], $admin), null, 'hardwareId');
         $unseen = array_column($this->listedTablets($at['event'], $at['teacher']), null, 'hardwareId');
 
-        $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'location' => null, 'status' => 'online', 'pointedHere' => false, 'available' => true], ApiTestCase::withoutTags($seen[$tablet['hardware']->public_id]));
+        $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'location' => null, 'state' => 'online', 'pointedHere' => false, 'available' => true], ApiTestCase::withoutTags($seen[$tablet['hardware']->public_id]));
         $this->assertSame(['hardwareId' => $tablet['hardware']->public_id, 'name' => $tablet['hardware']->name, 'pointedHere' => false, 'available' => true], ApiTestCase::withoutTags($unseen[$tablet['hardware']->public_id]));
     }
 

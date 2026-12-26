@@ -9,7 +9,7 @@ use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Permissions\RoleGrantStatus;
+use App\Enums\Permissions\RoleGrantState;
 use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
@@ -267,7 +267,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     public function rows(ReportQuery $query, int $limit): array
     {
         $rows = [];
-        foreach ([RoleGrantStatus::Counting, RoleGrantStatus::Stopped] as $status) {
+        foreach ([RoleGrantState::Counting, RoleGrantState::Stopped] as $status) {
             $cursor = null;
             do {
                 $page = $this->grants->page(new PageRequest($cursor, self::BATCH), status: $status);
@@ -434,7 +434,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             'area' => $limitedTo === HoldingLimitType::Area ? $name : null,
             'program' => $limitedTo === HoldingLimitType::Program ? $name : null,
             'mailingList' => $limitedTo === HoldingLimitType::MailingList ? $name : null,
-            'status' => $view->needs?->status === RoleGrantStatus::Stopped ? 'Stopped by training' : 'Counts',
+            'status' => $view->needs?->status === RoleGrantState::Stopped ? 'Stopped by training' : 'Counts',
             'training' => $unmet === [] ? null : implode(', ', array_map(static fn (UnmetNeed $need): string => $need->certification->name.' ('.self::reasonWords($need->reason).')', $unmet)),
             'stoppedOn' => $days === [] ? null : min($days),
             'stopsOn' => $view->needs?->stopsOn,

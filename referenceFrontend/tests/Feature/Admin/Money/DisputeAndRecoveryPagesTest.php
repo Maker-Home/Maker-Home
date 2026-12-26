@@ -33,7 +33,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     private const array READER = ['money.dispute.view', 'money.recoveryCase.view', 'members.person.view', 'money.account.view', 'members.membership.view'];
 
     /** The board's Open view, as its address carries it. */
-    private const string BOARD = '/admin/recovery-cases?status=retrying%2CwaitingOnMember%2CwithAdmins&type=membershipTerm&contacted=no&view=built-in-open';
+    private const string BOARD = '/admin/recovery-cases?state=retrying%2CwaitingOnMember%2CwithAdmins&type=membershipTerm&contacted=no&view=built-in-open';
 
     public function test_a_dispute_opened_from_its_list_steps_through_it_with_the_filter_the_list_holds(): void
     {
@@ -125,7 +125,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/recovery-cases/'.A::id('case').'?'.$kept)->assertOk()->getContent();
         $direct = (string) $this->get('/admin/recovery-cases/'.A::id('case'))->assertOk()->getContent();
 
-        $this->assertSame([['status' => 'retrying,waitingOnMember,withAdmins', 'type' => 'membershipTerm', 'contacted' => 'false']], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors'), 'query'), 'The neighbors are read once, with the board\'s filters.');
+        $this->assertSame([['state' => 'retrying,waitingOnMember,withAdmins', 'type' => 'membershipTerm', 'contacted' => 'false']], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors'), 'query'), 'The neighbors are read once, with the board\'s filters.');
         $head = InPlace::part($html, 'caseHead');
         $this->assertStringContainsString('href="'.e(self::BOARD).'" title="Back to the list" data-testid="back"', $head);
         $this->assertStringContainsString('href="'.url('/admin/recovery-cases/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
@@ -143,8 +143,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Cubby'));
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
         $boards = [
-            '/admin/recovery-cases?status=withAdmins&type=itemTerm&from=2030-01-01&until=2030-02-07&contacted=yes&held=yes',
-            '/admin/recovery-cases?status=ended&datePreset=last30Days&held=no',
+            '/admin/recovery-cases?state=withAdmins&type=itemTerm&from=2030-01-01&until=2030-02-07&contacted=yes&held=yes',
+            '/admin/recovery-cases?state=ended&datePreset=last30Days&held=no',
         ];
 
         foreach ($boards as $board) {
@@ -159,8 +159,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         }, array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'));
         $placed = array_column($this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors'), 'query');
         $this->assertSame([
-            ['status' => 'withAdmins', 'type' => 'itemTerm', 'from' => '2030-01-01', 'until' => '2030-02-07', 'contacted' => 'true', 'held' => 'true'],
-            ['status' => 'ended', 'datePreset' => 'last30Days', 'held' => 'false'],
+            ['state' => 'withAdmins', 'type' => 'itemTerm', 'from' => '2030-01-01', 'until' => '2030-02-07', 'contacted' => 'true', 'held' => 'true'],
+            ['state' => 'ended', 'datePreset' => 'last30Days', 'held' => 'false'],
         ], $placed, 'Every filter of the board reaches the read of the case\'s neighbors.');
         $this->assertSame($listed, $placed, 'And the same as the board was read with.');
     }
@@ -216,7 +216,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::openCase());
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/release', 200, self::openCase());
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/hold', 200, $held);
-        $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/close', 200, self::openCase(['status' => 'ended', 'closedAt' => A::MOMENT]));
+        $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/close', 200, self::openCase(['state' => 'ended', 'closedAt' => A::MOMENT]));
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/notes', 201, ['id' => A::id('note'), 'etag' => '"r0000000000000000000000000000a5a5"', 'words' => 'Called.', 'contact' => false, 'writtenAt' => A::MOMENT, 'writtenBy' => null]);
         $this->api->fallback('PUT', '/api/v1/memberships/'.A::id('membership').'/graceExtension', 200, B::membership());
         $this->api->fallback('DELETE', '/api/v1/memberships/'.A::id('membership').'/graceExtension', 200, B::membership());
@@ -333,7 +333,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     private static function openCase(array $fields = []): array
     {
         return B::recoveryCase('case', [
-            'status' => 'withAdmins',
+            'state' => 'withAdmins',
             'nextStep' => ['type' => 'contact', 'on' => '2030-01-22'],
             'linkOpenedAt' => null, 'lastMessageAt' => null, 'lastContactAt' => null, 'hold' => null,
             'graceEndsOn' => '2030-02-01', 'graceExtension' => null,

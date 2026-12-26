@@ -50,6 +50,6 @@ final readonly class ListReferrals
             $keys[$filter] = $person->id;
         }
 
-        return $this->resources->page($keys['referrer'], $keys['referred'], $request->statuses(), $request->page(), Caller::of($request));
+        return $this->resources->page($keys['referrer'], $keys['referred'], $request->states(), $request->page(), Caller::of($request));
     }
 }

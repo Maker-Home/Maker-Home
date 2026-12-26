@@ -201,7 +201,7 @@ final class HouseholdTest extends PortalTestCase
             'GET /api/v1/tokens/current include',
             'GET /api/v1/people/signedIn',
             'GET /api/v1/organization',
-            'GET /api/v1/people/signedIn/recoveryCases limit,status',
+            'GET /api/v1/people/signedIn/recoveryCases limit,state',
             'GET /api/v1/people/childxxx include',
             'GET /api/v1/people/childxxx/registrations cursor,limit',
         ], $this->callsMade(), 'What recurs and the first page of the registrations come with the person; the next page is read from the list.');

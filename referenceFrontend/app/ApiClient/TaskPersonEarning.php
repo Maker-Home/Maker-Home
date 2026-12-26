@@ -16,12 +16,12 @@ final readonly class TaskPersonEarning
      *
      * @param  Reference  $session  The session's id.
      * @param  Money  $amount  The line's amount, with its sign.
-     * @param  PersonEarningStatus|string  $status  `waiting` for approval, or `approved` and not paid yet.
+     * @param  PersonEarningState|string  $state  `waiting` for approval, or `approved` and not paid yet.
      */
     public function __construct(
         public Reference $session,
         public Money $amount,
-        public PersonEarningStatus|string $status,
+        public PersonEarningState|string $state,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class TaskPersonEarning
         return new self(
             session: Reference::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
-            status: Decode::caseOrValue(PersonEarningStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(PersonEarningState::class, Decode::asString(Decode::field($data, 'state'))),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class TaskPersonEarning
         $fields = [];
         $fields['session'] = $this->session->toArray();
         $fields['amount'] = $this->amount->toArray();
-        $fields['status'] = ($this->status instanceof PersonEarningStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof PersonEarningState ? $this->state->value : $this->state);
 
         return $fields;
     }

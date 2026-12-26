@@ -18,7 +18,7 @@ final readonly class NoShowAppeal
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference  $person  Whose no-show it is.
      * @param  RegistrationBlockRegistration  $registration  The no-show appealed, its session and the day the session ended.
-     * @param  NoShowAppealStatus|string  $status  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
+     * @param  NoShowAppealState|string  $state  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
      * @param  string  $reason  Why, in the person's words.
      * @param  \DateTimeImmutable  $appealedAt  When it was made.
      * @param  PersonReference|null  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
@@ -32,7 +32,7 @@ final readonly class NoShowAppeal
         public string $etag,
         public PersonReference $person,
         public RegistrationBlockRegistration $registration,
-        public NoShowAppealStatus|string $status,
+        public NoShowAppealState|string $state,
         public string $reason,
         public \DateTimeImmutable $appealedAt,
         public ?PersonReference $declinedBy,
@@ -56,7 +56,7 @@ final readonly class NoShowAppeal
             etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
-            status: Decode::caseOrValue(NoShowAppealStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(NoShowAppealState::class, Decode::asString(Decode::field($data, 'state'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             appealedAt: Decode::asMoment(Decode::field($data, 'appealedAt')),
             declinedBy: ($data['declinedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['declinedBy'] ?? null)),
@@ -79,7 +79,7 @@ final readonly class NoShowAppeal
         $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['registration'] = $this->registration->toArray();
-        $fields['status'] = ($this->status instanceof NoShowAppealStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof NoShowAppealState ? $this->state->value : $this->state);
         $fields['reason'] = $this->reason;
         $fields['appealedAt'] = Decode::moment($this->appealedAt);
         $fields['declinedBy'] = $this->declinedBy === null ? null : $this->declinedBy->toArray();

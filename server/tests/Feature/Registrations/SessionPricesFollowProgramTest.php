@@ -87,7 +87,7 @@ final class SessionPricesFollowProgramTest extends WaitlistTestCase
         $this->changeProgram($session, seats: 1);
 
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)
-            ->assertJsonPath('seats.limit', 1)->assertJsonPath('seats.left', 0)->assertJsonPath('seats.status', 'full');
+            ->assertJsonPath('seats.limit', 1)->assertJsonPath('seats.left', 0)->assertJsonPath('seats.state', 'full');
         $this->assertSame(3, $this->stored(Registration::class)->where('session_id', $session->id)->whereNull('canceled_at')->count(), 'Nobody loses a seat.');
         $this->buy($session, $this->nonmember())->assertStatus(409)->assertJsonPath('error.code', 'sessionFull');
         $waiting = (string) $this->join($session, $this->visitor())->assertStatus(201)->json('id');

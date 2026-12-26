@@ -123,7 +123,7 @@ final class BillingAnswers
             'forId' => A::id('membership'),
             'words' => 'Sample Plan dues',
             'cause' => 'tryAgainLater',
-            'status' => 'retrying',
+            'state' => 'retrying',
             'openedAt' => A::MOMENT,
             'dueOn' => '2030-01-08',
             'owed' => M::money(5000),

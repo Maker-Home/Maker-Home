@@ -30,7 +30,7 @@
                     <td><a href="{{ route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]) }}">{{ $case->words }}</a></td>
                     <td>{{ MoneyWords::money($case->owed) }}</td>
                     <td>{{ BillingWords::cause($case->cause) }}</td>
-                    <td><x-status :tone="BillingWords::caseTone($case->status)">{{ BillingWords::caseStanding($case->status) }}</x-status></td>
+                    <td><x-status :tone="BillingWords::caseTone($case->state)">{{ BillingWords::caseStanding($case->state) }}</x-status></td>
                 </tr>
             @endforeach
         </x-table>

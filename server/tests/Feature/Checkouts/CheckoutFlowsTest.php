@@ -15,7 +15,7 @@ use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -214,9 +214,9 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $this->assertNotSame($old->id, $now->id);
         $this->assertNotNull($this->stored(PaymentMethod::class)->whereKey($old->id)->sole()->ended_at);
         $reader = $this->app->make(RecoveryReader::class);
-        $this->assertSame(RecoveryCaseStatus::Recovered, $reader->standing($case));
+        $this->assertSame(RecoveryCaseState::Recovered, $reader->standing($case));
         $this->assertSame(0, $ledger->view($other)->owed(), 'The other open case is retried on the method saved now.');
-        $this->assertSame(RecoveryCaseStatus::Recovered, $reader->standing($otherCase));
+        $this->assertSame(RecoveryCaseState::Recovered, $reader->standing($otherCase));
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->where('state', PaymentsChargeState::Succeeded->value)->where('payment_method_id', $now->id)->whereNot('id', $this->chargeOf($this->checkoutOf($id))->id)->count(), 'The other case is charged once, of the new method.');
     }
 

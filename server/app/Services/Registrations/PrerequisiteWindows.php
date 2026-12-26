@@ -7,7 +7,7 @@ namespace App\Services\Registrations;
 use App\Contracts\SettingsReader;
 use App\Enums\Registrations\PrerequisiteCancelReason;
 use App\Enums\Sessions\SessionRegistration;
-use App\Enums\Sessions\SessionSeatsStatus;
+use App\Enums\Sessions\SessionSeatsState;
 use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
@@ -171,7 +171,7 @@ final readonly class PrerequisiteWindows
         $soldOut = $this->seats->soldOutLevels($sessions, $rules);
         $open = [];
         foreach ($sessions as $session) {
-            if ($this->sessions->hasStarted($session) || $seats[$session->id]->status === SessionSeatsStatus::Full) {
+            if ($this->sessions->hasStarted($session) || $seats[$session->id]->state === SessionSeatsState::Full) {
                 continue;
             }
             if ($now >= $this->terms->termsOf($session)->closesAt) {

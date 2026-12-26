@@ -15,14 +15,14 @@ final readonly class FeedbackNetworkRequest
      * The fields, as the contract names them.
      *
      * @param  string  $url  Its address.
-     * @param  int|null  $status  The HTTP status it was answered with; null where the browser did not say.
+     * @param  int|null  $httpStatus  The HTTP status it was answered with; null where the browser did not say.
      * @param  int|null  $durationMs  How long it took, in milliseconds; null where the page did not say.
      * @param  \DateTimeImmutable|null  $at  When it was made; null where the page did not say.
      * @param  string|null  $page  The address of the page it was made from, where the report covers more than one; null otherwise.
      */
     public function __construct(
         public string $url,
-        public ?int $status,
+        public ?int $httpStatus,
         public ?int $durationMs,
         public ?\DateTimeImmutable $at,
         public ?string $page,
@@ -39,7 +39,7 @@ final readonly class FeedbackNetworkRequest
     {
         return new self(
             url: Decode::asString(Decode::field($data, 'url')),
-            status: (Decode::field($data, 'status')) === null ? null : Decode::asInt(Decode::field($data, 'status')),
+            httpStatus: (Decode::field($data, 'httpStatus')) === null ? null : Decode::asInt(Decode::field($data, 'httpStatus')),
             durationMs: (Decode::field($data, 'durationMs')) === null ? null : Decode::asInt(Decode::field($data, 'durationMs')),
             at: (Decode::field($data, 'at')) === null ? null : Decode::asMoment(Decode::field($data, 'at')),
             page: (Decode::field($data, 'page')) === null ? null : Decode::asString(Decode::field($data, 'page')),
@@ -55,7 +55,7 @@ final readonly class FeedbackNetworkRequest
     {
         $fields = [];
         $fields['url'] = $this->url;
-        $fields['status'] = $this->status;
+        $fields['httpStatus'] = $this->httpStatus;
         $fields['durationMs'] = $this->durationMs;
         $fields['at'] = $this->at === null ? null : Decode::moment($this->at);
         $fields['page'] = $this->page;

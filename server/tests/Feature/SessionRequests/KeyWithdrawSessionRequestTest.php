@@ -31,7 +31,7 @@ final class KeyWithdrawSessionRequestTest extends SessionRequestsTestCase
         $made = KeysAlone::make($this->app, $this->people, self::CLOSES);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->withdraw($id, $headers, 'We have no room for it.')->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('status', 'closed');
+        $first = $this->withdraw($id, $headers, 'We have no room for it.')->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('state', 'closed');
         $second = $this->withdraw($id, $headers, 'We have no room for it.')->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the request as it stands.');

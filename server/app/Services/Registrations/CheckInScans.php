@@ -9,7 +9,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
-use App\Enums\Sessions\SessionSeatsStatus;
+use App\Enums\Sessions\SessionSeatsState;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SessionWaitlistEntry;
@@ -147,8 +147,8 @@ final readonly class CheckInScans
      */
     private function notRegistered(Session $session): Refusal
     {
-        $standing = SessionSeats::standing($this->sessions->rulesOf($session), $this->taken->of([$session->id])[$session->id] ?? 0, 1)->status;
-        $free = $this->checks->openRefusal($session) === null && ! in_array($standing, [SessionSeatsStatus::Full, SessionSeatsStatus::NotNeeded], true);
+        $standing = SessionSeats::standing($this->sessions->rulesOf($session), $this->taken->of([$session->id])[$session->id] ?? 0, 1)->state;
+        $free = $this->checks->openRefusal($session) === null && ! in_array($standing, [SessionSeatsState::Full, SessionSeatsState::NotNeeded], true);
 
         return self::notRegisteredRefusal($free);
     }

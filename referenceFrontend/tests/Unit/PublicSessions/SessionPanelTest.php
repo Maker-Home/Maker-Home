@@ -44,7 +44,7 @@ final class SessionPanelTest extends TestCase
 
     public function test_an_event_nobody_registers_for_is_a_drop_in_says_no_sign_up_and_just_come(): void
     {
-        $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'categories' => self::categories('One', 'Two', 'Three')]);
+        $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'state' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'categories' => self::categories('One', 'Two', 'Three')]);
 
         $this->assertSame(['Drop-in', CalendarTone::Open, ['One', 'Two']], [$panel->mark, $panel->tone, $panel->marks]);
         $this->assertSame(['label' => 'Seats', 'value' => 'No sign-up needed', 'attention' => false], self::getDetail($panel, 'Seats'));
@@ -63,9 +63,9 @@ final class SessionPanelTest extends TestCase
     public function test_seats_are_the_servers_left_and_limit_amber_when_few_full_when_full_and_absent_with_no_limit(): void
     {
         $this->assertSame(['label' => 'Seats', 'value' => '8 of 8 left', 'attention' => false], self::getDetail(self::panel(), 'Seats'));
-        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::getDetail(self::panel(['seats' => ['limit' => 8, 'left' => 2, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]), 'Seats'));
-        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::getDetail(self::panel(['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]), 'Seats'));
-        $this->assertNotContains('Seats', array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'status' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->details, 'label'));
+        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::getDetail(self::panel(['seats' => ['limit' => 8, 'left' => 2, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]), 'Seats'));
+        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::getDetail(self::panel(['seats' => ['limit' => 8, 'left' => 0, 'state' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]), 'Seats'));
+        $this->assertNotContains('Seats', array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'state' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->details, 'label'));
     }
 
     public function test_the_facts_say_when_where_how_long_both_prices_and_who_can_come_in_that_order(): void
@@ -167,7 +167,7 @@ final class SessionPanelTest extends TestCase
 
         $everyone = SessionPanel::of(self::session(['yours' => $yours, 'waitlistMode' => 'everyone']), $zone);
         $inTurn = SessionPanel::of(self::session(['yours' => $yours, 'waitlistMode' => 'inTurn']), $zone);
-        $reserved = SessionPanel::of(self::session(['seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until->format('Y-m-d\TH:i:s\Z')]]), $zone);
+        $reserved = SessionPanel::of(self::session(['seats' => ['limit' => 8, 'left' => 1, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until->format('Y-m-d\TH:i:s\Z')]]), $zone);
 
         $this->assertSame('When a seat opens, everyone waiting is told and the first to sign up has it.', $everyone->waitlist);
         $this->assertSame('When a seat opens, it is offered to the next in line.', $inTurn->waitlist);
@@ -188,7 +188,7 @@ final class SessionPanelTest extends TestCase
             'program' => ['id' => str_repeat('p', Ids::LENGTH), 'etag' => '"r243e39a8d8890283701ffc07c2711881"', 'name' => 'Sample class'], 'categories' => self::categories('One'), 'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', Ids::LENGTH), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             ...self::times('2030-01-02T18:00:00Z'),
-            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
             'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'registrationClosesHoursBefore' => 0], 'yours' => null,

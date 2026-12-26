@@ -17,7 +17,7 @@ final readonly class RegistrationBlock
      * @param  string  $id  The block's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference  $person  Who it blocks.
-     * @param  RegistrationBlockStatus|string  $status  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
+     * @param  RegistrationBlockState|string  $state  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
      * @param  RegistrationBlockRegistration  $registration  The no-show that called for it.
      * @param  int|null  $noShowCount  That no-show's step on the person's ladder now; null where it does not count now.
      * @param  int|null  $days  How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show does not call for a block now.
@@ -35,7 +35,7 @@ final readonly class RegistrationBlock
         public string $id,
         public string $etag,
         public PersonReference $person,
-        public RegistrationBlockStatus|string $status,
+        public RegistrationBlockState|string $state,
         public RegistrationBlockRegistration $registration,
         public ?int $noShowCount,
         public ?int $days,
@@ -63,7 +63,7 @@ final readonly class RegistrationBlock
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            status: Decode::caseOrValue(RegistrationBlockStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(RegistrationBlockState::class, Decode::asString(Decode::field($data, 'state'))),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
             noShowCount: (Decode::field($data, 'noShowCount')) === null ? null : Decode::asInt(Decode::field($data, 'noShowCount')),
             days: (Decode::field($data, 'days')) === null ? null : Decode::asInt(Decode::field($data, 'days')),
@@ -90,7 +90,7 @@ final readonly class RegistrationBlock
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
-        $fields['status'] = ($this->status instanceof RegistrationBlockStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof RegistrationBlockState ? $this->state->value : $this->state);
         $fields['registration'] = $this->registration->toArray();
         $fields['noShowCount'] = $this->noShowCount;
         $fields['days'] = $this->days;

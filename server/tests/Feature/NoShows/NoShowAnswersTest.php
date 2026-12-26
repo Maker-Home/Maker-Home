@@ -6,7 +6,7 @@ namespace Tests\Feature\NoShows;
 
 use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -190,7 +190,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
             (new RegistrationBlock([
                 'person_id' => $person->id,
                 'registration_id' => $registration->id,
-                'state' => RegistrationBlockState::Approved,
+                'state' => RegistrationBlockDecision::Approved,
                 'decided_by_person_id' => $admin->id,
                 'decided_at' => CarbonImmutable::now(),
                 'days' => (int) $start->diffInDays($end),

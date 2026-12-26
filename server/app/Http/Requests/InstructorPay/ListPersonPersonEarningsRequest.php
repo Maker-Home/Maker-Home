@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\InstructorPay;
 
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
@@ -15,8 +15,8 @@ use Illuminate\Validation\Rule;
  * The input of listing what one instructor earned (INS-4, INS-5, INS-6): one status's
  * lines, where asked, and the page.
  */
-#[Describes('Only the lines waiting for approval, only those approved and not paid yet, or only those paid.', field: 'status')]
-#[Filter('status')]
+#[Describes('Only the lines waiting for approval, only those approved and not paid yet, or only those paid.', field: 'state')]
+#[Filter('state')]
 final class ListPersonPersonEarningsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -30,7 +30,7 @@ final class ListPersonPersonEarningsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', Rule::enum(PersonEarningStatus::class)],
+            'state' => ['sometimes', Rule::enum(PersonEarningState::class)],
             ...$this->pageRules(),
         ];
     }
@@ -38,10 +38,10 @@ final class ListPersonPersonEarningsRequest extends ApiRequest
     /**
      * The status asked for; null where none was sent.
      */
-    public function status(): ?PersonEarningStatus
+    public function state(): ?PersonEarningState
     {
-        $value = $this->validated('status');
+        $value = $this->validated('state');
 
-        return is_string($value) ? PersonEarningStatus::from($value) : null;
+        return is_string($value) ? PersonEarningState::from($value) : null;
     }
 }

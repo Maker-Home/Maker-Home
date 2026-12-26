@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\NoShows;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockResource;
 use App\Http\Resources\NoShows\RegistrationBlockRegistration;
 use App\Http\Resources\Reference;
@@ -79,8 +79,8 @@ final readonly class RegistrationBlockResources
             $registration = $registrations[$block->registration_id];
             $step = $steps[$registration->id] ?? null;
             [$days, $startsAt, $endsAt] = match ($block->state) {
-                RegistrationBlockState::Pending => self::waiting($this->terms->daysOf($step), $now, $this->terms),
-                RegistrationBlockState::Approved => [$block->days, $block->starts_at, $block->ends_at],
+                RegistrationBlockDecision::Pending => self::waiting($this->terms->daysOf($step), $now, $this->terms),
+                RegistrationBlockDecision::Approved => [$block->days, $block->starts_at, $block->ends_at],
                 default => [null, null, null],
             };
             $decider = $block->decided_by_person_id === null ? null : ($people[$block->decided_by_person_id] ?? null);
@@ -89,7 +89,7 @@ final readonly class RegistrationBlockResources
             return new RegistrationBlockResource(
                 $block->publicId(),
                 Reference::of($people[$block->person_id]),
-                RegistrationBlockStatus::of($block->state, $block->ends_at, $now),
+                RegistrationBlockState::of($block->state, $block->ends_at, $now),
                 $answered[$registration->id],
                 $step,
                 $days,

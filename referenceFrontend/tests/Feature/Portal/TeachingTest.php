@@ -284,7 +284,7 @@ final class TeachingTest extends PortalTestCase
             ['DELETE', self::person('amy').'/check-ins/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'DELETE', '/api/v1/checkIns/'.A::id('amyC'), 204, null, null],
             ['PUT', self::person('amy').'/no-show', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'PUT', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
             ['DELETE', self::person('amy').'/no-show', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
-            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, ['status' => 'completed']],
+            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, ['mark' => 'completed']],
             ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
         foreach ($marks as [$method, $address, $input, $apiMethod, $apiPath, $status, $answer, $body]) {
@@ -657,7 +657,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->respond('PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $amy);
         $this->from(self::person('amy').'/completion')->put(self::person('amy').'/completion', ['etag' => '', 'certificationIds' => ['', A::id('saw')]])->assertRedirect(self::card());
 
-        $this->assertSame(['status' => 'completed', 'certificationIds' => [A::id('saw')]], $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('amy').'/completion')[0]['body']);
+        $this->assertSame(['mark' => 'completed', 'certificationIds' => [A::id('saw')]], $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('amy').'/completion')[0]['body']);
     }
 
     public function test_a_refused_mark_is_shown_in_its_row_in_the_servers_words_with_the_roster_as_it_stands(): void
@@ -989,7 +989,7 @@ final class TeachingTest extends PortalTestCase
         $this->from(self::person('amy').'/did-not-complete')->put(self::person('amy').'/did-not-complete', ['etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'note' => 'Needs the router part again.'])
             ->assertRedirect(self::card())->assertSessionMissing(AdminFeedback::DONE);
 
-        $this->assertSame(['status' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('amy').'/completion')[0]['body']);
+        $this->assertSame(['mark' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('amy').'/completion')[0]['body']);
     }
 
     public function test_a_person_marked_did_not_complete_reads_so_on_the_row_with_the_note_and_undo_on_the_sheet_and_an_earlier_note_shows_on_a_later_class(): void

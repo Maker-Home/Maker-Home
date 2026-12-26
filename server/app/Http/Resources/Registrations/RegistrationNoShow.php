@@ -10,7 +10,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\NoShows\NoShow;
-use App\Support\NoShows\NoShowAppealState;
+use App\Support\NoShows\NoShowAppealStanding;
 
 /**
  * A registration that is a no-show, on the ladder of the no-show policy (EVT-21): whether
@@ -47,9 +47,9 @@ final readonly class RegistrationNoShow implements ShownForRecord
      *
      * @param  Registration  $registration  The registration, a no-show.
      * @param  ?NoShow  $noShow  Its place on the ladder; null for none.
-     * @param  ?NoShowAppealState  $appeal  Where it stands for an appeal; null where that is not read.
+     * @param  ?NoShowAppealStanding  $appeal  Where it stands for an appeal; null where that is not read.
      */
-    public static function of(Registration $registration, ?NoShow $noShow, ?NoShowAppealState $appeal): self
+    public static function of(Registration $registration, ?NoShow $noShow, ?NoShowAppealStanding $appeal): self
     {
         $counts = $noShow !== null && $noShow->counts;
         $made = $appeal?->appeal;

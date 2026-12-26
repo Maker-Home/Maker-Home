@@ -13,8 +13,8 @@ use App\Enums\Programs\RosterScope;
 use App\Enums\Registrations\RegistrationMessageArrivedBy;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Enums\Registrations\SignatureRequestDelivery;
-use App\Enums\Registrations\SignatureRequestStatus;
-use App\Enums\Registrations\WalkInCodeStatus;
+use App\Enums\Registrations\SignatureRequestState;
+use App\Enums\Registrations\WalkInCodeState;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Enums\SessionChangeRequests\SessionChangeRequestState;
@@ -27,7 +27,7 @@ use App\Enums\Sessions\RegistrationState;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\Sessions\SessionPriceFor;
 use App\Enums\Sessions\SessionRegistration;
-use App\Enums\Sessions\SessionSeatsStatus;
+use App\Enums\Sessions\SessionSeatsState;
 use App\Enums\Sessions\WaitlistMode;
 use App\Http\Resources\Calendar\CalendarArea;
 use App\Http\Resources\Calendar\Session as SessionResource;
@@ -150,7 +150,7 @@ final readonly class PracticeResources
             place: new SessionPlace(SessionPlaceType::Area, self::area(), null, null),
             areas: [new CalendarArea(self::area(), null, null)],
             registration: SessionRegistration::Here,
-            seats: new SessionSeats(self::SEATS, self::SEATS - count($people), SessionSeatsStatus::Many),
+            seats: new SessionSeats(self::SEATS, self::SEATS - count($people), SessionSeatsState::Many),
             pricingLevels: [$this->pricingLevel(false)],
             priceFor: SessionPriceFor::Member,
             lowestPrice: $this->free(),
@@ -336,16 +336,16 @@ final readonly class PracticeResources
     public function walkInCode(array $state, Person $instructor, int $number, bool $listed): WalkInCode
     {
         $newest = $number === (int) ($state['walkInNumber'] ?? 0);
-        $status = $newest ? (WalkInCodeStatus::tryFrom((string) ($state['walkIn'] ?? '')) ?? WalkInCodeStatus::Ended) : WalkInCodeStatus::Ended;
+        $status = $newest ? (WalkInCodeState::tryFrom((string) ($state['walkIn'] ?? '')) ?? WalkInCodeState::Ended) : WalkInCodeState::Ended;
         $made = self::moment($state['walkInAt'][$number] ?? null) ?? self::startsAt($state);
-        $joined = $newest && $status === WalkInCodeStatus::Used;
+        $joined = $newest && $status === WalkInCodeState::Used;
 
         return new WalkInCode(
             id: PracticeIds::id(PracticeIds::numbered(PracticeIds::WALK_IN_CODE, $number)),
             sessionId: PracticeIds::id(PracticeIds::EVENT),
             createdAt: $made,
             expiresAt: $made->modify('+'.self::CODE_SECONDS.' seconds'),
-            status: $status,
+            state: $status,
             secret: $listed ? null : self::secret('walkIn', $number),
             createdBy: $listed ? Reference::of($instructor) : null,
             registrations: $listed ? ($joined ? [new WalkInCodeRegistration(PracticeIds::id(PracticeRoster::registrationId(PracticeRoster::WALK_IN)), self::person(PracticeRoster::WALK_IN))] : []) : null,
@@ -385,16 +385,16 @@ final readonly class PracticeResources
         $signedAt = self::moment($request['signedAt'] ?? null);
         $newest = max([0, ...array_keys(array_filter($state['requests'], static fn (array $one): bool => $one['person'] === $key))]) === $number;
         $status = match (true) {
-            $signedAt !== null => SignatureRequestStatus::Signed,
-            $newest && self::moment($state['submitted'] ?? null) === null && self::waits($state, $key) => SignatureRequestStatus::Open,
-            default => SignatureRequestStatus::Ended,
+            $signedAt !== null => SignatureRequestState::Signed,
+            $newest && self::moment($state['submitted'] ?? null) === null && self::waits($state, $key) => SignatureRequestState::Open,
+            default => SignatureRequestState::Ended,
         };
         $email = $request['delivery'] === SignatureRequestDelivery::Email->value;
         $toSign = self::stillToSign($state, $key);
 
         return new SignatureRequest(
             id: PracticeIds::id(PracticeIds::numbered(PracticeIds::SIGNATURE, $number)),
-            status: $status,
+            state: $status,
             expiresAt: $made->modify('+'.self::CODE_SECONDS.' seconds'),
             agreement: new SignatureRequestAgreement(PracticeIds::id(PracticeIds::DOCUMENT), 1, PracticeRoster::DOCUMENT, PracticeRoster::DOCUMENT_TEXT, DocumentBodyFormat::Markdown, null, []),
             forName: PracticeRoster::name($key),

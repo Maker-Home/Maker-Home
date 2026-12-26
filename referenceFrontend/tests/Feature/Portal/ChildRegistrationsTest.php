@@ -166,7 +166,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertSame(['reason' => 'They were sick.'], $this->api->callsTo('POST', '/api/v1/registrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
         $this->drawAfresh();
         $this->signInAsGuardian();
-        $this->api->respond('GET', '/api/v1/people/'.$child.'/registrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'status' => 'pending']]))]));
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/registrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'state' => 'pending']]))]));
         $html = (string) $this->get($page, InPlace::read(ShowChildRegistrations::LIST))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="earlierAppealStatus">Appeal sent</span>', InPlace::part($html, ShowChildRegistrations::LIST));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(NoShowAppealForm::DONE).'</div>', $html);
@@ -400,7 +400,7 @@ final class ChildRegistrationsTest extends PortalTestCase
             'id' => A::id('appeal'),
             'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'person' => A::personSummary('child', self::CHILD),
             'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"rb4836337bc6e7bba4a355548278481ef"', 'name' => 'A missed class'], 'endsOn' => self::ended()->format('Y-m-d')],
-            'status' => 'pending', 'reason' => 'They were sick.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
+            'state' => 'pending', 'reason' => 'They were sick.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }
 }

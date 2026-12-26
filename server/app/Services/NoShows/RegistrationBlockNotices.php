@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\GuardianshipRepository;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -79,7 +79,7 @@ final readonly class RegistrationBlockNotices
     {
         $block = RegistrationBlock::query()->where('public_id', $blockId)->first();
         $person = $block === null ? null : Person::query()->whereKey($block->person_id)->first();
-        if ($block === null || $person === null || $block->state !== RegistrationBlockState::Approved || $block->ends_at === null) {
+        if ($block === null || $person === null || $block->state !== RegistrationBlockDecision::Approved || $block->ends_at === null) {
             return false;
         }
         $parameters = $key === self::BLOCKED

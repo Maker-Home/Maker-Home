@@ -51,8 +51,8 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         [, $viewer] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $line = $this->earningsOf($session)[$first->id][0];
 
-        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id.'&status=waiting', headers: $viewer)->assertStatus(200)->assertJsonCount(2, 'items');
-        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id.'&status=approved', headers: $viewer)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id.'&state=waiting', headers: $viewer)->assertStatus(200)->assertJsonCount(2, 'items');
+        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id.'&state=approved', headers: $viewer)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', '/api/v1/personEarnings?personId='.$first->public_id.'&sessionId='.$session->public_id, headers: $viewer)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/personEarnings?colour=red', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->approve($line, $viewer)->assertStatus(403);
@@ -70,8 +70,8 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $this->assertSame($first->id, $taskList->find($line->publicId())->person?->id);
         $count = $taskList->count();
 
-        $this->approve($line, $as)->assertStatus(200)->assertJsonPath('status', 'approved')->assertJsonPath('id', $line->public_id);
-        $this->approve($line, $as)->assertStatus(200)->assertJsonPath('status', 'approved');
+        $this->approve($line, $as)->assertStatus(200)->assertJsonPath('state', 'approved')->assertJsonPath('id', $line->public_id);
+        $this->approve($line, $as)->assertStatus(200)->assertJsonPath('state', 'approved');
 
         $this->assertSame(1, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->count(), 'Approved once.');
         $this->assertSame($treasurer->id, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->sole()->approved_by_person_id);
@@ -90,7 +90,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
         $made = $this->setTo($line, 3500, $as, $key)->assertStatus(201)
             ->assertJsonPath('type', 'correction')->assertJsonPath('amount.amount', -1500)->assertJsonPath('corrects', $line->public_id)
-            ->assertJsonPath('reason', 'The second hour was cut short.')->assertJsonPath('details', null)->assertJsonPath('status', 'approved');
+            ->assertJsonPath('reason', 'The second hour was cut short.')->assertJsonPath('details', null)->assertJsonPath('state', 'approved');
         $again = $this->setTo($line, 3500, $as, $key)->assertStatus(201);
 
         $this->assertSame($made->json('id'), $again->json('id'));
@@ -104,7 +104,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $this->assertSame($treasurer->id, $correction->made_by_person_id);
         $this->assertSame([$first->id => 3500], $this->totalsOf($session));
 
-        $same = $this->setTo($correction, 3500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0)->assertJsonPath('status', 'approved')->assertJsonPath('reason', 'The second hour was cut short.');
+        $same = $this->setTo($correction, 3500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0)->assertJsonPath('state', 'approved')->assertJsonPath('reason', 'The second hour was cut short.');
         $this->assertNotSame($correction->public_id, $same->json('id'), 'A figure equal to the total is kept as set, as a line of nothing.');
         $this->assertSame(3, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
         $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
@@ -122,7 +122,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         [, $as] = $this->treasurer($treasurer);
         $line = $this->earningsOf($session)[$treasurer->id][0];
 
-        $this->approve($line, $as)->assertStatus(200)->assertJsonPath('status', 'approved');
+        $this->approve($line, $as)->assertStatus(200)->assertJsonPath('state', 'approved');
         $this->setTo($line, 700, $as)->assertStatus(201)->assertJsonPath('person.id', $treasurer->public_id);
     }
 

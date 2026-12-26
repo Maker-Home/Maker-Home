@@ -6,7 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Documents\DocumentBodyFormat;
-use App\Enums\Registrations\SignatureRequestStatus;
+use App\Enums\Registrations\SignatureRequestState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
@@ -107,7 +107,7 @@ final readonly class SignatureRequestResources
      * The answers of some requests made for a person, by their row keys.
      *
      * @param  list<SignatureRequest>  $requests  The requests.
-     * @param  array<int, SignatureRequestStatus>  $statuses  Where each stands.
+     * @param  array<int, SignatureRequestState>  $statuses  Where each stands.
      * @param  array<int, AgreementSignature>  $signatures  The signatures given through them.
      * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null
      *                           otherwise.
@@ -133,7 +133,7 @@ final readonly class SignatureRequestResources
         foreach ($requests as $index => $request) {
             $person = $people[$request->person_id];
             $agreement = $agreements[$request->document_id];
-            $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
+            $signature = $statuses[$request->id] === SignatureRequestState::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? $current[$agreement->id] : ($signedVersions[$signature->document_version_id] ?? $current[$agreement->id]);
             $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
             $resources[$request->id] = new SignatureRequestResource(
@@ -166,7 +166,7 @@ final readonly class SignatureRequestResources
      * The answers of some check-ins' requests, by their row keys.
      *
      * @param  list<SignatureRequest>  $requests  The requests.
-     * @param  array<int, SignatureRequestStatus>  $statuses  Where each stands.
+     * @param  array<int, SignatureRequestState>  $statuses  Where each stands.
      * @param  array<int, AgreementSignature>  $signatures  The signatures given through them.
      * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null
      *                           otherwise.
@@ -200,7 +200,7 @@ final readonly class SignatureRequestResources
             $checkIn = $checkIns[(int) $request->check_in_id];
             $registration = $registrations[$checkIn->registration_id];
             $session = $sessions[$registration->session_id];
-            $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
+            $signature = $statuses[$request->id] === SignatureRequestState::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? ($askedVersions[$request->id] ?? null) : ($signedVersions[$signature->document_version_id] ?? null);
             $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->document_id] ?? null)];
         }
@@ -214,7 +214,7 @@ final readonly class SignatureRequestResources
             $registration = $registrations[$checkIn->registration_id];
             $session = $sessions[$registration->session_id];
             $person = $people[$registration->person_id];
-            $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
+            $signature = $statuses[$request->id] === SignatureRequestState::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? ($askedVersions[$request->id] ?? null) : ($signedVersions[$signature->document_version_id] ?? null);
             $agreement = $asked[$index][1];
             $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\SessionRequests;
 
-use App\Enums\SessionRequests\SessionRequestStatus;
+use App\Enums\SessionRequests\SessionRequestState;
 use App\Enums\SessionRequests\TimeOfDay;
 use App\Enums\SessionRequests\Weekday;
 use App\Http\Resources\Reference;
@@ -28,7 +28,7 @@ final readonly class SessionRequest
      * @param  ?ProgramSuggestion  $suggestion  The program suggested, as the person typed it; null for an ask for a program.
      * @param  list<Weekday>  $weekdays  The days that suit, in the order of the week; empty for any.
      * @param  list<TimeOfDay>  $timesOfDay  The times that suit, in the order of the day; empty for any.
-     * @param  SessionRequestStatus  $status  Open, or how it ended.
+     * @param  SessionRequestState  $state  Open, or how it ended.
      * @param  ?SessionSummary  $session  The session whose publishing ended it; null for any other.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $endedAt  When it ended; null while it is open.
@@ -41,7 +41,7 @@ final readonly class SessionRequest
         public ?ProgramSuggestion $suggestion,
         public array $weekdays,
         public array $timesOfDay,
-        public SessionRequestStatus $status,
+        public SessionRequestState $state,
         public ?SessionSummary $session,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $endedAt,

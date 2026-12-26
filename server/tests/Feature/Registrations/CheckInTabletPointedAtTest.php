@@ -27,7 +27,7 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
         $idle = $this->hardwareOf();
         $reader = $this->hardwareOf(HardwareType::Reader);
         [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         $named = ['sessionId' => $at['event']->public_id, 'title' => $this->programOf($at['event'])->name];
 
         $this->callOperation('GET', '/api/v1/hardware/'.$tablet['hardware']->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('pointedAt', $named);
@@ -48,7 +48,7 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
         [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
 
         DB::beginTransaction();
         try {

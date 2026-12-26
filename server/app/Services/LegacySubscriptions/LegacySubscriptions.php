@@ -9,7 +9,7 @@ use App\Contracts\NamedLock;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Models\LegacySubscriptions\LegacySubscription;
@@ -190,7 +190,7 @@ final readonly class LegacySubscriptions
      */
     public function followImport(LegacySubscription $subscription, ?string $payerEmail): bool
     {
-        if ($subscription->linked_by !== LegacySubscriptionLinkedBy::Import || $subscription->status() !== LegacySubscriptionStatus::Active) {
+        if ($subscription->linked_by !== LegacySubscriptionLinkedBy::Import || $subscription->status() !== LegacySubscriptionState::Active) {
             return false;
         }
         $subscription->payer_email = $payerEmail;

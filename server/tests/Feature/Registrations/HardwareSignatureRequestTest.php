@@ -94,7 +94,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
 
         $made = $this->scan($tablet, $badge)->assertStatus(201)
             ->assertJsonPath('forName', $person->display_name)
-            ->assertJsonPath('status', 'open')
+            ->assertJsonPath('state', 'open')
             ->assertJsonPath('agreement.documentId', $near->public_id)
             ->assertJsonPath('session', null)
             ->assertJsonPath('place.toSign.0.documentId', $near->public_id)
@@ -102,7 +102,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
             ->assertJsonCount(2, 'place.toSign')
             ->assertHeader('Cache-Control', 'no-store');
         $this->assertNotSame('', (string) $made->json('secret'));
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place', 'secret', 'createdByIntegrationKey'], array_keys((array) $made->json()), 'The tablet is given nothing of the person but the name it greets them by.');
+        $this->assertSame(['id', 'etag', 'state', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place', 'secret', 'createdByIntegrationKey'], array_keys((array) $made->json()), 'The tablet is given nothing of the person but the name it greets them by.');
 
         $stored = $this->requestOf($made);
         $key = $this->keyOf($tablet);
@@ -139,13 +139,13 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->tabletAt($this->ground->area()->key);
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         $pass = $this->app->make(SessionPasses::class)->issue($at['registrations'][1])->text();
 
         $made = $this->scan($tablet, $pass)->assertStatus(201)->assertJsonPath('forName', $at['people'][1]->display_name)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
 
         $this->assertSame([AccessCredentialType::SessionPass, $at['people'][1]->id], [$this->requestOf($made)->credential_type, $this->requestOf($made)->person_id]);
-        $this->signAs($made, $this->placeAgreement)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signAs($made, $this->placeAgreement)->assertStatus(200)->assertJsonPath('state', 'signed');
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->sole();
         $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::SessionPass, null], [$signature->place, $signature->credential_type, $signature->pointed_by_person_id], 'Signed at the tablet, with the pass shown, even where the tablet is pointed.');
     }
@@ -288,7 +288,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->tabletAt($this->ground->area()->key);
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         $signed = $this->people->person();
         $this->app->make(SignedAgreementFixture::class)->sign($this->placeAgreement, $signed);
         $number = $this->settings->integer(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn));
@@ -394,13 +394,13 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $person = $this->people->person();
         $made = $this->scan($tablet, $this->badgeOf($person))->assertStatus(201);
 
-        $this->signAs($made, $near)->assertStatus(200)->assertJsonPath('status', 'signed')
+        $this->signAs($made, $near)->assertStatus(200)->assertJsonPath('state', 'signed')
             ->assertJsonCount(1, 'place.toSign')->assertJsonPath('place.toSign.0.documentId', $this->placeAgreement->public_id);
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->sole();
         $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::Badge, null], [$signature->place, $signature->credential_type, $signature->pointed_by_person_id]);
 
         $next = $this->scan($tablet, $this->badgeOf($person))->assertStatus(201)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
-        $this->signAs($next, $this->placeAgreement)->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('place.toSign', []);
+        $this->signAs($next, $this->placeAgreement)->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('place.toSign', []);
     }
 
     public function test_a_person_under_18_signs_both_parts_through_the_one_request_and_one_with_no_age_signs_as_an_adult(): void
@@ -410,15 +410,15 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $made = $this->scan($tablet, $this->badgeOf($minor))->assertStatus(201)->assertJsonPath('stillToSign', ['person', 'guardian']);
 
         $this->signAs($made, $this->placeAgreement)->assertStatus(422)->assertJsonPath('error.code', 'signerNeeded');
-        $this->signAs($made, $this->placeAgreement, ['signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'open');
-        $this->signAs($made, $this->placeAgreement, ['signer' => 'guardian', 'nameAsSigned' => 'Any Parent Typed'])->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signAs($made, $this->placeAgreement, ['signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'open');
+        $this->signAs($made, $this->placeAgreement, ['signer' => 'guardian', 'nameAsSigned' => 'Any Parent Typed'])->assertStatus(200)->assertJsonPath('state', 'signed');
         $parts = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->orderBy('id')->get();
         $this->assertSame([[AgreementSigningPlace::CheckInTablet, false], [AgreementSigningPlace::CheckInTablet, true]], $parts->map(static fn (AgreementSignature $part): array => [$part->place, $part->signed_by_guardian_not_on_record])->all());
 
         $tail = bin2hex(random_bytes(4));
         $unknown = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
         $forUnknown = $this->scan($tablet, $this->badgeOf($unknown))->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
-        $this->signAs($forUnknown, $this->placeAgreement)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signAs($forUnknown, $this->placeAgreement)->assertStatus(200)->assertJsonPath('state', 'signed');
     }
 
     public function test_it_stands_open_while_its_key_holds_the_permission_and_ends_once_revoked_or_retired(): void
@@ -453,7 +453,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/signatureRequests', headers: $asAdmin)->assertStatus(200);
         $mine = array_values(array_filter((array) $listed->json('items'), static fn (array $item): bool => $item['id'] === $atTablet->json('id')));
         $this->assertCount(1, $mine);
-        $this->assertSame('ended', $mine[0]['status']);
+        $this->assertSame('ended', $mine[0]['state']);
         $this->assertIsArray($mine[0]['place']);
     }
 

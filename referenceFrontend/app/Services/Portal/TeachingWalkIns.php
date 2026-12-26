@@ -10,7 +10,7 @@ use App\ApiClient\Session;
 use App\ApiClient\SessionInstructor;
 use App\ApiClient\WalkInCode;
 use App\ApiClient\WalkInCodeRegistration;
-use App\ApiClient\WalkInCodeStatus;
+use App\ApiClient\WalkInCodeState;
 use App\Enums\CodePanelState;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
@@ -189,7 +189,7 @@ final readonly class TeachingWalkIns
      */
     private static function payingAmong(array $codes): int
     {
-        return count(array_filter($codes, static fn (WalkInCode $code): bool => $code->status === WalkInCodeStatus::Paying));
+        return count(array_filter($codes, static fn (WalkInCode $code): bool => $code->state === WalkInCodeState::Paying));
     }
 
     /**
@@ -250,10 +250,10 @@ final readonly class TeachingWalkIns
             return null;
         }
 
-        return match ($newest->status) {
-            WalkInCodeStatus::Open => $this->open($sessionId, $newest->id, $kept['secret']),
-            WalkInCodeStatus::Paying => $this->paying($sessionId, $newest->id),
-            WalkInCodeStatus::Used => $this->done($sessionId, CodePanelState::Used, array_map(static fn (WalkInCodeRegistration $registration): string => $registration->person->name, $newest->registrations ?? [])),
+        return match ($newest->state) {
+            WalkInCodeState::Open => $this->open($sessionId, $newest->id, $kept['secret']),
+            WalkInCodeState::Paying => $this->paying($sessionId, $newest->id),
+            WalkInCodeState::Used => $this->done($sessionId, CodePanelState::Used, array_map(static fn (WalkInCodeRegistration $registration): string => $registration->person->name, $newest->registrations ?? [])),
             default => $this->done($sessionId, CodePanelState::Ended, []),
         };
     }

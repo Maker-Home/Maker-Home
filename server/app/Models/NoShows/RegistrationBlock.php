@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $person_id Who it blocks.
  * @property int $registration_id The no-show that called for it.
- * @property RegistrationBlockState $state
+ * @property RegistrationBlockDecision $state
  * @property ?int $decided_by_person_id Who decided it; null while it is pending, and where the system withdrew it.
  * @property ?int $decided_by_integration_key_id The integration key that decided it, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $decided_at When it was decided or withdrawn; null while it is pending.
@@ -166,7 +166,7 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
         return [
             'person_id' => 'integer',
             'registration_id' => 'integer',
-            'state' => RegistrationBlockState::class,
+            'state' => RegistrationBlockDecision::class,
             'decided_by_person_id' => 'integer',
             'decided_by_integration_key_id' => 'integer',
             'decided_at' => 'immutable_datetime',

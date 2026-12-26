@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Public\Sessions;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\ApiClient\WalkInCodeStatus;
+use App\ApiClient\WalkInCodeState;
 use App\Support\Addresses\Addresses;
 use App\Support\Ids;
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +60,7 @@ final readonly class OpenWalkInCode
             return ($this->notWorking)();
         }
         $code = $this->api->readWalkInCode($codeId, $secret);
-        if ($code instanceof Refusal || $code->status !== WalkInCodeStatus::Open) {
+        if ($code instanceof Refusal || $code->state !== WalkInCodeState::Open) {
             return ($this->notWorking)();
         }
         $this->codes->keep($code->sessionId, $code->id, $secret, $code->expiresAt);

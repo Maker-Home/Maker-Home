@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Registrations;
+
+/**
+ * Where a walk-in code stands (EVT-40), worked out each time and never stored.
+ */
+enum WalkInCodeState: string
+{
+    /** Nobody has taken its seat yet, and it still lets a person register with it. */
+    case Open = 'open';
+
+    /** A person has taken its seat and is paying for it, and is not on the roster yet. */
+    case Paying = 'paying';
+
+    /** A person registered with it, and is on the roster. */
+    case Used = 'used';
+
+    /** It lets nobody in any more: it ran out, a newer code of its maker's for the session ended it, its maker has stopped teaching the session, or attendance is submitted. */
+    case Ended = 'ended';
+}

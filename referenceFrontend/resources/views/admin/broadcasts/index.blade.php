@@ -32,7 +32,7 @@
                     @foreach ($broadcasts->items as $broadcast)
                         <tr data-testid="broadcastRow">
                             <td><a href="{{ route('admin.broadcasts.show', ['broadcastId' => $broadcast->id, ...$from]) }}" data-testid="broadcastLink">{{ $broadcast->name }}</a></td>
-                            <td><x-status :tone="BroadcastWords::tone($broadcast->status)" data-testid="broadcastStatus">{{ BroadcastWords::status($broadcast->status) }}</x-status></td>
+                            <td><x-status :tone="BroadcastWords::tone($broadcast->state)" data-testid="broadcastStatus">{{ BroadcastWords::status($broadcast->state) }}</x-status></td>
                             <td>{{ $broadcast->sendOrderedBy?->name ?? '—' }}</td>
                             <td><x-moment :at="$broadcast->sendAt" /></td>
                             <td data-testid="broadcastRecipients">{{ BroadcastWords::total($broadcast, 'recipients') }}</td>

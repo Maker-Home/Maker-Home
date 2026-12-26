@@ -152,7 +152,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $ran = CarbonImmutable::now('UTC')->modify('-3 days')->format('Y-m-d');
         $stops = CarbonImmutable::now('UTC')->modify('+20 days')->format('Y-m-d');
-        $stopped = ['status' => 'stopped', 'unmetNeeds' => [['certificationId' => A::id('laser'), 'name' => 'Laser engraver', 'since' => $ran, 'reason' => 'expired'], ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld']]] + A::roleGrant('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
+        $stopped = ['state' => 'stopped', 'unmetNeeds' => [['certificationId' => A::id('laser'), 'name' => 'Laser engraver', 'since' => $ran, 'reason' => 'expired'], ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld']]] + A::roleGrant('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
         $keeps = ['unmetNeeds' => [['certificationId' => A::id('first'), 'name' => 'First aid', 'since' => $ran, 'reason' => 'expired']]] + A::roleGrant('lee', 'lee', 'Lee Sample', 'admins', 'System admin');
         $due = ['stopsOn' => $stops] + A::roleGrant('max', 'max', 'Max Sample', 'steward', 'Shop steward');
         $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([$keeps, $due, $stopped]));
@@ -164,7 +164,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Roles stopped by training', $card);
         $this->assertMatchesRegularExpression('#Kim Sample.*Shop steward.*Training out of date: Laser engraver ran out on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $card);
         $this->assertStringContainsString('Training out of date: they do not hold Wood shop.', $card, 'A need never held has no day.');
-        $this->assertSame(['status' => 'stopped', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/roleGrants')[1]['query']);
+        $this->assertSame(['state' => 'stopped', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/roleGrants')[1]['query']);
         $this->assertStringContainsString(ListRoleGrants::STOPPED_CURSOR.'=nextStopped', $card, 'Its pager reads the next ten.');
 
         $main = InPlace::part((string) $page->getContent(), 'holdingsList');

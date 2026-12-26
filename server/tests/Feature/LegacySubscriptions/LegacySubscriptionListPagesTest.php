@@ -108,7 +108,7 @@ final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
         [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionView], person: $own);
         [, $admin] = $this->signedIn(self::ADMIN);
         $cut = fn (): TestResponse => $this->callOperation('GET', '/api/v1/legacySubscriptions?limit=1', headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
-        $kept = fn (): TestResponse => $this->callOperation('GET', '/api/v1/legacySubscriptions?limit=1&paymentLate=false&status=active', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items');
+        $kept = fn (): TestResponse => $this->callOperation('GET', '/api/v1/legacySubscriptions?limit=1&paymentLate=false&state=active', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items');
         $cut();
         $kept();
 

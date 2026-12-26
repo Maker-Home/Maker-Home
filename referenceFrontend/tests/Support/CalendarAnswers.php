@@ -46,7 +46,7 @@ final class CalendarAnswers
             'endsAt' => $starts->modify('+2 hours')->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
             'startsOn' => $starts->setTimezone(new \DateTimeZone($zone))->format('Y-m-d'),
             'registration' => 'here',
-            'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => 8, 'left' => 8, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(2000), self::money(3500), null),
             'priceFor' => 'nonmember',
             'asks' => [],
@@ -119,7 +119,7 @@ final class CalendarAnswers
             'type' => 'event',
             'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
             'registration' => 'none',
-            'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => null, 'left' => null, 'state' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
             ...$fields,
         ]);

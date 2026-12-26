@@ -13,7 +13,7 @@ use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Referrals\ReferralDetail;
 use App\Enums\Referrals\ReferralRewardType;
 use App\Enums\Referrals\ReferralSettlement;
-use App\Enums\Referrals\ReferralStatus;
+use App\Enums\Referrals\ReferralState;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
@@ -181,7 +181,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
         $this->assertInstanceOf(Invoice::class, $change);
         $this->ledgerRows->pay($change, 600);
         $this->settle();
-        $this->assertSame(ReferralStatus::Pending, $this->getStatus($referral)->status, 'The change\'s lines are not terms.');
+        $this->assertSame(ReferralState::Pending, $this->getStatus($referral)->status, 'The change\'s lines are not terms.');
 
         $this->pay($terms[2]);
         $this->settle();
@@ -270,7 +270,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
 
         $this->settle();
         $pending = $this->getStatus($referral);
-        $this->assertSame([ReferralStatus::Pending, max((new BillingDay($from))->monthsAfter($from, 3), $this->fixture->day(0))], [$pending->status, $pending->qualifiesOn], 'The month that charged nothing is not counted.');
+        $this->assertSame([ReferralState::Pending, max((new BillingDay($from))->monthsAfter($from, 3), $this->fixture->day(0))], [$pending->status, $pending->qualifiesOn], 'The month that charged nothing is not counted.');
 
         $this->pay($terms[3]);
         $this->settle();
@@ -320,7 +320,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
     private function assertNothingEarned(Referral $referral, ReferralDetail $detail): void
     {
         $standing = $this->getStatus($referral);
-        $this->assertSame([ReferralStatus::NoReward, $detail, null, null, false], [$standing->status, $standing->detail, $standing->qualifiesOn, $standing->reward, $standing->qualified]);
+        $this->assertSame([ReferralState::NoReward, $detail, null, null, false], [$standing->status, $standing->detail, $standing->qualifiesOn, $standing->reward, $standing->qualified]);
         $this->assertFalse($this->fresh($referral)->isSettled());
         $this->assertSame(0, $this->stored(FreeMonthGrant::class)->where('source_record', 'referral:'.$referral->public_id)->count(), 'Nothing is given.');
     }

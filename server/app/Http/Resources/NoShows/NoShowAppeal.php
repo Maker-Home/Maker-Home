@@ -6,7 +6,7 @@ namespace App\Http\Resources\NoShows;
 
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
-use App\Enums\NoShows\NoShowAppealStatus;
+use App\Enums\NoShows\NoShowAppealState;
 use App\Http\Resources\Reference;
 use App\Models\Registrations\Registration;
 use App\Support\Contract\AlwaysPresent;
@@ -28,7 +28,7 @@ final readonly class NoShowAppeal implements PersonRecordResource, ShownForRecor
      * @param  PublicId  $id  The appeal's id.
      * @param  Reference  $person  Whose no-show it is.
      * @param  RegistrationBlockRegistration  $registration  The no-show appealed, its session and the day the session ended.
-     * @param  NoShowAppealStatus  $status  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
+     * @param  NoShowAppealState  $state  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
      * @param  string  $reason  Why, in the person's words.
      * @param  \DateTimeInterface  $appealedAt  When it was made.
      * @param  ?Reference  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
@@ -42,7 +42,7 @@ final readonly class NoShowAppeal implements PersonRecordResource, ShownForRecor
         #[AlwaysPresent] public PublicId $id,
         #[AlwaysPresent] #[References('person')] public Reference $person,
         #[AlwaysPresent] public RegistrationBlockRegistration $registration,
-        #[AlwaysPresent] #[Derived] public NoShowAppealStatus $status,
+        #[AlwaysPresent] #[Derived] public NoShowAppealState $state,
         #[AlwaysPresent] public string $reason,
         #[AlwaysPresent] public \DateTimeInterface $appealedAt,
         #[References('person')] public ?Reference $declinedBy,

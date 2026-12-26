@@ -53,7 +53,7 @@ final class ReferralsTest extends PortalTestCase
     private function referral(string $word, string $status, string $joinedOn): array
     {
         return ['id' => A::id($word), 'etag' => '"r00000000000000000000000000000000"', 'referrer' => A::personSummary('signedIn', 'Sample Member'), 'referred' => A::personSummary($word.'Person', 'Referred Sample Person'),
-            'code' => self::CODE, 'joinedOn' => self::day($joinedOn), 'status' => $status];
+            'code' => self::CODE, 'joinedOn' => self::day($joinedOn), 'state' => $status];
     }
 
     /**

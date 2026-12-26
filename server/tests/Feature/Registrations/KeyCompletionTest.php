@@ -111,7 +111,7 @@ final class KeyCompletionTest extends AttendanceTestCase
      */
     private function mark(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['status' => 'completed'], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['mark' => 'completed'], $as);
     }
 
     /**

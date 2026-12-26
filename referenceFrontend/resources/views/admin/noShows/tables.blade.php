@@ -15,7 +15,7 @@
     where the person may not make its call; and both tables are one part of the page, noShowHistory, with the
     refusal of a row's form at its top, which each row's press and the pager redraw in place.
 --}}
-@use('App\ApiClient\RegistrationBlockStatus')
+@use('App\ApiClient\RegistrationBlockState')
 @use('App\Http\Controllers\Admin\NoShows\NoShowHistory')
 @use('App\Support\Admin\NoShowWords')
 @use('App\Support\Api\ShownRefusal')
@@ -62,9 +62,9 @@
                             @endif
                         @elseif ($row->block !== null)
                             @if ($isCurrent)
-                                {{ NoShowWords::status($row->block->status) }}
+                                {{ NoShowWords::status($row->block->state) }}
                             @else
-                                <a href="{{ route('admin.noShows.show', ['registrationBlockId' => $row->block->id]) }}" data-testid="noShowBlock">{{ NoShowWords::status($row->block->status) }}</a>
+                                <a href="{{ route('admin.noShows.show', ['registrationBlockId' => $row->block->id]) }}" data-testid="noShowBlock">{{ NoShowWords::status($row->block->state) }}</a>
                             @endif
                         @elseif ($row->noShow->acknowledgedAt !== null)
                             <div>Warning acknowledged</div>
@@ -121,13 +121,13 @@
                 <tr data-testid="blockHistoryRow">
                     <td>{{ NoShowWords::day($listed->startsAt, $zone) }}</td>
                     <td>{{ NoShowWords::day($listed->endsAt, $zone) }}</td>
-                    <td><x-status :tone="NoShowWords::tone($listed->status)">{{ NoShowWords::status($listed->status) }}</x-status></td>
+                    <td><x-status :tone="NoShowWords::tone($listed->state)">{{ NoShowWords::status($listed->state) }}</x-status></td>
                     <td>{{ $listed->days ?? '—' }}</td>
                     <td>{{ $listed->decidedBy?->name ?? '—' }}</td>
                     <td>{{ NoShowWords::reason($listed) }}</td>
                     @if ($endOnRows)
                         <td>
-                            @if ($listed->status === RegistrationBlockStatus::Active)
+                            @if ($listed->state === RegistrationBlockState::Active)
                                 @include('admin.noShows.endBlock', ['ended' => $listed, 'id' => 'endBlock-'.$tableId.'-'.$listed->id, 'small' => true])
                             @endif
                         </td>

@@ -41,7 +41,7 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         $link = $this->emailFor($person, $as)->assertStatus(201);
         $this->travelTo(CarbonImmutable::now()->addHours(20));
         [, $staff] = $this->holding('Membership');
-        $this->assertSame('open', $this->read((string) $link->json('id'), null, $staff)->assertStatus(200)->json('status'), 'Past midnight it stands.');
+        $this->assertSame('open', $this->read((string) $link->json('id'), null, $staff)->assertStatus(200)->json('state'), 'Past midnight it stands.');
     }
 
     public function test_a_paper_signature_ends_it(): void
@@ -89,7 +89,7 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         $this->assertSame('open', $this->statusOf($second));
         $this->assertSame('open', $this->statusOf($checkInCode));
         [, $staff] = $this->holding('Membership');
-        $this->assertSame('open', $this->read((string) $link->json('id'), null, $staff)->json('status'), 'A link is no code.');
+        $this->assertSame('open', $this->read((string) $link->json('id'), null, $staff)->json('state'), 'A link is no code.');
     }
 
     public function test_the_person_merged_away_ends_it_and_a_check_ins_request_follows_its_registration(): void

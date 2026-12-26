@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TeachingOffers;
 
-use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Enums\TeachingOffers\TeachingOfferState;
 use App\Http\Resources\TeachingOffers\TeachingOfferList;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
@@ -35,11 +35,11 @@ final readonly class TeachingOfferLists
      * @param  ?Person  $person  The person whose offers are listed; null for everyone's.
      * @param  ?string  $programId  Only offers for this program or a session of it; null for any.
      * @param  ?string  $sessionId  Only offers naming this class; null for any.
-     * @param  ?TeachingOfferStatus  $status  Only offers of this status; null for any.
+     * @param  ?TeachingOfferState  $status  Only offers of this status; null for any.
      * @param  PageRequest  $request  The page.
      * @return TeachingOfferList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?Person $person, ?string $programId, ?string $sessionId, ?TeachingOfferStatus $status, PageRequest $request): TeachingOfferList|Refusal
+    public function page(?Person $person, ?string $programId, ?string $sessionId, ?TeachingOfferState $status, PageRequest $request): TeachingOfferList|Refusal
     {
         $page = $this->reader->page(
             $person,

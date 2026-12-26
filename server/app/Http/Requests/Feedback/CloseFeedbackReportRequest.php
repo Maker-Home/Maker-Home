@@ -13,8 +13,8 @@ use Illuminate\Validation\Rule;
 /**
  * The input of closing a feedback report (ADM-19): as done or as declined.
  */
-#[Describes('How it is closed.', field: 'status')]
-#[Example(['status' => 'done'])]
+#[Describes('How it is closed.', field: 'resolution')]
+#[Example(['resolution' => 'done'])]
 final class CloseFeedbackReportRequest extends ApiRequest
 {
     /**
@@ -25,7 +25,7 @@ final class CloseFeedbackReportRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['status' => ['required', Rule::enum(FeedbackClose::class)]];
+        return ['resolution' => ['required', Rule::enum(FeedbackClose::class)]];
     }
 
     /**
@@ -33,6 +33,6 @@ final class CloseFeedbackReportRequest extends ApiRequest
      */
     public function closeAs(): FeedbackClose
     {
-        return FeedbackClose::from((string) $this->validated('status'));
+        return FeedbackClose::from((string) $this->validated('resolution'));
     }
 }

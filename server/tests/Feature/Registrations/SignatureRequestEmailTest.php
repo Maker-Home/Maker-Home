@@ -47,7 +47,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
         $address = $this->addressOf($at['person']);
 
-        $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('delivery', 'email')
+        $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('state', 'open')->assertJsonPath('delivery', 'email')
             ->assertJsonPath('addressTyped', false)->assertJsonPath('addressHint', mb_substr($address, 0, 1).'•••@e•••.org')->assertJsonMissingPath('secret');
         $this->assertNotNull($made->json('createdAt'));
         $stored = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Referrals;
 
-use App\Enums\Referrals\ReferralStatus;
+use App\Enums\Referrals\ReferralState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -19,12 +19,12 @@ final readonly class ReferredBy
     /**
      * @param  PublicId  $referralId  The referral, which readReferral reads whole.
      * @param  ?Reference  $referrer  The member who referred them; null where they are not on file.
-     * @param  ReferralStatus  $status  Where the referral stands now.
+     * @param  ReferralState  $state  Where the referral stands now.
      */
     public function __construct(
         public PublicId $referralId,
         #[References('person')] public ?Reference $referrer,
-        public ReferralStatus $status,
+        public ReferralState $state,
     ) {}
 
     /**

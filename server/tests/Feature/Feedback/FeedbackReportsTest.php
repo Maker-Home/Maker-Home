@@ -28,11 +28,11 @@ final class FeedbackReportsTest extends FeedbackTestCase
         $id = (string) $sent->json('id');
         $read = $this->callOperation('GET', '/api/v1/feedbackReports/'.$id, headers: $admin)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertRespondsAsDeclared($read);
-        $read->assertJsonPath('type', 'bug')->assertJsonPath('status', 'new')->assertJsonPath('message', 'Save does nothing.')
+        $read->assertJsonPath('type', 'bug')->assertJsonPath('state', 'new')->assertJsonPath('message', 'Save does nothing.')
             ->assertJsonPath('sender.id', $sender->public_id)->assertJsonPath('url', 'https://frontend.example.org/admin/sessions?tab=open')
             ->assertJsonPath('widgetVersion', '1.2.0')->assertJsonPath('pageRelease', 'abc1234')->assertJsonPath('sentAt', '2026-01-01T15:04:05Z')
             ->assertJsonPath('client.viewport.width', 1440)->assertJsonPath('client.timeZone', 'America/New_York')
-            ->assertJsonPath('errors.0.type', 'consoleError')->assertJsonPath('errors.0.count', 2)->assertJsonPath('requests.0.status', 500)->assertJsonPath('requests.0.durationMs', 412)
+            ->assertJsonPath('errors.0.type', 'consoleError')->assertJsonPath('errors.0.count', 2)->assertJsonPath('requests.0.httpStatus', 500)->assertJsonPath('requests.0.durationMs', 412)
             ->assertJsonPath('screenshot.mediaType', 'image/png')->assertJsonPath('screenshot.surface', 'browser')
             ->assertJsonPath('video.mediaType', 'video/webm')->assertJsonPath('video.durationMs', 4100)->assertJsonPath('closedAt', null);
         $this->assertSame(200, mb_strlen((string) $read->json('title')), 'A title past its cap is cut to it.');
@@ -113,13 +113,13 @@ final class FeedbackReportsTest extends FeedbackTestCase
         [, $admin] = $this->signedIn(self::WORKING);
         $bug = (string) $this->send($this->report(['url' => 'https://frontend.example.org/portal/classes-'.$sender->public_id]), $as)->json('id');
         $idea = (string) $this->send($this->report(['type' => 'feature', 'url' => 'https://frontend.example.org/admin/people']), $as)->json('id');
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$idea.'/close', ['status' => 'done'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$idea.'/close', ['resolution' => 'done'], $admin)->assertStatus(200);
 
         $ids = fn (string $query): array => array_column((array) $this->callOperation('GET', '/api/v1/feedbackReports?limit=50&'.$query, headers: $admin)->assertStatus(200)->json('items'), 'id');
 
         $this->assertSame([$idea, $bug], $ids('senderId='.$sender->public_id));
         $this->assertSame([$idea], $ids('senderId='.$sender->public_id.'&type=feature'));
-        $this->assertSame([$bug], $ids('senderId='.$sender->public_id.'&status=new'));
+        $this->assertSame([$bug], $ids('senderId='.$sender->public_id.'&state=new'));
         $this->assertSame([$bug], $ids('page='.strtoupper($sender->public_id)));
         $this->assertSame([], $ids('senderId='.$this->unknownId()->value));
     }
@@ -147,8 +147,8 @@ final class FeedbackReportsTest extends FeedbackTestCase
         [, $worker] = $this->signedIn([Permission::SystemFeedbackReportView, Permission::SystemFeedbackReportClose, Permission::SystemFeedbackReportReopen, Permission::SystemFeedbackReportDelete]);
         $path = '/api/v1/feedbackReports/'.$id;
 
-        $this->callOperationFromRead('POST', $path.'/close', ['status' => 'done'], $worker)->assertStatus(200)->assertJsonPath('status', 'done');
-        $this->callOperationFromRead('POST', $path.'/reopen', [], $worker)->assertStatus(200)->assertJsonPath('status', 'new');
+        $this->callOperationFromRead('POST', $path.'/close', ['resolution' => 'done'], $worker)->assertStatus(200)->assertJsonPath('state', 'done');
+        $this->callOperationFromRead('POST', $path.'/reopen', [], $worker)->assertStatus(200)->assertJsonPath('state', 'new');
         $this->callOperationFromRead('DELETE', $path, [], $worker)->assertSuccessful();
     }
 

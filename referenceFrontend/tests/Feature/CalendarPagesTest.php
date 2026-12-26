@@ -52,7 +52,7 @@ final class CalendarPagesTest extends PortalTestCase
     {
         return [
             C::dropIn('openNight', 'Open night', self::at(1, 19)),
-            C::session('twoPrices', 'Make and take one', self::at(2), ['pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), C::money(1500)), 'seats' => ['limit' => 3, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']]]),
+            C::session('twoPrices', 'Make and take one', self::at(2), ['pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), C::money(1500)), 'seats' => ['limit' => 3, 'left' => 3, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']]]),
             C::session('online', 'Online class one', self::at(2, 12), ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]),
             C::dropIn('meetup', 'Meetup one', self::at(3), ['categories' => [C::category('other', 'Another category')]]),
             C::session('longClass', 'Long evening class', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]]),
@@ -63,7 +63,7 @@ final class CalendarPagesTest extends PortalTestCase
                 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
                 'registration' => 'none',
                 'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'At a hall across town'],
-                'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+                'seats' => ['limit' => null, 'left' => null, 'state' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
                 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
             ]),
         ];
@@ -79,7 +79,7 @@ final class CalendarPagesTest extends PortalTestCase
         return C::session('membersClass', 'Safety class one', self::at(2, 15), [
             'audience' => 'members',
             'pricingLevels' => PricingLevelAnswers::one(C::money(0), null, null),
-            'seats' => ['limit' => 4, 'left' => 4, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => 4, 'left' => 4, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'priceFor' => 'member',
             'asks' => [['type' => 'membersOnly', 'words' => 'It is for members only.']],
         ]);

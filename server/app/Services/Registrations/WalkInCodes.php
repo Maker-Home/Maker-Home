@@ -14,7 +14,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Purchases\PurchaseState;
-use App\Enums\Registrations\WalkInCodeStatus;
+use App\Enums\Registrations\WalkInCodeState;
 use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionState;
 use App\Models\People\Person;
@@ -35,7 +35,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Registrations\MadeWalkInCode;
 use App\Support\Registrations\RegistrationSettings;
-use App\Support\Registrations\WalkInCodeState;
+use App\Support\Registrations\WalkInCodeStanding;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -202,7 +202,7 @@ final readonly class WalkInCodes
      */
     public function refusalAt(WalkInCode $code, Session $session): ?Refusal
     {
-        if ($code->session_id !== $session->id || $this->statusesOf([$code])[$code->id]->status !== WalkInCodeStatus::Open) {
+        if ($code->session_id !== $session->id || $this->statusesOf([$code])[$code->id]->status !== WalkInCodeState::Open) {
             return self::refused();
         }
 
@@ -232,7 +232,7 @@ final readonly class WalkInCodes
      */
     public function worksFor(WalkInCode $code, Person $person): bool
     {
-        return $this->statusesOf([$code], $person->id)[$code->id]->status === WalkInCodeStatus::Open;
+        return $this->statusesOf([$code], $person->id)[$code->id]->status === WalkInCodeState::Open;
     }
 
     /**
@@ -288,7 +288,7 @@ final readonly class WalkInCodes
      * @param  list<WalkInCode>  $codes  The codes.
      * @param  ?int  $lettingGo  The row key of a person whose own open purchases are not counted, as registering
      *                           lets them go first; null for none.
-     * @return array<int, WalkInCodeState> By the codes' row keys.
+     * @return array<int, WalkInCodeStanding> By the codes' row keys.
      */
     public function statusesOf(array $codes, ?int $lettingGo = null): array
     {
@@ -343,15 +343,15 @@ final readonly class WalkInCodes
         foreach ($codes as $code) {
             $pair = $code->session_id.':'.$code->made_by_person_id;
             $status = match (true) {
-                isset($used[$code->id]) => WalkInCodeStatus::Used,
-                isset($paying[$code->id]) => WalkInCodeStatus::Paying,
+                isset($used[$code->id]) => WalkInCodeState::Used,
+                isset($paying[$code->id]) => WalkInCodeState::Paying,
                 $code->expires_at > $now
                     && ($newest[$pair] ?? null) === $code->id
                     && isset($lettingIn[$pair])
-                    && ! isset($submitted[$code->session_id]) => WalkInCodeStatus::Open,
-                default => WalkInCodeStatus::Ended,
+                    && ! isset($submitted[$code->session_id]) => WalkInCodeState::Open,
+                default => WalkInCodeState::Ended,
             };
-            $standings[$code->id] = new WalkInCodeState($status, $status === WalkInCodeStatus::Used ? $used[$code->id] : [], $status === WalkInCodeStatus::Paying ? $paying[$code->id] : []);
+            $standings[$code->id] = new WalkInCodeStanding($status, $status === WalkInCodeState::Used ? $used[$code->id] : [], $status === WalkInCodeState::Paying ? $paying[$code->id] : []);
         }
 
         return $standings;

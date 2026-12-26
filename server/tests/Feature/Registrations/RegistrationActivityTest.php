@@ -223,7 +223,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         // Never checked in, so submitting the session's attendance makes it a no-show.
         $this->submit($this->sessionOf($missed));
         $this->travelTo($this->sessionOf($missed)->ends_at->addMinute());
-        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$twice->public_id.'/completion', ['status' => 'completed'], $this->attendanceTaker())->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$twice->public_id.'/completion', ['mark' => 'completed'], $this->attendanceTaker())->assertStatus(200);
 
         return ['twice' => $twice, 'canceled' => $canceled, 'missed' => $missed, 'checkIn' => $checkIn];
     }

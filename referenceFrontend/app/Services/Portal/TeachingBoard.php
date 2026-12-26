@@ -8,13 +8,13 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\InstructorApplication;
 use App\ApiClient\InstructorApplicationList;
-use App\ApiClient\InstructorApplicationStatus;
+use App\ApiClient\InstructorApplicationState;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Program;
 use App\ApiClient\ProgramList;
 use App\ApiClient\Refusal;
 use App\ApiClient\TeachingOffer;
-use App\ApiClient\TeachingOfferStatus;
+use App\ApiClient\TeachingOfferState;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Addresses\Addresses;
@@ -76,7 +76,7 @@ final class TeachingBoard
             return;
         }
         $this->askedPrograms = $this->pool->listPrograms(instructorId: $token->person->id, limit: self::MOST);
-        $this->askedApplications = $this->pool->listPersonInstructorApplications($token->person->id, status: InstructorApplicationStatus::Open, limit: self::MOST);
+        $this->askedApplications = $this->pool->listPersonInstructorApplications($token->person->id, state: InstructorApplicationState::Open, limit: self::MOST);
     }
 
     /**
@@ -98,12 +98,12 @@ final class TeachingBoard
         if ($programs->items === []) {
             return ['programs' => null, 'offersRefused' => null];
         }
-        $offers = $this->pool->listPersonTeachingOffers($token->person->id, status: TeachingOfferStatus::Open, limit: self::MOST)->answer();
+        $offers = $this->pool->listPersonTeachingOffers($token->person->id, state: TeachingOfferState::Open, limit: self::MOST)->answer();
         if ($offers instanceof Refusal) {
             return ['programs' => $this->taught($programs->items, []), 'offersRefused' => $this->refusals->forPerson($offers, 'listPersonTeachingOffers')];
         }
 
-        return ['programs' => $this->taught($programs->items, array_values(array_filter($offers->items, static fn (TeachingOffer $offer): bool => $offer->status === TeachingOfferStatus::Open))), 'offersRefused' => null];
+        return ['programs' => $this->taught($programs->items, array_values(array_filter($offers->items, static fn (TeachingOffer $offer): bool => $offer->state === TeachingOfferState::Open))), 'offersRefused' => null];
     }
 
     /**
@@ -129,7 +129,7 @@ final class TeachingBoard
         if (! $token instanceof CurrentToken) {
             return null;
         }
-        $applications = ($this->askedApplications ?? $this->pool->listPersonInstructorApplications($token->person->id, status: InstructorApplicationStatus::Open, limit: self::MOST))->answer();
+        $applications = ($this->askedApplications ?? $this->pool->listPersonInstructorApplications($token->person->id, state: InstructorApplicationState::Open, limit: self::MOST))->answer();
         if ($applications instanceof Refusal) {
             return $this->refusals->forPerson($applications, 'listPersonInstructorApplications');
         }
@@ -142,7 +142,7 @@ final class TeachingBoard
             $this->urls->route('portal.teaching.applications.withdraw', ['instructorApplicationId' => $application->id]),
             $application->id,
             $application->etag,
-        ), array_filter($applications->items, static fn (InstructorApplication $application): bool => $application->status === InstructorApplicationStatus::Open)));
+        ), array_filter($applications->items, static fn (InstructorApplication $application): bool => $application->state === InstructorApplicationState::Open)));
     }
 
     /**

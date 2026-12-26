@@ -16,7 +16,7 @@ use App\ApiClient\SessionPlaceType;
 use App\ApiClient\SessionRange;
 use App\ApiClient\SessionRecurrence;
 use App\ApiClient\SessionRegistration;
-use App\ApiClient\SessionSeatsStatus;
+use App\ApiClient\SessionSeatsState;
 use App\ApiClient\SessionState;
 use App\ApiClient\WaitlistMode;
 use App\ApiClient\WhoCanCome;
@@ -260,12 +260,12 @@ final class SessionWords
             return 'Not known';
         }
 
-        return match ($seats->status) {
-            SessionSeatsStatus::NotNeeded => 'No seats: nobody registers here',
-            SessionSeatsStatus::NoLimit => 'No limit',
-            SessionSeatsStatus::Full => 'Full, of '.(int) $seats->limit,
-            SessionSeatsStatus::Few, SessionSeatsStatus::Many => (int) $seats->left.' left of '.(int) $seats->limit,
-            default => Words::of($seats->status),
+        return match ($seats->state) {
+            SessionSeatsState::NotNeeded => 'No seats: nobody registers here',
+            SessionSeatsState::NoLimit => 'No limit',
+            SessionSeatsState::Full => 'Full, of '.(int) $seats->limit,
+            SessionSeatsState::Few, SessionSeatsState::Many => (int) $seats->left.' left of '.(int) $seats->limit,
+            default => Words::of($seats->state),
         };
     }
 
@@ -280,9 +280,9 @@ final class SessionWords
         $seats = $session->seats;
 
         return match (true) {
-            $seats !== null && $seats->status === SessionSeatsStatus::NotNeeded => 'Nobody registers here',
+            $seats !== null && $seats->state === SessionSeatsState::NotNeeded => 'Nobody registers here',
             $seats !== null && $seats->limit !== null && $seats->left !== null => ($seats->limit - $seats->left).' of '.$seats->limit.' taken',
-            $seats !== null && $seats->status === SessionSeatsStatus::NoLimit => $session->registeredCount !== null ? $session->registeredCount.' taken, no limit' : 'No limit',
+            $seats !== null && $seats->state === SessionSeatsState::NoLimit => $session->registeredCount !== null ? $session->registeredCount.' taken, no limit' : 'No limit',
             default => self::seats($session),
         };
     }

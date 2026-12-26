@@ -12,7 +12,7 @@ use App\ApiClient\ProgramAudience;
 use App\ApiClient\Session;
 use App\ApiClient\SessionPlaceType;
 use App\ApiClient\SessionRegistration;
-use App\ApiClient\SessionSeatsStatus;
+use App\ApiClient\SessionSeatsState;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Kit\PictureUrl;
 use App\Support\Sessions\PricingLevelChoices;
@@ -159,7 +159,7 @@ final class EventMarkup
     {
         $offered = PricingLevelChoices::offered($session);
 
-        return $session->seats?->status === SessionSeatsStatus::Full
+        return $session->seats?->state === SessionSeatsState::Full
             || ($offered !== [] && array_all($offered, static fn (PricingLevel $level): bool => $level->soldOut === true));
     }
 

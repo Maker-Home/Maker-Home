@@ -23,7 +23,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptChoices();
         // A class that follows its program is answered its program's levels, seats and duration.
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::program(self::PROGRAM, 'Sample program'), 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]);
 
         $page = $this->get('/admin/sessions/'.self::EVENT);

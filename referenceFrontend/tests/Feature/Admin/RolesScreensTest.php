@@ -132,14 +132,14 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', []), A::role('board', 'Board member', [])]));
         $this->api->fallback('GET', '/api/v1/roleGrants', 200, A::list([]));
 
-        $page = (string) $this->get('/admin/roles/holdings?roleId='.A::id('front').'&status=stopped&stoppedCursor=two')->assertOk()->getContent();
+        $page = (string) $this->get('/admin/roles/holdings?roleId='.A::id('front').'&state=stopped&stoppedCursor=two')->assertOk()->getContent();
 
-        $this->assertSame(['roleId' => A::id('front'), 'status' => 'stopped', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/roleGrants')[0]['query']);
+        $this->assertSame(['roleId' => A::id('front'), 'state' => 'stopped', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/roleGrants')[0]['query']);
         $this->assertStringContainsString('>Role: Employee<', $page);
         $this->assertStringContainsString('>Status: Stopped<', $page);
         $this->assertStringContainsString('value="'.A::id('board').'"', $page, 'Every role is offered.');
         $this->assertStringContainsString('Nobody in this list.', $page);
-        $this->get('/admin/roles/holdings?status=lost&stoppedCursor=two')->assertStatus(303)->assertRedirect('http://localhost/admin/roles/holdings?stoppedCursor=two');
+        $this->get('/admin/roles/holdings?state=lost&stoppedCursor=two')->assertStatus(303)->assertRedirect('http://localhost/admin/roles/holdings?stoppedCursor=two');
     }
 
     public function test_a_role_the_api_does_not_find_is_not_found(): void

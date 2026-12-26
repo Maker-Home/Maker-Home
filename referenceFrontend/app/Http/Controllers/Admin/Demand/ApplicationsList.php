@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Demand;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorApplicationList;
-use App\ApiClient\InstructorApplicationStatus;
+use App\ApiClient\InstructorApplicationState;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Sessions\ProgramChoices;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -44,7 +44,7 @@ final readonly class ApplicationsList
             operation: self::OPERATION,
             filters: [
                 ListFilter::record(DemandTabs::PROGRAM, 'Program', ProgramChoices::class)->shownFromStart(),
-                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(InstructorApplicationStatus::cases()))->shownFromStart(),
+                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(InstructorApplicationState::cases()))->shownFromStart(),
             ],
             views: [DemandTabs::openView()],
         );
@@ -59,7 +59,7 @@ final readonly class ApplicationsList
     {
         return $this->pool->listInstructorApplications(
             programId: $query->get(DemandTabs::PROGRAM),
-            status: InstructorApplicationStatus::tryFrom($query->get(DemandTabs::STATUS) ?? ''),
+            state: InstructorApplicationState::tryFrom($query->get(DemandTabs::STATUS) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

@@ -31,7 +31,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
     private static function referral(string $word, array $fields = []): array
     {
         return ['id' => A::id($word), 'etag' => '"r00000000000000000000000000000000"', 'referrer' => A::personSummary('referrer', 'Sample Referrer'),
-            'referred' => A::personSummary($word.'P', 'Joined '.ucfirst($word)), 'code' => 'K7M2Q9XR', 'joinedOn' => self::day('-10 days'), 'status' => 'noReward',
+            'referred' => A::personSummary($word.'P', 'Joined '.ucfirst($word)), 'code' => 'K7M2Q9XR', 'joinedOn' => self::day('-10 days'), 'state' => 'noReward',
             'detail' => null, 'qualifiesOn' => null, 'settledAt' => null, 'reward' => null, ...$fields];
     }
 
@@ -41,9 +41,9 @@ final class ReferralsScreensTest extends AdminScreenTestCase
         $details = ['lapsed' => 'Lapsed', 'ended' => 'Ended', 'refunded' => 'Refunded', 'notCharged' => 'Nothing charged', 'samePlan' => 'Same household or plan',
             'referrerNotRenewing' => 'Referrer not renewing', 'referrerNotMember' => 'Referrer not a member'];
         $rows = [
-            self::referral('pending', ['status' => 'pending', 'qualifiesOn' => self::day('+80 days')]),
-            self::referral('months', ['status' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'freeMonths', 'months' => 2, 'amount' => null, 'freeMonthGrantId' => A::id('grant'), 'membershipId' => A::id('membership'), 'creditId' => null]]),
-            self::referral('credit', ['status' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'credit', 'months' => null, 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'freeMonthGrantId' => null, 'membershipId' => null, 'creditId' => A::id('credit')]]),
+            self::referral('pending', ['state' => 'pending', 'qualifiesOn' => self::day('+80 days')]),
+            self::referral('months', ['state' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'freeMonths', 'months' => 2, 'amount' => null, 'freeMonthGrantId' => A::id('grant'), 'membershipId' => A::id('membership'), 'creditId' => null]]),
+            self::referral('credit', ['state' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'credit', 'months' => null, 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'freeMonthGrantId' => null, 'membershipId' => null, 'creditId' => A::id('credit')]]),
         ];
         foreach (array_keys($details) as $detail) {
             $rows[] = self::referral($detail, ['detail' => $detail]);
@@ -67,25 +67,25 @@ final class ReferralsScreensTest extends AdminScreenTestCase
     public function test_the_bar_draws_status_referrer_and_referred_person_and_sends_each_with_its_pages_in_place(): void
     {
         $this->signInHolding([...self::LIST]);
-        $this->api->respond('GET', '/api/v1/referrals', 200, A::list([self::referral('pending', ['status' => 'pending'])], 'moreReferrals'));
+        $this->api->respond('GET', '/api/v1/referrals', 200, A::list([self::referral('pending', ['state' => 'pending'])], 'moreReferrals'));
         $this->api->respond('GET', '/api/v1/referrals', 200, A::list([]));
 
-        $html = (string) $this->get('/admin/referrals?status=pending&referrerId='.A::id('referrer'), InPlace::read(ListBar::TARGET))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/referrals?state=pending&referrerId='.A::id('referrer'), InPlace::read(ListBar::TARGET))->assertOk()->getContent();
         $bare = (string) $this->get('/admin/referrals')->assertOk()->getContent();
 
-        $this->assertSame(['referrerId' => A::id('referrer'), 'status' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
+        $this->assertSame(['referrerId' => A::id('referrer'), 'state' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
         $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/referrals')[1]['query']);
         $bar = InPlace::part($html, ListBar::PART);
         $this->assertStringContainsString('>Status: Pending<', $bar);
         $this->assertMatchesRegularExpression('#data-testid="pill-referrerId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set" aria-current="true">Referrer: #s', $bar, 'The member a person\'s page set is on its pill.');
-        foreach (['status' => 'Status', 'referrerId' => 'Referrer', 'referredId' => 'Referred person'] as $field => $label) {
+        foreach (['state' => 'Status', 'referrerId' => 'Referrer', 'referredId' => 'Referred person'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $bare, $label.' is on the bar from the start.');
         }
         foreach (['referralStatuses', 'referrerFilter', 'everyReferral'] as $gone) {
             $this->assertStringNotContainsString('data-testid="'.$gone.'"', $html.$bare);
         }
         $list = InPlace::part($html, ListBar::RESULTS);
-        $this->assertStringContainsString('status=pending', $this->nextPage($list));
+        $this->assertStringContainsString('state=pending', $this->nextPage($list));
         $this->assertStringContainsString('referrerId='.A::id('referrer'), $this->nextPage($list));
         $this->assertStringContainsString('cursor=moreReferrals', $this->nextPage($list));
         $this->assertStringContainsString('No referral yet.', $bare);

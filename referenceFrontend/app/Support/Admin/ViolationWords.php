@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\Violation;
-use App\ApiClient\ViolationStatus;
+use App\ApiClient\ViolationState;
 use App\ApiClient\ViolationThreshold;
 use App\Enums\Tone;
 
@@ -33,23 +33,23 @@ final class ViolationWords
     public static function statuses(): array
     {
         return [
-            ViolationStatus::Counting->value => self::COUNTING,
-            ViolationStatus::Expired->value => self::EXPIRED,
-            ViolationStatus::Withdrawn->value => self::WITHDRAWN,
+            ViolationState::Counting->value => self::COUNTING,
+            ViolationState::Expired->value => self::EXPIRED,
+            ViolationState::Withdrawn->value => self::WITHDRAWN,
         ];
     }
 
     /**
      * A violation's status in words.
      *
-     * @param  ViolationStatus|string  $status  The status, as a case of the client's enum or the text a newer server sent.
+     * @param  ViolationState|string  $status  The status, as a case of the client's enum or the text a newer server sent.
      */
-    public static function status(ViolationStatus|string $status): string
+    public static function status(ViolationState|string $status): string
     {
         return match ($status) {
-            ViolationStatus::Counting => self::COUNTING,
-            ViolationStatus::Expired => self::EXPIRED,
-            ViolationStatus::Withdrawn => self::WITHDRAWN,
+            ViolationState::Counting => self::COUNTING,
+            ViolationState::Expired => self::EXPIRED,
+            ViolationState::Withdrawn => self::WITHDRAWN,
             default => Words::of($status),
         };
     }
@@ -57,9 +57,9 @@ final class ViolationWords
     /**
      * A violation's status's colour: amber while it counts, grey otherwise.
      */
-    public static function tone(ViolationStatus|string $status): Tone
+    public static function tone(ViolationState|string $status): Tone
     {
-        return $status === ViolationStatus::Counting ? Tone::Warning : Tone::Neutral;
+        return $status === ViolationState::Counting ? Tone::Warning : Tone::Neutral;
     }
 
     /**
@@ -67,7 +67,7 @@ final class ViolationWords
      */
     public static function counts(Violation $violation): bool
     {
-        return $violation->status === ViolationStatus::Counting;
+        return $violation->state === ViolationState::Counting;
     }
 
     /**
@@ -75,7 +75,7 @@ final class ViolationWords
      */
     public static function withdrawn(Violation $violation): bool
     {
-        return $violation->status === ViolationStatus::Withdrawn;
+        return $violation->state === ViolationState::Withdrawn;
     }
 
     /**

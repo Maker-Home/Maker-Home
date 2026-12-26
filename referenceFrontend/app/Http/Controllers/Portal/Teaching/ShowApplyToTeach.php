@@ -9,7 +9,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Program;
 use App\ApiClient\Refusal;
 use App\ApiClient\TeachingOffer;
-use App\ApiClient\TeachingOfferStatus;
+use App\ApiClient\TeachingOfferState;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalResponses;
@@ -103,11 +103,11 @@ final readonly class ShowApplyToTeach
         }
         $offers = [];
         if ($token instanceof CurrentToken && array_filter($programs, static fn (Program $program): bool => $program->yours?->instructor !== null) !== []) {
-            $listed = $this->pool->listPersonTeachingOffers($token->person->id, status: TeachingOfferStatus::Open, limit: self::MOST_OFFERS)->answer();
+            $listed = $this->pool->listPersonTeachingOffers($token->person->id, state: TeachingOfferState::Open, limit: self::MOST_OFFERS)->answer();
             if ($listed instanceof Refusal) {
                 return $this->responses->refusedPage($listed, 'listPersonTeachingOffers', self::TITLE);
             }
-            $offers = array_values(array_filter($listed->items, static fn (TeachingOffer $offer): bool => $offer->status === TeachingOfferStatus::Open));
+            $offers = array_values(array_filter($listed->items, static fn (TeachingOffer $offer): bool => $offer->state === TeachingOfferState::Open));
         }
         $choices = TeachingChoice::choices($programs, $classes->items, $offers, $zone);
         $asked = $request->query('programId');

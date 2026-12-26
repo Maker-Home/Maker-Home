@@ -145,7 +145,7 @@ final class AttendanceTest extends AttendanceTestCase
         [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->checkIn($session, $cameRegistration, $as)->assertStatus(201);
         $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$absent->public_id.'/noShow', headers: $as)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$cameRegistration->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(200)->assertJsonPath('attendance', 'attended');
+        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$cameRegistration->public_id.'/completion', ['mark' => 'completed'], $as)->assertStatus(200)->assertJsonPath('attendance', 'attended');
 
         $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200);
         $read->assertJsonPath('registeredCount', 2)->assertJsonPath('checkedInCount', 1)->assertJsonPath('noShowCount', 1);
@@ -174,7 +174,7 @@ final class AttendanceTest extends AttendanceTestCase
 
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'sessionNotStarted');
         $this->travelTo($session->starts_at);
-        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(422)->assertJsonPath('error.code', 'notCheckedIn');
+        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['mark' => 'completed'], $as)->assertStatus(422)->assertJsonPath('error.code', 'notCheckedIn');
         $this->assertNull($this->fresh($session)->attendance_submitted_at);
     }
 

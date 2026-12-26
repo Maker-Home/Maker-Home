@@ -44,7 +44,7 @@ final class WalkInCodeStatusTest extends WalkInCodesTestCase
         $this->assertSame('ended', $this->statusOf($first), 'The maker\'s newer code ends their earlier one.');
         $this->assertSame('open', $this->statusOf($newer));
         $this->assertSame('open', $this->statusOf($theirs), 'Another instructor\'s code is their own.');
-        $this->assertSame(['open', 'open', 'ended'], array_column((array) $this->listed($session, $as)->json('items'), 'status'));
+        $this->assertSame(['open', 'open', 'ended'], array_column((array) $this->listed($session, $as)->json('items'), 'state'));
 
         $this->travelTo(CarbonImmutable::now()->addSeconds(601));
         $this->assertSame('ended', $this->statusOf($newer), 'Run out.');
@@ -89,7 +89,7 @@ final class WalkInCodeStatusTest extends WalkInCodesTestCase
         $this->byHand(Registration::class, $registration->id, ['confirmed_at' => $confirmedAt]);
         $this->assertSame('used', $this->statusOf($made));
         $listed = $this->listed($session, $this->signedIn(person: $teacher)[1])->assertStatus(200);
-        $listed->assertJsonPath('items.0.status', 'used')->assertJsonCount(1, 'items.0.registrations')->assertJsonPath('items.0.registrations.0.id', $registration->public_id)->assertJsonPath('items.0.registrations.0.person.id', $this->stored(Person::class)->whereKey($registration->person_id)->sole()->public_id);
+        $listed->assertJsonPath('items.0.state', 'used')->assertJsonCount(1, 'items.0.registrations')->assertJsonPath('items.0.registrations.0.id', $registration->public_id)->assertJsonPath('items.0.registrations.0.person.id', $this->stored(Person::class)->whereKey($registration->person_id)->sole()->public_id);
         $this->assertNotNull($listed->json('items.0.createdBy'));
 
         $this->byHand(Registration::class, $registration->id, ['canceled_at' => CarbonImmutable::now()]);
@@ -107,8 +107,8 @@ final class WalkInCodeStatusTest extends WalkInCodesTestCase
         [, $seeing] = $this->signedIn([Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonPath('items.0.id', $registration->public_id);
-        $this->listed($session, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);
-        $this->listed($session, $seeing)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);
+        $this->listed($session, $blind)->assertStatus(200)->assertJsonPath('items.0.state', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);
+        $this->listed($session, $seeing)->assertStatus(200)->assertJsonPath('items.0.state', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);
     }
 
     public function test_an_open_purchase_naming_a_code_makes_it_paying_and_its_registration_used(): void

@@ -11,7 +11,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\PluginState;
 use App\Enums\SessionListings\SessionListingDue;
-use App\Enums\SessionListings\SessionListingStatus;
+use App\Enums\SessionListings\SessionListingState;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\RecurrenceFrequency;
 use App\Enums\Sessions\SessionRegistration;
@@ -170,7 +170,7 @@ final class SessionListingRunTest extends SessionListingsTestCase
 
         $this->assertSame(1, $this->callsOf($publisher, 'change'));
         $this->assertSame('Learn to solder a kit, and take it home.', $this->lastListing($publisher)->text);
-        $this->assertSame(SessionListingStatus::Posted, $this->viewAt($session, $publisher)->status);
+        $this->assertSame(SessionListingState::Posted, $this->viewAt($session, $publisher)->status);
     }
 
     public function test_a_canceled_event_cancels_its_listing(): void
@@ -188,7 +188,7 @@ final class SessionListingRunTest extends SessionListingsTestCase
 
         $this->assertSame(1, $this->callsOf($publisher, 'cancel'));
         $this->assertNotNull($this->listing($session, $publisher)->canceled_at);
-        $this->assertSame(SessionListingStatus::Canceled, $this->viewAt($session, $publisher)->status);
+        $this->assertSame(SessionListingState::Canceled, $this->viewAt($session, $publisher)->status);
     }
 
     public function test_a_place_that_is_down_is_recorded_as_failed_and_tried_again(): void
@@ -205,14 +205,14 @@ final class SessionListingRunTest extends SessionListingsTestCase
         } catch (ListingNotPostedYet) {
         }
         $failed = $this->viewAt($session, $publisher);
-        $this->assertSame([SessionListingStatus::Failed, SessionListingDue::Post], [$failed->status, $failed->due]);
+        $this->assertSame([SessionListingState::Failed, SessionListingDue::Post], [$failed->status, $failed->due]);
         $this->assertStringContainsString('could not do that just now', (string) $failed->listing->failure);
         $this->assertStringNotContainsString('must not reach the record', (string) $failed->listing->failure);
         $this->script->misbehave($publisher->name(), 'post', 'none');
         $this->runJob($listing);
 
         $this->assertSame(2, $this->callsOf($publisher, 'post'));
-        $this->assertSame(SessionListingStatus::Posted, $this->viewAt($session, $publisher)->status);
+        $this->assertSame(SessionListingState::Posted, $this->viewAt($session, $publisher)->status);
         $this->assertNull($this->listing($session, $publisher)->failure);
     }
 
@@ -229,7 +229,7 @@ final class SessionListingRunTest extends SessionListingsTestCase
         $this->work([$session]);
         $listing = $this->listing($session, $publisher);
 
-        $this->assertSame(SessionListingStatus::Waiting, $this->viewAt($session, $publisher)->status);
+        $this->assertSame(SessionListingState::Waiting, $this->viewAt($session, $publisher)->status);
         $this->assertSame($before + 1, $taskList->count());
         $item = $taskList->find($listing->publicId());
         $this->assertNotNull($item);
@@ -239,7 +239,7 @@ final class SessionListingRunTest extends SessionListingsTestCase
         $this->assertSame(1, $this->callsOf($publisher, 'post'), 'A listing that waits is not asked again.');
 
         [, $admin] = $this->admin();
-        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
+        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['state'] ?? null);
 
         $this->assertNull($taskList->find($listing->publicId()));
         $this->assertSame($before, $taskList->count());
@@ -266,8 +266,8 @@ final class SessionListingRunTest extends SessionListingsTestCase
         $this->runJob($this->listing($session, $working));
 
         $this->assertNotNull($this->fresh($session)->published_at, 'The event stays published.');
-        $this->assertSame(SessionListingStatus::Failed, $this->viewAt($session, $throwing)->status);
-        $this->assertSame(SessionListingStatus::Posted, $this->viewAt($session, $working)->status);
+        $this->assertSame(SessionListingState::Failed, $this->viewAt($session, $throwing)->status);
+        $this->assertSame(SessionListingState::Posted, $this->viewAt($session, $working)->status);
     }
 
     public function test_a_plugin_that_is_off_is_asked_nothing_and_its_listings_stay_as_they_stand(): void
@@ -289,7 +289,7 @@ final class SessionListingRunTest extends SessionListingsTestCase
         $this->assertSame(['post'], array_map(static fn (string $call): string => explode(':', $call)[0], $this->calls($publisher)));
         $after = $this->listing($session, $publisher);
         $this->assertSame([$before->posted_digest, null], [$after->posted_digest, $after->canceled_at]);
-        $this->assertSame(SessionListingStatus::Posted, $this->viewAt($session, $publisher)->status);
+        $this->assertSame(SessionListingState::Posted, $this->viewAt($session, $publisher)->status);
     }
 
     public function test_an_event_for_members_is_posted_whole_and_no_listing_carries_a_person(): void

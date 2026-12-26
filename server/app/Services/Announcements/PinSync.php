@@ -6,7 +6,7 @@ namespace App\Services\Announcements;
 
 use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\NamedLock;
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PluginState;
@@ -485,7 +485,7 @@ final readonly class PinSync
      */
     private static function current(array $ticks, array $announcements, CarbonImmutable $now): array
     {
-        $current = array_values(array_filter($ticks, static fn (AnnouncementPin $tick): bool => $announcements[$tick->announcement_id]->status($now) === AnnouncementStatus::Current));
+        $current = array_values(array_filter($ticks, static fn (AnnouncementPin $tick): bool => $announcements[$tick->announcement_id]->status($now) === AnnouncementState::Current));
         usort($current, static fn (AnnouncementPin $one, AnnouncementPin $other): int => [$announcements[$one->announcement_id]->starts_at, $one->announcement_id] <=> [$announcements[$other->announcement_id]->starts_at, $other->announcement_id]);
 
         return $current;

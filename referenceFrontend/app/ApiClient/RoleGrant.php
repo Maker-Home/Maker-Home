@@ -24,7 +24,7 @@ final readonly class RoleGrant
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it is given for a time.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this role allowed (PRM-8).
      * @param  RoleGrantLimit|null  $limit  The one record the holding is limited to; null for a holding with no limit.
-     * @param  RoleGrantStatus|string  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
+     * @param  RoleGrantState|string  $state  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  string|null  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
      * @param  PersonReference|null  $grantedBy  Who gave it, by name, under the same rule as `grantedByPersonId`: null where the command line tool or an integration key gave it, and where the caller is not given a mention of the person who gave it.
@@ -41,7 +41,7 @@ final readonly class RoleGrant
         public ?\DateTimeImmutable $endsAt,
         public ?\DateTimeImmutable $lastUsedAt,
         public ?RoleGrantLimit $limit,
-        public RoleGrantStatus|string $status,
+        public RoleGrantState|string $state,
         public array $unmetNeeds,
         public ?string $stopsOn,
         public ?PersonReference $grantedBy,
@@ -68,7 +68,7 @@ final readonly class RoleGrant
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
             limit: (Decode::field($data, 'limit')) === null ? null : RoleGrantLimit::fromArray(Decode::asObject(Decode::field($data, 'limit'))),
-            status: Decode::caseOrValue(RoleGrantStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(RoleGrantState::class, Decode::asString(Decode::field($data, 'state'))),
             unmetNeeds: array_map(static fn (mixed $item): UnmetNeed => UnmetNeed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unmetNeeds'))),
             stopsOn: (Decode::field($data, 'stopsOn')) === null ? null : Decode::asString(Decode::field($data, 'stopsOn')),
             grantedBy: (Decode::field($data, 'grantedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'grantedBy'))),
@@ -94,7 +94,7 @@ final readonly class RoleGrant
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
         $fields['limit'] = $this->limit === null ? null : $this->limit->toArray();
-        $fields['status'] = ($this->status instanceof RoleGrantStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof RoleGrantState ? $this->state->value : $this->state);
         $fields['unmetNeeds'] = array_map(static fn (UnmetNeed $item): array => $item->toArray(), $this->unmetNeeds);
         $fields['stopsOn'] = $this->stopsOn;
         $fields['grantedBy'] = $this->grantedBy === null ? null : $this->grantedBy->toArray();

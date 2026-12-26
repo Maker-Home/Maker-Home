@@ -58,7 +58,7 @@
                                 <td>{{ $offer->note }}</td>
                                 <td><x-moment :at="$offer->createdAt" /></td>
                                 <td>
-                                    @if ($offer->status->value === 'open')
+                                    @if ($offer->state->value === 'open')
                                         <div class="btn-list flex-nowrap">
                                             <x-permitted-action operation="acceptTeachingOffer" label="Accept" testid="accept" small>
                                                 @if ($forClass)
@@ -80,7 +80,7 @@
                                             </x-permitted-action>
                                         </div>
                                     @else
-                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($offer->status) }}</span>
+                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($offer->state) }}</span>
                                     @endif
                                 </td>
                             </tr>

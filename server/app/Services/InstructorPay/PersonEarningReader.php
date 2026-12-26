@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
@@ -60,11 +60,11 @@ final readonly class PersonEarningReader
      *
      * @param  ?string  $personId  The instructor's public id; null for every one.
      * @param  ?string  $sessionId  The session's public id; null for every one.
-     * @param  ?PersonEarningStatus  $status  Their status; null for every one.
+     * @param  ?PersonEarningState  $status  Their status; null for every one.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<PersonEarning>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?string $personId, ?string $sessionId, ?PersonEarningStatus $status, PageRequest $page): Page|Refusal
+    public function page(?string $personId, ?string $sessionId, ?PersonEarningState $status, PageRequest $page): Page|Refusal
     {
         if (! $this->tables->earningsAreThere()) {
             return Page::empty($page);
@@ -236,12 +236,12 @@ final readonly class PersonEarningReader
      * counts from when it was made, an approval from when it was given, and a payment from the day it was
      * paid and only once it was recorded, until a void recorded by then.
      *
-     * @param  PersonEarningStatus  $status  The status.
+     * @param  PersonEarningState  $status  The status.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  string  $day  The day the moment falls on, `Y-m-d`, in the organization's time zone.
      * @return Builder<PersonEarning>
      */
-    public function ofStatusAt(PersonEarningStatus $status, \DateTimeImmutable $at, string $day): Builder
+    public function ofStatusAt(PersonEarningState $status, \DateTimeImmutable $at, string $day): Builder
     {
         $query = PersonEarning::query()->where('created_at', '<=', self::momentText($at))->orderBy('id');
         $this->ofStatus($query, $status, $at, $day);
@@ -255,7 +255,7 @@ final readonly class PersonEarningReader
      * @param  list<int>  $earningKeys  The lines' row keys, each on file by then.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  string  $day  The day the moment falls on, `Y-m-d`.
-     * @return array<int, PersonEarningStatus> By the lines' row keys, every one given.
+     * @return array<int, PersonEarningState> By the lines' row keys, every one given.
      */
     public function statusesAt(array $earningKeys, \DateTimeImmutable $at, string $day): array
     {
@@ -266,7 +266,7 @@ final readonly class PersonEarningReader
         $paid = $this->tables->paymentsAreThere() ? array_flip(array_map(intval(...), $this->paidLines($at, $day)->whereIn('person_earning_id', $earningKeys)->pluck('person_earning_id')->all())) : [];
         $statuses = [];
         foreach ($earningKeys as $key) {
-            $statuses[$key] = isset($paid[$key]) ? PersonEarningStatus::Paid : (isset($approved[$key]) ? PersonEarningStatus::Approved : PersonEarningStatus::Waiting);
+            $statuses[$key] = isset($paid[$key]) ? PersonEarningState::Paid : (isset($approved[$key]) ? PersonEarningState::Approved : PersonEarningState::Waiting);
         }
 
         return $statuses;
@@ -276,19 +276,19 @@ final readonly class PersonEarningReader
      * Narrow a query of lines to one status, now or as it stood at a moment.
      *
      * @param  Builder<PersonEarning>  $query  The query.
-     * @param  PersonEarningStatus  $status  The status.
+     * @param  PersonEarningState  $status  The status.
      * @param  ?\DateTimeImmutable  $at  The moment; null for now.
      * @param  ?string  $day  The day the moment falls on, `Y-m-d`; null for now.
      */
-    private function ofStatus(Builder $query, PersonEarningStatus $status, ?\DateTimeImmutable $at = null, ?string $day = null): void
+    private function ofStatus(Builder $query, PersonEarningState $status, ?\DateTimeImmutable $at = null, ?string $day = null): void
     {
         $approved = $this->approvalsBy($at);
         $paymentsThere = $this->tables->paymentsAreThere();
         $id = 'person_earnings.id';
         match ($status) {
-            PersonEarningStatus::Waiting => $query->whereNotIn($id, $approved),
-            PersonEarningStatus::Approved => $paymentsThere ? $query->whereIn($id, $approved)->whereNotIn($id, $this->paidLines($at, $day)) : $query->whereIn($id, $approved),
-            PersonEarningStatus::Paid => $paymentsThere ? $query->whereIn($id, $this->paidLines($at, $day)) : $query->whereRaw('false'),
+            PersonEarningState::Waiting => $query->whereNotIn($id, $approved),
+            PersonEarningState::Approved => $paymentsThere ? $query->whereIn($id, $approved)->whereNotIn($id, $this->paidLines($at, $day)) : $query->whereIn($id, $approved),
+            PersonEarningState::Paid => $paymentsThere ? $query->whereIn($id, $this->paidLines($at, $day)) : $query->whereRaw('false'),
         };
     }
 

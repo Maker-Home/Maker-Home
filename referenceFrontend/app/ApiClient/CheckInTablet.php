@@ -18,7 +18,7 @@ final readonly class CheckInTablet
      * @param  string  $hardwareId  The tablet's id, as the hardware's.
      * @param  string  $name  What it is called.
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere. Left out for a caller who may not see hardware.
-     * @param  HardwareState|string|null  $status  Where it stands. Derived. Left out for a caller who may not see hardware.
+     * @param  HardwareState|string|null  $state  Where it stands. Derived. Left out for a caller who may not see hardware.
      * @param  bool  $pointedHere  Whether it reaches this session now. Derived.
      * @param  bool  $available  Whether it is idle, reaching no session now, so it can be pointed here. Derived.
      */
@@ -27,7 +27,7 @@ final readonly class CheckInTablet
         public string $hardwareId,
         public string $name,
         public ?HardwareLocation $location,
-        public HardwareState|string|null $status,
+        public HardwareState|string|null $state,
         public bool $pointedHere,
         public bool $available,
     ) {}
@@ -46,7 +46,7 @@ final readonly class CheckInTablet
             hardwareId: Decode::asString(Decode::field($data, 'hardwareId')),
             name: Decode::asString(Decode::field($data, 'name')),
             location: ($data['location'] ?? null) === null ? null : HardwareLocation::fromArray(Decode::asObject($data['location'] ?? null)),
-            status: ($data['status'] ?? null) === null ? null : Decode::caseOrValue(HardwareState::class, Decode::asString($data['status'] ?? null)),
+            state: ($data['state'] ?? null) === null ? null : Decode::caseOrValue(HardwareState::class, Decode::asString($data['state'] ?? null)),
             pointedHere: Decode::asBool(Decode::field($data, 'pointedHere')),
             available: Decode::asBool(Decode::field($data, 'available')),
         );
@@ -64,7 +64,7 @@ final readonly class CheckInTablet
         $fields['hardwareId'] = $this->hardwareId;
         $fields['name'] = $this->name;
         $fields['location'] = $this->location === null ? null : $this->location->toArray();
-        $fields['status'] = $this->status === null ? null : ($this->status instanceof HardwareState ? $this->status->value : $this->status);
+        $fields['state'] = $this->state === null ? null : ($this->state instanceof HardwareState ? $this->state->value : $this->state);
         $fields['pointedHere'] = $this->pointedHere;
         $fields['available'] = $this->available;
 

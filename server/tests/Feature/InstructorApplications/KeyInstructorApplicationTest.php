@@ -26,7 +26,7 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->accept($id, $headers, $headers['Idempotency-Key'])->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $first = $this->accept($id, $headers, $headers['Idempotency-Key'])->assertStatus(200)->assertJsonPath('state', 'accepted');
         $second = $this->accept($id, $headers, $headers['Idempotency-Key'])->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
@@ -49,7 +49,7 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
         $made = KeysAlone::make($this->app, $this->people, [Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $first = $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200)->assertJsonPath('state', 'declined');
         $second = $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');

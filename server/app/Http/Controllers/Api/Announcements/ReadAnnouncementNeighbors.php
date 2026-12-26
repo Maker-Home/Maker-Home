@@ -46,7 +46,7 @@ final readonly class ReadAnnouncementNeighbors
      */
     public function __invoke(ReadAnnouncementNeighborsRequest $request, Announcement $announcementId): ListNeighbors|Refusal
     {
-        $neighbors = $this->list->neighbors($announcementId, $request->status(), $request->retired(), Caller::of($request), AddressDetails::of($request));
+        $neighbors = $this->list->neighbors($announcementId, $request->state(), $request->retired(), Caller::of($request), AddressDetails::of($request));
         if ($neighbors === false) {
             return RecordPermissions::notPermitted($request, Permission::MessagesBroadcastView);
         }

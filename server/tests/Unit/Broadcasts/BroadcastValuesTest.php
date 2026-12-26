@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Broadcasts\Broadcast;
 use App\Support\Broadcasts\BroadcastRecipient;
@@ -22,16 +22,16 @@ final class BroadcastValuesTest extends TestCase
     public function test_its_status_follows_its_moments(): void
     {
         $broadcast = new Broadcast;
-        $this->assertSame(BroadcastStatus::Draft, $broadcast->status());
+        $this->assertSame(BroadcastState::Draft, $broadcast->status());
         $broadcast->send_at = CarbonImmutable::now();
-        $this->assertSame(BroadcastStatus::Scheduled, $broadcast->status());
+        $this->assertSame(BroadcastState::Scheduled, $broadcast->status());
         $broadcast->started_at = CarbonImmutable::now();
-        $this->assertSame(BroadcastStatus::Sending, $broadcast->status());
+        $this->assertSame(BroadcastState::Sending, $broadcast->status());
         $broadcast->canceled_at = CarbonImmutable::now();
-        $this->assertSame(BroadcastStatus::Canceled, $broadcast->status());
+        $this->assertSame(BroadcastState::Canceled, $broadcast->status());
         $broadcast->canceled_at = null;
         $broadcast->finished_at = CarbonImmutable::now();
-        $this->assertSame(BroadcastStatus::Sent, $broadcast->status());
+        $this->assertSame(BroadcastState::Sent, $broadcast->status());
     }
 
     public function test_its_channels_are_in_their_fixed_order(): void

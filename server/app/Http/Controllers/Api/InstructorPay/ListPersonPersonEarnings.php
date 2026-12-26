@@ -38,7 +38,7 @@ final readonly class ListPersonPersonEarnings
      */
     public function __invoke(ListPersonPersonEarningsRequest $request, Person $personId): PersonEarningList|Refusal
     {
-        $page = $this->reader->page($personId->public_id, null, $request->status(), $request->page());
+        $page = $this->reader->page($personId->public_id, null, $request->state(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

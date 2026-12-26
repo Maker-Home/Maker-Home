@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\InstructorApplications;
 
-use App\Enums\InstructorApplications\InstructorApplicationStatus;
+use App\Enums\InstructorApplications\InstructorApplicationState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
@@ -22,7 +22,7 @@ final readonly class InstructorApplication
      * @param  ?Reference  $person  The person who applied; left out to a caller not signed in.
      * @param  Reference  $program  The program.
      * @param  string  $note  What they know of the program, in their own words.
-     * @param  InstructorApplicationStatus  $status  Open, or how it ended.
+     * @param  InstructorApplicationState  $state  Open, or how it ended.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $endedAt  When it ended; null while it is open.
      */
@@ -31,7 +31,7 @@ final readonly class InstructorApplication
         #[MayBeLeftOut] #[References('person')] public ?Reference $person,
         #[References('program')] public Reference $program,
         public string $note,
-        public InstructorApplicationStatus $status,
+        public InstructorApplicationState $state,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $endedAt,
     ) {}

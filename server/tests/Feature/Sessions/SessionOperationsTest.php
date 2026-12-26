@@ -47,7 +47,7 @@ final class SessionOperationsTest extends SessionsTestCase
             ->assertJsonPath('title', 'Sample event')->assertJsonPath('program.id', $program->id)
             ->assertJsonPath('place.area.name', $area->name)->assertJsonPath('categories.0.name', $category->name)
             ->assertJsonPath('pricingLevels.0.memberPrice.amount', 500)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 1500)->assertJsonPath('agreementsAsked', true)
-            ->assertJsonPath('seats.status', 'noLimit')->assertJsonPath('startsOn', $this->at(3)->format('Y-m-d'))->assertJsonPath('areas.0.area.id', $area->id);
+            ->assertJsonPath('seats.state', 'noLimit')->assertJsonPath('startsOn', $this->at(3)->format('Y-m-d'))->assertJsonPath('areas.0.area.id', $area->id);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_type', 'session')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createSession'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
@@ -216,7 +216,7 @@ final class SessionOperationsTest extends SessionsTestCase
 
         $none = $this->callOperationFromRead('POST', $this->sessionsOf('Just come', [$category->id], ['seats' => 20, 'registration' => SessionRegistration::None, 'pricingLevels' => [new PricingLevelInput(null, null, null, $this->money(500), null, null, null)]]), $this->timesBody(), $key())->assertStatus(201);
         $none->assertJsonPath('registration', 'none')->assertJsonPath('pricingLevels.0.memberPrice.amount', 0)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 0)->assertJsonPath('pricingLevels.0.materialsFee', null)
-            ->assertJsonPath('seats', ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+            ->assertJsonPath('seats', ['limit' => null, 'left' => null, 'state' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
         $members = $this->callOperationFromRead('POST', $this->sessionsOf('For members', [$category->id], ['audience' => ProgramAudience::Members, 'pricingLevels' => [new PricingLevelInput(null, null, null, null, new Money(500, $currency), null, null)]]), $this->timesBody(), $key())->assertStatus(201);
         $members->assertJsonPath('pricingLevels.0.nonmemberPrice', null);
         $this->assertContains(['type' => 'membersOnly', 'words' => 'It is for members only.'], ApiTestCase::withoutTags((array) $members->json('asks')));

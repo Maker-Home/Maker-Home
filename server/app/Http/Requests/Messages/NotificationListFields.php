@@ -27,7 +27,7 @@ trait NotificationListFields
         return [
             'search' => ['sometimes', 'string', 'min:2', 'max:100'],
             'group' => ['sometimes', Rule::enum(NotificationGroup::class)],
-            'status' => ['sometimes', 'string', 'max:64', 'regex:/^'.$status.'(?:,'.$status.')*$/'],
+            'enabled' => ['sometimes', 'string', 'max:64', 'regex:/^'.$status.'(?:,'.$status.')*$/'],
         ];
     }
 
@@ -40,7 +40,7 @@ trait NotificationListFields
         $group = $this->validated('group');
         $search = $this->validated('search');
         $words = is_string($search) ? preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) : [];
-        $status = $this->validated('status');
+        $status = $this->validated('enabled');
         $named = is_string($status) ? explode(',', $status) : [];
 
         return new NotificationFilter(

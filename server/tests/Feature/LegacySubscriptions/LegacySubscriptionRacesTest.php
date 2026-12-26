@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\LegacySubscriptions;
 
 use App\Enums\Integrations\SubscriptionReportType;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Models\Ledger\Payment;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
@@ -71,7 +71,7 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
 
         $this->assertSame(['taken', 'taken'], $responses);
         $subscription = $this->subscription('I-SUB-RACE-END');
-        $this->assertSame([LegacySubscriptionStatus::Ended, $now->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()]);
+        $this->assertSame([LegacySubscriptionState::Ended, $now->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()]);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-END-2'))->count(), 'The payment is recorded once, whichever came first.');
     }
 

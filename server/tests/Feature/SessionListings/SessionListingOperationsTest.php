@@ -59,7 +59,7 @@ final class SessionListingOperationsTest extends SessionListingsTestCase
         $second = $this->markListing($session, $publisher, [], $headers)->assertStatus(200);
 
         $marked = $this->listingIn($first, $publisher);
-        $this->assertSame(['posted', null, 'https://listings.example.org/sessions/by-hand', $admin->public_id, null], [$marked['status'] ?? null, $marked['due'] ?? null, $marked['url'] ?? null, $marked['postedBy']['id'] ?? null, $marked['postedByIntegrationKey'] ?? null]);
+        $this->assertSame(['posted', null, 'https://listings.example.org/sessions/by-hand', $admin->public_id, null], [$marked['state'] ?? null, $marked['due'] ?? null, $marked['url'] ?? null, $marked['postedBy']['id'] ?? null, $marked['postedByIntegrationKey'] ?? null]);
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the event as it stands.');
         $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $listing->public_id)->count(), 'The repeat writes nothing.');
         $stored = $this->stored(SessionListing::class)->whereKey($listing->id)->sole();
@@ -75,7 +75,7 @@ final class SessionListingOperationsTest extends SessionListingsTestCase
         [, $reader] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::SystemIntegrationKeyView]);
 
         $answer = $this->markListing($session, $publisher, [], KeysAlone::headers($made))->assertStatus(200);
-        $this->assertSame(['posted', $made->key->public_id], [$this->listingIn($answer, $publisher)['status'] ?? null, $this->listingIn($answer, $publisher)['postedByIntegrationKey']['id'] ?? null], 'The key is named to every reader of the listing, the key itself among them.');
+        $this->assertSame(['posted', $made->key->public_id], [$this->listingIn($answer, $publisher)['state'] ?? null, $this->listingIn($answer, $publisher)['postedByIntegrationKey']['id'] ?? null], 'The key is named to every reader of the listing, the key itself among them.');
         $read = $this->markListing($session, $publisher, [], $reader)->assertStatus(200);
 
         $this->assertSame($made->key->public_id, $this->listingIn($read, $publisher)['postedByIntegrationKey']['id'] ?? null);
@@ -92,7 +92,7 @@ final class SessionListingOperationsTest extends SessionListingsTestCase
         $person = $this->withFactor();
         $headers = $this->personalToken([Permission::EventsSessionEdit, Permission::EventsSessionView], TokenScope::Everything, $person);
 
-        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $headers)->assertStatus(200), $publisher)['status'] ?? null);
+        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $headers)->assertStatus(200), $publisher)['state'] ?? null);
 
         $this->assertSame($person->id, $this->stored(SessionListing::class)->whereKey($listing->id)->sole()->posted_by_person_id);
     }
@@ -108,7 +108,7 @@ final class SessionListingOperationsTest extends SessionListingsTestCase
         $before = DB::table('audit_entries')->where('record_public_id', $this->listing($session, $publisher)->public_id)->count();
 
         $asItStands = $this->listingIn($this->markListing($session, $publisher, [], $headers)->assertStatus(200), $publisher);
-        $this->assertSame(['posted', null], [$asItStands['status'] ?? null, $asItStands['postedBy'] ?? null]);
+        $this->assertSame(['posted', null], [$asItStands['state'] ?? null, $asItStands['postedBy'] ?? null]);
         $this->markListing($other, $publisher, [], $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/listings/'.$this->unknownId()->value.'/markPosted', [], $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 

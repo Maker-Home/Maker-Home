@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Announcements;
 use App\ApiClient\Announcement;
 use App\ApiClient\AnnouncementChannel;
 use App\ApiClient\AnnouncementPin;
-use App\ApiClient\AnnouncementStatus;
+use App\ApiClient\AnnouncementState;
 use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\ApiClient\PinState;
 use App\ApiClient\PinWait;
@@ -53,11 +53,11 @@ final class AnnouncementWords
     /**
      * A status in words.
      *
-     * @param  AnnouncementStatus|string  $status  The status, or the text of one this client does not know.
+     * @param  AnnouncementState|string  $status  The status, or the text of one this client does not know.
      */
-    public static function status(AnnouncementStatus|string $status): string
+    public static function status(AnnouncementState|string $status): string
     {
-        $value = $status instanceof AnnouncementStatus ? $status->value : $status;
+        $value = $status instanceof AnnouncementState ? $status->value : $status;
 
         return self::STATUSES[$value] ?? Words::of($value);
     }
@@ -65,11 +65,11 @@ final class AnnouncementWords
     /**
      * The tone of a status.
      *
-     * @param  AnnouncementStatus|string  $status  The status.
+     * @param  AnnouncementState|string  $status  The status.
      */
-    public static function tone(AnnouncementStatus|string $status): Tone
+    public static function tone(AnnouncementState|string $status): Tone
     {
-        return $status === AnnouncementStatus::Current ? Tone::Success : Tone::Neutral;
+        return $status === AnnouncementState::Current ? Tone::Success : Tone::Neutral;
     }
 
     /**

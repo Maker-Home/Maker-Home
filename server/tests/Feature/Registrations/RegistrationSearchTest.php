@@ -21,7 +21,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart([$this->people->person(name: 'Zoë Ångström-Lee')]);
         $registration = $at['registrations'][2];
         $tablet = $this->hardwareOf();
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
 
         $this->search($at['event'], 'zo', $at['teacher'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.name', 'Type at least three letters of the name.');
@@ -66,7 +66,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart([$this->people->person(name: 'Ann Smith')]);
         $tablet = $this->hardwareOf();
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
 
         foreach (['---', '--8', 'a--', ' - a '] as $typed) {
             $this->search($at['event'], $typed, $this->asHardware($tablet))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
@@ -79,7 +79,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         $name = $this->tailOf($at['people'][0]);
         $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView]);
         [, $holder] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView]);

@@ -22,10 +22,10 @@ final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
         $other = $this->sent(['message' => 'Another sender.']);
         $closed = $this->sent(['message' => 'Closed one.']);
         [, $admin] = $this->signedIn(self::WORKING);
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$closed.'/close', ['status' => 'done'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$closed.'/close', ['resolution' => 'done'], $admin)->assertStatus(200);
 
         $this->assertStepsAsListed($admin, '', [$bug, $idea, $other, $closed], 'no filter');
-        $this->assertStepsAsListed($admin, 'status=new', [$bug, $idea, $other], 'the new ones');
+        $this->assertStepsAsListed($admin, 'state=new', [$bug, $idea, $other], 'the new ones');
         $this->assertStepsAsListed($admin, 'senderId='.$sender->public_id, [$bug, $idea], 'one sender');
         $this->assertStepsAsListed($admin, 'type=bug&senderId='.$sender->public_id, [$bug], 'one sender\'s bugs');
 
@@ -36,7 +36,7 @@ final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
         $this->assertSame(120, mb_strlen((string) $long));
         $this->assertStringEndsWith('…', (string) $long);
 
-        $outside = $this->neighborsOf($closed, $admin, 'status=new')->assertStatus(200);
+        $outside = $this->neighborsOf($closed, $admin, 'state=new')->assertStatus(200);
         $this->assertSame([false, null], [$outside->json('inList'), $outside->json('place')], 'A report the filters do not keep is not in the list.');
         $nobody = $this->neighborsOf($bug, $admin, 'senderId='.$this->unknownId()->value)->assertStatus(200);
         $this->assertSame([null, null, 0, false], [$nobody->json('previous'), $nobody->json('next'), $nobody->json('totalSize'), $nobody->json('inList')], 'A sender who names nobody lists nothing.');

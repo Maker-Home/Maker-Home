@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\InstructorPay;
 
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
@@ -32,7 +32,7 @@ final readonly class PersonEarning
      * @param  ?string  $reason  Why a correction was made, or a reimbursement voided; null for a `pay` line and the line a reimbursement's approval wrote.
      * @param  ?Reference  $madeByIntegrationKey  The integration key that made a correction or a reimbursement line, where a key did; null otherwise.
      * @param  ?EarningDetails  $details  What the system worked it out from; null for a correction the treasurer made by hand.
-     * @param  PersonEarningStatus  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
+     * @param  PersonEarningState  $state  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
      * @param  ?Reference  $approvedByIntegrationKey  The integration key that approved it, where a key did; null otherwise.
      * @param  ?EarningPayment  $payment  The payment it is on, while it is paid; null otherwise.
      */
@@ -47,7 +47,7 @@ final readonly class PersonEarning
         public ?string $reason,
         #[References('integrationKey')] public ?Reference $madeByIntegrationKey,
         public ?EarningDetails $details,
-        public PersonEarningStatus $status,
+        public PersonEarningState $state,
         #[References('integrationKey')] public ?Reference $approvedByIntegrationKey,
         public ?EarningPayment $payment,
     ) {}

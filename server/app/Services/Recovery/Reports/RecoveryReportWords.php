@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery\Reports;
 
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Enums\Recovery\RecoveryCause;
 
 /**
@@ -33,14 +33,14 @@ final readonly class RecoveryReportWords
     /**
      * Where a case stands, for a person.
      */
-    public static function standing(RecoveryCaseStatus $standing): string
+    public static function standing(RecoveryCaseState $standing): string
     {
         return match ($standing) {
-            RecoveryCaseStatus::Retrying => 'Retrying',
-            RecoveryCaseStatus::WaitingOnMember => 'Waiting on member',
-            RecoveryCaseStatus::WithAdmins => 'With admins',
-            RecoveryCaseStatus::Recovered => 'Recovered',
-            RecoveryCaseStatus::Ended => 'Ended',
+            RecoveryCaseState::Retrying => 'Retrying',
+            RecoveryCaseState::WaitingOnMember => 'Waiting on member',
+            RecoveryCaseState::WithAdmins => 'With admins',
+            RecoveryCaseState::Recovered => 'Recovered',
+            RecoveryCaseState::Ended => 'Ended',
         };
     }
 

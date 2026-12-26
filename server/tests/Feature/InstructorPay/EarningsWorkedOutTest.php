@@ -49,7 +49,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->assertSame(10001, array_sum($this->totalsOf($session)), 'The lines total what the class earned.');
         $line = array_values(array_filter($this->listed($session), static fn (array $one): bool => $one['person']['id'] === $first->public_id))[0];
         $this->assertSame('pay', $line['type']);
-        $this->assertSame('waiting', $line['status']);
+        $this->assertSame('waiting', $line['state']);
         $this->assertNull($line['corrects']);
         $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ApiTestCase::withoutTags($line['details']['terms']));
         $this->assertSame([7200, 7200, 0, 70], [$line['details']['scheduledSeconds'], $line['details']['taughtSeconds'], $line['details']['headCount'], $line['details']['percent']]);

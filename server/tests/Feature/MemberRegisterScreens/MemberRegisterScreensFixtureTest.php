@@ -44,7 +44,7 @@ final class MemberRegisterScreensFixtureTest extends SessionsTestCase
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the agreement holds nobody back.');
         $this->assertSame([['documentId' => $made['placeAgreement']->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$made['placeAgreement']])[$made['placeAgreement']->id]->title]], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the agreement to sign, then or later.');
         $full = $read($made['fullClass']);
-        $this->assertSame(['limit' => 1, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($full['seats']));
+        $this->assertSame(['limit' => 1, 'left' => 0, 'state' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($full['seats']));
         $this->assertSame('sessionFull', $full['yours']['missing']['code']);
     }
 

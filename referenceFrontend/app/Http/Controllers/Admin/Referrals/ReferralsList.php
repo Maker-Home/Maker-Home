@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Referrals;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\ReferralList;
-use App\ApiClient\ReferralStatus;
+use App\ApiClient\ReferralState;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
@@ -29,7 +29,7 @@ final readonly class ReferralsList
     public const string OPERATION = 'listReferrals';
 
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /** The address's field of the member who referred. */
     public const string REFERRER = 'referrerId';
@@ -50,7 +50,7 @@ final readonly class ReferralsList
     public static function declaration(): ListDeclaration
     {
         $statuses = [];
-        foreach (ReferralStatus::cases() as $status) {
+        foreach (ReferralState::cases() as $status) {
             $statuses[$status->value] = ReferralWords::status($status);
         }
 
@@ -75,7 +75,7 @@ final readonly class ReferralsList
         return $this->pool->listReferrals(
             referrerId: $query->get(self::REFERRER),
             referredId: $query->get(self::REFERRED),
-            status: $query->get(self::STATUS),
+            state: $query->get(self::STATUS),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

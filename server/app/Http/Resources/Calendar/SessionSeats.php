@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
-use App\Enums\Sessions\SessionSeatsStatus;
+use App\Enums\Sessions\SessionSeatsState;
 
 /**
  * How a session's seats stand, as the server works it out (EVT-6): its limit, the seats left,
@@ -16,14 +16,14 @@ final readonly class SessionSeats
     /**
      * @param  ?int  $limit  How many people may attend; null for no limit, or where nobody registers here.
      * @param  ?int  $left  The seats left; null where there is no limit.
-     * @param  SessionSeatsStatus  $status  How they stand.
+     * @param  SessionSeatsState  $state  How they stand.
      * @param  bool  $waitlistOpen  Whether a person may join its waitlist: it has a limit, takes registrations, and has no seat for a caller not on the list.
      * @param  ?\DateTimeInterface  $reservedForWaitlistUntil  Until when the seats left are for the people on its waiting list alone, where everyone waiting is told of a seat that opens; null where anyone may take them.
      */
     public function __construct(
         public ?int $limit,
         public ?int $left,
-        public SessionSeatsStatus $status,
+        public SessionSeatsState $state,
         public bool $waitlistOpen = false,
         public ?\DateTimeInterface $reservedForWaitlistUntil = null,
     ) {}
@@ -37,6 +37,6 @@ final readonly class SessionSeats
      */
     public function withWaitlist(bool $takesRegistrations, ?\DateTimeInterface $reservedUntil = null): self
     {
-        return new self($this->limit, $this->left, $this->status, $takesRegistrations && $this->limit !== null && $this->left === 0, $takesRegistrations ? $reservedUntil : null);
+        return new self($this->limit, $this->left, $this->state, $takesRegistrations && $this->limit !== null && $this->left === 0, $takesRegistrations ? $reservedUntil : null);
     }
 }

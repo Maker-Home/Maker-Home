@@ -43,7 +43,7 @@ final readonly class ReadViolationNeighbors
      */
     public function __invoke(ReadViolationNeighborsRequest $request, Violation $violationId): ListNeighbors
     {
-        $filters = $this->violations->filters($request->idOf('personId'), $request->idOf('violationTypeId'), $request->statuses(), $request->atThreshold(), $request->momentOf('occurredFrom'), $request->momentOf('occurredBefore'), $request->idOf('areaId'), $request->idOf('toolId'));
+        $filters = $this->violations->filters($request->idOf('personId'), $request->idOf('violationTypeId'), $request->states(), $request->atThreshold(), $request->momentOf('occurredFrom'), $request->momentOf('occurredBefore'), $request->idOf('areaId'), $request->idOf('toolId'));
         $neighbors = $this->violations->neighbors($filters, $this->authorization->areaKeys(Caller::of($request), Permission::MembersViolationView), $violationId);
         $beside = array_values(array_filter([$neighbors->previous, $neighbors->next], static fn (mixed $one): bool => $one instanceof Violation));
         $types = $this->types->byKeys(array_map(static fn (Violation $violation): int => $violation->violation_type_id, $beside));

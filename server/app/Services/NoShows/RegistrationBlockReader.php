@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\RegistrationBlocks;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Models\NoShows\RegistrationBlock;
 
 /**
@@ -38,7 +38,7 @@ final readonly class RegistrationBlockReader implements RegistrationBlocks
         $moment = $at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP');
         $holding = [];
         $blocks = RegistrationBlock::query()->whereIn('person_id', array_values(array_unique($personKeys)))
-            ->where('state', RegistrationBlockState::Approved->value)
+            ->where('state', RegistrationBlockDecision::Approved->value)
             ->where('starts_at', '<=', $moment)->where('ends_at', '>', $moment)
             ->orderBy('ends_at')->orderBy('id')->get()->all();
         foreach ($blocks as $block) {

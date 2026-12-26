@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Feedback;
 
-use App\Enums\Feedback\FeedbackStatus;
+use App\Enums\Feedback\FeedbackState;
 use App\Enums\Feedback\FeedbackType;
 use App\Support\Api\InputIdNames;
 use Illuminate\Validation\Rule;
@@ -28,7 +28,7 @@ trait FeedbackListFields
     {
         return [
             'type' => ['sometimes', Rule::enum(FeedbackType::class)],
-            'status' => ['sometimes', Rule::enum(FeedbackStatus::class)],
+            'state' => ['sometimes', Rule::enum(FeedbackState::class)],
             'page' => ['sometimes', 'string', 'min:1', 'max:200'],
             'senderId' => ['sometimes', 'string', self::SENDER_ID_PATTERN],
         ];
@@ -47,11 +47,11 @@ trait FeedbackListFields
     /**
      * Only reports that stand so; null for any.
      */
-    public function status(): ?FeedbackStatus
+    public function state(): ?FeedbackState
     {
-        $status = $this->validated('status');
+        $status = $this->validated('state');
 
-        return is_string($status) ? FeedbackStatus::from($status) : null;
+        return is_string($status) ? FeedbackState::from($status) : null;
     }
 
     /**

@@ -39,7 +39,7 @@ final class SignatureRequestPartsTest extends PersonSignatureRequestsTestCase
         $this->signFor($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('signers', ['person', 'guardian'])->assertJsonPath('stillToSign', ['person']);
         $this->readWithCode($made)->assertJsonPath('signers', ['person', 'guardian'])->assertJsonPath('stillToSign', ['person']);
         $this->signFor($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('signers', ['person', 'guardian'])->assertJsonPath('stillToSign', []);
-        $this->readWithCode($made)->assertJsonPath('status', 'signed')->assertJsonPath('signers', ['person', 'guardian']);
+        $this->readWithCode($made)->assertJsonPath('state', 'signed')->assertJsonPath('signers', ['person', 'guardian']);
     }
 
     public function test_age_needed_is_refused_exactly_where_under18_is_null(): void

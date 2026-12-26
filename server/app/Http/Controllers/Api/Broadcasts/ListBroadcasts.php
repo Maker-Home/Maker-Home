@@ -35,7 +35,7 @@ final readonly class ListBroadcasts
      */
     public function __invoke(ListBroadcastsRequest $request): Page|Refusal
     {
-        $page = $this->broadcasts->page($request->page(), $request->status());
+        $page = $this->broadcasts->page($request->page(), $request->state());
         if ($page instanceof Refusal) {
             return $page;
         }

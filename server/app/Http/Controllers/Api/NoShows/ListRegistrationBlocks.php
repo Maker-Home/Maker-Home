@@ -40,7 +40,7 @@ final readonly class ListRegistrationBlocks
      */
     public function __invoke(ListRegistrationBlocksRequest $request): Page|Refusal
     {
-        $page = $this->records->page($request->statuses(), $request->personId(), $this->terms->now(), $request->page(), Caller::of($request));
+        $page = $this->records->page($request->states(), $request->personId(), $this->terms->now(), $request->page(), Caller::of($request));
         if ($page instanceof Refusal) {
             return $page;
         }

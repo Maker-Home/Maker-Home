@@ -38,16 +38,16 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $id = $this->sent();
         [$admin, $as] = $this->signedIn(self::WORKING);
 
-        $closed = $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'done'], $as)->assertStatus(200)
-            ->assertJsonPath('status', 'done')->assertHeader('Cache-Control', 'no-store');
+        $closed = $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['resolution' => 'done'], $as)->assertStatus(200)
+            ->assertJsonPath('state', 'done')->assertHeader('Cache-Control', 'no-store');
         $this->assertRespondsAsDeclared($closed);
         $this->assertNotNull($closed->json('closedAt'));
         $this->assertSame($admin->id, $this->record($id)->closed_by_person_id);
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'done'], $as)->assertStatus(200)->assertJsonPath('status', 'done');
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'declined'], $as)->assertStatus(409)->assertJsonPath('error.code', 'reportClosed');
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['resolution' => 'done'], $as)->assertStatus(200)->assertJsonPath('state', 'done');
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['resolution' => 'declined'], $as)->assertStatus(409)->assertJsonPath('error.code', 'reportClosed');
 
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/reopen', headers: $as)->assertStatus(200)->assertJsonPath('status', 'new')->assertJsonPath('closedAt', null);
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'declined'], $as)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/reopen', headers: $as)->assertStatus(200)->assertJsonPath('state', 'new')->assertJsonPath('closedAt', null);
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['resolution' => 'declined'], $as)->assertStatus(200)->assertJsonPath('state', 'declined');
     }
 
     public function test_a_new_report_is_an_item_of_the_feedback_task_list_about_its_sender_until_it_is_closed(): void
@@ -65,7 +65,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $this->assertSame(['type' => 'feedbackReport', 'id' => $id], self::withoutTags($item['record']));
         $this->assertSame($sender->public_id, $item['person']['id']);
 
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'declined'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['resolution' => 'declined'], $admin)->assertStatus(200);
 
         $this->assertArrayNotHasKey($id, $this->items($holder));
         $this->assertNull($taskList->reader()->find($this->record($id)->publicId()));
@@ -86,10 +86,10 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $recent = $this->sent(withFiles: true);
         $new = $this->sent(withFiles: true);
         [, $admin] = $this->signedIn(self::WORKING);
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$old.'/close', ['status' => 'done'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$old.'/close', ['resolution' => 'done'], $admin)->assertStatus(200);
         $this->travelTo($start->copy()->addDays(10));
         [, $admin] = $this->signedIn(self::WORKING);
-        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$recent.'/close', ['status' => 'done'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$recent.'/close', ['resolution' => 'done'], $admin)->assertStatus(200);
 
         $this->travelTo($start->copy()->addDays(FeedbackSettings::DEFAULT_FILE_KEEP_DAYS)->addHour());
         $log = new MemoryLogger;
@@ -98,7 +98,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
 
         $this->assertSame([0, 2, 2], array_map(fn (string $id): int => $this->filesOf($id), [$old, $recent, $new]));
         [, $admin] = $this->signedIn(self::WORKING);
-        $this->callOperation('GET', '/api/v1/feedbackReports/'.$old, headers: $admin)->assertStatus(200)->assertJsonPath('screenshot', null)->assertJsonPath('video', null)->assertJsonPath('status', 'done');
+        $this->callOperation('GET', '/api/v1/feedbackReports/'.$old, headers: $admin)->assertStatus(200)->assertJsonPath('screenshot', null)->assertJsonPath('video', null)->assertJsonPath('state', 'done');
         $this->callOperation('GET', '/api/v1/feedbackReports/'.$old.'/screenshot', headers: $admin)->assertStatus(404);
         $this->assertTrue($log->has('info', 'Closed feedback reports\' files deleted'));
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\TeachingOffers;
 
-use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Enums\TeachingOffers\TeachingOfferState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionRequests\SessionSummary;
 use App\Support\Contract\MayBeLeftOut;
@@ -26,7 +26,7 @@ final readonly class TeachingOffer
      * @param  ?SessionSummary  $session  For an offer for a session, that session; for an offer for a program, the session made when it was accepted; null until then.
      * @param  list<\DateTimeInterface>  $starts  For an offer for a program, the starts the instructor can teach, one to five; empty for an offer for a session.
      * @param  ?string  $note  The instructor's note; null for none.
-     * @param  TeachingOfferStatus  $status  Open, or how it ended.
+     * @param  TeachingOfferState  $state  Open, or how it ended.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $endedAt  When it ended; null while it is open.
      */
@@ -37,7 +37,7 @@ final readonly class TeachingOffer
         public ?SessionSummary $session,
         public array $starts,
         public ?string $note,
-        public TeachingOfferStatus $status,
+        public TeachingOfferState $state,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $endedAt,
     ) {}

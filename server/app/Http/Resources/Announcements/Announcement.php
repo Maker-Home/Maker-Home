@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Announcements;
 
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Reference;
@@ -27,7 +27,7 @@ final readonly class Announcement
      * @param  PublicId  $id  The announcement's id.
      * @param  string  $title  Its title, one line.
      * @param  string  $body  Its body, plain text with the documents' marks, but no file or picture.
-     * @param  AnnouncementStatus  $status  Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired.
+     * @param  AnnouncementState  $state  Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired.
      * @param  \DateTimeInterface  $startsAt  When it is first shown, and sent wherever ticked.
      * @param  \DateTimeInterface  $endsAt  When it stops being shown, unless it was retired before.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website while it is current. Every home of a person signed in shows it while it is current.
@@ -42,7 +42,7 @@ final readonly class Announcement
         public PublicId $id,
         public string $title,
         public string $body,
-        #[Derived] public AnnouncementStatus $status,
+        #[Derived] public AnnouncementState $state,
         public \DateTimeInterface $startsAt,
         public \DateTimeInterface $endsAt,
         public AnnouncementWebsiteVisibility $websiteVisibility,

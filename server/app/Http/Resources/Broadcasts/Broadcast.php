@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\ReadAlone;
@@ -22,7 +22,7 @@ final readonly class Broadcast
     /**
      * @param  PublicId  $id  The broadcast's id.
      * @param  string  $name  What it is called, for the admins; no recipient reads it.
-     * @param  BroadcastStatus  $status  Where it stands, worked out from its send.
+     * @param  BroadcastState  $state  Where it stands, worked out from its send.
      * @param  list<BroadcastChannel>  $channels  The channels it goes by, in their fixed order.
      * @param  ?BroadcastLongVersion  $longVersion  The subject and body an email carries; null until written.
      * @param  ?BroadcastShortVersion  $shortVersion  The body a text and a post carry; null until written.
@@ -42,7 +42,7 @@ final readonly class Broadcast
     public function __construct(
         public PublicId $id,
         public string $name,
-        public BroadcastStatus $status,
+        public BroadcastState $state,
         public array $channels,
         public ?BroadcastLongVersion $longVersion,
         public ?BroadcastShortVersion $shortVersion,

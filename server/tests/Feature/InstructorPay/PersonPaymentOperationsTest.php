@@ -34,7 +34,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
             ->assertJsonPath('person.id', $teacher->public_id)->assertJsonPath('method', 'check')->assertJsonPath('reference', '1042')
             ->assertJsonPath('paidOn', $this->today())->assertJsonPath('note', 'Handed over at the shop.')
             ->assertJsonPath('amount.amount', 8000)->assertJsonPath('recordedBy.id', $treasurer->public_id)->assertJsonPath('void', null)
-            ->assertJsonPath('earnings.0.id', $first->public_id)->assertJsonPath('earnings.0.status', 'paid')->assertJsonPath('earnings.1.status', 'paid');
+            ->assertJsonPath('earnings.0.id', $first->public_id)->assertJsonPath('earnings.0.state', 'paid')->assertJsonPath('earnings.1.state', 'paid');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $paymentId = (string) $made->json('id');
         $this->assertSame($paymentId, $made->json('earnings.0.payment.id'));
@@ -43,14 +43,14 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $payment = $this->stored(PersonPayment::class)->where('public_id', $paymentId)->sole();
         $this->assertSame([$treasurer->id, null], [$payment->recorded_by_person_id, $payment->recorded_by_integration_key_id]);
         $this->assertSame([$first->id, $second->id], array_map(intval(...), $this->stored(PersonPaymentLine::class)->where('person_payment_id', $payment->id)->orderBy('id')->pluck('person_earning_id')->all()));
-        $this->assertSame('paid', $this->readLine($first)['status']);
+        $this->assertSame('paid', $this->readLine($first)['state']);
         [, $mine] = $this->signedIn(person: $teacher);
-        $own = (array) $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/personEarnings?status=paid', headers: $mine)->assertStatus(200)->json('items');
+        $own = (array) $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/personEarnings?state=paid', headers: $mine)->assertStatus(200)->json('items');
         $this->assertSame([$first->public_id, $second->public_id], array_column($own, 'id'));
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/personEarnings?status=approved', headers: $mine)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/personEarnings?state=approved', headers: $mine)->assertStatus(200)->assertJsonCount(0, 'items');
         $listed = (array) $this->callOperation('GET', '/api/v1/personPayments?personId='.$teacher->public_id, headers: $as)->assertStatus(200)->json('items');
         $this->assertSame([$paymentId], array_column($listed, 'id'));
-        $this->callOperation('GET', '/api/v1/personEarnings?personId='.$teacher->public_id.'&status=paid', headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
+        $this->callOperation('GET', '/api/v1/personEarnings?personId='.$teacher->public_id.'&state=paid', headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
         $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId, headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 8000)->assertJsonCount(2, 'earnings');
         $this->callOperation('GET', '/api/v1/personPayments?from='.$this->today().'&until='.$this->today().'&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/personPayments?until=2000-01-01&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
@@ -128,7 +128,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         [, $paid] = $this->taughtLine($teacher, 5000);
         [, $as] = $this->treasurer();
         $this->record($teacher, [$paid], $as)->assertStatus(201);
-        $refund = $this->setTo($paid, 4000, $as)->assertStatus(201)->assertJsonPath('amount.amount', -1000)->assertJsonPath('status', 'approved');
+        $refund = $this->setTo($paid, 4000, $as)->assertStatus(201)->assertJsonPath('amount.amount', -1000)->assertJsonPath('state', 'approved');
         $below = $this->stored(PersonEarning::class)->where('public_id', $refund->json('id'))->sole();
         $zero = $this->setTo($below, 4000, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0);
         $nothing = $this->stored(PersonEarning::class)->where('public_id', $zero->json('id'))->sole();

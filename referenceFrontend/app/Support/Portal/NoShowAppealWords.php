@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\ApiClient\NoShowAppealStatus;
+use App\ApiClient\NoShowAppealState;
 use App\ApiClient\RegistrationNoShow;
 use App\ApiClient\Session;
 
@@ -47,12 +47,12 @@ final class NoShowAppealWords
      */
     public static function status(?RegistrationNoShow $noShow): ?string
     {
-        $status = $noShow?->appeal?->status;
+        $status = $noShow?->appeal?->state;
         if ($status === null) {
             return null;
         }
 
-        return self::STATUSES[$status instanceof NoShowAppealStatus ? $status->value : $status] ?? null;
+        return self::STATUSES[$status instanceof NoShowAppealState ? $status->value : $status] ?? null;
     }
 
     /**

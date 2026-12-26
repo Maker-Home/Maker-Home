@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SessionListings;
 
 use App\Enums\SessionListings\SessionListingDue;
-use App\Enums\SessionListings\SessionListingStatus;
+use App\Enums\SessionListings\SessionListingState;
 use App\Models\SessionListings\SessionListing;
 
 /**
@@ -21,7 +21,7 @@ final readonly class SessionListingView
      * @param  ?PreparedListing  $prepared  What it says now; null while no first-party frontend is registered.
      * @param  ?string  $digest  The digest of what its destination would show now: of the listing for a publisher, of its post's own values for a transport; null where it cannot be said.
      * @param  ?SessionListingDue  $due  What is due; null for nothing.
-     * @param  SessionListingStatus  $status  Where it stands.
+     * @param  SessionListingState  $status  Where it stands.
      */
     public function __construct(
         public SessionListing $listing,
@@ -30,7 +30,7 @@ final readonly class SessionListingView
         public ?PreparedListing $prepared,
         public ?string $digest,
         public ?SessionListingDue $due,
-        public SessionListingStatus $status,
+        public SessionListingState $status,
     ) {}
 
     /**
@@ -38,6 +38,6 @@ final readonly class SessionListingView
      */
     public function waits(): bool
     {
-        return $this->status === SessionListingStatus::Waiting;
+        return $this->status === SessionListingState::Waiting;
     }
 }

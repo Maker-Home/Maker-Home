@@ -26,7 +26,7 @@ final class KeyBroadcastTest extends BroadcastsTestCase
         $body = $this->body();
         $headers = KeysAlone::headers($made);
 
-        $first = $this->callOperation('POST', '/api/v1/broadcasts', $body, $headers)->assertStatus(201)->assertJsonPath('status', 'draft');
+        $first = $this->callOperation('POST', '/api/v1/broadcasts', $body, $headers)->assertStatus(201)->assertJsonPath('state', 'draft');
         $second = $this->callOperation('POST', '/api/v1/broadcasts', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'), 'The repeat answers the first.');
@@ -47,7 +47,7 @@ final class KeyBroadcastTest extends BroadcastsTestCase
         $headers = KeysAlone::headers($made);
         $at = now()->addHour()->toIso8601String();
 
-        $first = $this->send($broadcast, $headers, $at)->assertStatus(202)->assertJsonPath('status', 'scheduled')->assertJsonPath('sendOrderedBy', null);
+        $first = $this->send($broadcast, $headers, $at)->assertStatus(202)->assertJsonPath('state', 'scheduled')->assertJsonPath('sendOrderedBy', null);
         $second = $this->send($broadcast, $headers, $at)->assertStatus(202);
 
         $this->assertSame($first->json('sendAt'), $second->json('sendAt'), 'The repeat sets the same send.');
@@ -60,7 +60,7 @@ final class KeyBroadcastTest extends BroadcastsTestCase
         $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('sendOrderedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $unseeing)->assertStatus(200)->assertJsonPath('sendOrderedByIntegrationKey.id', $made->key->public_id);
 
-        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $seeing)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendOrderedByIntegrationKey', null);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $seeing)->assertStatus(200)->assertJsonPath('state', 'draft')->assertJsonPath('sendOrderedByIntegrationKey', null);
 
         $canceled = $this->broadcast($broadcast->public_id);
         $this->assertSame([null, null], [$canceled->ordered_by_person_id, $canceled->ordered_by_integration_key_id], 'A canceled send names nobody as its orderer.');

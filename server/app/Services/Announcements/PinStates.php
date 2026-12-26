@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Announcements;
 
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Announcements\PinFit;
 use App\Enums\Announcements\PinState;
 use App\Enums\Announcements\PinWait;
@@ -101,10 +101,10 @@ final readonly class PinStates
     private static function state(Announcement $announcement, ?PinnedDestination $holding, ?PinText $text, bool $keeping, CarbonImmutable $now): array
     {
         $status = $announcement->status($now);
-        if ($status === AnnouncementStatus::Scheduled) {
+        if ($status === AnnouncementState::Scheduled) {
             return [PinState::Waiting, PinWait::Start];
         }
-        if ($status === AnnouncementStatus::Ended) {
+        if ($status === AnnouncementState::Ended) {
             return [PinState::TakenDown, null];
         }
         if ($holding?->failed_at !== null) {

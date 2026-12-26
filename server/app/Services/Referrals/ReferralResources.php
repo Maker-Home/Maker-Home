@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Referrals;
 
 use App\Enums\Referrals\ReferralSettlement;
-use App\Enums\Referrals\ReferralStatus;
+use App\Enums\Referrals\ReferralState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Referrals\Referral as ReferralResource;
 use App\Http\Resources\Referrals\ReferralReward;
@@ -56,7 +56,7 @@ final readonly class ReferralResources
      *
      * @param  ?int  $referrerKey  Only those this person made, by row key; null for every referrer.
      * @param  ?int  $referredKey  Only that of this person, by row key; null for every person referred.
-     * @param  list<ReferralStatus>  $statuses  Only those standing one of these ways now; none for every one.
+     * @param  list<ReferralState>  $statuses  Only those standing one of these ways now; none for every one.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is asking.
      * @return Page<ReferralResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
@@ -71,7 +71,7 @@ final readonly class ReferralResources
         if ($referredKey !== null) {
             $query->where('referred_person_id', $referredKey);
         }
-        if ($statuses !== [] && array_diff(array_map(static fn (ReferralStatus $status): string => $status->value, ReferralStatus::cases()), array_map(static fn (ReferralStatus $status): string => $status->value, $statuses)) !== []) {
+        if ($statuses !== [] && array_diff(array_map(static fn (ReferralState $status): string => $status->value, ReferralState::cases()), array_map(static fn (ReferralState $status): string => $status->value, $statuses)) !== []) {
             $query = $this->keptTo($query, $statuses);
         }
         /** @var Page<Referral>|Refusal $read */
@@ -99,15 +99,15 @@ final readonly class ReferralResources
      * every one the query keeps before it is paged, unless both ways one not settled can stand are asked.
      *
      * @param  Builder<Model>  $query  The referrals, filtered and ordered; it is changed and given back.
-     * @param  non-empty-list<ReferralStatus>  $statuses  The ways kept, not every one.
+     * @param  non-empty-list<ReferralState>  $statuses  The ways kept, not every one.
      * @return Builder<Model>
      */
     private function keptTo(Builder $query, array $statuses): Builder
     {
         $judged = [];
-        $pending = in_array(ReferralStatus::Pending, $statuses, true);
-        $rewarded = in_array(ReferralStatus::Rewarded, $statuses, true);
-        $noReward = in_array(ReferralStatus::NoReward, $statuses, true);
+        $pending = in_array(ReferralState::Pending, $statuses, true);
+        $rewarded = in_array(ReferralState::Rewarded, $statuses, true);
+        $noReward = in_array(ReferralState::NoReward, $statuses, true);
         if ($pending && $noReward) {
             // Not every way is asked, so rewarded is not; one not settled is pending or earned nothing, so it is kept without asking which.
             return $query->where(static fn (Builder $kept): Builder => $kept->whereNull('settlement')->orWhere('settlement', '<>', ReferralSettlement::Rewarded->value));

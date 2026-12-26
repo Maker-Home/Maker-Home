@@ -15,7 +15,7 @@ use App\ApiClient\SessionNamed;
 use App\ApiClient\SessionPlaceType;
 use App\ApiClient\SessionPriceFor;
 use App\ApiClient\SessionRegistration;
-use App\ApiClient\SessionSeatsStatus;
+use App\ApiClient\SessionSeatsState;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 use App\Http\Controllers\Public\Sessions\SessionPanel;
@@ -160,11 +160,11 @@ final class CalendarLines
         $left = $session->seats->left ?? 0;
         $leftWords = $left === 1 ? '1 seat left' : $left.' seats left';
 
-        return match ($session->seats?->status) {
-            SessionSeatsStatus::NotNeeded => ['No sign-up needed', CalendarSeats::NoSignUp],
-            SessionSeatsStatus::Many => [$leftWords, CalendarSeats::Plenty],
-            SessionSeatsStatus::Few => [$leftWords, CalendarSeats::Few],
-            SessionSeatsStatus::Full => ['Full', CalendarSeats::Full],
+        return match ($session->seats?->state) {
+            SessionSeatsState::NotNeeded => ['No sign-up needed', CalendarSeats::NoSignUp],
+            SessionSeatsState::Many => [$leftWords, CalendarSeats::Plenty],
+            SessionSeatsState::Few => [$leftWords, CalendarSeats::Few],
+            SessionSeatsState::Full => ['Full', CalendarSeats::Full],
             default => [null, CalendarSeats::Plenty],
         };
     }

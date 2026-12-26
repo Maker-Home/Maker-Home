@@ -12,12 +12,12 @@ final readonly class SetRegistrationCompletionRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  CompletionStatus  $status  completed: they finished the session, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.
+     * @param  CompletionMark  $mark  completed: they finished the session, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.
      * @param  list<string>|Omitted  $certificationIds  The certifications the person earned, each one the session's program grants; left out for all that it grants. Sent only with completed.
      * @param  string|Omitted  $note  Why they did not complete it, and what is left to do, for whoever teaches them next. Required with incomplete, and sent with nothing else.
      */
     public function __construct(
-        public CompletionStatus $status,
+        public CompletionMark $mark,
         public array|Omitted $certificationIds = Omitted::Field,
         public string|Omitted $note = Omitted::Field,
     ) {}
@@ -32,7 +32,7 @@ final readonly class SetRegistrationCompletionRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            status: Decode::case(CompletionStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            mark: Decode::case(CompletionMark::class, Decode::asString(Decode::field($data, 'mark'))),
             certificationIds: array_key_exists('certificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['certificationIds']))) : Omitted::Field,
             note: array_key_exists('note', $data) ? (Decode::asString($data['note'])) : Omitted::Field,
         );
@@ -46,7 +46,7 @@ final readonly class SetRegistrationCompletionRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['status'] = $this->status->value;
+        $fields['mark'] = $this->mark->value;
         if ($this->certificationIds !== Omitted::Field) {
             $fields['certificationIds'] = $this->certificationIds;
         }

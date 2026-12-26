@@ -9,7 +9,7 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Recovery\RecoveryCause;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
@@ -224,7 +224,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-MOVED', $at->modify('+1 hour'), providerStatus: 'subscr_eot'));
 
         $subscription = $this->subscription('I-SUB-MOVED');
-        $this->assertSame([LegacySubscriptionStatus::Ended, $at->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()], 'It ended at the company\'s own time, the first report of it.');
+        $this->assertSame([LegacySubscriptionState::Ended, $at->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()], 'It ended at the company\'s own time, the first report of it.');
         $this->assertSame([], $this->app->make(LegacySubscriptionHold::class)->getReasons([['membership' => $membership, 'onDay' => $today]]), 'The hold lifts.');
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent to a payer whose method can be charged.');
         $this->assertNull($this->freshMembership($membership)->canceled_at, 'An end is not taken as resigning.');
@@ -243,7 +243,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
 
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-NONE', $this->now(), providerStatus: 'subscr_cancel'));
 
-        $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-NONE')->status());
+        $this->assertSame(LegacySubscriptionState::Ended, $this->subscription('I-SUB-NONE')->status());
         $this->assertSame([], $this->app->make(LegacySubscriptionHold::class)->getReasons([['membership' => $membership, 'onDay' => $today]]), 'The hold lifts.');
         $this->assertNull($this->freshMembership($membership)->canceled_at, 'An end is not taken as resigning.');
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');
@@ -260,7 +260,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
 
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-LATE-END', $this->now()->modify('-2 days'), providerStatus: 'subscr_cancel'));
 
-        $this->assertSame(LegacySubscriptionStatus::Active, $this->subscription('I-SUB-LATE-END')->status());
+        $this->assertSame(LegacySubscriptionState::Active, $this->subscription('I-SUB-LATE-END')->status());
         $this->assertNotSame([], $this->app->make(LegacySubscriptionHold::class)->getReasons([['membership' => $membership, 'onDay' => $today]]));
     }
 
@@ -285,7 +285,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->assertEquals([new Money(2500, self::CURRENCY), $today], [$rows[0]['amount'], $rows[0]['onDay']]);
         $this->assertSame($before, $this->ledgerCounts($person), 'A shadow row writes nothing to the ledger.');
         $this->assertSame(0, $this->stored(RecoveryCase::class)->where('for_record', $membership->public_id)->count());
-        $this->assertSame(LegacySubscriptionStatus::Active, $subscription->status(), 'Nothing else is done.');
+        $this->assertSame(LegacySubscriptionState::Active, $subscription->status(), 'Nothing else is done.');
     }
 
     public function test_a_payment_that_does_not_come_while_the_import_source_bills_writes_one_shadow_row(): void

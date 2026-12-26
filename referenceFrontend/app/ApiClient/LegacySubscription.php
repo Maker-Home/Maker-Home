@@ -23,7 +23,7 @@ final readonly class LegacySubscription
      * @param  string  $membershipId  The membership it pays for.
      * @param  Money|null  $amount  The amount last seen: the newest report's that gives one, or else the amount it was made with; null where none is known.
      * @param  int|null  $intervalMonths  The months each payment is for, last seen as the amount is; null where none is known.
-     * @param  LegacySubscriptionStatus|string  $status  Where it stands.
+     * @param  LegacySubscriptionState|string  $state  Where it stands.
      * @param  bool  $paymentLate  Whether its next payment is late past the setting's days with no word from the payment company, while it is active.
      * @param  LegacySubscriptionLinkedBy|string  $linkedBy  How it came to name its membership.
      * @param  string|null  $lastPaymentOn  The day of its newest payment reported, in the organization's time zone; null where none was.
@@ -46,7 +46,7 @@ final readonly class LegacySubscription
         public string $membershipId,
         public ?Money $amount,
         public ?int $intervalMonths,
-        public LegacySubscriptionStatus|string $status,
+        public LegacySubscriptionState|string $state,
         public bool $paymentLate,
         public LegacySubscriptionLinkedBy|string $linkedBy,
         public ?string $lastPaymentOn,
@@ -79,7 +79,7 @@ final readonly class LegacySubscription
             membershipId: Decode::asString(Decode::field($data, 'membershipId')),
             amount: (Decode::field($data, 'amount')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             intervalMonths: (Decode::field($data, 'intervalMonths')) === null ? null : Decode::asInt(Decode::field($data, 'intervalMonths')),
-            status: Decode::caseOrValue(LegacySubscriptionStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(LegacySubscriptionState::class, Decode::asString(Decode::field($data, 'state'))),
             paymentLate: Decode::asBool(Decode::field($data, 'paymentLate')),
             linkedBy: Decode::caseOrValue(LegacySubscriptionLinkedBy::class, Decode::asString(Decode::field($data, 'linkedBy'))),
             lastPaymentOn: (Decode::field($data, 'lastPaymentOn')) === null ? null : Decode::asString(Decode::field($data, 'lastPaymentOn')),
@@ -111,7 +111,7 @@ final readonly class LegacySubscription
         $fields['membershipId'] = $this->membershipId;
         $fields['amount'] = $this->amount === null ? null : $this->amount->toArray();
         $fields['intervalMonths'] = $this->intervalMonths;
-        $fields['status'] = ($this->status instanceof LegacySubscriptionStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof LegacySubscriptionState ? $this->state->value : $this->state);
         $fields['paymentLate'] = $this->paymentLate;
         $fields['linkedBy'] = ($this->linkedBy instanceof LegacySubscriptionLinkedBy ? $this->linkedBy->value : $this->linkedBy);
         $fields['lastPaymentOn'] = $this->lastPaymentOn;

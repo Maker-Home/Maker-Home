@@ -8,7 +8,7 @@ use App\ApiClient\EarningDetails;
 use App\ApiClient\PaidHours;
 use App\ApiClient\PayArrangementType;
 use App\ApiClient\PersonEarning;
-use App\ApiClient\PersonEarningStatus;
+use App\ApiClient\PersonEarningState;
 use App\ApiClient\PersonEarningType;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\MoneyAmount;
@@ -76,11 +76,11 @@ final class EarningWords
      */
     public static function status(PersonEarning $line): string
     {
-        return match ($line->status) {
-            PersonEarningStatus::Waiting => 'Waiting',
-            PersonEarningStatus::Approved => 'Approved',
-            PersonEarningStatus::Paid => $line->payment === null ? 'Paid' : 'Paid '.MembershipWords::day($line->payment->paidOn),
-            default => Words::of($line->status),
+        return match ($line->state) {
+            PersonEarningState::Waiting => 'Waiting',
+            PersonEarningState::Approved => 'Approved',
+            PersonEarningState::Paid => $line->payment === null ? 'Paid' : 'Paid '.MembershipWords::day($line->payment->paidOn),
+            default => Words::of($line->state),
         };
     }
 

@@ -31,13 +31,13 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('stillToSign', ['person', 'guardian']);
 
         $first = $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200);
-        $first->assertJsonPath('status', 'open')->assertJsonPath('stillToSign', ['guardian']);
+        $first->assertJsonPath('state', 'open')->assertJsonPath('stillToSign', ['guardian']);
         $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('signedAt', null);
         $this->assertSame('open', $this->statusOf($made));
         $this->deliverSignatureHooks($minor);
         $this->assertNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Not checked in on their own part alone.');
 
-        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
+        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('stillToSign', []);
         $this->deliverSignatureHooks($minor);
         $this->deliverSignatureHooks($minor);
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
@@ -55,10 +55,10 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting($minor);
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
 
-        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('stillToSign', ['person']);
+        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('stillToSign', ['person']);
         $this->deliverSignatureHooks($minor);
         $this->assertNull($this->checkInNow($at['checkInId'])->checked_in_at);
-        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
+        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('stillToSign', []);
         $last = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($made)->id)->orderByDesc('id')->firstOrFail();
         $this->assertSame($last->signed_at->format(DATE_RFC3339_EXTENDED), CarbonImmutable::parse((string) $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->json('signedAt'))->format(DATE_RFC3339_EXTENDED), 'Signed when the second part was.');
         $this->deliverSignatureHooks($minor);
@@ -84,13 +84,13 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
 
         $this->sign($made, ['signer' => 'guardian'])->assertStatus(422)->assertJsonPath('error.code', 'notUnder18')->assertJsonPath('error.fields.signer', 'An adult signs only their own part.');
         $this->assertSame(0, $this->signedThrough($made));
-        $this->sign($made)->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
+        $this->sign($made)->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('stillToSign', []);
         $this->deliverSignatureHooks($at['person']);
         $this->assertSame(1, $this->checkedInHooks($at['checkInId']));
 
         $second = $this->arrivedWaiting();
         $named = $this->press($second['checkInId'], $second['as'])->assertStatus(201);
-        $this->sign($named, ['signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->sign($named, ['signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'signed');
     }
 
     public function test_each_part_signed_a_second_time_is_refused(): void
@@ -124,7 +124,7 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
 
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
         $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(409)->assertJsonPath('error.code', 'alreadySigned');
-        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
+        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('stillToSign', []);
         $this->deliverSignatureHooks($minor);
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
         $this->assertSame(1, $this->signedThrough($made), 'Only their own part was signed at the door.');

@@ -99,7 +99,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('<form method="get"', self::between($html, 'data-testid="listBar"', '<ol class="mh-tour"'), 'With nothing to set, the bar draws no form and no Apply.');
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The payments are not exported from their page.');
         $this->assertLessThan(strpos($html, 'data-testid="listBar"'), strpos($html, 'data-testid="paymentsFilter"'), 'All payments and To recover stand above the bar.');
-        $this->assertStringContainsString('href="http://localhost/admin/recovery-cases?status=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open"', $html, 'To recover opens the board\'s Open view.');
+        $this->assertStringContainsString('href="http://localhost/admin/recovery-cases?state=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open"', $html, 'To recover opens the board\'s Open view.');
         foreach (['data-testid="savedViews"', 'data-testid="saveView"'] as $gone) {
             $this->assertStringNotContainsString($gone, $html);
         }

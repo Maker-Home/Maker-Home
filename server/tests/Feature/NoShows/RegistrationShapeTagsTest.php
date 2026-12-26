@@ -73,7 +73,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
         $path = '/api/v1/registrations/'.$registration->public_id.'/completion';
 
         // Marked completed before the attendance is submitted: the roster shows it and the read does not.
-        $this->callOperation('PUT', $path, ['status' => 'completed'], [...$as, 'If-Match' => $row])->assertStatus(200);
+        $this->callOperation('PUT', $path, ['mark' => 'completed'], [...$as, 'If-Match' => $row])->assertStatus(200);
         $this->assertSame($read, $this->readTag($registration, $as), 'The read is as it was.');
         $this->assertNotSame($row, $this->rosterTag($session, $registration, $as), 'The roster moved.');
 

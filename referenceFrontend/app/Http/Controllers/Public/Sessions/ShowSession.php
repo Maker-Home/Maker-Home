@@ -9,7 +9,7 @@ use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\WalkInCode;
-use App\ApiClient\WalkInCodeStatus;
+use App\ApiClient\WalkInCodeState;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -247,11 +247,11 @@ final readonly class ShowSession
             $atLevel = $this->pool->readWalkInCode($kept->id, $kept->secret, $level)->answer();
             $code = $atLevel instanceof Refusal ? $code : $atLevel;
         }
-        $visitors = ! $signedIn && in_array($code->status, [WalkInCodeStatus::Paying, WalkInCodeStatus::Used], true) && $this->held->find($sessionId) !== null;
+        $visitors = ! $signedIn && in_array($code->state, [WalkInCodeState::Paying, WalkInCodeState::Used], true) && $this->held->find($sessionId) !== null;
         if ($code->sessionId === $sessionId && ($code->session !== null || $visitors)) {
             return $code;
         }
-        if ($code->sessionId !== $sessionId || $code->status !== WalkInCodeStatus::Open) {
+        if ($code->sessionId !== $sessionId || $code->state !== WalkInCodeState::Open) {
             $this->walkIns->forget($sessionId);
         }
 

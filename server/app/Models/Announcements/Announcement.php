@@ -6,7 +6,7 @@ namespace App\Models\Announcements;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Referable;
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\AuditClass;
 use App\Models\Broadcasts\Broadcast;
@@ -81,12 +81,12 @@ final class Announcement extends Model implements AuditedRecord, Referable
      * start is to come; else current. The one rule, which {@see AnnouncementRepository::page()} keeps as query
      * conditions.
      */
-    public function status(CarbonImmutable $now): AnnouncementStatus
+    public function status(CarbonImmutable $now): AnnouncementState
     {
         return match (true) {
-            $this->retired_at !== null || $this->ends_at->lessThanOrEqualTo($now) => AnnouncementStatus::Ended,
-            $now->lessThan($this->starts_at) => AnnouncementStatus::Scheduled,
-            default => AnnouncementStatus::Current,
+            $this->retired_at !== null || $this->ends_at->lessThanOrEqualTo($now) => AnnouncementState::Ended,
+            $now->lessThan($this->starts_at) => AnnouncementState::Scheduled,
+            default => AnnouncementState::Current,
         };
     }
 

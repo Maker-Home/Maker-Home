@@ -8,7 +8,7 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Violations\ViolationStatus;
+use App\Enums\Violations\ViolationState;
 use App\Enums\Violations\ViolationThreshold;
 use App\Jobs\Violations\SendViolationNotice;
 use App\Models\Areas\Area;
@@ -100,13 +100,13 @@ final readonly class Violations
      *
      * @param  \DateTimeInterface  $at  The moment.
      */
-    public static function statusAt(Violation $violation, \DateTimeInterface $at): ViolationStatus
+    public static function statusAt(Violation $violation, \DateTimeInterface $at): ViolationState
     {
         if ($violation->withdrawn_at !== null) {
-            return ViolationStatus::Withdrawn;
+            return ViolationState::Withdrawn;
         }
 
-        return $violation->occurred_at <= $at && self::countsUntil($violation) > $at ? ViolationStatus::Counting : ViolationStatus::Expired;
+        return $violation->occurred_at <= $at && self::countsUntil($violation) > $at ? ViolationState::Counting : ViolationState::Expired;
     }
 
     /**
@@ -116,7 +116,7 @@ final readonly class Violations
      */
     public static function countsAt(Violation $violation, \DateTimeInterface $at): bool
     {
-        return self::statusAt($violation, $at) === ViolationStatus::Counting;
+        return self::statusAt($violation, $at) === ViolationState::Counting;
     }
 
     /**
@@ -391,7 +391,7 @@ final readonly class Violations
      *
      * @param  ?string  $personId  Only this person's.
      * @param  ?string  $typeId  Only of this type.
-     * @param  list<ViolationStatus>  $statuses  Only those in one of these statuses now.
+     * @param  list<ViolationState>  $statuses  Only those in one of these statuses now.
      * @param  bool  $atThreshold  Only those of people at a threshold.
      * @param  ?\DateTimeImmutable  $occurredFrom  Only those that happened at or after this.
      * @param  ?\DateTimeImmutable  $occurredBefore  Only those that happened before this.
@@ -524,9 +524,9 @@ final readonly class Violations
                 foreach ($filters->statuses as $status) {
                     $any->orWhere(static function (Builder $one) use ($status, $moment, $now): void {
                         match ($status) {
-                            ViolationStatus::Counting => self::counting($one, $now),
-                            ViolationStatus::Expired => $one->whereNull('violations.withdrawn_at')->whereRaw(self::COUNTS_UNTIL.' <= ?::timestamptz', [$moment]),
-                            ViolationStatus::Withdrawn => $one->whereNotNull('violations.withdrawn_at'),
+                            ViolationState::Counting => self::counting($one, $now),
+                            ViolationState::Expired => $one->whereNull('violations.withdrawn_at')->whereRaw(self::COUNTS_UNTIL.' <= ?::timestamptz', [$moment]),
+                            ViolationState::Withdrawn => $one->whereNotNull('violations.withdrawn_at'),
                         };
                     });
                 }

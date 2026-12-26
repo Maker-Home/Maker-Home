@@ -31,7 +31,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     {
         $at = $this->arrivedWaiting();
 
-        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name)
+        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('state', 'open')->assertJsonPath('forName', $at['person']->display_name)
             ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('session.id', $at['event']->public_id)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id)->assertJsonPath('agreement.title', 'Liability release');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $secret = (string) $made->json('secret');
@@ -41,19 +41,19 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->assertNotSame($secret, $stored->secret_fingerprint);
         $this->assertEqualsWithDelta(600, $stored->created_at->diffInSeconds($stored->expires_at), 1, 'Ten minutes.');
 
-        $public = $this->read((string) $made->json('id'), $secret)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name);
+        $public = $this->read((string) $made->json('id'), $secret)->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('forName', $at['person']->display_name);
         $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
         $this->assertNull($public->json('secret'), 'The secret is given by the press alone.');
         foreach (['checkInId', 'delivery', 'createdBy', 'addressHint', 'addressTyped', 'signedAt', 'secret'] as $field) {
             $public->assertJsonMissingPath($field);
         }
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'etag', 'state', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place'], array_keys((array) $public->json()), 'Nothing else is given.');
 
         $roster = $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('checkInId', $at['checkInId'])->assertJsonPath('delivery', 'code')
             ->assertJsonPath('createdBy.id', $at['teacher']->public_id)->assertJsonPath('addressHint', null)->assertJsonPath('addressTyped', false)->assertJsonPath('signedAt', null);
         $roster->assertJsonMissingPath('secret');
         $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
-            ->assertJsonPath('items.0.id', $made->json('id'))->assertJsonPath('items.0.status', 'open')->assertJsonPath('items.0.createdBy.id', $at['teacher']->public_id)->assertJsonMissingPath('items.0.secret');
+            ->assertJsonPath('items.0.id', $made->json('id'))->assertJsonPath('items.0.state', 'open')->assertJsonPath('items.0.createdBy.id', $at['teacher']->public_id)->assertJsonMissingPath('items.0.secret');
     }
 
     public function test_a_page_of_four_requests_at_four_check_ins_costs_the_statements_of_one(): void
@@ -78,7 +78,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
         [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
 
-        $made = $this->press($at['checkInId'], $as)->assertStatus(201)->assertJsonPath('status', 'open');
+        $made = $this->press($at['checkInId'], $as)->assertStatus(201)->assertJsonPath('state', 'open');
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
     }
 

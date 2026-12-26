@@ -493,7 +493,7 @@ final class TeachingWalkInTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r82792ccefb06fd15b3b05370ddb60608"', 'sessionId' => A::id(self::CLASS_WORD), 'createdAt' => $this->now->format(C::MOMENT),
-            'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT), 'status' => $status,
+            'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT), 'state' => $status,
             'createdBy' => ['id' => $this->personId, 'etag' => '"r1b48ade8a65f7503af042fc69cc6c2db"', 'name' => 'Sample Member'], ...$fields,
         ];
     }

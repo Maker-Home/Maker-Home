@@ -175,7 +175,7 @@ final class ProgramReadersTest extends SessionRequestsTestCase
 
         $this->assertSame(['sessionRequest' => null, 'mayRequest' => true, 'missing' => null, 'instructor' => null, 'instructorApplication' => null, 'mayApply' => false], ApiTestCase::withoutTags($this->yoursOf($open, $as)));
         $yours = $this->yoursOf($asked, $as);
-        $this->assertSame([$made, 'open', false], [$yours['sessionRequest']['id'] ?? null, $yours['sessionRequest']['status'] ?? null, $yours['mayRequest']]);
+        $this->assertSame([$made, 'open', false], [$yours['sessionRequest']['id'] ?? null, $yours['sessionRequest']['state'] ?? null, $yours['mayRequest']]);
         foreach ([$asked, $coming] as $refused) {
             $yours = $this->yoursOf($refused, $as);
             $refusal = $this->ask($person, ['programId' => $refused->id], $as)->json('error');

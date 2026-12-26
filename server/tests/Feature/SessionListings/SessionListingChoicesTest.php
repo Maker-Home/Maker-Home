@@ -134,7 +134,7 @@ final class SessionListingChoicesTest extends SessionListingsTestCase
         $this->assertSame(1, $this->callsOf($publisher, 'cancel'));
         $this->assertNotNull($this->listing($session, $publisher)->canceled_at);
         $off = $this->read($session, $admin);
-        $this->assertSame([false, 'canceled'], [$off->json('listings.0.posted'), $off->json('listings.0.status')]);
+        $this->assertSame([false, 'canceled'], [$off->json('listings.0.posted'), $off->json('listings.0.state')]);
 
         $this->callOperationFromRead('PATCH', $path, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => true]]], $admin)->assertStatus(200);
         $this->work([$session]);
@@ -143,7 +143,7 @@ final class SessionListingChoicesTest extends SessionListingsTestCase
         $listing = $this->listing($session, $publisher);
         $this->assertSame([2, null], [$listing->round, $listing->canceled_at]);
         $this->assertStringStartsWith('scripted-'.$listing->public_id.'.2.post.', (string) $listing->external_reference, 'Posted afresh, in its new round.');
-        $this->read($session, $admin)->assertJsonPath('listings.0.status', 'posted')->assertJsonPath('listings.0.posted', true);
+        $this->read($session, $admin)->assertJsonPath('listings.0.state', 'posted')->assertJsonPath('listings.0.posted', true);
     }
 
     public function test_the_read_answers_each_listing_where_it_stands_with_what_to_post_while_it_waits(): void
@@ -157,7 +157,7 @@ final class SessionListingChoicesTest extends SessionListingsTestCase
         [, $admin] = $this->admin();
         $made = $this->create(['listingChoices' => [['publisherId' => $off->id->value, 'posted' => false]]], $admin)->assertStatus(201);
         $session = $this->sessionOf($made);
-        $this->assertSame(['notPosted'], array_values(array_unique(array_column((array) $made->json('listings'), 'status'))), 'Before publishing every place is not posted yet.');
+        $this->assertSame(['notPosted'], array_values(array_unique(array_column((array) $made->json('listings'), 'state'))), 'Before publishing every place is not posted yet.');
         $this->assertSame(array_map(static fn (InstalledPlugin $plugin): string => $plugin->id->value, $this->byName([$sent, $byHand, $down, $off])), array_column(array_column((array) $made->json('listings'), 'publisher'), 'id'));
 
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->publish($session));
@@ -195,7 +195,7 @@ final class SessionListingChoicesTest extends SessionListingsTestCase
         [, $admin] = $this->admin();
         [, $keys] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::SystemIntegrationKeyView]);
 
-        $this->read($session, $admin)->assertJsonPath('listings.0.status', 'posted')->assertJsonPath('listings.0.postedByIntegrationKey.id', $made->key->public_id);
+        $this->read($session, $admin)->assertJsonPath('listings.0.state', 'posted')->assertJsonPath('listings.0.postedByIntegrationKey.id', $made->key->public_id);
         $this->read($session, $keys)->assertJsonPath('listings.0.postedByIntegrationKey.id', $made->key->public_id);
     }
 
@@ -212,7 +212,7 @@ final class SessionListingChoicesTest extends SessionListingsTestCase
         $repeat = $this->read($repeats[0], $admin);
 
         $this->assertSame($this->read($session, $admin)->json('listings'), $repeat->json('listings'));
-        $this->assertSame([$publisher->id->value, 'pending', 'change'], [$repeat->json('listings.0.publisher.id'), $repeat->json('listings.0.status'), $repeat->json('listings.0.due')], 'The run\'s listing now names the repeat\'s date too.');
+        $this->assertSame([$publisher->id->value, 'pending', 'change'], [$repeat->json('listings.0.publisher.id'), $repeat->json('listings.0.state'), $repeat->json('listings.0.due')], 'The run\'s listing now names the repeat\'s date too.');
     }
 
     public function test_the_list_of_events_leaves_out_where_each_is_posted(): void
@@ -314,7 +314,7 @@ final class SessionListingChoicesTest extends SessionListingsTestCase
     {
         $statuses = [];
         foreach ((array) $response->json('listings') as $listing) {
-            $statuses[$listing['publisher']['id']] = $listing['status'];
+            $statuses[$listing['publisher']['id']] = $listing['state'];
         }
 
         return $statuses;

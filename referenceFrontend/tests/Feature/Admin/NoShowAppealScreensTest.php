@@ -69,7 +69,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
     public function test_end_block_is_offered_only_while_the_block_holds_and_a_decided_appeal_offers_nothing(): void
     {
         $this->holding(...self::EVERY);
-        $this->scriptAppeal(self::appeal(['block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'pending']]));
+        $this->scriptAppeal(self::appeal(['block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'state' => 'pending']]));
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
         $this->assertStringNotContainsString('data-testid="appealEndBlock"', $head);
         $this->assertStringContainsString('data-testid="appealDecline"', $head);
@@ -78,7 +78,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
             $this->api->forgetResponses();
             $this->holding(...self::EVERY);
             $declined = $status === 'declined' ? ['declinedBy' => A::personSummary('board', 'Sample Board'), 'declinedAt' => self::at('-1 hour'), 'declineReason' => 'The class went ahead as planned.'] : [];
-            $this->scriptAppeal(self::appeal(['status' => $status, ...$declined]));
+            $this->scriptAppeal(self::appeal(['state' => $status, ...$declined]));
             $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
             $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*'.$words.'#', InPlace::part($html, 'appealFacts'));
             foreach (['appealExcuse', 'appealEndBlock', 'appealDecline'] as $control) {
@@ -94,7 +94,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
     public function test_decline_sends_the_reason_with_its_key_in_place_and_the_page_redraws_as_declined(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
+        $this->api->respond('POST', self::API_APPEAL.'/decline', 200, self::appeal(['state' => 'declined']));
         $from = 'http://localhost'.self::PAGE;
 
         $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class went ahead as planned.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
@@ -103,7 +103,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
         $call = $this->api->callsTo('POST', self::API_APPEAL.'/decline')[0];
         $this->assertSame(['reason' => 'The class went ahead as planned.'], $call['body']);
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
-        $this->scriptAppeal(self::appeal(['status' => 'declined']));
+        $this->scriptAppeal(self::appeal(['state' => 'declined']));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowAppeal::WHOLE);
         $this->assertStringNotContainsString('data-testid="appealDecline"', $parts['appealHead']);
@@ -136,18 +136,18 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
 
         $this->call('PUT', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
-        $this->scriptAppeal(self::appeal(['status' => 'granted']));
+        $this->scriptAppeal(self::appeal(['state' => 'granted']));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Granted#', InPlace::part($html, 'appealFacts'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('PUT', '/admin/no-shows/'.self::BLOCK.'/end', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
-        $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'ended']]));
+        $this->scriptAppeal(self::appeal(['state' => 'granted', 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'state' => 'ended']]));
         $this->assertStringNotContainsString('data-testid="done"', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
 
         $this->put('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
-        $this->scriptAppeal(self::appeal(['status' => 'granted']));
+        $this->scriptAppeal(self::appeal(['state' => 'granted']));
         $this->assertStringNotContainsString('data-testid="done"', (string) $this->get(self::PAGE)->assertOk()->getContent(), 'A row\'s Excuse on the page is shown by the page drawn again.');
     }
 
@@ -204,8 +204,8 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'displayName' => 'Sample Appealing']);
         $this->api->respond('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([
-            self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => 'pending']]),
-            self::noShow(['appeal' => ['id' => 'AppeAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'status' => 'declined']], 'Regira02'),
+            self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'state' => 'pending']]),
+            self::noShow(['appeal' => ['id' => 'AppeAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'state' => 'declined']], 'Regira02'),
         ]));
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([]));
 
@@ -283,7 +283,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/no-shows/'.self::BLOCK);
-        $this->api->fallback('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
+        $this->api->fallback('POST', self::API_APPEAL.'/decline', 200, self::appeal(['state' => 'declined']));
         $this->api->fallback('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
         $this->api->fallback('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
         $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
@@ -338,7 +338,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
     private function scriptAppeal(array $appeal): void
     {
         $this->api->respond('GET', self::API_APPEAL, 200, $appeal);
-        $this->api->respond('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => $appeal['status']]])]));
+        $this->api->respond('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'state' => $appeal['state']]])]));
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
         $this->api->fallback('GET', '/api/v1/registrations/'.self::NO_SHOW, 200, self::excusedRegistration());
         $this->api->fallback('GET', '/api/v1/registrationBlocks/'.self::BLOCK, 200, self::block());
@@ -357,8 +357,8 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
             'id' => self::APPEAL,
             'etag' => '"r43b818c843acb011d0606f455de827a1"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'],
             'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'session' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
-            'status' => 'pending', 'reason' => 'My car broke down on the way.', 'appealedAt' => self::at('-1 day'),
-            'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null, 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'], ...$fields,
+            'state' => 'pending', 'reason' => 'My car broke down on the way.', 'appealedAt' => self::at('-1 day'),
+            'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null, 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'state' => 'active'], ...$fields,
         ];
     }
 
@@ -376,7 +376,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
             'registration' => ['id' => $registrationId, 'etag' => '"r08180b4e42774d5974ec2e2d7e7f825c"', 'session' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
             'noShowExcuse' => null,
-            'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'],
+            'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'state' => 'active'],
         ];
     }
 
@@ -389,7 +389,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
     {
         return [
             'id' => self::BLOCK,
-            'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'status' => 'active',
+            'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'state' => 'active',
             'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'session' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShowCount' => 2, 'days' => 30, 'startsAt' => self::at('-2 days'), 'endsAt' => self::at('+28 days'),
             'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-2 days'), 'declineReason' => null, 'endedBy' => null, 'endReason' => null,
@@ -403,7 +403,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
      */
     private static function endedBlock(): array
     {
-        return ['status' => 'ended', 'endedBy' => A::personSummary('board', 'Sample Board'), 'endReason' => 'Their car broke down.'] + self::block();
+        return ['state' => 'ended', 'endedBy' => A::personSummary('board', 'Sample Board'), 'endReason' => 'Their car broke down.'] + self::block();
     }
 
     /**

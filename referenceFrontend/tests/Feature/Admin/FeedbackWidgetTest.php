@@ -56,7 +56,7 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
     {
         $this->signInHolding([]);
         $report = '{"schemaVersion":1,"id":"0b9f6c1e-7d55-4a53-9a55-3f1c2f6f1a10"}';
-        $this->api->respond('POST', '/api/v1/feedbackReports', 201, ['id' => A::id('stored'), 'etag' => '"rFeedback0000000000000000000000000"', 'type' => 'bug', 'status' => 'new', 'message' => 'Hi', 'receivedAt' => A::MOMENT,
+        $this->api->respond('POST', '/api/v1/feedbackReports', 201, ['id' => A::id('stored'), 'etag' => '"rFeedback0000000000000000000000000"', 'type' => 'bug', 'state' => 'new', 'message' => 'Hi', 'receivedAt' => A::MOMENT,
             'release' => null, 'url' => 'http://localhost/', 'title' => null, 'referrer' => null, 'widgetVersion' => '1.2.0', 'openedAt' => A::MOMENT, 'sentAt' => A::MOMENT, 'pageRelease' => null,
             'client' => null, 'errors' => [], 'requests' => [], 'pages' => [], 'screenshot' => null, 'video' => null, 'closedAt' => null]);
         $this->api->respond('POST', '/api/v1/feedbackReports', 413, A::refusal('attachmentTooLarge', 'The screenshot is larger than a report takes.', ['screenshotBase64' => 'Too large.']));

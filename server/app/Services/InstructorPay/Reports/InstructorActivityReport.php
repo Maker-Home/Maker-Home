@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
@@ -275,13 +275,13 @@ final readonly class InstructorActivityReport implements ReportDefinition
             }
             $sum['earned'] += $line->amount;
             $status = $statuses[$line->id];
-            if ($status !== PersonEarningStatus::Waiting) {
+            if ($status !== PersonEarningState::Waiting) {
                 $sum['approved'] += $line->amount;
             }
-            if ($status === PersonEarningStatus::Paid) {
+            if ($status === PersonEarningState::Paid) {
                 $sum['paid'] += $line->amount;
             }
-            if ($status === PersonEarningStatus::Approved) {
+            if ($status === PersonEarningState::Approved) {
                 $sum['owed'] += $line->amount;
             }
             $sums[$line->session_id][$line->person_id][$line->currency] = $sum;

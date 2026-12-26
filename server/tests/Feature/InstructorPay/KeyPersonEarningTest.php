@@ -34,7 +34,7 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
 
         $this->approve($line, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertFalse($this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->exists(), 'Nothing is approved.');
-        $first = $this->approve($line, KeysAlone::headers($made))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('status', 'approved');
+        $first = $this->approve($line, KeysAlone::headers($made))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('state', 'approved');
         $again = $this->approve($line, KeysAlone::headers($made))->assertStatus(200);
 
         $this->assertSame($first->json(), $again->json(), 'The repeat answers the line as it stands.');
@@ -56,7 +56,7 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
         $this->setTo($line, 4000, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertCount(1, $this->earningsOf($session)[$teacher->id], 'Nothing is written.');
         $first = $this->setTo($line, 4000, KeysAlone::headers($made), $idempotency)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('type', 'correction')->assertJsonPath('amount.amount', -1000)->assertJsonPath('status', 'approved');
+            ->assertJsonPath('type', 'correction')->assertJsonPath('amount.amount', -1000)->assertJsonPath('state', 'approved');
         $again = $this->setTo($line, 4000, KeysAlone::headers($made), $idempotency)->assertStatus(201);
 
         $this->assertSame($first->json(), $again->json(), 'The repeat answers the first.');
@@ -125,8 +125,8 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
         $makers = $this->earningsOf($session)[$maker->id][0];
         $theirs = $this->earningsOf($session)[$teacher->id][0];
 
-        $this->approve($makers, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('status', 'approved');
-        $this->approve($theirs, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('status', 'approved');
+        $this->approve($makers, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('state', 'approved');
+        $this->approve($theirs, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('state', 'approved');
         $this->setTo($makers, 4000, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('person.id', $maker->public_id);
 
         $this->assertSame([null, $made->key->id], $this->approvers($makers));
@@ -145,9 +145,9 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
         $this->approve($line, KeysAlone::headers($this->payKey()))->assertStatus(200);
         [, $as] = $this->treasurer();
 
-        $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.status', 'paid')->json('id');
-        $this->voidPayment($paymentId, $as)->assertStatus(201)->assertJsonPath('earnings.0.status', 'approved');
-        $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.status', 'paid');
+        $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.state', 'paid')->json('id');
+        $this->voidPayment($paymentId, $as)->assertStatus(201)->assertJsonPath('earnings.0.state', 'approved');
+        $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.state', 'paid');
     }
 
     public function test_the_check_holds_an_approval_to_exactly_one_approver(): void

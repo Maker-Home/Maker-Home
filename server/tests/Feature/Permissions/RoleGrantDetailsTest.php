@@ -140,7 +140,7 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
         });
 
         $reasons = [];
-        foreach ($this->listGrants($role, $as, '&status=stopped')[$holder->public_id]['unmetNeeds'] as $need) {
+        foreach ($this->listGrants($role, $as, '&state=stopped')[$holder->public_id]['unmetNeeds'] as $need) {
             $reasons[$need['certificationId']] = $need['reason'];
         }
         $this->assertSame([
@@ -226,7 +226,7 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
         $startsOn = now()->toImmutable()->subDays(self::VALIDITY_DAYS + 5)->format('Y-m-d');
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($holder, $imported, $startsOn));
 
-        $this->assertSame('expired', $this->listGrants($role, $as, '&status=stopped')[$holder->public_id]['unmetNeeds'][0]['reason']);
+        $this->assertSame('expired', $this->listGrants($role, $as, '&state=stopped')[$holder->public_id]['unmetNeeds'][0]['reason']);
     }
 
     /**

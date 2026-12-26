@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Feedback;
 
 use App\Contracts\People\PersonRepository;
-use App\Enums\Feedback\FeedbackStatus;
+use App\Enums\Feedback\FeedbackState;
 use App\Enums\Feedback\FeedbackType;
 use App\Models\Feedback\FeedbackReport;
 use App\Support\Api\CursorPager;
@@ -52,12 +52,12 @@ final readonly class FeedbackReportReader
      * One page of the reports, newest first.
      *
      * @param  ?FeedbackType  $type  Only reports of this type; null for any.
-     * @param  ?FeedbackStatus  $status  Only reports that stand so; null for any.
+     * @param  ?FeedbackState  $status  Only reports that stand so; null for any.
      * @param  ?string  $page  Only reports sent from a page whose address holds this text, in any case; null for any.
      * @param  ?string  $senderId  Only reports this person sent, by public id, none where it names nobody; null for anyone's.
      * @return Page<FeedbackReport>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?FeedbackType $type, ?FeedbackStatus $status, ?string $page, ?string $senderId, PageRequest $request): Page|Refusal
+    public function page(?FeedbackType $type, ?FeedbackState $status, ?string $page, ?string $senderId, PageRequest $request): Page|Refusal
     {
         /** @var Builder<Model> $paged The pager takes any model's query. */
         $paged = $this->listQuery($type, $status, $page, $senderId);
@@ -72,12 +72,12 @@ final readonly class FeedbackReportReader
      * do not keep keeps its place by its row key and is answered as not in the list.
      *
      * @param  ?FeedbackType  $type  Only reports of this type; null for any.
-     * @param  ?FeedbackStatus  $status  Only reports that stand so; null for any.
+     * @param  ?FeedbackState  $status  Only reports that stand so; null for any.
      * @param  ?string  $page  Only reports sent from a page whose address holds this text, in any case; null for any.
      * @param  ?string  $senderId  Only reports this person sent, by public id, none where it names nobody; null for anyone's.
      * @return Neighbors<FeedbackReport>
      */
-    public function neighbors(FeedbackReport $report, ?FeedbackType $type, ?FeedbackStatus $status, ?string $page, ?string $senderId): Neighbors
+    public function neighbors(FeedbackReport $report, ?FeedbackType $type, ?FeedbackState $status, ?string $page, ?string $senderId): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = $this->listQuery($type, $status, $page, $senderId);
@@ -91,12 +91,12 @@ final readonly class FeedbackReportReader
      * first by row key, which holds no null and makes the order total.
      *
      * @param  ?FeedbackType  $type  Only reports of this type; null for any.
-     * @param  ?FeedbackStatus  $status  Only reports that stand so; null for any.
+     * @param  ?FeedbackState  $status  Only reports that stand so; null for any.
      * @param  ?string  $page  Only reports sent from a page whose address holds this text, in any case; null for any.
      * @param  ?string  $senderId  Only reports this person sent, by public id, none where it names nobody; null for anyone's.
      * @return Builder<FeedbackReport>
      */
-    private function listQuery(?FeedbackType $type, ?FeedbackStatus $status, ?string $page, ?string $senderId): Builder
+    private function listQuery(?FeedbackType $type, ?FeedbackState $status, ?string $page, ?string $senderId): Builder
     {
         $query = FeedbackReport::query()->orderByDesc('id');
         if ($type !== null) {
@@ -104,7 +104,7 @@ final readonly class FeedbackReportReader
         }
         match ($status) {
             null => null,
-            FeedbackStatus::New => $query->whereNull('closed_at'),
+            FeedbackState::New => $query->whereNull('closed_at'),
             default => $query->where('closed_as', $status->value),
         };
         if ($page !== null) {

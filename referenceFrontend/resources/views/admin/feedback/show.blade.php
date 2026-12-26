@@ -8,7 +8,7 @@
     where it is a page of this frontend ($router). Every press keeps the place the page was opened from
     ($kept), and a refusal of one stands under the head as a notice, in neither part a press redraws.
 --}}
-@use('App\ApiClient\FeedbackStatus')
+@use('App\ApiClient\FeedbackState')
 @use('App\Http\Controllers\Admin\Feedback\ShowFeedbackReport')
 @use('App\Support\Admin\FeedbackWords')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -17,8 +17,8 @@
     $title = 'Feedback: '.FeedbackWords::type($report->type);
     $own = static fn (string $address): ?string => FeedbackWords::ownPage($address, request(), $router);
     $pageLink = $own($report->url);
-    $isNew = $report->status === FeedbackStatus::New;
-    $tone = FeedbackWords::statusTone($report->status);
+    $isNew = $report->state === FeedbackState::New;
+    $tone = FeedbackWords::statusTone($report->state);
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
@@ -26,7 +26,7 @@
     </x-slot:scripts>
     <x-record-head :title="$title" :steps="$steps" part="reportHead" :tone="$tone">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="reportStatus">{{ FeedbackWords::status($report->status) }}</x-status>
+            <x-status :tone="$tone" data-testid="reportStatus">{{ FeedbackWords::status($report->state) }}</x-status>
         </x-slot:line>
         <x-slot:act>
             @if ($isNew)
@@ -34,8 +34,8 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $closeKey }}">
                     <x-record-tag :etag="RecordTags::forForm(request(), ShowFeedbackReport::CLOSE_FORM, $report->etag)" />
-                    <x-button small name="status" value="declined" testid="declineReport" operation="closeFeedbackReport">Declined</x-button>
-                    <x-button small variant="primary" name="status" value="done" testid="doneReport" operation="closeFeedbackReport">Done</x-button>
+                    <x-button small name="resolution" value="declined" testid="declineReport" operation="closeFeedbackReport">Declined</x-button>
+                    <x-button small variant="primary" name="resolution" value="done" testid="doneReport" operation="closeFeedbackReport">Done</x-button>
                 </form>
             @else
                 <form method="post" action="{{ route('admin.feedback.reopen', ['feedbackReportId' => $report->id, ...$kept]) }}" class="d-inline" data-testid="reopenForm" data-mh-target="{{ \App\Http\Controllers\Admin\Feedback\ShowFeedbackReport::PARTS }}">
@@ -118,7 +118,7 @@
                             <tr data-testid="reportRequest">
                                 <td>@if ($made->at !== null)<x-moment :at="$made->at" />@else — @endif</td>
                                 <td class="text-break">{{ $made->url }}@if ($made->page !== null)<div class="text-secondary small">On {{ $made->page }}</div>@endif</td>
-                                <td>{{ $made->status ?? '—' }}</td>
+                                <td>{{ $made->httpStatus ?? '—' }}</td>
                                 <td>{{ $made->durationMs === null ? '—' : $made->durationMs.' ms' }}</td>
                             </tr>
                         @endforeach

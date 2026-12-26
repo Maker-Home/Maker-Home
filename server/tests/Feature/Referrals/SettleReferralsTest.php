@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Referrals\ReferralDetail;
 use App\Enums\Referrals\ReferralRewardType;
 use App\Enums\Referrals\ReferralSettlement;
-use App\Enums\Referrals\ReferralStatus;
+use App\Enums\Referrals\ReferralState;
 use App\Jobs\Referrals\SendReferralRewardNotice;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Refund;
@@ -52,7 +52,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $third = (new BillingDay($from))->monthsAfter($from, 2);
 
         $pending = $this->getStatus($referral);
-        $this->assertSame([ReferralStatus::Pending, null, max($third, $this->fixture->day(0)), false], [$pending->status, $pending->detail, $pending->qualifiesOn, $pending->qualified]);
+        $this->assertSame([ReferralState::Pending, null, max($third, $this->fixture->day(0)), false], [$pending->status, $pending->detail, $pending->qualifiesOn, $pending->qualified]);
         $this->settle();
         $this->assertFalse($this->fresh($referral)->isSettled(), 'Two paid terms do not qualify.');
 
@@ -67,18 +67,18 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $this->assertSame([$this->membershipOf($referrer)->id, 1, ReferralSettling::REASON, null, null], [$grant->membership_id, $grant->months, $grant->reason, $grant->granted_by_person_id, $grant->granted_by_integration_key_id]);
         $this->assertSame(1, $this->stored(FreeMonthGrant::class)->where('membership_id', $grant->membership_id)->count(), 'Two runs give once.');
         $standing = $this->getStatus($referral);
-        $this->assertSame([ReferralStatus::Rewarded, ReferralRewardType::FreeMonths, 1, $grant->public_id, null], [$standing->status, $standing->reward?->type, $standing->reward?->months, $standing->reward?->freeMonthGrantId?->value, $standing->reward?->creditId]);
+        $this->assertSame([ReferralState::Rewarded, ReferralRewardType::FreeMonths, 1, $grant->public_id, null], [$standing->status, $standing->reward?->type, $standing->reward?->months, $standing->reward?->freeMonthGrantId?->value, $standing->reward?->creditId]);
         $this->assertSystemsEntry($grant->public_id, 'created');
         $this->assertSystemsEntry($referral->public_id, 'updated');
 
         [, $admin] = $this->signedIn(self::ADMIN);
         $this->callOperation('GET', '/api/v1/referrals/'.$referral->public_id, null, $admin)->assertStatus(200)
-            ->assertJsonPath('status', 'rewarded')->assertJsonPath('detail', null)->assertJsonPath('reward.type', 'freeMonths')
+            ->assertJsonPath('state', 'rewarded')->assertJsonPath('detail', null)->assertJsonPath('reward.type', 'freeMonths')
             ->assertJsonPath('reward.months', 1)->assertJsonPath('reward.freeMonthGrantId', $grant->public_id)->assertJsonPath('reward.membershipId', $this->membershipOf($referrer)->public_id)->assertJsonPath('reward.creditId', null)
             ->assertJsonPath('settledAt', fn (mixed $at): bool => is_string($at) && $at !== '');
         [, $own] = $this->signedIn(person: $referrer);
         $listed = $this->callOperation('GET', '/api/v1/people/'.$referrer->public_id.'/referrals', null, $own)->assertStatus(200)
-            ->assertJsonPath('items.0.id', $referral->public_id)->assertJsonPath('items.0.status', 'rewarded');
+            ->assertJsonPath('items.0.id', $referral->public_id)->assertJsonPath('items.0.state', 'rewarded');
         foreach (['settledAt', 'detail', 'qualifiesOn', 'reward'] as $hidden) {
             $listed->assertJsonMissingPath('items.0.'.$hidden);
         }
@@ -133,7 +133,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
 
         foreach ([[$refunded, ReferralDetail::Refunded], [$lapsed, ReferralDetail::Lapsed], [$ended, ReferralDetail::Ended]] as [$referral, $detail]) {
             $standing = $this->getStatus($referral);
-            $this->assertSame([ReferralStatus::NoReward, $detail, null, null], [$standing->status, $standing->detail, $standing->qualifiesOn, $standing->reward], $detail->value);
+            $this->assertSame([ReferralState::NoReward, $detail, null, null], [$standing->status, $standing->detail, $standing->qualifiesOn, $standing->reward], $detail->value);
             $this->assertFalse($this->fresh($referral)->isSettled(), $detail->value);
         }
         $this->assertSame(0, $this->stored(FreeMonthGrant::class)->where('membership_id', $this->membershipOf($referrer)->id)->count(), 'Nothing is given.');
@@ -147,12 +147,12 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
 
         $this->settle();
         $pending = $this->getStatus($referral);
-        $this->assertSame([ReferralStatus::Pending, max((new BillingDay($from))->monthsAfter($from, 3), $this->fixture->day(0))], [$pending->status, $pending->qualifiesOn], 'The free month is not counted.');
+        $this->assertSame([ReferralState::Pending, max((new BillingDay($from))->monthsAfter($from, 3), $this->fixture->day(0))], [$pending->status, $pending->qualifiesOn], 'The free month is not counted.');
 
         $this->pay($terms[3]);
         $this->settle();
 
-        $this->assertSame(ReferralStatus::Rewarded, $this->getStatus($referral)->status, 'The free month did not break the run.');
+        $this->assertSame(ReferralState::Rewarded, $this->getStatus($referral)->status, 'The free month did not break the run.');
     }
 
     public function test_an_annual_membership_qualifies_on_the_thirtieth_day_of_its_payment_and_one_refunded_on_the_twentieth_never(): void
@@ -173,13 +173,13 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($toRefund['payment'], 'refund.'.$this->unknownId()->value, 'Back.', [new RefundPart($toRefund['line'], self::PRICE)])));
         $this->travelTo($start->addDays(29));
         $this->settle();
-        $this->assertSame([ReferralStatus::Pending, $qualifiesOn, false], [$this->getStatus($kept)->status, $this->getStatus($kept)->qualifiesOn, $this->fresh($kept)->isSettled()], 'Day 29 is pending.');
+        $this->assertSame([ReferralState::Pending, $qualifiesOn, false], [$this->getStatus($kept)->status, $this->getStatus($kept)->qualifiesOn, $this->fresh($kept)->isSettled()], 'Day 29 is pending.');
 
         $this->travelTo($start->addDays(30));
         $this->settle();
 
-        $this->assertSame(ReferralStatus::Rewarded, $this->getStatus($kept)->status, 'Day 30 is rewarded.');
-        $this->assertSame([ReferralStatus::NoReward, ReferralDetail::Refunded], [$this->getStatus($refunded)->status, $this->getStatus($refunded)->detail]);
+        $this->assertSame(ReferralState::Rewarded, $this->getStatus($kept)->status, 'Day 30 is rewarded.');
+        $this->assertSame([ReferralState::NoReward, ReferralDetail::Refunded], [$this->getStatus($refunded)->status, $this->getStatus($refunded)->detail]);
         $this->assertSame(0, $this->stored(FreeMonthGrant::class)->where('source_record', 'referral:'.$refunded->public_id)->count());
     }
 
@@ -201,7 +201,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $this->assertSame(0, $this->stored(FreeMonthGrant::class)->where('source_record', 'referral:'.$notRenewing->public_id)->count(), 'No grant.');
         $this->assertSame(0, $this->stored(Credit::class)->where('payer_person_id', $lapsed->id)->count(), 'No credit.');
         $standing = $this->getStatus($notRenewing);
-        $this->assertSame([ReferralStatus::NoReward, ReferralDetail::ReferrerNotRenewing, null], [$standing->status, $standing->detail, $standing->reward]);
+        $this->assertSame([ReferralState::NoReward, ReferralDetail::ReferrerNotRenewing, null], [$standing->status, $standing->detail, $standing->reward]);
     }
 
     public function test_one_household_at_settling_settles_same_plan_and_with_the_setting_is_rewarded(): void

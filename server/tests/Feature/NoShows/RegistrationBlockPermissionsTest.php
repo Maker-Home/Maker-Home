@@ -24,18 +24,18 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         [, $second] = $this->waitingBlock();
         $sessions = $this->holding(StartingRoles::EVENTS);
 
-        $this->read($first, $sessions)->assertStatus(200)->assertJsonPath('status', 'pending');
-        $this->assertContains($first->public_id, $this->listed('status=pending', $sessions));
+        $this->read($first, $sessions)->assertStatus(200)->assertJsonPath('state', 'pending');
+        $this->assertContains($first->public_id, $this->listed('state=pending', $sessions));
         $this->approve($first, $sessions)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.approve');
         $this->decline($first, $sessions)->assertStatus(403);
         $this->assertSame('pending', $this->fresh($first)->state->value);
 
-        $this->approve($first, $this->holding(StartingRoles::BOARD))->assertStatus(200)->assertJsonPath('status', 'active');
-        $this->decline($second, $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(200)->assertJsonPath('status', 'declined');
+        $this->approve($first, $this->holding(StartingRoles::BOARD))->assertStatus(200)->assertJsonPath('state', 'active');
+        $this->decline($second, $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(200)->assertJsonPath('state', 'declined');
         foreach (['Treasurer', StartingRoles::MEMBERSHIP, 'Communications', 'Employee'] as $name) {
             $this->end($first, $this->holding($name))->assertStatus(403);
         }
-        $this->assertSame('active', $this->read($first, $sessions)->json('status'));
+        $this->assertSame('active', $this->read($first, $sessions)->json('state'));
     }
 
     public function test_a_key_given_the_view_permission_reads_and_decides_nothing(): void
@@ -79,7 +79,7 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $this->end($block, $this->decider())->assertStatus(200);
         [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView], person: $person);
 
-        $read = $this->read($block, $ownReader)->assertStatus(200)->assertJsonPath('status', 'ended')->assertJsonPath('person.id', $person->public_id);
+        $read = $this->read($block, $ownReader)->assertStatus(200)->assertJsonPath('state', 'ended')->assertJsonPath('person.id', $person->public_id);
 
         $this->assertIsString($read->json('decidedBy.id'), 'The block\'s own person is told who decided it.');
         $this->assertIsString($read->json('endedBy.id'), 'And who ended it.');

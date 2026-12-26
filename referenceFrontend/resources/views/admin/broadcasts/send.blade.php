@@ -12,7 +12,7 @@
     from ($kept), which it also carries among its fields; where the send asks the person to confirm it is them,
     the one dialog takes over and its answer sends this form again.
 --}}
-@use('App\ApiClient\BroadcastStatus')
+@use('App\ApiClient\BroadcastState')
 @use('App\Http\Controllers\Admin\Broadcasts\SendBroadcast')
 @php
     $form = SendBroadcast::FORM;
@@ -21,7 +21,7 @@
     $when = $typed ? (string) old('when', SendBroadcast::NOW) : SendBroadcast::NOW;
     $whenFault = $faults->fieldFor($form, 'when');
     $whenChosen = $when === SendBroadcast::LATER ? SendBroadcast::LATER : SendBroadcast::NOW;
-    $status = $broadcast->status instanceof BroadcastStatus ? $broadcast->status : BroadcastStatus::tryFrom($broadcast->status);
+    $status = $broadcast->state instanceof BroadcastState ? $broadcast->state : BroadcastState::tryFrom($broadcast->state);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-slot:scripts>
@@ -44,7 +44,7 @@
         </dl>
         <p class="fs-3 mb-2" data-testid="reach">{{ $reach }}</p>
         <p class="text-secondary" data-testid="reachAgain">Who it goes to is worked out again when the send starts.</p>
-        @if ($status !== BroadcastStatus::Draft && $status !== BroadcastStatus::Scheduled)
+        @if ($status !== BroadcastState::Draft && $status !== BroadcastState::Scheduled)
             <p class="text-secondary" data-testid="alreadyStarted">Its send has started, so it cannot be sent again.</p>
         @endif
         <x-choices class="mb-3" name="when" id="broadcastWhen" label="When" :choices="[SendBroadcast::NOW => 'Now', SendBroadcast::LATER => 'At a set time']" :value="$whenChosen" :error="$whenFault" testid="when" stacked :hide-label="false" />

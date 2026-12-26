@@ -41,7 +41,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $read = $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $subscription->public_id)->assertJsonPath('pluginId', $this->plugin->id->value)->assertJsonPath('providerReference', 'I-SUB-READ')
             ->assertJsonPath('payerEmail', $email)->assertJsonPath('person.id', $person->public_id)->assertJsonPath('membershipId', $membership->public_id)
-            ->assertJsonPath('amount.amount', 2500)->assertJsonPath('intervalMonths', 1)->assertJsonPath('status', 'active')->assertJsonPath('paymentLate', false)
+            ->assertJsonPath('amount.amount', 2500)->assertJsonPath('intervalMonths', 1)->assertJsonPath('state', 'active')->assertJsonPath('paymentLate', false)
             ->assertJsonPath('linkedBy', 'email')->assertJsonPath('lastPaymentOn', $today)
             ->assertJsonPath('endedAt', null)->assertJsonPath('savedMethodOn', null)->assertJsonPath('canceledAtProviderOn', null)->assertJsonPath('billedHereFrom', null)
             ->assertJsonPath('cancelUrl', TestPluginFolders::CANCEL_URL)->assertJsonPath('cancelInstructions', TestPluginFolders::CANCEL_INSTRUCTIONS)
@@ -70,7 +70,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
 
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-STEPS', $now, providerStatus: 'subscr_cancel', payerAddress: $email));
 
-        $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('status', 'ended')->assertJsonPath('savedMethodOn', $days->today())
+        $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('state', 'ended')->assertJsonPath('savedMethodOn', $days->today())
             ->assertJsonPath('canceledAtProviderOn', $days->dayOf($now))->assertJsonPath('billedHereFrom', MembershipDetails::addDays((string) $this->paidThrough($membership), 1))
             ->assertJsonPath('nextPaymentExpectedOn', null)->assertJsonPath('paymentLate', false);
     }
@@ -84,11 +84,11 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $subscription = $this->subscription('I-SUB-ACCOUNT');
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/account', headers: $own)->assertStatus(200)
-            ->assertJsonCount(1, 'legacySubscriptions')->assertJsonPath('legacySubscriptions.0.id', $subscription->public_id)->assertJsonPath('legacySubscriptions.0.status', 'active');
+            ->assertJsonCount(1, 'legacySubscriptions')->assertJsonPath('legacySubscriptions.0.id', $subscription->public_id)->assertJsonPath('legacySubscriptions.0.state', 'active');
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-ACCOUNT', $now, providerStatus: 'subscr_cancel', payerAddress: $email));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/account', headers: $own)->assertStatus(200)
-            ->assertJsonCount(1, 'legacySubscriptions')->assertJsonPath('legacySubscriptions.0.status', 'ended');
+            ->assertJsonCount(1, 'legacySubscriptions')->assertJsonPath('legacySubscriptions.0.state', 'ended');
         $other = $this->payer(null);
         [, $others] = $this->signedIn(person: $other);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/account', headers: $others)->assertStatus(200)->assertJsonPath('legacySubscriptions', []);
@@ -106,13 +106,13 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
 
         $this->callOperation('GET', $mine, headers: $admin)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $subscription->public_id)->assertJsonPath('nextCursor', null);
-        $this->callOperation('GET', $mine.'&status=active&linkedBy=email&paymentLate=false', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', $mine.'&status=ended', headers: $admin)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', $mine.'&state=active&linkedBy=email&paymentLate=false', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', $mine.'&state=ended', headers: $admin)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', $mine.'&linkedBy=import', headers: $admin)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', $mine.'&paymentLate=true', headers: $admin)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', $mine, headers: $unnaming)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', $mine, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $mine.'&status=moved', headers: $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', $mine.'&state=moved', headers: $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', $mine.'&late=1', headers: $admin)->assertStatus(400);
 
         $this->travel(40)->days();
@@ -145,7 +145,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $headers = [...$as, 'Idempotency-Key' => 'make-'.self::idempotencyKey()];
 
         $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('linkedBy', 'admin')->assertJsonPath('person.id', $person->public_id)->assertJsonPath('amount.amount', 2000)->assertJsonPath('status', 'active');
+            ->assertJsonPath('linkedBy', 'admin')->assertJsonPath('person.id', $person->public_id)->assertJsonPath('amount.amount', 2000)->assertJsonPath('state', 'active');
         $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertJsonPath('id', $made->json('id'));
         $this->assertSame(1, $this->stored(LegacySubscription::class)->where('provider_reference', 'I-SUB-MADE')->count());
         $this->assertContains(['recent', 'createLegacySubscription'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
@@ -219,7 +219,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $this->callOperationFromRead('POST', $path, ['endedOn' => $yesterday], $as)->assertStatus(400);
 
         $ended = $this->callOperationFromRead('POST', $path, ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('status', 'ended')->assertJsonPath('canceledAtProviderOn', $yesterday)->assertJsonPath('endNote', 'Seen canceled at the company.');
+            ->assertJsonPath('state', 'ended')->assertJsonPath('canceledAtProviderOn', $yesterday)->assertJsonPath('endNote', 'Seen canceled at the company.');
         $this->callOperationFromRead('POST', $path, ['endedOn' => $days->today(), 'note' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('endedAt', $ended->json('endedAt'))->assertJsonPath('canceledAtProviderOn', $yesterday);
         $this->assertContains(['recent', 'endLegacySubscription'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');

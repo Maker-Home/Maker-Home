@@ -52,10 +52,10 @@
                                 <td>{{ DemandWords::times($asked->timesOfDay) }}</td>
                                 <td><x-moment :at="$asked->createdAt" /></td>
                                 <td>
-                                    @if ($asked->status->value === 'open')
+                                    @if ($asked->state->value === 'open')
                                         @include('admin.demand.close', ['asked' => $asked, 'from' => 'requests'])
                                     @else
-                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($asked->status) }}</span>
+                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($asked->state) }}</span>
                                     @endif
                                 </td>
                             </tr>

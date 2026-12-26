@@ -16,14 +16,14 @@ final readonly class SessionSeats
      *
      * @param  int|null  $limit  How many people may attend; null for no limit, or where nobody registers here.
      * @param  int|null  $left  The seats left; null where there is no limit.
-     * @param  SessionSeatsStatus|string  $status  How they stand.
+     * @param  SessionSeatsState|string  $state  How they stand.
      * @param  bool  $waitlistOpen  Whether a person may join its waitlist: it has a limit, takes registrations, and has no seat for a caller not on the list.
      * @param  \DateTimeImmutable|null  $reservedForWaitlistUntil  Until when the seats left are for the people on its waiting list alone, where everyone waiting is told of a seat that opens; null where anyone may take them.
      */
     public function __construct(
         public ?int $limit,
         public ?int $left,
-        public SessionSeatsStatus|string $status,
+        public SessionSeatsState|string $state,
         public bool $waitlistOpen,
         public ?\DateTimeImmutable $reservedForWaitlistUntil,
     ) {}
@@ -40,7 +40,7 @@ final readonly class SessionSeats
         return new self(
             limit: (Decode::field($data, 'limit')) === null ? null : Decode::asInt(Decode::field($data, 'limit')),
             left: (Decode::field($data, 'left')) === null ? null : Decode::asInt(Decode::field($data, 'left')),
-            status: Decode::caseOrValue(SessionSeatsStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(SessionSeatsState::class, Decode::asString(Decode::field($data, 'state'))),
             waitlistOpen: Decode::asBool(Decode::field($data, 'waitlistOpen')),
             reservedForWaitlistUntil: (Decode::field($data, 'reservedForWaitlistUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'reservedForWaitlistUntil')),
         );
@@ -56,7 +56,7 @@ final readonly class SessionSeats
         $fields = [];
         $fields['limit'] = $this->limit;
         $fields['left'] = $this->left;
-        $fields['status'] = ($this->status instanceof SessionSeatsStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof SessionSeatsState ? $this->state->value : $this->state);
         $fields['waitlistOpen'] = $this->waitlistOpen;
         $fields['reservedForWaitlistUntil'] = $this->reservedForWaitlistUntil === null ? null : Decode::moment($this->reservedForWaitlistUntil);
 

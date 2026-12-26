@@ -34,7 +34,7 @@
                                 <td>{{ DemandWords::times($asked->timesOfDay) }}</td>
                                 <td><x-moment :at="$asked->createdAt" /></td>
                                 <td>
-                                    @if ($asked->status->value === 'open')
+                                    @if ($asked->state->value === 'open')
                                         <div class="btn-list flex-nowrap">
                                             <x-button small :href="route('admin.demand.suggestions.program', ['sessionRequestId' => $asked->id])" modal target="sessionRequests" testid="setProgram" operation="changeSessionRequest">Set program</x-button>
                                             @include('admin.demand.close', ['asked' => $asked, 'from' => 'suggestions'])
@@ -43,7 +43,7 @@
                                             @endif
                                         </div>
                                     @else
-                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($asked->status) }}</span>
+                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($asked->state) }}</span>
                                         @if ($asked->suggestion?->area !== null && $asked->messageCount > 0)
                                             <x-button small :href="route('admin.demand.suggestions.messages', ['sessionRequestId' => $asked->id])" modal target="sessionRequests" testid="messageSteward" operation="listSessionRequestMessages">{{ \App\Support\Portal\MessageThread::stewardButton($asked->messageCount) }}</x-button>
                                         @endif

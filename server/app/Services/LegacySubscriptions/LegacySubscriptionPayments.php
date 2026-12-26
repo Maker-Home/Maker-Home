@@ -15,7 +15,7 @@ use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -153,7 +153,7 @@ final readonly class LegacySubscriptionPayments
     public function recordMatched(InstalledPlugin $plugin, SubscriptionReport $report, LegacySubscription $subscription, Membership $membership): Payment|Refusal
     {
         $payer = $this->dueItems->payerOf($membership);
-        if ($subscription->status() !== LegacySubscriptionStatus::Active || $this->subscriptions->isSecond($subscription)) {
+        if ($subscription->status() !== LegacySubscriptionState::Active || $this->subscriptions->isSecond($subscription)) {
             return $this->awaitingDecision($plugin, $report, $payer, $subscription, 'The membership is not billed by this subscription.');
         }
         $line = $this->termLine($membership, $payer, $subscription, $this->days->dayOf($report->at));

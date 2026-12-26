@@ -74,7 +74,7 @@ final class ViolationPageTest extends AdminTestCase
     {
         $this->holding(...self::EVERY);
         $this->api->respond('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, [
-            'status' => 'withdrawn', 'withdrawnAt' => self::at('-1 day'), 'withdrawReason' => 'Recorded on the wrong person',
+            'state' => 'withdrawn', 'withdrawnAt' => self::at('-1 day'), 'withdrawReason' => 'Recorded on the wrong person',
             'withdrawnBy' => ['id' => A::id('board'), 'etag' => '"r8d3a5b0c1e2f3a4b5c6d7e8f9a0b1c2d"', 'name' => 'Sample Board', 'photoUrl' => null],
         ]));
         $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));

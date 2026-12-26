@@ -25,7 +25,7 @@
     $withdrawn = ViolationWords::withdrawn($violation);
     $counts = ViolationWords::counts($violation);
     $off = $saveWhyOff !== null;
-    $tone = ViolationWords::tone($violation->status);
+    $tone = ViolationWords::tone($violation->state);
     $refused = $faults->form === $form;
     $linkRows = $refused && is_array(old(ViolationInput::LINKS)) ? old(ViolationInput::LINKS) : ViolationInput::rows($violation->links);
     $here = ['violationId' => $violation->id, ...$fromList];
@@ -40,7 +40,7 @@
                    :form="$withdrawn ? null : ShowViolation::FORM_ID" :save-why-off="$saveWhyOff" :discard="route('admin.violations.show', $here)"
                    :redraw="\App\Http\Controllers\Admin\Violations\ShowViolation::DETAILS" :changed="$refused">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="violationStatus">{{ ViolationWords::status($violation->status) }}</x-status>
+            <x-status :tone="$tone" data-testid="violationStatus">{{ ViolationWords::status($violation->state) }}</x-status>
             @if ($counts)
                 <span class="text-secondary" data-testid="countsUntil">Until <x-moment :at="$violation->countsUntil" day /></span>
             @endif

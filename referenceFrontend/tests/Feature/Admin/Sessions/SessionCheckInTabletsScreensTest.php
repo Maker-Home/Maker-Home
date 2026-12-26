@@ -143,7 +143,7 @@ final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
     {
         $tablet = ['etag' => '"r59811f65666ed6d3da9ff04e3d33c14f"', 'hardwareId' => A::id($word), 'name' => $name, 'pointedHere' => $pointedHere, 'available' => $available];
 
-        return $seen ? $tablet + ['etag' => '"rcbe4df637bf49a72c2a18cf1a9370605"', 'location' => ['type' => 'area', 'id' => A::id('frontDoor'), 'etag' => '"r9693ffd338f86e08862103ba2bf49cae"', 'name' => 'Front door'], 'status' => 'online'] : $tablet;
+        return $seen ? $tablet + ['etag' => '"rcbe4df637bf49a72c2a18cf1a9370605"', 'location' => ['type' => 'area', 'id' => A::id('frontDoor'), 'etag' => '"r9693ffd338f86e08862103ba2bf49cae"', 'name' => 'Front door'], 'state' => 'online'] : $tablet;
     }
 
     /**

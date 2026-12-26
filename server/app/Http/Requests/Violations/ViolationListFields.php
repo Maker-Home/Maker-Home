@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Violations;
 
-use App\Enums\Violations\ViolationStatus;
+use App\Enums\Violations\ViolationState;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\QueryBoolean;
 
@@ -22,12 +22,12 @@ trait ViolationListFields
      */
     protected function listRules(): array
     {
-        $status = '(?:'.implode('|', array_map(static fn (ViolationStatus $status): string => $status->value, ViolationStatus::cases())).')';
+        $status = '(?:'.implode('|', array_map(static fn (ViolationState $status): string => $status->value, ViolationState::cases())).')';
 
         return [
             'personId' => ['sometimes', 'string', LedgerFields::ID_PATTERN],
             'violationTypeId' => ['sometimes', 'string', LedgerFields::ID_PATTERN],
-            'status' => ['sometimes', 'string', 'max:64', 'regex:/^'.$status.'(?:,'.$status.')*$/'],
+            'state' => ['sometimes', 'string', 'max:64', 'regex:/^'.$status.'(?:,'.$status.')*$/'],
             'atThreshold' => ['sometimes', new QueryBoolean],
             'occurredFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             'occurredBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
@@ -51,17 +51,17 @@ trait ViolationListFields
     /**
      * The statuses asked for, each once, in the enum's order; none for every violation.
      *
-     * @return list<ViolationStatus>
+     * @return list<ViolationState>
      */
-    public function statuses(): array
+    public function states(): array
     {
-        $value = $this->validated('status');
+        $value = $this->validated('state');
         if (! is_string($value)) {
             return [];
         }
         $named = explode(',', $value);
 
-        return array_values(array_filter(ViolationStatus::cases(), static fn (ViolationStatus $status): bool => in_array($status->value, $named, true)));
+        return array_values(array_filter(ViolationState::cases(), static fn (ViolationState $status): bool => in_array($status->value, $named, true)));
     }
 
     /**

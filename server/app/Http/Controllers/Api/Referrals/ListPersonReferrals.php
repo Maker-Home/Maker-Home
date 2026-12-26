@@ -35,6 +35,6 @@ final readonly class ListPersonReferrals
      */
     public function __invoke(ListPersonReferralsRequest $request, Person $personId): Page|Refusal
     {
-        return $this->resources->page($personId->id, null, $request->statuses(), $request->page(), Caller::of($request));
+        return $this->resources->page($personId->id, null, $request->states(), $request->page(), Caller::of($request));
     }
 }

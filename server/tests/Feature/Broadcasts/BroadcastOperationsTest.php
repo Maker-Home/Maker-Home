@@ -35,8 +35,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame(1, DB::table('broadcasts')->where('name', $body['name'])->count());
-        $this->assertSame(['id', 'etag', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'destinations', 'sendAt', 'sendOrderedBy', 'sendOrderedByIntegrationKey', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
-        $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
+        $this->assertSame(['id', 'etag', 'name', 'state', 'channels', 'longVersion', 'shortVersion', 'lists', 'destinations', 'sendAt', 'sendOrderedBy', 'sendOrderedByIntegrationKey', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
+        $first->assertJsonPath('state', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
             ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
             ->assertJsonPath('destinations', [['pluginId' => $this->transport->id->value, 'destination' => 'sample-news', 'name' => null, 'state' => 'waiting']])
@@ -89,10 +89,10 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
             $this->assertArrayNotHasKey('lists', $row, 'A row leaves out the lists.');
             $this->assertArrayNotHasKey('destinations', $row, 'A row leaves out the destinations.');
         }
-        $scheduled = array_column((array) $this->callOperation('GET', '/api/v1/broadcasts?status=scheduled&limit=200', headers: $as)->json('items'), 'id');
+        $scheduled = array_column((array) $this->callOperation('GET', '/api/v1/broadcasts?state=scheduled&limit=200', headers: $as)->json('items'), 'id');
         $this->assertContains($newer->public_id, $scheduled);
         $this->assertNotContains($older->public_id, $scheduled);
-        $this->callOperation('GET', '/api/v1/broadcasts?status=lost', headers: $as)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/broadcasts?state=lost', headers: $as)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/broadcasts/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
@@ -133,7 +133,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->assertSame([['channel' => 'email', 'recipients' => 2], ['channel' => 'chatChannel', 'recipients' => 1]], ApiTestCase::withoutTags($read($draft->public_id)['recipientCounts']));
         $this->assertSame([['channel' => 'email', 'recipients' => 2]], ApiTestCase::withoutTags($read($scheduled->public_id)['recipientCounts']));
         $afterStart = $read($started->public_id);
-        $this->assertSame('sending', $afterStart['status']);
+        $this->assertSame('sending', $afterStart['state']);
         $this->assertNull($afterStart['recipientCounts'], 'Once the send started, its results carry the figures.');
         $this->assertSame(2, $afterStart['results'][0]['recipients']);
         foreach ((array) $this->callOperation('GET', '/api/v1/broadcasts?limit=200', headers: $as)->assertStatus(200)->json('items') as $row) {

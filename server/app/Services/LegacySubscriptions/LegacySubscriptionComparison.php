@@ -17,7 +17,7 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionComparisonMeasure;
 use App\Enums\LegacySubscriptions\LegacySubscriptionDifferenceType;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionComparison as ComparisonResource;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionComparisonLine;
@@ -196,7 +196,7 @@ final readonly class LegacySubscriptionComparison
         );
         $byKey = [];
         foreach ($records as $record) {
-            if ($record->providerReference !== null && (! isset($byKey[$record->providerReference]) || $record->status === LegacySubscriptionStatus::Active)) {
+            if ($record->providerReference !== null && (! isset($byKey[$record->providerReference]) || $record->state === LegacySubscriptionState::Active)) {
                 $byKey[$record->providerReference] = $record;
             }
         }
@@ -206,13 +206,13 @@ final readonly class LegacySubscriptionComparison
                 $live[$key] = $subscription;
             }
         }
-        $active = array_values(array_filter($records, static fn (LegacySubscriptionResource $record): bool => $record->status === LegacySubscriptionStatus::Active));
+        $active = array_values(array_filter($records, static fn (LegacySubscriptionResource $record): bool => $record->state === LegacySubscriptionState::Active));
 
         $differences = [];
         foreach ($records as $record) {
             $key = $record->providerReference;
             $there = $key === null ? null : ($provider[$key] ?? null);
-            if ($record->status === LegacySubscriptionStatus::Ended) {
+            if ($record->state === LegacySubscriptionState::Ended) {
                 if ($key !== null && isset($live[$key]) && $there !== null && $record->endedAt !== null && $there['last']->at > $record->endedAt) {
                     $differences[] = $this->difference(LegacySubscriptionDifferenceType::LiveAfterEnded, $record, $key, $there);
                 }

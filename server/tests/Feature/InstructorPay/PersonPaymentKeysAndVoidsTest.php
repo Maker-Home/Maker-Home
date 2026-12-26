@@ -36,7 +36,7 @@ final class PersonPaymentKeysAndVoidsTest extends PersonPaymentsTestCase
 
         $this->record($teacher, [$line], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(PersonPaymentLine::class)->where('person_earning_id', $line->id)->count(), 'Nothing is recorded.');
-        $first = $this->record($teacher, [$line], $headers)->assertStatus(201)->assertJsonPath('recordedBy', null)->assertJsonPath('earnings.0.status', 'paid');
+        $first = $this->record($teacher, [$line], $headers)->assertStatus(201)->assertJsonPath('recordedBy', null)->assertJsonPath('earnings.0.state', 'paid');
         $again = $this->record($teacher, [$line], $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $again->json('id'), 'The repeat answers the first.');
@@ -79,15 +79,15 @@ final class PersonPaymentKeysAndVoidsTest extends PersonPaymentsTestCase
 
         $voided = $this->voidPayment($paymentId, [...$as, 'Idempotency-Key' => $key])->assertStatus(201)
             ->assertJsonPath('id', $paymentId)->assertJsonPath('void.reason', 'Recorded against the wrong instructor.')
-            ->assertJsonPath('void.voidedBy.id', $treasurer->public_id)->assertJsonPath('amount.amount', 5000)->assertJsonPath('earnings.0.status', 'approved')->assertJsonPath('earnings.0.payment', null);
+            ->assertJsonPath('void.voidedBy.id', $treasurer->public_id)->assertJsonPath('amount.amount', 5000)->assertJsonPath('earnings.0.state', 'approved')->assertJsonPath('earnings.0.payment', null);
         $this->assertSame($voided->json(), $this->voidPayment($paymentId, [...$as, 'Idempotency-Key' => $key])->assertStatus(201)->json(), 'The repeat answers the first void.');
         $this->voidPayment($paymentId, $as)->assertStatus(409)->assertJsonPath('error.code', 'paymentVoided');
 
         $payment = $this->stored(PersonPayment::class)->where('public_id', $paymentId)->sole();
         $this->assertSame(1, $this->stored(PersonPaymentVoid::class)->where('person_payment_id', $payment->id)->count(), 'Voided once.');
-        $this->assertSame('approved', $this->readLine($line)['status']);
+        $this->assertSame('approved', $this->readLine($line)['state']);
         $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId, headers: $as)->assertStatus(200)->assertJsonPath('void.reason', 'Recorded against the wrong instructor.');
-        $again = (string) $this->record($teacher, [$line], $as, ['method' => 'transfer', 'reference' => 'TR-7'])->assertStatus(201)->assertJsonPath('earnings.0.status', 'paid')->json('id');
+        $again = (string) $this->record($teacher, [$line], $as, ['method' => 'transfer', 'reference' => 'TR-7'])->assertStatus(201)->assertJsonPath('earnings.0.state', 'paid')->json('id');
         $this->assertSame($again, $this->readLine($line)['payment']['id']);
         $chain = array_values($this->stored(PersonPaymentLine::class)->where('person_earning_id', $line->id)->orderBy('id')->get()->all());
         $this->assertCount(2, $chain);

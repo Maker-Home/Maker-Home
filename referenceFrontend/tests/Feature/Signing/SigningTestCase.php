@@ -52,7 +52,7 @@ abstract class SigningTestCase extends PortalTestCase
     {
         return [
             'id' => $this->requestId,
-            'etag' => '"r8e147c6bc5b4703c3e51e1073a86d398"', 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
+            'etag' => '"r8e147c6bc5b4703c3e51e1073a86d398"', 'state' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
             'agreement' => ['documentId' => 'agr5ba32', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => "First paragraph of the agreement.\n\nSecond paragraph of the agreement.", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []],
             'place' => null, 'forName' => 'Sample Person', 'stillToSign' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'], 'signers' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'],
             'session' => ['id' => A::id('event'), 'etag' => '"rf05e3a839b88131aa2641952239dbef1"', 'title' => 'Sample class', 'startsAt' => $this->startsAt->format('Y-m-d\TH:i:s\Z'), 'toSign' => []],

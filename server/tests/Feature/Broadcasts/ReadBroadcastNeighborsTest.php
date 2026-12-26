@@ -28,9 +28,9 @@ final class ReadBroadcastNeighborsTest extends BroadcastsTestCase
 
         $walked = $this->assertStepsAsListed($viewer, '', [$older, $scheduled, $newer]);
         $this->assertSame([$newer, $scheduled, $older], array_slice($walked, 0, 3), 'The newest first.');
-        $this->assertStepsAsListed($viewer, '&status=draft', [$older, $newer]);
+        $this->assertStepsAsListed($viewer, '&state=draft', [$older, $newer]);
 
-        $kept = $this->neighborsOf($scheduled, $viewer, '?status=draft')->assertStatus(200);
+        $kept = $this->neighborsOf($scheduled, $viewer, '?state=draft')->assertStatus(200);
         $this->assertSame([$newer, $older, false, null], [$kept->json('previous.id'), $kept->json('next.id'), $kept->json('inList'), $kept->json('place')], 'One the filter does not keep holds its place outside the list.');
         $middle = $this->neighborsOf($scheduled, $viewer)->assertStatus(200);
         $this->assertSame([$this->nameOf($newer), $this->nameOf($older)], [$middle->json('previous.name'), $middle->json('next.name')], 'A neighbor is named by its name, as the list gives it.');

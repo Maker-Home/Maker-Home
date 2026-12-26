@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SessionRequests;
 
-use App\Enums\SessionRequests\SessionRequestStatus;
+use App\Enums\SessionRequests\SessionRequestState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionRequests\ProgramSuggestion;
 use App\Http\Resources\SessionRequests\SessionRequest as SessionRequestResource;
@@ -67,7 +67,7 @@ final readonly class SessionRequestResources
                 $request->suggested_name === null ? null : new ProgramSuggestion($request->suggested_name, (string) $request->suggested_description, $area instanceof Area ? Reference::of($area) : null),
                 $request->weekdayList(),
                 $request->timeOfDayList(),
-                SessionRequestStatus::of($request->ended_as),
+                SessionRequestState::of($request->ended_as),
                 $request->session_id === null ? null : ($classes[$request->session_id] ?? null),
                 $request->created_at,
                 $request->ended_at,

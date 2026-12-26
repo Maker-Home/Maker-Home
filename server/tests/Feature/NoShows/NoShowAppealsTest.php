@@ -40,7 +40,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         [, $own] = $this->signedIn(person: $person);
 
         $made = $this->appeal($missed[1], $own)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('status', 'pending')->assertJsonPath('reason', self::REASON)->assertJsonPath('person.id', $person->public_id)
+            ->assertJsonPath('state', 'pending')->assertJsonPath('reason', self::REASON)->assertJsonPath('person.id', $person->public_id)
             ->assertJsonPath('registration.id', $missed[1]->public_id)->assertJsonMissingPath('block');
         $appeal = $this->appealOf($missed[1]);
         $this->assertSame($appeal->public_id, $made->json('id'));
@@ -50,8 +50,8 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $this->assertStringNotContainsString('car broke down', json_encode($hook, JSON_THROW_ON_ERROR), 'The hook carries ids and never the words.');
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%SendNoShowAppealNotice%')->where('payload', 'like', '%'.$appeal->public_id.'%')->count(), 'An appeal made tells nobody.');
         $this->assertSame('pending', $this->fresh($block)->state->value, 'A waiting appeal lifts nothing.');
-        $this->approve($block, $this->decider())->assertStatus(200)->assertJsonPath('status', 'active');
-        $this->readAppeal($appeal, $this->reader())->assertStatus(200)->assertJsonPath('status', 'pending')->assertJsonPath('block.status', 'active');
+        $this->approve($block, $this->decider())->assertStatus(200)->assertJsonPath('state', 'active');
+        $this->readAppeal($appeal, $this->reader())->assertStatus(200)->assertJsonPath('state', 'pending')->assertJsonPath('block.state', 'active');
 
         $this->appeal($missed[1], $own)->assertStatus(409)->assertJsonPath('error.code', 'appealClosed')->assertJsonPath('error.message', 'You can\'t appeal this class again.');
         $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('registration_id', $missed[1]->id)->count());
@@ -92,12 +92,12 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $appeal = $this->appealOf($missed[1]);
         $reader = $this->reader();
 
-        $this->excuseThrough($missed[1], $this->decider())->assertStatus(200)->assertJsonPath('noShow.appeal', ['id' => $appeal->public_id, 'status' => 'granted']);
-        $this->readAppeal($appeal, $reader)->assertJsonPath('status', 'granted')->assertJsonPath('block.status', 'withdrawn');
+        $this->excuseThrough($missed[1], $this->decider())->assertStatus(200)->assertJsonPath('noShow.appeal', ['id' => $appeal->public_id, 'state' => 'granted']);
+        $this->readAppeal($appeal, $reader)->assertJsonPath('state', 'granted')->assertJsonPath('block.state', 'withdrawn');
         $this->clearThrough($missed[1], $this->decider())->assertStatus(200);
-        $this->readAppeal($appeal, $reader)->assertJsonPath('status', 'pending');
+        $this->readAppeal($appeal, $reader)->assertJsonPath('state', 'pending');
         $blocks = $this->blocksOf($person);
-        $this->declineAppeal($appeal, $this->decider())->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('declineReason', 'Nothing on record backs it.');
+        $this->declineAppeal($appeal, $this->decider())->assertStatus(200)->assertJsonPath('state', 'declined')->assertJsonPath('declineReason', 'Nothing on record backs it.');
         $this->declineAppeal($appeal, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'appealClosed')
             ->assertJsonPath('error.message', 'You can\'t decline this appeal, because it was already decided or withdrawn.');
         $this->assertSame($blocks, $this->blocksOf($person), 'A decline touches no block.');
@@ -107,14 +107,14 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $this->appeal($otherMissed[1], $this->signedIn(person: $other)[1])->assertStatus(201);
         $this->approve($otherBlock, $this->decider())->assertStatus(200);
         $this->end($otherBlock, $this->decider())->assertStatus(200);
-        $this->readAppeal($this->appealOf($otherMissed[1]), $this->reader())->assertJsonPath('status', 'granted');
+        $this->readAppeal($this->appealOf($otherMissed[1]), $this->reader())->assertJsonPath('state', 'granted');
 
         [$third, $thirdMissed] = $this->missedOne();
         $this->appeal($thirdMissed, $this->signedIn(person: $third)[1])->assertStatus(201);
         $session = $this->classOf($thirdMissed);
         $this->checkIn($session, $thirdMissed, $this->admin())->assertStatus(201);
         $this->workNoShows();
-        $this->readAppeal($this->appealOf($thirdMissed), $this->reader())->assertJsonPath('status', 'withdrawn');
+        $this->readAppeal($this->appealOf($thirdMissed), $this->reader())->assertJsonPath('state', 'withdrawn');
     }
 
     public function test_the_task_list_holds_an_appeal_while_it_waits(): void
@@ -167,7 +167,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $declined = $this->appealOf($other);
         $decider = $this->decider();
         $this->declineAppeal($declined, $decider, 'decline-'.$declined->public_id)->assertStatus(200);
-        $this->declineAppeal($declined, $decider, 'decline-'.$declined->public_id)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $this->declineAppeal($declined, $decider, 'decline-'.$declined->public_id)->assertStatus(200)->assertJsonPath('state', 'declined');
         $this->workAppealNotices();
         $told = $this->sentFor(NoShowAppealNotices::DECLINED, NoShowAppealNotices::DECLINED.'.'.$declined->public_id);
         $this->assertSame([$person->id], array_map(static fn (array $sent): ?int => $sent[0], $told));
@@ -183,7 +183,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $appeal = $this->appealOf($missed[1]);
         $history = '/api/v1/people/'.$person->public_id.'/noShows';
 
-        $this->callOperation('GET', '/api/v1/registrations/'.$missed[1]->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow.appeal', ['id' => $appeal->public_id, 'status' => 'pending']);
+        $this->callOperation('GET', '/api/v1/registrations/'.$missed[1]->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow.appeal', ['id' => $appeal->public_id, 'state' => 'pending']);
         $this->callOperation('GET', $history, headers: $this->reader())->assertStatus(200)->assertJsonPath('items.0.noShow.appeal.id', $appeal->public_id);
         $few = [$this->statements('GET', $history, $this->reader()), $this->statements('GET', '/api/v1/noShowAppeals/'.$appeal->public_id, $this->reader())];
         $this->missedOne($person);

@@ -105,7 +105,7 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
     public function test_a_registrations_cancel_redraws_the_list_the_seats_the_waiting_list_and_the_seats_held_and_never_the_form(): void
     {
         $this->signedInToManage();
-        $this->scriptPage([], ['seats' => ['limit' => 10, 'left' => 7, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
+        $this->scriptPage([], ['seats' => ['limit' => 10, 'left' => 7, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
         $this->api->respond('POST', '/api/v1/registrations/'.A::id('first').'/cancel', 200, ['registration' => [
             'id' => A::id('first'),
             'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'session' => ['id' => self::EVENT, 'etag' => '"r092605de33db1011e92f29bf1f9c0d47"', 'name' => 'Safety class one'], 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Recovery;
 
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
@@ -22,7 +22,7 @@ final readonly class RecoveryCaseView
     /**
      * @param  RecoveryCase  $case  The case.
      * @param  Person  $payer  Who pays for the thing.
-     * @param  RecoveryCaseStatus  $status  Where it stands.
+     * @param  RecoveryCaseState  $status  Where it stands.
      * @param  list<RecoveryCaseLineView>  $lines  Its lines, in the order they were added.
      * @param  list<Charge>  $charges  The charge that failed and every charge since that pays its lines, the oldest first.
      * @param  ?RecoveryHold  $hold  The hold in force: not released, and its day not passed; null for none.
@@ -35,7 +35,7 @@ final readonly class RecoveryCaseView
     public function __construct(
         public RecoveryCase $case,
         public Person $payer,
-        public RecoveryCaseStatus $status,
+        public RecoveryCaseState $status,
         public array $lines,
         public array $charges,
         public ?RecoveryHold $hold,

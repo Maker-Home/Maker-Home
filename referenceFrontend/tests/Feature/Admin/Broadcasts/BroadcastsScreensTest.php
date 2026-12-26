@@ -41,17 +41,17 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->respond('GET', '/api/v1/broadcasts', 200, A::list([
             self::broadcast(['id' => A::id('draft'), 'name' => 'Spring open house']),
-            self::broadcast(['id' => A::id('scheduled'), 'name' => 'Class news', 'status' => 'scheduled', 'sendAt' => A::MOMENT]),
+            self::broadcast(['id' => A::id('scheduled'), 'name' => 'Class news', 'state' => 'scheduled', 'sendAt' => A::MOMENT]),
             self::sending(['id' => A::id('sending'), 'name' => 'Shop closed']),
-            self::sending(['id' => A::id('canceled'), 'name' => 'Wrong date', 'status' => 'canceled', 'canceledAt' => A::MOMENT]),
-            self::broadcast(['id' => A::id('sent'), 'name' => 'Winter news', 'status' => 'sent', 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'finishedAt' => A::MOMENT,
+            self::sending(['id' => A::id('canceled'), 'name' => 'Wrong date', 'state' => 'canceled', 'canceledAt' => A::MOMENT]),
+            self::broadcast(['id' => A::id('sent'), 'name' => 'Winter news', 'state' => 'sent', 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'finishedAt' => A::MOMENT,
                 'sendOrderedBy' => A::personSummary('sender', 'Sample Sender'), 'recipientCounts' => null,
                 'results' => [self::results('email', 412, delivered: 400), self::results('text', 37, delivered: 30)]]),
         ], 'nextBroadcasts'));
         $this->api->respond('GET', '/api/v1/broadcasts', 200, A::list([]));
 
         $page = $this->get('/admin/broadcasts');
-        $filtered = $this->get('/admin/broadcasts?status=scheduled');
+        $filtered = $this->get('/admin/broadcasts?state=scheduled');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Broadcasts');
@@ -60,11 +60,11 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/broadcasts/'.A::id('draft').'?'.ListUrl::FIELD.'=%2Fadmin%2Fbroadcasts"', false);
         $page->assertSee('href="http://localhost/admin/broadcasts?cursor=nextBroadcasts"', false);
         $page->assertSee('data-mh-target="'.ListBar::TARGET.'"', false);
-        $this->assertMatchesRegularExpression('#data-testid="pill-status".*?<summary class="btn mh-btn--soft mh-pill">Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-state".*?<summary class="btn mh-btn--soft mh-pill">Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
         $page->assertDontSee('data-testid="broadcastChips"', false);
         $filtered->assertSee('>Status: Scheduled<', false);
         $filtered->assertSee('No broadcast is in this list.');
-        $this->assertSame(['status' => 'scheduled', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/broadcasts')[1]['query']);
+        $this->assertSame(['state' => 'scheduled', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/broadcasts')[1]['query']);
     }
 
     public function test_new_broadcast_is_drawn_disabled_for_a_person_who_may_only_read_broadcasts(): void
@@ -135,7 +135,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view']);
         $this->api->respond('GET', self::API, 200, self::broadcast());
-        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z']));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['state' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z']));
 
         $draft = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastHead');
         $scheduled = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastHead');
@@ -150,7 +150,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'announcementId' => A::id('notice')]));
-        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'announcementId' => A::id('notice')]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['state' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'announcementId' => A::id('notice')]));
 
         $draft = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $scheduled = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -173,8 +173,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_scheduled_broadcast_says_when_draws_its_fields_disabled_and_offers_cancel_send_where_save_would_stand(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'sendOrderedBy' => A::personSummary('sender', 'Sample Sender')]));
-        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'sent', 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'finishedAt' => A::MOMENT, 'recipientCounts' => null, 'results' => [self::results('email', 412, delivered: 400)]]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['state' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'sendOrderedBy' => A::personSummary('sender', 'Sample Sender')]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['state' => 'sent', 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'finishedAt' => A::MOMENT, 'recipientCounts' => null, 'results' => [self::results('email', 412, delivered: 400)]]));
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $sent = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -347,16 +347,16 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Winter news'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?state=draft');
 
         $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
 
         $head = InPlace::part($html, 'broadcastHead');
-        $this->assertStringContainsString('href="/admin/broadcasts?status=draft" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="/admin/broadcasts?state=draft" title="Back to the list" data-testid="back"', $head);
         $this->assertStringContainsString('href="'.url('/admin/broadcasts/'.A::id('newer')).'?'.$kept.'" rel="prev"', $head);
         $this->assertStringContainsString('href="'.url('/admin/broadcasts/'.A::id('older')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
-        $this->assertSame(['status' => 'draft'], $this->api->callsTo('GET', self::API.'/neighbors')[0]['query'], 'The read is asked with the list\'s status.');
+        $this->assertSame(['state' => 'draft'], $this->api->callsTo('GET', self::API.'/neighbors')[0]['query'], 'The read is asked with the list\'s status.');
         foreach (['/previews', '/tests', '/send', ''] as $press) {
             $this->assertStringContainsString('http://localhost'.self::PAGE.$press.'?'.$kept.'"', $head.InPlace::part($html, 'broadcastDetails'), 'Each press keeps the list: '.$press);
         }
@@ -504,7 +504,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL, 'America/New_York');
         $page = url(self::PAGE);
         $this->api->respond('POST', self::API.'/send', 202, self::sending());
-        $this->api->respond('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
+        $this->api->respond('POST', self::API.'/send', 202, self::broadcast(['state' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
         $this->api->respond('GET', self::API, 200, self::sending());
 
         $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
@@ -571,7 +571,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL, 'America/New_York');
         $this->api->respond('GET', self::API, 200, self::broadcast());
 
-        $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
+        $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::broadcast(['state' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
             ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later', 'etag' => self::TAG], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
 
         $again->assertRedirect(url(self::PAGE));
@@ -583,7 +583,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL, 'America/New_York');
         $this->api->respond('GET', self::API, 200, self::broadcast());
-        $this->api->respond('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
+        $this->api->respond('POST', self::API.'/send', 202, self::broadcast(['state' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
 
         $window = (string) $this->get(self::PAGE.'/send')->assertOk()->getContent();
         // Enter in a field presses the form's first submit button, which is Schedule.
@@ -630,9 +630,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $page = url(self::PAGE).'?'.self::kept();
         $this->api->respond('POST', self::API.'/cancelSend', 200, self::broadcast());
-        $this->api->respond('POST', self::API.'/cancelSend', 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
+        $this->api->respond('POST', self::API.'/cancelSend', 200, self::sending(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
         $this->api->respond('POST', self::API.'/cancelSend', 409, A::refusal('alreadySent', 'This send has finished.'));
-        $this->api->respond('GET', self::API, 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
+        $this->api->respond('GET', self::API, 200, self::sending(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
 
         $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $draft = session(AdminFeedback::DONE);
@@ -655,9 +655,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->respond('DELETE', self::API, 409, A::refusal('alreadySent', 'A broadcast with a test on record is kept.'));
         $this->api->fallback('GET', self::API, 200, self::broadcast());
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
-        $list = ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
+        $list = ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?state=draft');
 
-        $this->delete(self::PAGE.'?'.$list, ['etag' => self::TAG])->assertRedirect('/admin/broadcasts?status=draft')->assertSessionMissing(AdminFeedback::DONE);
+        $this->delete(self::PAGE.'?'.$list, ['etag' => self::TAG])->assertRedirect('/admin/broadcasts?state=draft')->assertSessionMissing(AdminFeedback::DONE);
         $this->delete(self::PAGE.'?'.self::kept(), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts'));
         $this->from(self::PAGE)->delete(self::PAGE.'?'.self::kept(), ['etag' => self::TAG])->assertRedirect(url(self::PAGE).'?'.self::kept());
         $html = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
@@ -676,7 +676,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             $location = $this->delete(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($from), ['etag' => self::TAG])->assertStatus(303)->headers->get('Location');
             $this->assertSame(url('/admin/broadcasts'), $location, $from);
         }
-        $this->delete(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?status=sent'), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts?status=sent'));
+        $this->delete(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?state=sent'), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts?state=sent'));
     }
 
     /**
@@ -728,7 +728,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => self::BROADCAST,
-            'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Spring open house', 'status' => 'draft', 'channels' => ['email'],
+            'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Spring open house', 'state' => 'draft', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six <sharp>.'], 'shortVersion' => ['body' => 'Open house tonight at six.'],
             'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members']], 'destinations' => [],
             'sendAt' => null, 'sendOrderedBy' => null, 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
@@ -746,7 +746,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     private static function sending(array $fields = []): array
     {
         return self::broadcast([
-            'status' => 'sending', 'channels' => ['email', 'text'], 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'recipientCounts' => null,
+            'state' => 'sending', 'channels' => ['email', 'text'], 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'recipientCounts' => null,
             'sendOrderedBy' => A::personSummary('sender', 'Sample Sender'),
             'results' => [
                 ['channel' => 'email', 'recipients' => 412, 'waiting' => 109, 'sent' => 300, 'delivered' => 290, 'bounced' => 4, 'complained' => 1, 'failed' => 3, 'unsubscribed' => 2],

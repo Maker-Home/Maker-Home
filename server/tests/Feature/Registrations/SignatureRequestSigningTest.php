@@ -34,7 +34,7 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
 
-        $signed = $this->sign($made, ['nameAsSigned' => 'Any Name Typed'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('id', $made->json('id'));
+        $signed = $this->sign($made, ['nameAsSigned' => 'Any Name Typed'])->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('id', $made->json('id'));
         $this->assertStringContainsString('no-store', (string) $signed->headers->get('Cache-Control'));
         $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->sole();
@@ -48,7 +48,7 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
 
         $this->assertSame('signatureRequestRefused', $this->sign($made)->assertStatus(422)->json('error.code'), 'Once.');
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->count());
-        $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('state', 'signed');
         $this->assertNotNull($this->read((string) $made->json('id'), null, $at['as'])->json('signedAt'));
     }
 
@@ -63,7 +63,7 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
         $this->sign($made, ['versionNumber' => $number])->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
         $this->sign($made, ['versionNumber' => $number + 5])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->sign($made, ['documentId' => $this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.documentId', 'Not the agreement this request asks.');
-        $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertJsonPath('agreement.versionNumber', $number + 1)->assertJsonPath('status', 'open');
+        $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertJsonPath('agreement.versionNumber', $number + 1)->assertJsonPath('state', 'open');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
     }
 

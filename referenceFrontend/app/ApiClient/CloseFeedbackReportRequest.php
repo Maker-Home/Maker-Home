@@ -12,10 +12,10 @@ final readonly class CloseFeedbackReportRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  FeedbackClose  $status  How it is closed.
+     * @param  FeedbackClose  $resolution  How it is closed.
      */
     public function __construct(
-        public FeedbackClose $status,
+        public FeedbackClose $resolution,
     ) {}
 
     /**
@@ -28,7 +28,7 @@ final readonly class CloseFeedbackReportRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            status: Decode::case(FeedbackClose::class, Decode::asString(Decode::field($data, 'status'))),
+            resolution: Decode::case(FeedbackClose::class, Decode::asString(Decode::field($data, 'resolution'))),
         );
     }
 
@@ -40,7 +40,7 @@ final readonly class CloseFeedbackReportRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['status'] = $this->status->value;
+        $fields['resolution'] = $this->resolution->value;
 
         return $fields;
     }

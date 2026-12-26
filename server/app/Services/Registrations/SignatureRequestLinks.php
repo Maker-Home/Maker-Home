@@ -6,7 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Registrations\SignatureRequestDelivery;
-use App\Enums\Registrations\SignatureRequestStatus;
+use App\Enums\Registrations\SignatureRequestState;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
@@ -84,6 +84,6 @@ final readonly class SignatureRequestLinks
     {
         $request = $this->requests->find($requestId);
 
-        return $request !== null && $request->delivery === SignatureRequestDelivery::Email && $this->requests->statusesOf([$request])[$request->id] === SignatureRequestStatus::Open;
+        return $request !== null && $request->delivery === SignatureRequestDelivery::Email && $this->requests->statusesOf([$request])[$request->id] === SignatureRequestState::Open;
     }
 }

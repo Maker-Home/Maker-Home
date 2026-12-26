@@ -6,7 +6,7 @@ namespace Tests\Feature\NoShows;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\Payment;
@@ -120,7 +120,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         }
 
         $this->assertStringNotContainsString('A write was run again after the database stopped it', $written, 'Neither write is run again.');
-        $declinedFirst = $this->fresh($block)->state === RegistrationBlockState::Declined;
+        $declinedFirst = $this->fresh($block)->state === RegistrationBlockDecision::Declined;
         $this->assertSame(['200', $declinedFirst ? '200' : '412'], array_map(static fn (string $answer): string => explode(' ', $answer, 2)[0], $answers), 'Both end: declined first, the excuse follows; excused first, the decline finds the block withdrawn since its read.');
         $this->assertSame($declinedFirst ? null : 'changedSinceRead', json_decode(explode(' ', $answers[1], 2)[1], true)['error']['code'] ?? null);
         $this->assertSame($declinedFirst ? 'declined' : 'withdrawn', $this->fresh($block)->state->value);

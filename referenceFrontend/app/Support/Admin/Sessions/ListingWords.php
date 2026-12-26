@@ -6,7 +6,7 @@ namespace App\Support\Admin\Sessions;
 
 use App\ApiClient\SessionListing;
 use App\ApiClient\SessionListingDue;
-use App\ApiClient\SessionListingStatus;
+use App\ApiClient\SessionListingState;
 use App\Enums\Tone;
 use App\Support\Admin\Words;
 
@@ -69,14 +69,14 @@ final class ListingWords
      */
     public static function status(SessionListing $listing): string
     {
-        return match ($listing->status) {
-            SessionListingStatus::Posted => 'Posted',
-            SessionListingStatus::Pending => 'Sending',
-            SessionListingStatus::Failed => 'Failed',
-            SessionListingStatus::Waiting => 'Waiting for you',
-            SessionListingStatus::Canceled => 'Canceled',
-            SessionListingStatus::NotPosted => $listing->posted ? 'Not posted yet' : 'Off',
-            default => Words::of($listing->status),
+        return match ($listing->state) {
+            SessionListingState::Posted => 'Posted',
+            SessionListingState::Pending => 'Sending',
+            SessionListingState::Failed => 'Failed',
+            SessionListingState::Waiting => 'Waiting for you',
+            SessionListingState::Canceled => 'Canceled',
+            SessionListingState::NotPosted => $listing->posted ? 'Not posted yet' : 'Off',
+            default => Words::of($listing->state),
         };
     }
 
@@ -87,10 +87,10 @@ final class ListingWords
      */
     public static function statusTone(SessionListing $listing): Tone
     {
-        return match ($listing->status) {
-            SessionListingStatus::Posted => Tone::Success,
-            SessionListingStatus::Failed => Tone::Danger,
-            SessionListingStatus::Waiting => Tone::Warning,
+        return match ($listing->state) {
+            SessionListingState::Posted => Tone::Success,
+            SessionListingState::Failed => Tone::Danger,
+            SessionListingState::Waiting => Tone::Warning,
             default => Tone::Neutral,
         };
     }

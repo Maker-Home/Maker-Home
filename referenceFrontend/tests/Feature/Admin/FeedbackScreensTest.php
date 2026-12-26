@@ -32,13 +32,13 @@ final class FeedbackScreensTest extends AdminScreenTestCase
      */
     private static function report(string $word, array $fields = []): array
     {
-        return ['id' => A::id($word), 'etag' => '"rFeedback0000000000000000000000000"', 'type' => 'bug', 'status' => 'new',
+        return ['id' => A::id($word), 'etag' => '"rFeedback0000000000000000000000000"', 'type' => 'bug', 'state' => 'new',
             'message' => "Save does <b>nothing</b>.\nSecond line.", 'sender' => A::personSummary('sender', 'Sample Sender'), 'receivedAt' => A::MOMENT,
             'release' => 'abc', 'url' => 'http://localhost/admin/sessions?tab=open', 'title' => 'Events', 'referrer' => null, 'widgetVersion' => '1.2.0',
             'openedAt' => A::MOMENT, 'sentAt' => A::MOMENT, 'pageRelease' => null,
             'client' => ['userAgent' => 'Mozilla/5.0 Test', 'language' => 'en-US', 'timeZone' => 'America/New_York', 'viewport' => ['width' => 1440, 'height' => 812], 'screen' => null, 'pixelRatio' => 1.0, 'online' => true, 'touch' => false],
             'errors' => [['type' => 'consoleError', 'message' => 'TypeError: <script>x</script>', 'source' => null, 'line' => null, 'column' => null, 'stack' => 'at f (app.js:1:1)', 'at' => A::MOMENT, 'count' => 2, 'page' => null]],
-            'requests' => [['url' => 'http://localhost/admin/sessions', 'status' => 500, 'durationMs' => 412, 'at' => A::MOMENT, 'page' => null]],
+            'requests' => [['url' => 'http://localhost/admin/sessions', 'httpStatus' => 500, 'durationMs' => 412, 'at' => A::MOMENT, 'page' => null]],
             'pages' => [], 'screenshot' => ['mediaType' => 'image/png', 'sizeBytes' => 2048, 'size' => null, 'durationMs' => null, 'surface' => 'browser'],
             'video' => null, 'closedAt' => null, ...$fields];
     }
@@ -63,16 +63,16 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::WORKING);
         $this->api->respond('GET', '/api/v1/feedbackReports', 200, A::list([self::report('first')]));
 
-        $this->get('/admin/feedback')->assertRedirect(url('/admin/feedback/reports').'?status=new&view=built-in-new');
-        $page = $this->get('/admin/feedback/reports?status=new&view=built-in-new');
+        $this->get('/admin/feedback')->assertRedirect(url('/admin/feedback/reports').'?state=new&view=built-in-new');
+        $page = $this->get('/admin/feedback/reports?state=new&view=built-in-new');
 
         self::assertAdminPage($page);
         self::assertMenuEntryIn($page, 'Feedback', 'Sys Settings');
         $page->assertSeeInOrder(['Message', 'Type', 'Status', 'Page', 'Sender', 'Received', 'Save does &lt;b&gt;nothing&lt;/b&gt;. Second line.', 'Bug', 'New', 'Events', 'Sample Sender'], false);
-        $this->assertSame(['status' => 'new', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/feedbackReports')[0]['query']);
-        $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('first')).'?'.ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new'), (string) $page->getContent(), 'A row leads to its report with the list\'s address.');
+        $this->assertSame(['state' => 'new', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/feedbackReports')[0]['query']);
+        $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('first')).'?'.ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?state=new'), (string) $page->getContent(), 'A row leads to its report with the list\'s address.');
         $bar = InPlace::part((string) $page->getContent(), ListBar::PART);
-        foreach (['type', 'status', 'page', 'senderId'] as $field) {
+        foreach (['type', 'state', 'page', 'senderId'] as $field) {
             $this->assertStringContainsString('data-testid="pill-'.$field.'"', $bar);
         }
     }
@@ -151,11 +151,11 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
         $sender = A::id('sender');
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?type=bug&status=new&page=sessions&senderId='.$sender);
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?type=bug&state=new&page=sessions&senderId='.$sender);
 
         $head = InPlace::part((string) $this->get('/admin/feedback/reports/'.A::id('first').'?'.$kept)->assertOk()->getContent(), 'reportHead');
 
-        $this->assertSame(['type' => 'bug', 'status' => 'new', 'page' => 'sessions', 'senderId' => $sender], $this->api->callsTo('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors')[0]['query'], 'The read is asked under the list\'s filters.');
+        $this->assertSame(['type' => 'bug', 'state' => 'new', 'page' => 'sessions', 'senderId' => $sender], $this->api->callsTo('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors')[0]['query'], 'The read is asked under the list\'s filters.');
         $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('newer')).'?'.$kept.'" rel="prev"', $head);
         $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('older')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
@@ -166,24 +166,24 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_done_declined_and_reopen_act_in_place_and_delete_goes_on_to_where_the_page_was_opened_from(): void
     {
         $this->signInHolding(self::WORKING);
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?state=new');
         $page = url('/admin/feedback/reports/'.A::id('first'));
-        $this->api->respond('POST', '/api/v1/feedbackReports/'.A::id('first').'/close', 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
-        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/feedbackReports/'.A::id('first').'/close', 200, self::report('first', ['state' => 'done', 'closedAt' => A::MOMENT]));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first', ['state' => 'done', 'closedAt' => A::MOMENT]));
         $this->api->respond('POST', '/api/v1/feedbackReports/'.A::id('first').'/reopen', 200, self::report('first'));
         $this->api->respond('DELETE', '/api/v1/feedbackReports/'.A::id('first'), 204);
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
 
-        $this->call('POST', $page.'/close?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"', 'status' => 'done', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowFeedbackReport::PARTS, $page.'?'.$kept))
+        $this->call('POST', $page.'/close?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"', 'resolution' => 'done', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowFeedbackReport::PARTS, $page.'?'.$kept))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'?'.$kept);
         $closed = (string) $this->get($page.'?'.$kept, InPlace::read(ShowFeedbackReport::PARTS))->assertOk()->getContent();
         $this->call('POST', $page.'/reopen?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowFeedbackReport::PARTS, $page.'?'.$kept))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'?'.$kept);
-        $this->call('DELETE', $page.'?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports?status=new'));
+        $this->call('DELETE', $page.'?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports?state=new'));
         $this->call('DELETE', $page.'?'.ListUrl::FIELD.'='.rawurlencode('https://elsewhere.example/admin/people'), ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports'));
 
         $close = $this->api->callsTo('POST', '/api/v1/feedbackReports/'.A::id('first').'/close')[0];
-        $this->assertSame(['status' => 'done'], $close['body']);
+        $this->assertSame(['resolution' => 'done'], $close['body']);
         $this->assertSame('"rFeedback0000000000000000000000000"', $close['headers']['If-Match']);
         $this->assertSame(str_repeat('a', 32), $close['headers']['Idempotency-Key']);
         $head = InPlace::part($closed, 'reportHead');
@@ -198,7 +198,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_a_refused_delete_goes_back_to_the_report_keeping_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::WORKING);
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?state=new');
         $page = url('/admin/feedback/reports/'.A::id('first'));
         $this->api->respond('DELETE', '/api/v1/feedbackReports/'.A::id('first'), 412, A::refusal('changedSinceRead', 'Someone changed this report since you opened it.'));
 

@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\SuspensionRepository;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
 use App\Http\Middleware\ResolveInputIds;
@@ -432,7 +432,7 @@ final class FamilyRegisteringTest extends WalkInsTestCase
     {
         $registration = $this->registrations->registered($this->openClass(seats: 5, nonmember: 0, member: 0), $person)->registrations[0];
         $now = CarbonImmutable::now()->startOfSecond();
-        $values = ['person_id' => $person->id, 'registration_id' => $registration->id, 'state' => RegistrationBlockState::Approved, 'decided_by_person_id' => $this->people->withSignIn()->id,
+        $values = ['person_id' => $person->id, 'registration_id' => $registration->id, 'state' => RegistrationBlockDecision::Approved, 'decided_by_person_id' => $this->people->withSignIn()->id,
             'decided_at' => $now, 'days' => 5, 'starts_at' => $now->subHour(), 'ends_at' => $now->addDays(5)];
 
         return DB::transaction(static function () use ($values): RegistrationBlock {

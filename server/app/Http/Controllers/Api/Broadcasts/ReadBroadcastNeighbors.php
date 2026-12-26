@@ -35,7 +35,7 @@ final readonly class ReadBroadcastNeighbors
      */
     public function __invoke(ReadBroadcastNeighborsRequest $request, Broadcast $broadcastId): ListNeighbors
     {
-        $neighbors = $this->broadcasts->neighbors($broadcastId, $request->status());
+        $neighbors = $this->broadcasts->neighbors($broadcastId, $request->state());
 
         return ListNeighbors::of($neighbors->map(static fn (Broadcast $neighbor): ListNeighbor => new ListNeighbor($neighbor->publicId(), $neighbor->name)));
     }

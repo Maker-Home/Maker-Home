@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Announcements;
 
-use App\ApiClient\AnnouncementStatus;
+use App\ApiClient\AnnouncementState;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Broadcast;
 use App\ApiClient\Refusal;
@@ -91,9 +91,9 @@ final readonly class ShowAnnouncement
             return $this->pages->refusedPage($announcement, 'readAnnouncement', self::TITLE);
         }
         $broadcast = $announcement->broadcastId === null || ! $this->person->mayCall('readBroadcast') ? null : $this->pool->readBroadcast($announcement->broadcastId)->answer();
-        $ended = $announcement->status === AnnouncementStatus::Ended;
+        $ended = $announcement->state === AnnouncementState::Ended;
         $mayChange = $this->person->mayCall('changeAnnouncement');
-        $startEditable = $announcement->status === AnnouncementStatus::Scheduled;
+        $startEditable = $announcement->state === AnnouncementState::Scheduled;
 
         return new Response($this->views->make('admin.announcements.show', [
             'announcement' => $announcement,

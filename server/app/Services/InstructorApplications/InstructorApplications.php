@@ -10,7 +10,7 @@ use App\Contracts\Sessions\ProgramInstructorList;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
-use App\Enums\InstructorApplications\InstructorApplicationStatus;
+use App\Enums\InstructorApplications\InstructorApplicationState;
 use App\Enums\Sessions\ProgramAudience;
 use App\Http\Middleware\ResolveInputIds;
 use App\Models\InstructorApplications\InstructorApplication;
@@ -367,7 +367,7 @@ final readonly class InstructorApplications
      */
     private static function ended(InstructorApplication $application, string $act): Refusal
     {
-        $status = InstructorApplicationStatus::of($application->ended_as)->value;
+        $status = InstructorApplicationState::of($application->ended_as)->value;
 
         return new Refusal(RefusalCode::ApplicationEnded, "You can't {$act} this application. It was {$status} already.", 'The application ended already.');
     }

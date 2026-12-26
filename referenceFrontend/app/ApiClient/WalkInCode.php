@@ -19,7 +19,7 @@ final readonly class WalkInCode
      * @param  string  $sessionId  The session it lets a person into.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $expiresAt  When it runs out.
-     * @param  WalkInCodeStatus|string  $status  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
+     * @param  WalkInCodeState|string  $state  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
      * @param  string|null  $secret  Its secret, 256 random bits, which with its id is the credential a person registers with: given only by the press that made it, and left out of every other answer.
      * @param  PersonReference|null  $createdBy  The instructor who made it: in a list of a session's codes alone, and left out to a caller not signed in.
      * @param  list<WalkInCodeRegistration>|null  $registrations  The confirmed registrations made with it, a person's and those of the people they registered with them, in the order made: each one the roster names to the caller, and none before the code is used. In a list of a session's codes alone.
@@ -35,7 +35,7 @@ final readonly class WalkInCode
         public string $sessionId,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $expiresAt,
-        public WalkInCodeStatus|string $status,
+        public WalkInCodeState|string $state,
         public ?string $secret,
         public ?PersonReference $createdBy,
         public ?array $registrations,
@@ -61,7 +61,7 @@ final readonly class WalkInCode
             sessionId: Decode::asString(Decode::field($data, 'sessionId')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
-            status: Decode::caseOrValue(WalkInCodeStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(WalkInCodeState::class, Decode::asString(Decode::field($data, 'state'))),
             secret: ($data['secret'] ?? null) === null ? null : Decode::asString($data['secret'] ?? null),
             createdBy: ($data['createdBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['createdBy'] ?? null)),
             registrations: ($data['registrations'] ?? null) === null ? null : array_map(static fn (mixed $item): WalkInCodeRegistration => WalkInCodeRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['registrations'] ?? null)),
@@ -86,7 +86,7 @@ final readonly class WalkInCode
         $fields['sessionId'] = $this->sessionId;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['expiresAt'] = Decode::moment($this->expiresAt);
-        $fields['status'] = ($this->status instanceof WalkInCodeStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof WalkInCodeState ? $this->state->value : $this->state);
         $fields['secret'] = $this->secret;
         $fields['createdBy'] = $this->createdBy === null ? null : $this->createdBy->toArray();
         $fields['registrations'] = $this->registrations === null ? null : array_map(static fn (WalkInCodeRegistration $item): array => $item->toArray(), $this->registrations);

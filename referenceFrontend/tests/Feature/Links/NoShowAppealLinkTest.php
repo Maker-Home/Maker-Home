@@ -123,7 +123,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false)->assertSeeText(self::NOT_WORKING)->assertSee('href="http://localhost/sign-in?returnTo=%2Fportal%2Fregistrations"', false);
 
         $this->holdToken();
-        $this->scriptPage(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r070c15b6482b087293be7c835c873ea2"', 'status' => 'pending']]);
+        $this->scriptPage(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r070c15b6482b087293be7c835c873ea2"', 'state' => 'pending']]);
         $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false);
     }
 
@@ -195,7 +195,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
             'id' => A::id('appeal'),
             'etag' => '"r070c15b6482b087293be7c835c873ea2"', 'person' => A::personSummary('signedIn', 'Sample Member'),
             'registration' => ['id' => A::id('missed'), 'etag' => '"r655426dd4c0cc389d880ecd084341554"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"rcde5bc0f7b1e2882c06348cb7a29b579"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
-            'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
+            'state' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }
 

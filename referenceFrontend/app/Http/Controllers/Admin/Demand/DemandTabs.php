@@ -30,7 +30,7 @@ final readonly class DemandTabs
     public const string PROGRAM = 'programId';
 
     /** The address's field of the status, on the lists of the requests, the offers and the applications. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /** The fields of a tab's address a row's press keeps, so the list redrawn in place shows the rows it showed. */
     private const array KEPT = [self::PROGRAM, OffersList::CLASS_FIELD, self::STATUS, ListDeclaration::VIEW, ListDeclaration::CURSOR];

@@ -156,7 +156,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertCount(3, $lines);
         $last = $lines[2];
         $this->assertSame([PersonEarningType::Correction, 0, $pay->id, 'A refund of $10.00 came after this was set.', 1500], [$last->type, $last->amount, $last->corrects_earning_id, $last->reason, $last->fees_collected]);
-        $this->assertSame('waiting', $this->listedLine($session, $last)['status'], 'It comes before the treasurer again.');
+        $this->assertSame('waiting', $this->listedLine($session, $last)['state'], 'It comes before the treasurer again.');
 
         $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($session->public_id), 'A second run adds none.');
         $this->assertCount(3, $this->earningsOf($session)[$teacher->id]);
@@ -174,7 +174,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertSame([$teacher->id => 3000], $this->totalsOf($session));
         $lines = $this->earningsOf($session)[$teacher->id];
         $this->assertCount(3, $lines);
-        $this->assertSame([0, 'waiting'], [$lines[2]->amount, $this->listedLine($session, $lines[2])['status']]);
+        $this->assertSame([0, 'waiting'], [$lines[2]->amount, $this->listedLine($session, $lines[2])['state']]);
     }
 
     public function test_after_a_refund_an_instructor_not_set_is_worked_out_again_and_one_set_beside_them_is_not(): void

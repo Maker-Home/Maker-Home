@@ -49,7 +49,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $held = $this->registered($this->aClass(40), $person);
         $as = [...$this->decider(), 'Idempotency-Key' => 'approve-'.$block->public_id];
         $waiting = $this->read($block, $as)->assertStatus(200);
-        $this->assertSame(['pending', 2, 30], [$waiting->json('status'), $waiting->json('noShowCount'), $waiting->json('days')]);
+        $this->assertSame(['pending', 2, 30], [$waiting->json('state'), $waiting->json('noShowCount'), $waiting->json('days')]);
         $this->assertSame(self::iso($this->dayStartAfter(30)), $waiting->json('endsAt'), 'While it waits, what an approval would write now.');
 
         $approved = $this->approve($block, $as)->assertStatus(200);
@@ -57,7 +57,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->workNoShows();
 
         $this->assertSame($approved->json(), $repeat->json(), 'A repeat answers the first approval.');
-        $this->assertSame(['active', 30, self::iso($this->dayStartAfter(30))], [$approved->json('status'), $approved->json('days'), $approved->json('endsAt')]);
+        $this->assertSame(['active', 30, self::iso($this->dayStartAfter(30))], [$approved->json('state'), $approved->json('days'), $approved->json('endsAt')]);
         $stored = $this->fresh($block);
         $this->assertSame(['approved', 30], [$stored->state->value, $stored->days]);
         $this->assertTrue($stored->ends_at?->equalTo($this->dayStartAfter(30)));
@@ -98,7 +98,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->workNoShows();
 
         $this->assertSame('withdrawn', $this->fresh($block)->state->value, 'The withdrawal the approval found stands.');
-        $this->assertSame('withdrawn', $this->read($block, $this->reader())->assertStatus(200)->json('status'));
+        $this->assertSame('withdrawn', $this->read($block, $this->reader())->assertStatus(200)->json('state'));
         $this->assertNull($this->app->make(NoShowsTaskList::class)->find($block->publicId()));
         $before = $this->fresh($block)->updated_at;
 
@@ -113,7 +113,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         [$person, $block, $missed] = $this->waitingBlock(classes: 3);
         [$admin, $as] = $this->signedIn([Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
-        $this->decline($block, $as)->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('declineReason', 'Called ahead both times.')
+        $this->decline($block, $as)->assertStatus(200)->assertJsonPath('state', 'declined')->assertJsonPath('declineReason', 'Called ahead both times.')
             ->assertJsonPath('decidedBy.id', $admin->public_id)->assertJsonPath('days', null)->assertJsonPath('endsAt', null);
         $this->workNoShows();
 
@@ -134,7 +134,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->end($block, $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
         $this->workNoShows();
 
-        $this->assertSame(['ended', $admin->public_id, 'Spoke with them; it will not happen again.', self::iso(CarbonImmutable::now())], [$ended->json('status'), $ended->json('endedBy.id'), $ended->json('endReason'), $ended->json('endsAt')]);
+        $this->assertSame(['ended', $admin->public_id, 'Spoke with them; it will not happen again.', self::iso(CarbonImmutable::now())], [$ended->json('state'), $ended->json('endedBy.id'), $ended->json('endReason'), $ended->json('endsAt')]);
         $this->assertNotNull($this->fresh($block)->end_announced_at);
         $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::ENDED_EARLY]]], ApiTestCase::withoutTags($this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block)));
         $this->assertSame(1, $this->hooksOfBlock('registrationBlock.ended', $block));
@@ -166,7 +166,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $again = $this->stored(RegistrationBlock::class)->where('person_id', $person->id)->where('state', 'pending')->sole();
         $this->approve($again, $as)->assertStatus(200);
         $this->excuseThrough($missed[1], $as)->assertStatus(200);
-        $this->assertSame('active', $this->read($again, $this->reader())->assertStatus(200)->json('status'), 'An excuse ends no approved block.');
+        $this->assertSame('active', $this->read($again, $this->reader())->assertStatus(200)->json('state'), 'An excuse ends no approved block.');
 
         $this->excuseThrough($attended, $as)->assertStatus(422)->assertJsonPath('error.code', 'notANoShow')
             ->assertJsonPath('error.message', 'You can\'t excuse this registration, because it isn\'t a no-show.');
@@ -220,7 +220,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->assertSame([[$person->id, ['why' => RegistrationBlockNotices::RAN_OUT]]], ApiTestCase::withoutTags($this->noticesOfBlock(RegistrationBlockNotices::ENDED, $block)));
         $this->assertSame(1, $this->hooksOfBlock('registrationBlock.ended', $block));
         $this->assertNotNull($this->fresh($block)->end_announced_at);
-        $this->assertSame('ended', $this->read($block, $this->reader())->json('status'));
+        $this->assertSame('ended', $this->read($block, $this->reader())->json('state'));
     }
 
     /**

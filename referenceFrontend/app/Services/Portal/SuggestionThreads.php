@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\SessionRequest;
 use App\ApiClient\SessionRequestMessage;
-use App\ApiClient\SessionRequestStatus;
+use App\ApiClient\SessionRequestState;
 
 /**
  * A class suggestion and its thread of messages (EVT-17, EVT-46), read through `listSessionRequests` and
@@ -67,6 +67,6 @@ final readonly class SuggestionThreads
     /** Whether a suggestion takes a new message: it names an area and is open. */
     public static function open(SessionRequest $suggestion): bool
     {
-        return $suggestion->suggestion?->area !== null && $suggestion->status === SessionRequestStatus::Open;
+        return $suggestion->suggestion?->area !== null && $suggestion->state === SessionRequestState::Open;
     }
 }

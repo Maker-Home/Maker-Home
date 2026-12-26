@@ -66,7 +66,7 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         $this->assertNull($this->applicationRecord($id)->ended_as, 'It stays open.');
         $this->assertSame(0, $this->holdings($decider, $program));
 
-        $this->accept($id, $asOther)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $asOther)->assertStatus(200)->assertJsonPath('state', 'accepted');
         $this->assertSame(1, $this->holdings($decider, $program));
     }
 
@@ -86,7 +86,7 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         $this->accept($id, $asLimited)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->assertNull($this->applicationRecord($id)->ended_as, 'It stays open.');
 
-        $this->accept($id, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $asAdmin)->assertStatus(200)->assertJsonPath('state', 'accepted');
         $this->assertSame(1, $this->holdings($applicant, $program));
     }
 

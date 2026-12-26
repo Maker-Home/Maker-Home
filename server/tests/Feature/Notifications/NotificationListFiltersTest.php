@@ -43,7 +43,7 @@ final class NotificationListFiltersTest extends NotificationsTestCase
         DB::transaction(fn (): true|Refusal => $this->switches->set($on, true));
         [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
 
-        $items = $this->listed('status=on', $as);
+        $items = $this->listed('enabled=on', $as);
 
         $this->assertContains($on->key, array_column($items, 'key'));
         $this->assertNotContains($off->key, array_column($items, 'key'));
@@ -59,7 +59,7 @@ final class NotificationListFiltersTest extends NotificationsTestCase
         $declared = $this->declareNotification();
         [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
 
-        $items = $this->listed('status=always', $as);
+        $items = $this->listed('enabled=always', $as);
 
         $expected = array_values(array_map(static fn (NotificationEntry $entry): string => $entry->key, array_filter($this->app->make(NotificationCatalogue::class)->all(), static fn (NotificationEntry $entry): bool => $entry->alwaysEnabled)));
         $this->assertSame($expected, array_column($items, 'key'));
@@ -87,11 +87,11 @@ final class NotificationListFiltersTest extends NotificationsTestCase
 
         $expected = [$entry->key, $other->key];
         sort($expected);
-        $this->assertSame($expected, $this->sortedKeys($this->listed('search=wombatreport&status=off', $as)));
-        $this->assertSame([$entry->key], array_column($this->listed('search=wombatreport&status=off&group=membershipAndAccount', $as), 'key'));
-        $this->assertSame([], $this->listed('search=wombatreport&status=on', $as));
+        $this->assertSame($expected, $this->sortedKeys($this->listed('search=wombatreport&enabled=off', $as)));
+        $this->assertSame([$entry->key], array_column($this->listed('search=wombatreport&enabled=off&group=membershipAndAccount', $as), 'key'));
+        $this->assertSame([], $this->listed('search=wombatreport&enabled=on', $as));
         DB::transaction(fn (): true|Refusal => $this->switches->set($entry, true));
-        $this->assertSame([$entry->key], array_column($this->listed('search=wombatreport&status='.urlencode('on,always'), $as), 'key'));
+        $this->assertSame([$entry->key], array_column($this->listed('search=wombatreport&enabled='.urlencode('on,always'), $as), 'key'));
     }
 
     public function test_a_cursor_given_under_one_set_of_filters_is_refused_under_another(): void
@@ -99,14 +99,14 @@ final class NotificationListFiltersTest extends NotificationsTestCase
         $this->declareWithSubject('Numbatnews for {name}');
         $this->declareWithSubject('Numbatnews for {name}');
         [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
-        $first = $this->callOperation('GET', '/api/v1/notifications?limit=1&search=numbatnews&status=off', headers: $as)->assertStatus(200);
+        $first = $this->callOperation('GET', '/api/v1/notifications?limit=1&search=numbatnews&enabled=off', headers: $as)->assertStatus(200);
         $cursor = urlencode((string) $first->json('nextCursor'));
 
-        $this->callOperation('GET', '/api/v1/notifications?limit=1&search=numbatnews&status=off&cursor='.$cursor, headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
-        foreach (['search=numbatnews&status=on', 'search=numbatnews', 'status=off', 'search=numbatnews&status=off&group=security'] as $other) {
+        $this->callOperation('GET', '/api/v1/notifications?limit=1&search=numbatnews&enabled=off&cursor='.$cursor, headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
+        foreach (['search=numbatnews&enabled=on', 'search=numbatnews', 'enabled=off', 'search=numbatnews&enabled=off&group=security'] as $other) {
             $this->callOperation('GET', '/api/v1/notifications?limit=1&'.$other.'&cursor='.$cursor, headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         }
-        $this->callOperation('GET', '/api/v1/notifications?status=sometimes', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
+        $this->callOperation('GET', '/api/v1/notifications?enabled=sometimes', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['enabled']]]);
     }
 
     /**

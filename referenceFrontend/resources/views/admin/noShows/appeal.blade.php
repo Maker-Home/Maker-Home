@@ -11,8 +11,8 @@
     page's notice; a row's Excuse of the no-show appealed shares Excuse's form, and every other row's refusal is
     drawn at the history's top.
 --}}
-@use('App\ApiClient\NoShowAppealStatus')
-@use('App\ApiClient\RegistrationBlockStatus')
+@use('App\ApiClient\NoShowAppealState')
+@use('App\ApiClient\RegistrationBlockState')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\Lists\ListUrl')
@@ -21,10 +21,10 @@
 @php
     $from = [NoShowForms::FROM_APPEAL => $appeal->id];
     $registration = $appeal->registration;
-    $waits = $appeal->status === NoShowAppealStatus::Pending;
-    $blockHolds = $appeal->block !== null && $appeal->block->status === RegistrationBlockStatus::Active;
+    $waits = $appeal->state === NoShowAppealState::Pending;
+    $blockHolds = $appeal->block !== null && $appeal->block->state === RegistrationBlockState::Active;
     $title = 'Appeal: '.$appeal->person->name;
-    $tone = NoShowWords::appealTone($appeal->status);
+    $tone = NoShowWords::appealTone($appeal->state);
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
@@ -32,7 +32,7 @@
     </x-slot:scripts>
     <x-record-head :title="$title" :steps="$steps" part="appealHead" :tone="$tone" :sections="['appealSection' => 'Appeal', 'appealHistorySection' => 'History']">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="appealStatusMark">{{ NoShowWords::appealStatus($appeal->status) }}</x-status>
+            <x-status :tone="$tone" data-testid="appealStatusMark">{{ NoShowWords::appealStatus($appeal->state) }}</x-status>
         </x-slot:line>
         @if ($waits)
             <x-slot:actions>
@@ -106,8 +106,8 @@
                     <div class="mh-fact">
                         <dt class="mh-fact__label">Status</dt>
                         <dd class="mh-fact__value" data-testid="appealStatus">
-                            {{ NoShowWords::appealStatus($appeal->status) }}
-                            @if ($appeal->status === NoShowAppealStatus::Declined && ($appeal->declinedBy !== null || $appeal->declineReason !== null))
+                            {{ NoShowWords::appealStatus($appeal->state) }}
+                            @if ($appeal->state === NoShowAppealState::Declined && ($appeal->declinedBy !== null || $appeal->declineReason !== null))
                                 <div class="text-secondary small" data-testid="appealDeclined">@if ($appeal->declinedBy !== null)By {{ $appeal->declinedBy->name }}@if ($appeal->declinedAt !== null) on {{ NoShowWords::day($appeal->declinedAt, $zone) }}@endif. @endif{{ $appeal->declineReason }}</div>
                             @endif
                         </dd>

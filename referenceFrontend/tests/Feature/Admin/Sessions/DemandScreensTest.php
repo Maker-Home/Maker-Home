@@ -85,7 +85,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         return [
             'id' => self::REQUEST,
             'etag' => '"rd654420d2a3f4c628c5b7c103b3f5c38"', 'person' => A::personSummary('asker', 'Sample Asker'), 'program' => ['id' => self::PROGRAM, 'etag' => '"r55c5147669406a8534db06a27e0bc906"', 'name' => 'Sample program'],
-            'suggestion' => null, 'weekdays' => ['saturday', 'monday'], 'timesOfDay' => ['evening'], 'status' => 'open', 'session' => null,
+            'suggestion' => null, 'weekdays' => ['saturday', 'monday'], 'timesOfDay' => ['evening'], 'state' => 'open', 'session' => null,
             'createdAt' => self::at('-3 days'), 'endedAt' => null, 'messageCount' => 0, ...$fields,
         ];
     }
@@ -123,7 +123,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         return [
             'id' => self::PROGRAM_OFFER,
             'etag' => '"rfdbada9716467271f13aba74356ebc9a"', 'person' => A::personSummary('teacher', 'Sample Teacher'), 'program' => ['id' => self::PROGRAM, 'etag' => '"r55c5147669406a8534db06a27e0bc906"', 'name' => 'Sample program'],
-            'session' => null, 'starts' => [self::at('+10 days'), self::at('+17 days')], 'note' => 'Evenings suit me.', 'status' => 'open',
+            'session' => null, 'starts' => [self::at('+10 days'), self::at('+17 days')], 'note' => 'Evenings suit me.', 'state' => 'open',
             'createdAt' => self::at('-1 day'), 'endedAt' => null, ...$fields,
         ];
     }
@@ -149,7 +149,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         return [
             'id' => self::APPLICATION,
             'etag' => '"r3410f8af538b913e14668a4ba7c3b873"', 'person' => A::personSummary('applicant', 'Sample Applicant'), 'program' => ['id' => self::PROGRAM, 'etag' => '"r55c5147669406a8534db06a27e0bc906"', 'name' => 'Sample program'],
-            'note' => 'I run the lathe at home.', 'status' => 'open', 'createdAt' => self::at('-2 days'), 'endedAt' => null, ...$fields,
+            'note' => 'I run the lathe at home.', 'state' => 'open', 'createdAt' => self::at('-2 days'), 'endedAt' => null, ...$fields,
         ];
     }
 
@@ -191,11 +191,11 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $page->assertSeeTextInOrder(['Sample program', '5', 'Saturday 4, Sunday 3', 'Evening 5', '3', '4', '1', self::shown(self::at('-40 days')), 'Safety class one', 'Needs a teacher', 'Unmet demand', '2 of 3 recent classes had a waitlist', 'Schedule a class',
             'Quiet program', '0', 'Never', 'None', 'Schedule a class', 'Open program', 'Any day', 'Any time']);
         $page->assertDontSeeText('Needs more instructors');
-        $page->assertSee('href="http://localhost/admin/demand/requests?programId='.self::PROGRAM.'&amp;status=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="interested">5</a>', false);
-        $page->assertSee('href="http://localhost/admin/demand/offers?programId='.self::PROGRAM.'&amp;status=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="offers">1</a>', false);
+        $page->assertSee('href="http://localhost/admin/demand/requests?programId='.self::PROGRAM.'&amp;state=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="interested">5</a>', false);
+        $page->assertSee('href="http://localhost/admin/demand/offers?programId='.self::PROGRAM.'&amp;state=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="offers">1</a>', false);
         $page->assertSee('href="http://localhost/admin/sessions/new?program='.self::PROGRAM.'" data-testid="scheduleClass">Schedule a class</a>', false);
         $page->assertSee('href="http://localhost/admin/sessions/'.self::EVENT.'">Safety class one</a>', false);
-        $page->assertSee('href="http://localhost/admin/demand/offers?status=open&amp;view=built-in-open"', false)->assertDontSee('href="http://localhost/admin/demand/requests"', false);
+        $page->assertSee('href="http://localhost/admin/demand/offers?state=open&amp;view=built-in-open"', false)->assertDontSee('href="http://localhost/admin/demand/requests"', false);
     }
 
     public function test_while_the_setting_is_off_the_demand_tab_and_a_programs_card_draw_no_expiring_certifications(): void
@@ -356,11 +356,11 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'demand' => self::demand(['weekdays' => ['monday' => 2, 'saturday' => 1]])]);
         $this->api->respond('GET', '/api/v1/sessionRequests', 200, A::list([self::asked(), array_diff_key(self::asked(['id' => 'Requst02', 'etag' => '"rfd4a6a10786506b62a479e146e26f289"', 'weekdays' => [], 'timesOfDay' => []]), ['person' => true])]));
 
-        $page = $this->get('/admin/demand/requests?programId='.self::PROGRAM.'&status=open');
+        $page = $this->get('/admin/demand/requests?programId='.self::PROGRAM.'&state=open');
 
         self::assertAdminPage($page);
         $query = $this->api->callsTo('GET', '/api/v1/sessionRequests')[0]['query'];
-        $this->assertSame(['programId' => self::PROGRAM, 'status' => 'open', 'suggestion' => 'false', 'returnTotalSize' => 'true'], $query);
+        $this->assertSame(['programId' => self::PROGRAM, 'state' => 'open', 'suggestion' => 'false', 'returnTotalSize' => 'true'], $query);
         $page->assertSeeTextInOrder(['People interested in Sample program', 'All programs', 'Days', 'Monday 2, Tuesday 0, Wednesday 0, Thursday 0, Friday 0, Saturday 1, Sunday 0',
             'Times', 'Morning 0, Afternoon 0, Evening 5', 'Schedule a class', 'Person', 'Days', 'Times', 'Since',
             'Sample Asker', 'Monday, Saturday', 'Evening', self::shown(self::at('-3 days')), 'Close', 'Any day', 'Any time']);
@@ -459,10 +459,10 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView]);
         $this->api->respond('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
 
-        $page = $this->get('/admin/demand/offers?status=open');
+        $page = $this->get('/admin/demand/offers?state=open');
 
         self::assertAdminPage($page);
-        $this->assertSame(['status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/teachingOffers')[0]['query']);
+        $this->assertSame(['state' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/teachingOffers')[0]['query']);
         $page->assertSee('id="offer-'.self::PROGRAM_OFFER.'"', false)->assertSee('id="offer-'.self::CLASS_OFFER.'"', false);
         $page->assertSeeTextInOrder(['Sample program', 'Sample Teacher', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Evenings suit me.',
             'Safety class one', self::shown(self::at('+2 days')), 'Sample Teacher']);
@@ -475,20 +475,20 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_the_bars_of_offers_applications_suggestions_and_the_people_interested_draw_their_filters_and_send_them(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(['status' => 'accepted', 'endedAt' => self::at('-1 hour')])]));
+        $this->api->respond('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(['state' => 'accepted', 'endedAt' => self::at('-1 hour')])]));
         $this->api->fallback('GET', '/api/v1/instructorApplications', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessionRequests', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::program(self::PROGRAM, 'Sample program'));
 
-        $offers = $this->get('/admin/demand/offers?sessionId='.self::EVENT.'&status=accepted')->assertOk();
-        $open = (string) $this->get('/admin/demand/applications?status=open&view=built-in-open')->assertOk()->getContent();
-        $suggestions = (string) $this->get('/admin/demand/suggestions?status=closed')->assertOk()->getContent();
-        $people = (string) $this->get('/admin/demand/requests?programId='.self::PROGRAM.'&status=scheduled')->assertOk()->getContent();
+        $offers = $this->get('/admin/demand/offers?sessionId='.self::EVENT.'&state=accepted')->assertOk();
+        $open = (string) $this->get('/admin/demand/applications?state=open&view=built-in-open')->assertOk()->getContent();
+        $suggestions = (string) $this->get('/admin/demand/suggestions?state=closed')->assertOk()->getContent();
+        $people = (string) $this->get('/admin/demand/requests?programId='.self::PROGRAM.'&state=scheduled')->assertOk()->getContent();
 
-        $this->assertSame(['sessionId' => self::EVENT, 'status' => 'accepted', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/teachingOffers')[0]['query']);
-        $this->assertSame(['status' => 'closed', 'suggestion' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/sessionRequests')[0]['query']);
-        $this->assertSame(['programId' => self::PROGRAM, 'status' => 'scheduled', 'suggestion' => 'false', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/sessionRequests')[1]['query']);
-        foreach (['programId' => 'Program', 'sessionId' => 'Class', 'status' => 'Status'] as $field => $label) {
+        $this->assertSame(['sessionId' => self::EVENT, 'state' => 'accepted', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/teachingOffers')[0]['query']);
+        $this->assertSame(['state' => 'closed', 'suggestion' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/sessionRequests')[0]['query']);
+        $this->assertSame(['programId' => self::PROGRAM, 'state' => 'scheduled', 'suggestion' => 'false', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/sessionRequests')[1]['query']);
+        foreach (['programId' => 'Program', 'sessionId' => 'Class', 'state' => 'Status'] as $field => $label) {
             $offers->assertSee('data-testid="pill-'.$field.'"', false);
         }
         $offers->assertSee('>Status: Accepted<', false)->assertSee('data-testid="rowStatus">Accepted<', false)->assertDontSee('data-testid="decline"', false);
@@ -512,10 +512,10 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
         $this->api->respond('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
 
-        $page = $this->get('/admin/demand/applications?status=open');
+        $page = $this->get('/admin/demand/applications?state=open');
 
         self::assertAdminPage($page);
-        $this->assertSame(['status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
+        $this->assertSame(['state' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
         $page->assertSee('id="application-'.self::APPLICATION.'"', false);
         $page->assertSeeInOrder(['Program', 'Applicant', 'What they know', 'Applied', 'Actions',
             'href="http://localhost/admin/programs/'.self::PROGRAM.'">Sample program</a>', 'href="http://localhost/admin/people/'.A::id('applicant').'">Sample Applicant</a>',
@@ -523,7 +523,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $page->assertSee('action="http://localhost/admin/demand/applications/'.self::APPLICATION.'/acceptance"', false)
             ->assertSee('action="http://localhost/admin/demand/applications/'.self::APPLICATION.'/decline"', false);
         $page->assertSeeText('Sample Applicant becomes an instructor of Sample program.');
-        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/demand/applications\?status=open&amp;view=built-in-open" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="tab-admin-demand-applications"\s+aria-current="page"\s*>Applications</a>#', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/demand/applications\?state=open&amp;view=built-in-open" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="tab-admin-demand-applications"\s+aria-current="page"\s*>Applications</a>#', (string) $page->getContent());
     }
 
     public function test_the_applications_tab_with_none_open_says_so(): void
@@ -549,9 +549,9 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
 
-        $page = $this->get('/admin/demand/applications?programId='.self::PROGRAM.'&status=open')->assertOk();
+        $page = $this->get('/admin/demand/applications?programId='.self::PROGRAM.'&state=open')->assertOk();
 
-        $this->assertSame(['programId' => self::PROGRAM, 'status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
+        $this->assertSame(['programId' => self::PROGRAM, 'state' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
         $page->assertDontSee('data-testid="everyProgram"', false)->assertSee('>Status: Open<', false);
         $this->assertMatchesRegularExpression('#data-testid="pill-programId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"#s', (string) $page->getContent(), 'The program the address names is set on its pill.');
     }
@@ -559,7 +559,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_accept_of_an_application_sends_nothing_but_its_key_and_the_tab_says_who_now_teaches(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 200, self::application(['status' => 'accepted', 'endedAt' => self::at('now')]));
+        $this->api->respond('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 200, self::application(['state' => 'accepted', 'endedAt' => self::at('now')]));
 
         $this->from('/admin/demand/applications')->post('/admin/demand/applications/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('http://localhost/admin/demand/applications');
@@ -621,7 +621,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_decline_of_an_application_sends_the_reason_with_its_key_and_an_empty_reason_sends_nothing(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline', 200, self::application(['status' => 'declined', 'endedAt' => self::at('now')]));
+        $this->api->respond('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline', 200, self::application(['state' => 'declined', 'endedAt' => self::at('now')]));
 
         $this->from('/admin/demand/applications')->post('/admin/demand/applications/'.self::APPLICATION.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('g', 32), 'reason' => ''])
             ->assertRedirect('http://localhost/admin/demand/applications');
@@ -693,7 +693,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_close_sends_the_reason_and_the_tab_says_so(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('POST', '/api/v1/sessionRequests/'.self::SUGGESTION.'/withdraw', 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.self::SUGGESTION.'/withdraw', 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'state' => 'closed']);
 
         $this->from('/admin/demand/suggestions')->delete('/admin/demand/requests/'.self::SUGGESTION, ['etag' => self::ROW_TAG, 'reason' => 'We have no loom.', 'from' => 'suggestions'])
             ->assertRedirect('http://localhost/admin/demand/suggestions');
@@ -773,7 +773,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_accept_for_a_class_sends_nothing_but_its_key_and_the_tab_says_so(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/accept', 200, ['etag' => '"r3442c5e84bf2a233de448acc3ba1263f"', ...self::classOffer(), 'status' => 'accepted']);
+        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/accept', 200, ['etag' => '"r3442c5e84bf2a233de448acc3ba1263f"', ...self::classOffer(), 'state' => 'accepted']);
 
         $this->from('/admin/demand/offers')->post('/admin/demand/offers/'.self::CLASS_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost/admin/demand/offers');
@@ -791,7 +791,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'demand' => self::demand(['weekdays' => ['monday' => 1, 'saturday' => 4, 'sunday' => 3]])]);
         $this->scriptChoices();
         $this->api->respond('GET', '/api/v1/teachingOffers', 200, A::list([self::offer()]));
-        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/accept', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'session' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample program', 'startsAt' => self::at('+17 days')]]);
+        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/accept', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'state' => 'accepted', 'session' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample program', 'startsAt' => self::at('+17 days')]]);
         $form = '/admin/demand/offers/'.self::PROGRAM_OFFER.'/accept';
 
         $page = $this->get($form);
@@ -813,7 +813,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $clash = 'Area one is held then by Open night, from 6:00 pm to 9:00 pm.';
         $acceptance = '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/accept';
         $this->api->respond('POST', $acceptance, 409, self::refused('areaClash', $clash));
-        $this->api->respond('POST', $acceptance, 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'session' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample program', 'startsAt' => self::at('+20 days')]]);
+        $this->api->respond('POST', $acceptance, 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'state' => 'accepted', 'session' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample program', 'startsAt' => self::at('+20 days')]]);
         $form = '/admin/demand/offers/'.self::PROGRAM_OFFER.'/accept';
         $typed = self::typed(self::at('+20 days'));
         $sent = ['etag' => self::TAG, 'idempotencyKey' => str_repeat('c', 32), 'start' => 'typed', 'startsAt' => $typed, 'endsAt' => self::typed(self::at('+20 days +3 hours')), 'areas' => [['areaId' => self::AREA, 'startsAt' => '', 'endsAt' => '']]];
@@ -833,7 +833,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_decline_sends_the_reason_with_its_key(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
+        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'state' => 'declined']);
 
         $this->from('/admin/demand/offers')->post('/admin/demand/offers/'.self::PROGRAM_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'The lab is closed then.'])
             ->assertRedirect('http://localhost/admin/demand/offers');
@@ -847,7 +847,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $offers = 'http://localhost/admin/demand/offers';
-        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
+        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'state' => 'declined']);
         $this->call('POST', $offers.'/'.self::PROGRAM_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $offers))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $offers);
         $this->api->respond('GET', '/api/v1/teachingOffers', 200, A::list([]));
@@ -856,7 +856,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $suggestions = 'http://localhost/admin/demand/suggestions';
-        $this->api->respond('POST', '/api/v1/sessionRequests/'.self::SUGGESTION.'/withdraw', 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.self::SUGGESTION.'/withdraw', 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'state' => 'closed']);
         $this->call('DELETE', 'http://localhost/admin/demand/requests/'.self::SUGGESTION, ['etag' => self::ROW_TAG, 'reason' => 'No loom.', 'from' => 'suggestions'], [], [], InPlace::pressed('sessionRequests', $suggestions))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $suggestions);
 
@@ -875,7 +875,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $narrowed = 'http://localhost/admin/demand/offers?programId='.A::id('program').'&cursor=next';
-        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
+        $this->api->respond('POST', '/api/v1/teachingOffers/'.self::PROGRAM_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'state' => 'declined']);
 
         $this->call('POST', 'http://localhost/admin/demand/offers/'.self::PROGRAM_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $narrowed))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/demand/offers?'.http_build_query(['programId' => A::id('program'), 'cursor' => 'next']));
@@ -941,7 +941,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         foreach (['Demand', 'Suggestions'] as $tab) {
             $page->assertSee('<a class="opacity-50" aria-disabled="true" title="You do not have permission for this.">'.$tab.'<span class="visually-hidden">', false);
         }
-        $page->assertSee('href="http://localhost/admin/demand/offers?status=open&amp;view=built-in-open"', false);
+        $page->assertSee('href="http://localhost/admin/demand/offers?state=open&amp;view=built-in-open"', false);
         $page->assertDontSee('href="http://localhost/admin/demand/requests"', false);
     }
 
@@ -1005,7 +1005,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $page->assertSee('data-testid="programDemand"', false);
         $page->assertSeeTextInOrder(['Demand', 'Interested', '5', 'Certifications expiring', '3', 'Waitlist', '4', 'Recent sessions', '2 of 3 had a waitlist', 'Last taught', self::shown(self::at('-40 days')),
             'Status', 'Needs a teacher, Unmet demand']);
-        $page->assertSee('<dd class="mh-fact__value" data-testid="demandRequests"><a href="http://localhost/admin/demand/requests?programId='.self::PROGRAM.'&amp;status=open&amp;view=built-in-open">5</a></dd>', false);
+        $page->assertSee('<dd class="mh-fact__value" data-testid="demandRequests"><a href="http://localhost/admin/demand/requests?programId='.self::PROGRAM.'&amp;state=open&amp;view=built-in-open">5</a></dd>', false);
         $page->assertDontSeeText('people interested');
         $page->assertSeeText('2 open offers to teach')->assertDontSee('href="http://localhost/admin/demand/offers?programId=', false);
     }
@@ -1016,6 +1016,6 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'retiredAt' => self::at('-1 day'), 'demand' => self::demand()]);
 
         $this->get('/admin/programs/'.self::PROGRAM)->assertOk()->assertSee('data-testid="programDemand"', false)
-            ->assertSee('href="http://localhost/admin/demand/requests?programId='.self::PROGRAM.'&amp;status=open&amp;view=built-in-open">5</a>', false);
+            ->assertSee('href="http://localhost/admin/demand/requests?programId='.self::PROGRAM.'&amp;state=open&amp;view=built-in-open">5</a>', false);
     }
 }

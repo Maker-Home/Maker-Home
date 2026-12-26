@@ -61,7 +61,7 @@ final class WaitlistTest extends WaitlistTestCase
 
         $this->buy($session, $this->nonmember())->assertStatus(409)->assertJsonPath('error.code', 'sessionFull');
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)
-            ->assertJsonPath('seats.left', 0)->assertJsonPath('seats.status', 'full')->assertJsonPath('seats.waitlistOpen', true);
+            ->assertJsonPath('seats.left', 0)->assertJsonPath('seats.state', 'full')->assertJsonPath('seats.waitlistOpen', true);
     }
 
     public function test_a_cancel_leads_to_an_offer_at_the_next_run_and_a_place_that_asks_more_than_is_free_is_passed_over(): void

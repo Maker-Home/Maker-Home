@@ -43,7 +43,7 @@ final readonly class CloseFeedbackReport
         if ($etag === null) {
             return $this->outcome->untagged($request, 'closeFeedbackReport', ShowFeedbackReport::CLOSE_FORM, $backTo);
         }
-        $as = FeedbackClose::tryFrom(FormInput::text($request, 'status')) ?? FeedbackClose::Done;
+        $as = FeedbackClose::tryFrom(FormInput::text($request, 'resolution')) ?? FeedbackClose::Done;
         $closed = $this->api->closeFeedbackReport($feedbackReportId, new CloseFeedbackReportRequest($as), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($closed instanceof Refusal) {
             return $this->outcome->refused($request, $closed, 'closeFeedbackReport', ShowFeedbackReport::CLOSE_FORM, $backTo);

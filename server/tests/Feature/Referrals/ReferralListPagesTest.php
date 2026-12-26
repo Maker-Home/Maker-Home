@@ -50,11 +50,11 @@ final class ReferralListPagesTest extends MembershipsTestCase
 
         foreach ($expected as $statuses => $ids) {
             foreach (['/api/v1/people/'.$member->public_id.'/referrals?' => $as, '/api/v1/referrals?referrerId='.$member->public_id.'&' => $admin] as $path => $caller) {
-                $pages = $this->pages($path.'status='.$statuses.'&limit=1', $caller);
+                $pages = $this->pages($path.'state='.$statuses.'&limit=1', $caller);
                 $this->assertSame(array_map(static fn (string $id): array => [$id], $ids), $pages, 'Kept to '.$statuses.': one referral a page, every page full, the newest first.');
             }
         }
-        $this->callOperation('GET', '/api/v1/referrals/'.$made['lapsed'][0]->public_id, null, $admin)->assertStatus(200)->assertJsonPath('status', 'noReward')->assertJsonPath('settledAt', null);
+        $this->callOperation('GET', '/api/v1/referrals/'.$made['lapsed'][0]->public_id, null, $admin)->assertStatus(200)->assertJsonPath('state', 'noReward')->assertJsonPath('settledAt', null);
     }
 
     public function test_a_page_kept_to_a_status_costs_the_same_statements_however_many_referrals_are_not_settled(): void
@@ -64,7 +64,7 @@ final class ReferralListPagesTest extends MembershipsTestCase
             $this->referral($member, $this->fixture->inGoodStanding());
         }
         [, $as] = $this->signedIn(person: $member);
-        $page = fn (): TestResponse => $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/referrals?status=pending&limit=1', null, $as)->assertStatus(200)->assertJsonCount(1, 'items');
+        $page = fn (): TestResponse => $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/referrals?state=pending&limit=1', null, $as)->assertStatus(200)->assertJsonCount(1, 'items');
         $page();
         $few = $this->statementsOf($page);
         foreach (range(1, 4) as $made) {
@@ -85,7 +85,7 @@ final class ReferralListPagesTest extends MembershipsTestCase
         [, $as] = $this->signedIn(person: $member);
         $path = '/api/v1/people/'.$member->public_id.'/referrals?limit=2';
         $every = fn (): TestResponse => $this->callOperation('GET', $path, null, $as)->assertStatus(200)->assertJsonCount(2, 'items');
-        $kept = fn (): TestResponse => $this->callOperation('GET', $path.'&status=pending,noReward', null, $as)->assertStatus(200)->assertJsonCount(2, 'items');
+        $kept = fn (): TestResponse => $this->callOperation('GET', $path.'&state=pending,noReward', null, $as)->assertStatus(200)->assertJsonCount(2, 'items');
         $every();
         $kept();
 

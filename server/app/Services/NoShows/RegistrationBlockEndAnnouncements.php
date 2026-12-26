@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Jobs\NoShows\SendRegistrationBlockNotice;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
@@ -57,7 +57,7 @@ final readonly class RegistrationBlockEndAnnouncements
         }
         $now = CarbonImmutable::instance($this->terms->now());
         $announced = 0;
-        RegistrationBlock::query()->where('state', RegistrationBlockState::Approved->value)->whereNull('end_announced_at')
+        RegistrationBlock::query()->where('state', RegistrationBlockDecision::Approved->value)->whereNull('end_announced_at')
             ->where('ends_at', '<=', $now->utc()->format(self::MOMENT_FORMAT))
             ->chunkById(self::CHUNK, function (Collection $chunk) use ($now, &$announced): void {
                 foreach ($chunk->all() as $block) {

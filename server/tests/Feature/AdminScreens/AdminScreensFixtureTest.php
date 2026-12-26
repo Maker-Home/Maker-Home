@@ -50,7 +50,7 @@ final class AdminScreensFixtureTest extends TasksTestCase
         $made = $fixture->instructorPayClass();
         $headers = $this->callers->admin($admin['person'])['headers'];
 
-        $lines = (array) $this->callOperation('GET', '/api/v1/personEarnings?status=waiting&sessionId='.$made['event']->public_id, null, $headers)->assertOk()->json('items');
+        $lines = (array) $this->callOperation('GET', '/api/v1/personEarnings?state=waiting&sessionId='.$made['event']->public_id, null, $headers)->assertOk()->json('items');
 
         $this->assertNotNull($made['event']->attendance_submitted_at);
         $this->assertEqualsCanonicalizing([$made['first']->public_id, $made['second']->public_id], array_column(array_column($lines, 'person'), 'id'));

@@ -21,7 +21,7 @@ final readonly class CheckInTablet
      * @param  PublicId  $hardwareId  The tablet's id, as the hardware's.
      * @param  string  $name  What it is called.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere. Left out for a caller who may not see hardware.
-     * @param  ?HardwareState  $status  Where it stands. Derived. Left out for a caller who may not see hardware.
+     * @param  ?HardwareState  $state  Where it stands. Derived. Left out for a caller who may not see hardware.
      * @param  bool  $pointedHere  Whether it reaches this session now. Derived.
      * @param  bool  $available  Whether it is idle, reaching no session now, so it can be pointed here. Derived.
      */
@@ -29,7 +29,7 @@ final readonly class CheckInTablet
         public PublicId $hardwareId,
         public string $name,
         #[ShownWith(Permission::AccessHardwareView)] public ?HardwareLocation $location,
-        #[ShownWith(Permission::AccessHardwareView)] public ?HardwareState $status,
+        #[ShownWith(Permission::AccessHardwareView)] public ?HardwareState $state,
         public bool $pointedHere,
         public bool $available,
     ) {}

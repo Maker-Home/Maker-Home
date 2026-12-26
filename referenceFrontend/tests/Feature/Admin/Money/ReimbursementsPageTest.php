@@ -60,7 +60,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
             'session' => null,
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => self::TAG, 'name' => 'Filament for the printers'],
             'type' => 'reimbursement', 'amount' => ['amount' => 2899, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'details' => null,
-            'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
+            'state' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
             ...$fields,
         ];
     }
@@ -142,7 +142,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
             'id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"',
             'person' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
             'method' => 'check', 'reference' => null, 'paidOn' => '2030-01-15', 'note' => null, 'amount' => ['amount' => 2899, 'currency' => 'USD'],
-            'earnings' => [self::line('back', ['status' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"', 'paidOn' => '2030-01-15']])],
+            'earnings' => [self::line('back', ['state' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"', 'paidOn' => '2030-01-15']])],
             'recordedAt' => A::MOMENT, 'recordedBy' => A::personSummary('treasurer', 'Sample Treasurer'), 'recordedByIntegrationKey' => null, 'void' => null,
         ]);
 

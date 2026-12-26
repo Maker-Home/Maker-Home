@@ -7,7 +7,7 @@ namespace App\Http\Resources\Referrals;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Referrals\ReferralDetail;
-use App\Enums\Referrals\ReferralStatus;
+use App\Enums\Referrals\ReferralState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
@@ -31,7 +31,7 @@ final readonly class Referral
      * @param  ?Reference  $referred  The person who joined with the code; null to a caller not signed in.
      * @param  string  $code  The code as it was used.
      * @param  string  $joinedOn  The day they joined, in the organization's time zone: the day of the referral.
-     * @param  ReferralStatus  $status  Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward.
+     * @param  ReferralState  $state  Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward.
      * @param  ?ReferralDetail  $detail  Why it earned no reward; null while it is pending, and for one rewarded.
      * @param  ?string  $qualifiesOn  The day it qualifies, in the organization's time zone, while it is pending and the day is known; null otherwise.
      * @param  ?\DateTimeInterface  $settledAt  When it was settled; null until it is.
@@ -43,7 +43,7 @@ final readonly class Referral
         #[References('person')] public ?Reference $referred,
         public string $code,
         #[Format(StringFormat::Date)] public string $joinedOn,
-        #[Derived] public ReferralStatus $status,
+        #[Derived] public ReferralState $state,
         #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] #[Derived] public ?ReferralDetail $detail,
         #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] #[Format(StringFormat::Date)] #[Derived] public ?string $qualifiesOn,
         #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] public ?\DateTimeInterface $settledAt,

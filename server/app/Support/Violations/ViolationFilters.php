@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Violations;
 
-use App\Enums\Violations\ViolationStatus;
+use App\Enums\Violations\ViolationState;
 
 /**
  * Which violations the list of them keeps (VIO-10, ADM-1): each filter null or empty where it
@@ -15,7 +15,7 @@ final readonly class ViolationFilters
     /**
      * @param  ?int  $personKey  Only this person's.
      * @param  ?int  $typeKey  Only of this type.
-     * @param  list<ViolationStatus>  $statuses  Only those that stand in one of these ways now; empty for any.
+     * @param  list<ViolationState>  $statuses  Only those that stand in one of these ways now; empty for any.
      * @param  bool  $atThreshold  Only those of people whose points are at or over the suspension threshold now.
      * @param  ?\DateTimeImmutable  $occurredFrom  Only those that happened at or after this moment.
      * @param  ?\DateTimeImmutable  $occurredBefore  Only those that happened before this moment.

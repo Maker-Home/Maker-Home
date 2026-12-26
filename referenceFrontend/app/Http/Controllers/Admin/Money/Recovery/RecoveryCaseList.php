@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\RecoveryCaseDetailList;
-use App\ApiClient\RecoveryCaseStatus;
+use App\ApiClient\RecoveryCaseState;
 use App\ApiClient\Refusal;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\Lists\BuiltInView;
@@ -44,10 +44,10 @@ final readonly class RecoveryCaseList implements NeighborsRead
     public const string OPEN = 'Open';
 
     /** The standings of an open case, in the order the API's field takes them. */
-    private const array OPEN_STANDINGS = [RecoveryCaseStatus::Retrying, RecoveryCaseStatus::WaitingOnMember, RecoveryCaseStatus::WithAdmins];
+    private const array OPEN_STANDINGS = [RecoveryCaseState::Retrying, RecoveryCaseState::WaitingOnMember, RecoveryCaseState::WithAdmins];
 
     /** The standings each with a built-in view of its own, in the order the Views menu offers them. */
-    private const array STANDINGS = [RecoveryCaseStatus::WithAdmins, RecoveryCaseStatus::WaitingOnMember, RecoveryCaseStatus::Retrying, RecoveryCaseStatus::Recovered, RecoveryCaseStatus::Ended];
+    private const array STANDINGS = [RecoveryCaseState::WithAdmins, RecoveryCaseState::WaitingOnMember, RecoveryCaseState::Retrying, RecoveryCaseState::Recovered, RecoveryCaseState::Ended];
 
     /**
      * @param  UrlGenerator  $urls  The address of the Open view.
@@ -64,10 +64,10 @@ final readonly class RecoveryCaseList implements NeighborsRead
     public static function declaration(): ListDeclaration
     {
         $standings = [self::openStandings() => self::OPEN];
-        $views = [new BuiltInView(self::OPEN, ['status' => self::openStandings()])];
+        $views = [new BuiltInView(self::OPEN, ['state' => self::openStandings()])];
         foreach (self::STANDINGS as $standing) {
             $standings[$standing->value] = BillingWords::caseStanding($standing);
-            $views[] = new BuiltInView(BillingWords::caseStanding($standing), ['status' => $standing->value]);
+            $views[] = new BuiltInView(BillingWords::caseStanding($standing), ['state' => $standing->value]);
         }
         $types = [];
         foreach (RecoveryWords::TYPES as $type) {
@@ -79,7 +79,7 @@ final readonly class RecoveryCaseList implements NeighborsRead
             operation: self::OPERATION,
             neighbors: self::class,
             filters: [
-                ListFilter::choice('status', 'Status', $standings, 'readAccount')->shownFromStart(),
+                ListFilter::choice('state', 'Status', $standings, 'readAccount')->shownFromStart(),
                 ListFilter::choice('type', 'Type', $types, 'readAccount')->shownFromStart(),
                 ListFilter::days('from', 'until', 'First due', 'readAccount')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::yesOrNo('contacted', 'Contact logged', 'readPerson')->shownFromStart(),
@@ -96,7 +96,7 @@ final readonly class RecoveryCaseList implements NeighborsRead
      */
     public static function openQuery(): array
     {
-        $open = new BuiltInView(self::OPEN, ['status' => self::openStandings()]);
+        $open = new BuiltInView(self::OPEN, ['state' => self::openStandings()]);
 
         return [...$open->query, ListDeclaration::VIEW => $open->key()];
     }
@@ -137,12 +137,12 @@ final readonly class RecoveryCaseList implements NeighborsRead
      * the list and a case's neighbors in it both take them from, so the two cannot part.
      *
      * @param  ListQuery  $query  The list's query, as its reader kept it.
-     * @return array{status: ?string, type: ?string, from: ?string, until: ?string, datePreset: ?string, contacted: ?bool, held: ?bool}
+     * @return array{state: ?string, type: ?string, from: ?string, until: ?string, datePreset: ?string, contacted: ?bool, held: ?bool}
      */
     private static function filters(ListQuery $query): array
     {
         return [
-            'status' => $query->get('status'),
+            'state' => $query->get('state'),
             'type' => $query->get('type'),
             'from' => $query->get('from'),
             'until' => $query->get('until'),
@@ -157,6 +157,6 @@ final readonly class RecoveryCaseList implements NeighborsRead
      */
     private static function openStandings(): string
     {
-        return implode(',', array_map(static fn (RecoveryCaseStatus $standing): string => $standing->value, self::OPEN_STANDINGS));
+        return implode(',', array_map(static fn (RecoveryCaseState $standing): string => $standing->value, self::OPEN_STANDINGS));
     }
 }

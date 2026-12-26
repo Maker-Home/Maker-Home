@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Recovery;
 
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Http\Requests\DayRangeFields;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Lists\DayRanges;
@@ -32,7 +32,7 @@ trait RecoveryCaseListFields
         $type = '(?:'.implode('|', array_map(static fn (InvoiceLineType $type): string => $type->value, InvoiceLineType::cases())).')';
 
         return [
-            'status' => ListRecoveryCasesRequest::statusRules(),
+            'state' => ListRecoveryCasesRequest::stateRules(),
             'type' => ['sometimes', 'string', 'max:256', 'regex:/^'.$type.'(?:,'.$type.')*$/'],
             'from' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
             'until' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
@@ -60,7 +60,7 @@ trait RecoveryCaseListFields
         [$from, $until] = $this->rangeDays($ranges);
 
         return new RecoveryCaseFilter(
-            $this->named('status', RecoveryCaseStatus::cases()),
+            $this->named('state', RecoveryCaseState::cases()),
             $this->named('type', InvoiceLineType::cases()),
             $from,
             $until,

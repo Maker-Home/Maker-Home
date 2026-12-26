@@ -20,7 +20,7 @@ final readonly class Violation
      * @param  Reference  $violationType  Its type, by id and name.
      * @param  \DateTimeImmutable  $occurredAt  When it happened.
      * @param  string|null  $wordsForPerson  The words for the person; null for none.
-     * @param  ViolationStatus|string  $status  Where it stands now: counting, expired, or withdrawn. Derived (VIO-3).
+     * @param  ViolationState|string  $state  Where it stands now: counting, expired, or withdrawn. Derived (VIO-3).
      * @param  \DateTimeImmutable  $countsUntil  The moment it stops counting: when it happened and its days after. A withdrawn one counts for nothing from its withdrawal.
      * @param  \DateTimeImmutable|null  $withdrawnAt  When it was withdrawn; null while it is not.
      * @param  int|null  $points  What it adds to its person's points while it counts, as its type gave them when it was recorded.
@@ -46,7 +46,7 @@ final readonly class Violation
         public Reference $violationType,
         public \DateTimeImmutable $occurredAt,
         public ?string $wordsForPerson,
-        public ViolationStatus|string $status,
+        public ViolationState|string $state,
         public \DateTimeImmutable $countsUntil,
         public ?\DateTimeImmutable $withdrawnAt,
         public ?int $points,
@@ -82,7 +82,7 @@ final readonly class Violation
             violationType: Reference::fromArray(Decode::asObject(Decode::field($data, 'violationType'))),
             occurredAt: Decode::asMoment(Decode::field($data, 'occurredAt')),
             wordsForPerson: (Decode::field($data, 'wordsForPerson')) === null ? null : Decode::asString(Decode::field($data, 'wordsForPerson')),
-            status: Decode::caseOrValue(ViolationStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(ViolationState::class, Decode::asString(Decode::field($data, 'state'))),
             countsUntil: Decode::asMoment(Decode::field($data, 'countsUntil')),
             withdrawnAt: (Decode::field($data, 'withdrawnAt')) === null ? null : Decode::asMoment(Decode::field($data, 'withdrawnAt')),
             points: ($data['points'] ?? null) === null ? null : Decode::asInt($data['points'] ?? null),
@@ -117,7 +117,7 @@ final readonly class Violation
         $fields['violationType'] = $this->violationType->toArray();
         $fields['occurredAt'] = Decode::moment($this->occurredAt);
         $fields['wordsForPerson'] = $this->wordsForPerson;
-        $fields['status'] = ($this->status instanceof ViolationStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof ViolationState ? $this->state->value : $this->state);
         $fields['countsUntil'] = Decode::moment($this->countsUntil);
         $fields['withdrawnAt'] = $this->withdrawnAt === null ? null : Decode::moment($this->withdrawnAt);
         $fields['points'] = $this->points;

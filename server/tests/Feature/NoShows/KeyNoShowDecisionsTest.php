@@ -30,10 +30,10 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         $made = KeysAlone::make($this->app, $this->people, self::DECIDING);
         $approving = KeysAlone::headers($made);
 
-        $first = $this->approve($block, $approving)->assertStatus(200)->assertJsonPath('status', 'active');
+        $first = $this->approve($block, $approving)->assertStatus(200)->assertJsonPath('state', 'active');
         $this->assertSame($first->json(), $this->approve($block, $approving)->assertStatus(200)->json(), 'The repeat answers the first.');
         $ending = KeysAlone::headers($made);
-        $this->end($block, $ending)->assertStatus(200)->assertJsonPath('status', 'ended');
+        $this->end($block, $ending)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->end($block, $ending)->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
 
         $stored = $this->fresh($block);
@@ -54,7 +54,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         $made = KeysAlone::make($this->app, $this->people, self::DECIDING);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->decline($block, $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $first = $this->decline($block, $headers)->assertStatus(200)->assertJsonPath('state', 'declined');
         $this->assertSame($first->json(), $this->decline($block, $headers)->assertStatus(200)->json(), 'The repeat answers the first.');
 
         $stored = $this->fresh($block);
@@ -94,7 +94,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::DECIDING, Permission::SystemIntegrationKeyView]);
         $key = 'decline-'.bin2hex(random_bytes(6));
 
-        $first = $this->declineAppeal($appeal, KeysAlone::headers($made), $key)->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('declinedByIntegrationKey.id', $made->key->public_id);
+        $first = $this->declineAppeal($appeal, KeysAlone::headers($made), $key)->assertStatus(200)->assertJsonPath('state', 'declined')->assertJsonPath('declinedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($first->json(), $this->declineAppeal($appeal, KeysAlone::headers($made), $key)->assertStatus(200)->json(), 'The repeat answers the first.');
 
         $stored = $this->stored(NoShowAppeal::class)->whereKey($appeal->id)->sole();

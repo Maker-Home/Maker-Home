@@ -20,7 +20,7 @@ final readonly class Referral
      * @param  PersonReference|null  $referred  The person who joined with the code; null to a caller not signed in.
      * @param  string  $code  The code as it was used.
      * @param  string  $joinedOn  The day they joined, in the organization's time zone: the day of the referral.
-     * @param  ReferralStatus|string  $status  Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward.
+     * @param  ReferralState|string  $state  Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward.
      * @param  ReferralDetail|string|null  $detail  Why it earned no reward; null while it is pending, and for one rewarded.
      * @param  string|null  $qualifiesOn  The day it qualifies, in the organization's time zone, while it is pending and the day is known; null otherwise.
      * @param  \DateTimeImmutable|null  $settledAt  When it was settled; null until it is.
@@ -33,7 +33,7 @@ final readonly class Referral
         public ?PersonReference $referred,
         public string $code,
         public string $joinedOn,
-        public ReferralStatus|string $status,
+        public ReferralState|string $state,
         public ReferralDetail|string|null $detail,
         public ?string $qualifiesOn,
         public ?\DateTimeImmutable $settledAt,
@@ -56,7 +56,7 @@ final readonly class Referral
             referred: (Decode::field($data, 'referred')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'referred'))),
             code: Decode::asString(Decode::field($data, 'code')),
             joinedOn: Decode::asString(Decode::field($data, 'joinedOn')),
-            status: Decode::caseOrValue(ReferralStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(ReferralState::class, Decode::asString(Decode::field($data, 'state'))),
             detail: ($data['detail'] ?? null) === null ? null : Decode::caseOrValue(ReferralDetail::class, Decode::asString($data['detail'] ?? null)),
             qualifiesOn: ($data['qualifiesOn'] ?? null) === null ? null : Decode::asString($data['qualifiesOn'] ?? null),
             settledAt: ($data['settledAt'] ?? null) === null ? null : Decode::asMoment($data['settledAt'] ?? null),
@@ -78,7 +78,7 @@ final readonly class Referral
         $fields['referred'] = $this->referred === null ? null : $this->referred->toArray();
         $fields['code'] = $this->code;
         $fields['joinedOn'] = $this->joinedOn;
-        $fields['status'] = ($this->status instanceof ReferralStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof ReferralState ? $this->state->value : $this->state);
         $fields['detail'] = $this->detail === null ? null : ($this->detail instanceof ReferralDetail ? $this->detail->value : $this->detail);
         $fields['qualifiesOn'] = $this->qualifiesOn;
         $fields['settledAt'] = $this->settledAt === null ? null : Decode::moment($this->settledAt);

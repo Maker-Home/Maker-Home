@@ -9,7 +9,7 @@ use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationBlockList;
-use App\ApiClient\RegistrationBlockStatus;
+use App\ApiClient\RegistrationBlockState;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
@@ -33,7 +33,7 @@ final readonly class BlockList implements NeighborsRead
     public const string OPERATION = 'listRegistrationBlocks';
 
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a block's neighbors.
@@ -55,8 +55,8 @@ final readonly class BlockList implements NeighborsRead
                 ListFilter::choice(self::STATUS, 'Status', NoShowWords::statuses(), 'listRegistrationBlocks')->shownFromStart(),
             ],
             views: [
-                new BuiltInView('Waiting', [self::STATUS => RegistrationBlockStatus::Pending->value]),
-                new BuiltInView('Active', [self::STATUS => RegistrationBlockStatus::Active->value]),
+                new BuiltInView('Waiting', [self::STATUS => RegistrationBlockState::Pending->value]),
+                new BuiltInView('Active', [self::STATUS => RegistrationBlockState::Active->value]),
             ],
         );
     }
@@ -89,10 +89,10 @@ final readonly class BlockList implements NeighborsRead
      * list and a block's neighbors in it both take it from, so the two cannot part.
      *
      * @param  ListQuery  $query  The list's query, as its reader kept it.
-     * @return array{status: ?string}
+     * @return array{state: ?string}
      */
     private static function filters(ListQuery $query): array
     {
-        return ['status' => $query->get(self::STATUS)];
+        return ['state' => $query->get(self::STATUS)];
     }
 }

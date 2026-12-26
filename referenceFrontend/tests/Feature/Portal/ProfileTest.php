@@ -665,7 +665,7 @@ final class ProfileTest extends PortalTestCase
             'GET /api/v1/tokens/current include',
             'GET /api/v1/people/signedIn include',
             'GET /api/v1/organization',
-            'GET /api/v1/people/signedIn/recoveryCases limit,status',
+            'GET /api/v1/people/signedIn/recoveryCases limit,state',
             'GET /api/v1/profileFields limit',
         ], $this->callsMade(), 'The agreements, the certifications and the ID checks come with the record.');
 

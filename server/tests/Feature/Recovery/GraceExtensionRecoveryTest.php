@@ -10,7 +10,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipWriter;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -53,7 +53,7 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
         $this->travel(4)->days();
         $this->runMoments();
         $this->runSteps();
-        $this->assertNotSame(RecoveryCaseStatus::Ended, $this->standing($case), 'Past the plan\'s grace the case is open.');
+        $this->assertNotSame(RecoveryCaseState::Ended, $this->standing($case), 'Past the plan\'s grace the case is open.');
         $this->travel(5)->days();
         $this->runMoments();
         $early = count($this->sentTo(RecoveryNotices::FINAL_NOTICE, $payer));
@@ -69,7 +69,7 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
         $this->travel(2)->days();
         $this->runMoments();
         $this->runSteps();
-        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case), 'The lapse after the extension ends the case.');
+        $this->assertSame(RecoveryCaseState::Ended, $this->standing($case), 'The lapse after the extension ends the case.');
     }
 
     public function test_the_case_gives_the_admins_the_last_day_of_grace_and_the_extension_and_the_payer_neither(): void

@@ -40,7 +40,7 @@ final readonly class NotificationList implements NeighborsRead
     public const string GROUP = 'group';
 
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'enabled';
 
     /** Each status the list is filtered by, by the value the operation takes, and what it says. */
     public const array STATUSES = ['on' => NotificationGroupSwitch::ON, 'off' => NotificationGroupSwitch::OFF, 'always' => NotificationGroupSwitch::ALWAYS_ON];
@@ -106,7 +106,7 @@ final readonly class NotificationList implements NeighborsRead
         return $this->pool->listNotifications(
             search: $query->get(self::SEARCH),
             group: self::groupOf($query),
-            status: $query->get(self::STATUS),
+            enabled: $query->get(self::STATUS),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         );
@@ -122,7 +122,7 @@ final readonly class NotificationList implements NeighborsRead
     #[\Override]
     public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->pool->readNotificationNeighbors($recordId, search: $query->get(self::SEARCH), group: self::groupOf($query), status: $query->get(self::STATUS));
+        return $this->pool->readNotificationNeighbors($recordId, search: $query->get(self::SEARCH), group: self::groupOf($query), enabled: $query->get(self::STATUS));
     }
 
     /**

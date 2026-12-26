@@ -42,7 +42,7 @@ final readonly class ListViolations
      */
     public function __invoke(ListViolationsRequest $request): Page|Refusal
     {
-        $filters = $this->violations->filters($request->idOf('personId'), $request->idOf('violationTypeId'), $request->statuses(), $request->atThreshold(), $request->momentOf('occurredFrom'), $request->momentOf('occurredBefore'), $request->idOf('areaId'), $request->idOf('toolId'));
+        $filters = $this->violations->filters($request->idOf('personId'), $request->idOf('violationTypeId'), $request->states(), $request->atThreshold(), $request->momentOf('occurredFrom'), $request->momentOf('occurredBefore'), $request->idOf('areaId'), $request->idOf('toolId'));
         $page = $this->violations->page($filters, $this->authorization->areaKeys(Caller::of($request), Permission::MembersViolationView), $request->page());
         if ($page instanceof Refusal) {
             return $page;

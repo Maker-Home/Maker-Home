@@ -46,7 +46,7 @@ final readonly class ReadRegistrationBlockNeighbors
      */
     public function __invoke(ReadRegistrationBlockNeighborsRequest $request, RegistrationBlock $registrationBlockId): ListNeighbors
     {
-        $neighbors = $this->records->neighbors($request->statuses(), $request->personId(), $this->terms->now(), Caller::of($request), $registrationBlockId);
+        $neighbors = $this->records->neighbors($request->states(), $request->personId(), $this->terms->now(), Caller::of($request), $registrationBlockId);
         // The two neighbors are read as the list's rows are, together.
         $names = [];
         $beside = array_values(array_filter([$neighbors->previous, $neighbors->next]));

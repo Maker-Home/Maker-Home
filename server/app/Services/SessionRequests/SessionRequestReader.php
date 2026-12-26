@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SessionRequests;
 
-use App\Enums\SessionRequests\SessionRequestStatus;
+use App\Enums\SessionRequests\SessionRequestState;
 use App\Enums\Sessions\ProgramType;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -267,13 +267,13 @@ final readonly class SessionRequestReader
      *
      * @param  ?Person  $person  The person; null for everyone's.
      * @param  ?int  $programKey  Only requests for this program; null for any.
-     * @param  ?SessionRequestStatus  $status  Only requests of this status; null for any.
+     * @param  ?SessionRequestState  $status  Only requests of this status; null for any.
      * @param  ?bool  $suggestion  Only suggestions, or only asks for a program; null for both.
      * @param  PageRequest  $page  The page.
      * @param  ?list<int>  $areaKeys  Only the suggestions that name one of these areas, for a steward; null for every request.
      * @return Page<SessionRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?Person $person, ?int $programKey, ?SessionRequestStatus $status, ?bool $suggestion, PageRequest $page, ?array $areaKeys = null): Page|Refusal
+    public function page(?Person $person, ?int $programKey, ?SessionRequestState $status, ?bool $suggestion, PageRequest $page, ?array $areaKeys = null): Page|Refusal
     {
         $query = SessionRequest::query()->orderByDesc('id');
         if ($areaKeys !== null) {
@@ -287,7 +287,7 @@ final readonly class SessionRequestReader
         }
         match ($status) {
             null => null,
-            SessionRequestStatus::Open => $query->whereNull('ended_at'),
+            SessionRequestState::Open => $query->whereNull('ended_at'),
             default => $query->where('ended_as', $status->value),
         };
         match ($suggestion) {

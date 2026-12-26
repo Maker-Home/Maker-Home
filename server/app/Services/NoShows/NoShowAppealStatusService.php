@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\SettingsReader;
-use App\Enums\NoShows\NoShowAppealStatus;
+use App\Enums\NoShows\NoShowAppealState;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionDays;
-use App\Support\NoShows\NoShowAppealState;
+use App\Support\NoShows\NoShowAppealStanding;
 use App\Support\NoShows\NoShowSettings;
 
 /**
@@ -43,7 +43,7 @@ final readonly class NoShowAppealStatusService
      *
      * @param  array<int, Registration>  $registrations  The registrations, by row key.
      * @param  array<int, bool>  $counts  Whether each counts now, by the registration's row key; one left out does not.
-     * @return array<int, NoShowAppealState> By the registration's row key.
+     * @return array<int, NoShowAppealStanding> By the registration's row key.
      */
     public function of(array $registrations, array $counts): array
     {
@@ -51,7 +51,7 @@ final readonly class NoShowAppealStatusService
             return [];
         }
         if (! $this->table->isThere()) {
-            return array_map(static fn (): NoShowAppealState => new NoShowAppealState(null, null, null, null), $registrations);
+            return array_map(static fn (): NoShowAppealStanding => new NoShowAppealStanding(null, null, null, null), $registrations);
         }
         $submitted = [];
         foreach (Session::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $registrations))))->get(['id', 'attendance_submitted_at'])->all() as $session) {
@@ -65,7 +65,7 @@ final readonly class NoShowAppealStatusService
             $at = $submitted[$registration->session_id] ?? null;
             $closesAt = $at === null ? null : $this->closesAfter($at);
             $appeal = $appeals[$key] ?? null;
-            $standings[$key] = new NoShowAppealState(
+            $standings[$key] = new NoShowAppealStanding(
                 $closesAt,
                 $closesAt === null ? null : $this->lastDayBefore($closesAt),
                 $appeal,
@@ -104,13 +104,13 @@ final readonly class NoShowAppealStatusService
      * @param  bool  $counts  Whether its no-show counts now.
      * @param  ?RegistrationBlock  $endedEarly  The block its no-show called for, where an admin ended it early; null for none.
      */
-    public static function statusOf(NoShowAppeal $appeal, Registration $registration, bool $counts, ?RegistrationBlock $endedEarly): NoShowAppealStatus
+    public static function statusOf(NoShowAppeal $appeal, Registration $registration, bool $counts, ?RegistrationBlock $endedEarly): NoShowAppealState
     {
         $made = $appeal->created_at;
         $excused = $registration->no_show_excused_at !== null && $registration->no_show_excused_at >= $made;
         $ended = $endedEarly?->ends_at !== null && $endedEarly->ends_at >= $made;
 
-        return NoShowAppealStatus::of($appeal->declined_at !== null, $excused || $ended, $counts);
+        return NoShowAppealState::of($appeal->declined_at !== null, $excused || $ended, $counts);
     }
 
     /**

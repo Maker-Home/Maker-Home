@@ -97,7 +97,7 @@ final class TeachingPayTest extends PortalTestCase
                 'terms' => ['type' => 'flat', 'amount' => self::money(5000), 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null],
                 'scheduledSeconds' => 10800, 'taughtSeconds' => 10800, 'headCount' => 6, 'feesCollected' => self::money(24000), 'percent' => 100,
             ],
-            'status' => 'waiting',
+            'state' => 'waiting',
             'payment' => null,
             ...$fields,
         ];
@@ -175,8 +175,8 @@ final class TeachingPayTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptPage([], [
             $this->line('waits'),
-            $this->line('approved', ['status' => 'approved']),
-            $this->line('paid', ['status' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'paidOn' => $this->now->format('Y-m-d')]]),
+            $this->line('approved', ['state' => 'approved']),
+            $this->line('paid', ['state' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'paidOn' => $this->now->format('Y-m-d')]]),
         ], [], [], 'nextLines');
 
         $page = $this->get(self::PAGE);
@@ -255,7 +255,7 @@ final class TeachingPayTest extends PortalTestCase
             'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
         ];
         $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
-            $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'details' => null, 'status' => 'approved']),
+            $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'details' => null, 'state' => 'approved']),
         ], [
             ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'session' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
                 ...$this->times(), 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],

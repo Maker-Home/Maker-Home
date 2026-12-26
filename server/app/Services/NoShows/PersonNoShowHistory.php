@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\NoShows;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\NoShows\PersonNoShow;
 use App\Http\Resources\NoShows\PersonNoShowBlock;
 use App\Http\Resources\Reference;
@@ -129,7 +129,7 @@ final readonly class PersonNoShowHistory
                 $answered[$registration->id],
                 RegistrationNoShow::of($registration, $noShow, $appeals[$registration->id] ?? null),
                 NoShowExcuse::of($registration, $people, $keys),
-                $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockStatus::of($block->state, $block->ends_at, $now)),
+                $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockState::of($block->state, $block->ends_at, $now)),
                 $person->publicId(),
             );
         }, $noShows);
@@ -147,7 +147,7 @@ final readonly class PersonNoShowHistory
         $found = [];
         foreach (RegistrationBlock::query()->whereIn('registration_id', $registrationKeys)->orderBy('id')->get()->all() as $block) {
             $held = $found[$block->registration_id] ?? null;
-            if ($held === null || $held->state === RegistrationBlockState::Withdrawn) {
+            if ($held === null || $held->state === RegistrationBlockDecision::Withdrawn) {
                 $found[$block->registration_id] = $block;
             }
         }

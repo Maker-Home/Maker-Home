@@ -29,7 +29,7 @@
                             <td><a href="{{ route('admin.people.show', ['personId' => $violation->personId]) }}" data-testid="violationPersonLink">{{ $people[$violation->personId] ?? 'Person' }}</a></td>
                             <td>{{ $violation->points ?? '—' }}</td>
                             <td>
-                                <x-status :tone="ViolationWords::tone($violation->status)">{{ ViolationWords::status($violation->status) }}</x-status>
+                                <x-status :tone="ViolationWords::tone($violation->state)">{{ ViolationWords::status($violation->state) }}</x-status>
                                 @if (ViolationWords::counts($violation))<span class="d-block small text-secondary">until <x-moment :at="$violation->countsUntil" day /></span>@endif
                             </td>
                             <td>{{ ViolationWords::place($violation) ?? '—' }}</td>

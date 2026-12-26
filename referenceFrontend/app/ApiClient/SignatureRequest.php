@@ -16,7 +16,7 @@ final readonly class SignatureRequest
      *
      * @param  string  $id  The request's id, which alone is no credential.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  SignatureRequestStatus|string  $status  Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too.
+     * @param  SignatureRequestState|string  $state  Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too.
      * @param  \DateTimeImmutable  $expiresAt  When it runs out.
      * @param  SignatureRequestAgreement|null  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the document the session asks that it was made for, or for a request made for a person of its own agreement; null where the session asks none, or none is set up.
      * @param  string  $forName  The display name of the person it is for.
@@ -37,7 +37,7 @@ final readonly class SignatureRequest
     public function __construct(
         public string $id,
         public string $etag,
-        public SignatureRequestStatus|string $status,
+        public SignatureRequestState|string $state,
         public \DateTimeImmutable $expiresAt,
         public ?SignatureRequestAgreement $agreement,
         public string $forName,
@@ -68,7 +68,7 @@ final readonly class SignatureRequest
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            status: Decode::caseOrValue(SignatureRequestStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(SignatureRequestState::class, Decode::asString(Decode::field($data, 'state'))),
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
             agreement: (Decode::field($data, 'agreement')) === null ? null : SignatureRequestAgreement::fromArray(Decode::asObject(Decode::field($data, 'agreement'))),
             forName: Decode::asString(Decode::field($data, 'forName')),
@@ -98,7 +98,7 @@ final readonly class SignatureRequest
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['status'] = ($this->status instanceof SignatureRequestStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof SignatureRequestState ? $this->state->value : $this->state);
         $fields['expiresAt'] = Decode::moment($this->expiresAt);
         $fields['agreement'] = $this->agreement === null ? null : $this->agreement->toArray();
         $fields['forName'] = $this->forName;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Roles;
 
-use App\Enums\Permissions\RoleGrantStatus;
+use App\Enums\Permissions\RoleGrantState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Api\InputIdNames;
@@ -17,9 +17,9 @@ use Illuminate\Validation\Rule;
  * certification their role needs stops, and the page.
  */
 #[Describes('Only holdings of this role.', field: 'roleId')]
-#[Describes('Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.', field: 'status')]
+#[Describes('Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.', field: 'state')]
 #[Filter('roleId', reads: 'role')]
-#[Filter('status')]
+#[Filter('state')]
 final class ListRoleGrantsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -34,7 +34,7 @@ final class ListRoleGrantsRequest extends ApiRequest
     {
         return [
             'roleId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
-            'status' => ['sometimes', Rule::enum(RoleGrantStatus::class)],
+            'state' => ['sometimes', Rule::enum(RoleGrantState::class)],
             ...$this->pageRules(),
         ];
     }
@@ -42,11 +42,11 @@ final class ListRoleGrantsRequest extends ApiRequest
     /**
      * The holdings asked for: those that count, unless the stopped ones are asked.
      */
-    public function status(): RoleGrantStatus
+    public function state(): RoleGrantState
     {
-        $status = $this->validated('status');
+        $status = $this->validated('state');
 
-        return is_string($status) ? RoleGrantStatus::from($status) : RoleGrantStatus::Counting;
+        return is_string($status) ? RoleGrantState::from($status) : RoleGrantState::Counting;
     }
 
     /**

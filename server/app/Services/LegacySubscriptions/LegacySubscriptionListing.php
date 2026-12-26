@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionReport as ReportResource;
 use App\Http\Resources\Memberships\Money as MoneyResource;
@@ -147,7 +147,7 @@ final readonly class LegacySubscriptionListing
             $query->where('people.public_id', $filter->personId);
         }
         if ($filter->status !== null) {
-            $filter->status === LegacySubscriptionStatus::Ended ? $query->whereNotNull('legacy_subscriptions.ended_at') : $query->whereNull('legacy_subscriptions.ended_at');
+            $filter->status === LegacySubscriptionState::Ended ? $query->whereNotNull('legacy_subscriptions.ended_at') : $query->whereNull('legacy_subscriptions.ended_at');
         }
         if ($filter->linkedBy !== null) {
             $query->where('legacy_subscriptions.linked_by', $filter->linkedBy->value);

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Demand;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\TeachingOfferList;
-use App\ApiClient\TeachingOfferStatus;
+use App\ApiClient\TeachingOfferState;
 use App\Http\Controllers\Admin\Sessions\ProgramChoices;
 use App\Http\Controllers\Admin\Sessions\RecentSessionChoices;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -49,7 +49,7 @@ final readonly class OffersList
             filters: [
                 ListFilter::record(DemandTabs::PROGRAM, 'Program', ProgramChoices::class)->shownFromStart(),
                 ListFilter::record(self::CLASS_FIELD, 'Class', RecentSessionChoices::class)->shownFromStart(),
-                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(TeachingOfferStatus::cases()))->shownFromStart(),
+                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(TeachingOfferState::cases()))->shownFromStart(),
             ],
             views: [DemandTabs::openView()],
         );
@@ -65,7 +65,7 @@ final readonly class OffersList
         return $this->pool->listTeachingOffers(
             programId: $query->get(DemandTabs::PROGRAM),
             sessionId: $query->get(self::CLASS_FIELD),
-            status: TeachingOfferStatus::tryFrom($query->get(DemandTabs::STATUS) ?? ''),
+            state: TeachingOfferState::tryFrom($query->get(DemandTabs::STATUS) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

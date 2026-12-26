@@ -129,7 +129,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
         $this->travelTo(CarbonImmutable::now()->addMinutes(4));
         $this->assertNotSame($days->dayOf($at['event']->starts_at), $days->dayOf(CarbonImmutable::now()), 'Past midnight where the organization is.');
         $this->assertSame('ended', $this->statusOf($code), 'The code had minutes left.');
-        $this->assertSame('ended', $this->read((string) $link->json('id'), null, $evening)->assertStatus(200)->json('status'), 'The link had most of a day left.');
+        $this->assertSame('ended', $this->read((string) $link->json('id'), null, $evening)->assertStatus(200)->json('state'), 'The link had most of a day left.');
         $this->assertSame('signatureRequestRefused', $this->sign($code)->json('error.code'));
     }
 

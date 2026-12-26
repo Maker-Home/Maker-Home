@@ -264,7 +264,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
             'startsOn' => substr($starts, 0, 10),
             'areas' => [self::wholeAreaIn()],
             'registration' => 'here',
-            'seats' => ['limit' => 6, 'left' => 6, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => 6, 'left' => 6, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null),
             'priceFor' => 'nonmember',
             'asks' => [['type' => 'agreements', 'words' => 'You sign the liability waiver.']],

@@ -31,10 +31,10 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
         ['as' => $as] = $this->onboarding();
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
 
-        $made = $this->pressFor($minor, $as)->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('stillToSign', ['person', 'guardian']);
-        $this->signFor($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('stillToSign', ['person']);
+        $made = $this->pressFor($minor, $as)->assertStatus(201)->assertJsonPath('state', 'open')->assertJsonPath('stillToSign', ['person', 'guardian']);
+        $this->signFor($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('stillToSign', ['person']);
         $this->assertFalse($this->isCurrent($minor));
-        $this->signFor($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
+        $this->signFor($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('stillToSign', []);
 
         $this->assertTrue($this->isCurrent($minor));
         $parts = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($made)->id)->orderBy('id')->get();
@@ -51,7 +51,7 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
         $this->signFor($this->pressFor($minor, $as)->assertStatus(201))->assertStatus(422)->assertJsonPath('error.code', 'signerNeeded');
         $forAdult = $this->pressFor($adult, $as)->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
         $this->signFor($forAdult, ['signer' => 'guardian'])->assertStatus(422)->assertJsonPath('error.code', 'notUnder18');
-        $this->signFor($forAdult)->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
+        $this->signFor($forAdult)->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('stillToSign', []);
     }
 
     public function test_a_person_with_no_age_on_record_is_refused_until_their_age_is_saved(): void
@@ -66,12 +66,12 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
 
         $this->stateAge($unknown, 'under18', $as)->assertStatus(200)->assertJsonPath('statedAge', 'under18');
         $made = $this->pressFor($unknown, $as)->assertStatus(201)->assertJsonPath('stillToSign', ['person', 'guardian']);
-        $this->signFor($made, ['nameAsSigned' => $unknown->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'open');
+        $this->signFor($made, ['nameAsSigned' => $unknown->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'open');
 
         $adult = $this->noAge();
         $this->stateAge($adult, 'adult', $as)->assertStatus(200)->assertJsonPath('statedAge', 'adult');
         $forAdult = $this->pressFor($adult, $as)->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
-        $this->signFor($forAdult)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signFor($forAdult)->assertStatus(200)->assertJsonPath('state', 'signed');
         $this->assertTrue($this->isCurrent($adult));
     }
 
@@ -83,14 +83,14 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
         ['as' => $as] = $this->onboarding();
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
         $first = $this->pressFor($minor, $as)->assertStatus(201);
-        $this->signFor($first, ['nameAsSigned' => 'First Parent', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open');
+        $this->signFor($first, ['nameAsSigned' => 'First Parent', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('state', 'open');
 
         $this->signFor($first, ['nameAsSigned' => 'Other Parent', 'signer' => 'guardian'])
             ->assertStatus(409)->assertJsonPath('error.code', 'alreadySigned')->assertJsonPath('error.message', 'A parent or guardian has signed this already.');
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($first)->id)->count());
 
         $later = $this->pressFor($minor, $as)->assertStatus(201);
-        $this->signFor($later, ['nameAsSigned' => 'Other Parent', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open');
+        $this->signFor($later, ['nameAsSigned' => 'Other Parent', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('state', 'open');
         $this->assertSame(2, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count());
     }
 

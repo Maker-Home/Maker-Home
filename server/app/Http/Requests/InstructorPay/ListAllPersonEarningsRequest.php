@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\InstructorPay;
 
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Sessions\SessionFields;
@@ -18,10 +18,10 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only the lines of this person. An id that names nobody lists nothing.', field: 'personId')]
 #[Describes('Only the lines of this session. An id that names no session lists nothing.', field: 'sessionId')]
-#[Describes('Only the lines waiting for approval, only those approved and not paid yet, or only those paid.', field: 'status')]
+#[Describes('Only the lines waiting for approval, only those approved and not paid yet, or only those paid.', field: 'state')]
 #[Filter('personId', reads: 'person')]
 #[Filter('sessionId', reads: 'session')]
-#[Filter('status')]
+#[Filter('state')]
 final class ListAllPersonEarningsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -37,7 +37,7 @@ final class ListAllPersonEarningsRequest extends ApiRequest
         return [
             'personId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'sessionId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
-            'status' => ['sometimes', Rule::enum(PersonEarningStatus::class)],
+            'state' => ['sometimes', Rule::enum(PersonEarningState::class)],
             ...$this->pageRules(),
         ];
     }
@@ -65,10 +65,10 @@ final class ListAllPersonEarningsRequest extends ApiRequest
     /**
      * The status asked for; null where none was sent.
      */
-    public function status(): ?PersonEarningStatus
+    public function state(): ?PersonEarningState
     {
-        $value = $this->validated('status');
+        $value = $this->validated('state');
 
-        return is_string($value) ? PersonEarningStatus::from($value) : null;
+        return is_string($value) ? PersonEarningState::from($value) : null;
     }
 }

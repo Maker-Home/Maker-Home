@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\People\PersonReferenceHolder;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\Registrations\Registration;
@@ -54,10 +54,10 @@ final readonly class NoShowReferenceHolder implements PersonReferenceHolder
         if (! $this->table->isThere()) {
             return;
         }
-        $keptWaits = RegistrationBlock::query()->where('person_id', $merge->to->id)->where('state', RegistrationBlockState::Pending->value)->exists();
+        $keptWaits = RegistrationBlock::query()->where('person_id', $merge->to->id)->where('state', RegistrationBlockDecision::Pending->value)->exists();
         if ($keptWaits) {
-            foreach (RegistrationBlock::query()->where('person_id', $merge->from->id)->where('state', RegistrationBlockState::Pending->value)->get()->all() as $block) {
-                $block->state = RegistrationBlockState::Withdrawn;
+            foreach (RegistrationBlock::query()->where('person_id', $merge->from->id)->where('state', RegistrationBlockDecision::Pending->value)->get()->all() as $block) {
+                $block->state = RegistrationBlockDecision::Withdrawn;
                 $block->decided_at = CarbonImmutable::instance($this->days->now());
                 $block->save();
             }

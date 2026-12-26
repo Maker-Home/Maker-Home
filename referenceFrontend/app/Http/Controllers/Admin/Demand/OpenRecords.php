@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Admin\Demand;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\SessionRequest;
-use App\ApiClient\SessionRequestStatus;
+use App\ApiClient\SessionRequestState;
 use App\ApiClient\TeachingOffer;
-use App\ApiClient\TeachingOfferStatus;
+use App\ApiClient\TeachingOfferState;
 
 /**
  * One open suggestion or one open offer to teach, found by its id in the admins' lists, since the API reads
@@ -37,7 +37,7 @@ final readonly class OpenRecords
     {
         $cursor = null;
         do {
-            $page = $this->pool->listSessionRequests(status: SessionRequestStatus::Open, suggestion: true, cursor: $cursor, limit: self::PAGE)->answer();
+            $page = $this->pool->listSessionRequests(state: SessionRequestState::Open, suggestion: true, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -62,7 +62,7 @@ final readonly class OpenRecords
     {
         $cursor = null;
         do {
-            $page = $this->pool->listTeachingOffers(status: TeachingOfferStatus::Open, cursor: $cursor, limit: self::PAGE)->answer();
+            $page = $this->pool->listTeachingOffers(state: TeachingOfferState::Open, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

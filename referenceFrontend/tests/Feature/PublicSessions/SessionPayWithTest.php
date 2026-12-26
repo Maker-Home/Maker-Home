@@ -387,7 +387,7 @@ final class SessionPayWithTest extends CheckoutTestCase
         $this->scriptEvent($names, [
             'etag' => '"ra1e0cc41c905218c11d5bb7b0e2de357"',
             'priceFor' => 'member', 'pricingLevels' => $prices ?? PricingLevelAnswers::one(C::money(16000), C::money(22000), null), 'waitlistMode' => 'inTurn',
-            'seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => 8, 'left' => 0, 'state' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
             'yours' => [...self::yours(false, 'sessionFull', 'This session is full.'), 'waitlistEntry' => self::entry($this->entryId, $this->sessionId, 'Sample class')],
         ]);
     }

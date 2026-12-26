@@ -179,7 +179,7 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
         $checkInId = (string) $at['checkIn']->json('id');
 
         $placeAgreementCode = $this->press($checkInId, $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
-        $this->signThrough($placeAgreementCode, $this->placeAgreement)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signThrough($placeAgreementCode, $this->placeAgreement)->assertStatus(200)->assertJsonPath('state', 'signed');
         $this->deliverSignatureHooks($at['person']);
         $this->assertNull($this->checkInNow($checkInId)->checked_in_at, 'The program\'s agreement is still to sign.');
         $this->assertSame([[$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($this->rosterRow($session, $at['person'], $at['as'])));
@@ -188,7 +188,7 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
         $rulesCode = $this->press($checkInId, $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
         $this->assertSame('ended', $this->statusOf($older), 'The newest code for the person is the one that works.');
         $this->signThrough($rulesCode, $this->placeAgreement)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->signThrough($rulesCode, $this->rules)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signThrough($rulesCode, $this->rules)->assertStatus(200)->assertJsonPath('state', 'signed');
         $this->deliverSignatureHooks($at['person']);
 
         $this->assertNotNull($this->checkInNow($checkInId)->checked_in_at);
@@ -211,7 +211,7 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
         $mail = $this->linkMailTo($at['person']);
         $this->assertSame('Laser safety rules', $mail->parameters['agreement']);
         $token = $this->exchanged($this->secretOf($mail));
-        $this->signThroughToken((string) $made->json('id'), $token, $this->rules)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->signThroughToken((string) $made->json('id'), $token, $this->rules)->assertStatus(200)->assertJsonPath('state', 'signed');
         $this->deliverSignatureHooks($at['person']);
 
         $this->assertNotNull($this->checkInNow($checkInId)->checked_in_at);

@@ -168,7 +168,7 @@ abstract class WalkInsTestCase extends WaitlistTestCase
      */
     protected function statusOf(array $code): string
     {
-        return (string) $this->callOperation('GET', '/api/v1/walkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']))->assertStatus(200)->json('status');
+        return (string) $this->callOperation('GET', '/api/v1/walkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']))->assertStatus(200)->json('state');
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Closures;
 
 use App\Contracts\HookAnnouncer;
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Closures\ClosureSessionAction;
@@ -207,7 +207,7 @@ final readonly class ClosureRepository
                 if ($locked->lifted_at === null) {
                     $now = CarbonImmutable::instance($this->days->now());
                     $announcement = Announcement::query()->whereKey($locked->announcement_id)->firstOrFail();
-                    if ($announcement->status($now) !== AnnouncementStatus::Ended) {
+                    if ($announcement->status($now) !== AnnouncementState::Ended) {
                         $this->announcements->retire($announcement);
                     }
                     $posted = $this->writeAnnouncement($checked, $by, $allowed);

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Demand;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\SessionRequestList;
-use App\ApiClient\SessionRequestStatus;
+use App\ApiClient\SessionRequestState;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -47,7 +47,7 @@ final readonly class RequestsList
             routeName: self::ROUTE,
             operation: self::OPERATION,
             filters: [
-                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(SessionRequestStatus::cases()))->shownFromStart(),
+                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(SessionRequestState::cases()))->shownFromStart(),
                 ListFilter::record(DemandTabs::PROGRAM, 'Program', null)->setElsewhere(),
             ],
             views: [DemandTabs::openView()],
@@ -63,7 +63,7 @@ final readonly class RequestsList
             routeName: self::SUGGESTIONS,
             operation: self::OPERATION,
             filters: [
-                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(SessionRequestStatus::cases()))->shownFromStart(),
+                ListFilter::choice(DemandTabs::STATUS, 'Status', DemandTabs::statuses(SessionRequestState::cases()))->shownFromStart(),
             ],
             views: [DemandTabs::openView()],
         );
@@ -79,7 +79,7 @@ final readonly class RequestsList
     {
         return $this->pool->listSessionRequests(
             programId: $suggestions ? null : $query->get(DemandTabs::PROGRAM),
-            status: SessionRequestStatus::tryFrom($query->get(DemandTabs::STATUS) ?? ''),
+            state: SessionRequestState::tryFrom($query->get(DemandTabs::STATUS) ?? ''),
             suggestion: $suggestions,
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,

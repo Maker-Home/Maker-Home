@@ -160,7 +160,7 @@ final class WalkInSecretTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/walkInCodes/'.$this->codeId, 200, [
             'id' => $this->codeId,
             'etag' => '"rd95b929fd662979c98c73bb15251ad88"', 'sessionId' => $this->sessionId, 'createdAt' => A::MOMENT,
-            'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'status' => $status, 'session' => $this->session, ...$fields,
+            'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'state' => $status, 'session' => $this->session, ...$fields,
         ]);
     }
 

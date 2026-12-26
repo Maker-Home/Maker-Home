@@ -57,7 +57,7 @@ final class CalendarTest extends SessionsTestCase
         $this->assertContains($mix['membersSocial']->public_id, $this->listed($this->span($category->id).'&registration=none'));
         $priced = $this->callOperation('GET', '/api/v1/sessions/'.$mix['twoPriceClass']->public_id)->assertStatus(200);
         $priced->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1500)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 3000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 500);
-        $this->callOperation('GET', '/api/v1/sessions/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.status', 'notNeeded');
+        $this->callOperation('GET', '/api/v1/sessions/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.state', 'notNeeded');
     }
 
     public function test_a_member_in_good_standing_or_in_grace_sees_the_events_for_members_and_pays_the_members_price(): void
@@ -72,7 +72,7 @@ final class CalendarTest extends SessionsTestCase
         foreach ([$good, $grace] as $member) {
             $this->assertContains($session->public_id, $this->listed($this->span($category->id), $member));
             $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $member)->assertStatus(200);
-            $read->assertJsonPath('priceFor', SessionPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+            $read->assertJsonPath('priceFor', SessionPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
             $this->assertSame('no-store', $read->headers->get('Cache-Control'), 'A signed-in caller\'s answer is not stored along the way.');
         }
     }
@@ -206,18 +206,18 @@ final class CalendarTest extends SessionsTestCase
         $session = $this->sessions->twoPriceClass($area, $category, $program, $this->at(3));
         $path = '/api/v1/sessions/'.$session->public_id;
 
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'state' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
         $taken = 9;
         $this->app->make(SeatsTaken::class)->add('sample', static function (array $keys) use (&$taken, $session): array {
             return in_array($session->id, $keys, true) ? [$session->id => $taken] : [];
         }, 0);
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
         $taken = 8;
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.status', 'many');
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.state', 'many');
         $this->settings->set(SessionSettings::FEW_SEATS, 4);
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.status', 'few');
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.state', 'few');
         $taken = 40;
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 0, 'state' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]);
         $taken = -5;
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.left', 12);
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorApplications;
 
-use App\Enums\InstructorApplications\InstructorApplicationStatus;
+use App\Enums\InstructorApplications\InstructorApplicationState;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
 use App\Support\Api\CursorPager;
@@ -94,11 +94,11 @@ final readonly class InstructorApplicationReader
      *
      * @param  ?Person  $person  The person; null for everyone's.
      * @param  ?int  $programKey  Only applications for this program; null for any.
-     * @param  ?InstructorApplicationStatus  $status  Only applications of this status; null for any.
+     * @param  ?InstructorApplicationState  $status  Only applications of this status; null for any.
      * @param  PageRequest  $page  The page.
      * @return Page<InstructorApplication>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?Person $person, ?int $programKey, ?InstructorApplicationStatus $status, PageRequest $page): Page|Refusal
+    public function page(?Person $person, ?int $programKey, ?InstructorApplicationState $status, PageRequest $page): Page|Refusal
     {
         $query = InstructorApplication::query()->orderByDesc('id');
         if ($person !== null) {
@@ -109,7 +109,7 @@ final readonly class InstructorApplicationReader
         }
         match ($status) {
             null => null,
-            InstructorApplicationStatus::Open => $query->whereNull('ended_at'),
+            InstructorApplicationState::Open => $query->whereNull('ended_at'),
             default => $query->where('ended_as', $status->value),
         };
 

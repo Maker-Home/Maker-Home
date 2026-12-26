@@ -382,7 +382,7 @@ final class OnboardingSigningTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r5d6d6ddbc933cf4c836af506e862ab4d"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
+            'etag' => '"r5d6d6ddbc933cf4c836af506e862ab4d"', 'state' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
             'agreement' => ['documentId' => 'liac91db', 'versionNumber' => 3, 'title' => 'Release', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []], 'place' => null, 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
             'session' => null, 'checkInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'etag' => '"r79df3df3f547f6d960bf771ee068dee1"', 'name' => 'Sample Admin'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,

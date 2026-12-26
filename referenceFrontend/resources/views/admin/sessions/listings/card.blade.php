@@ -8,7 +8,7 @@
     the page's head, which takes the session's new tag. The card holds no field, so it stands inside the page's
     form beside Post to, in the part #eventListings, always.
 --}}
-@use('App\ApiClient\SessionListingStatus')
+@use('App\ApiClient\SessionListingState')
 @use('App\Support\Admin\Sessions\ListingWords')
 <div id="{{ \App\Http\Controllers\Admin\Sessions\ShowSession::LISTINGS }}" data-mh-part>
 @if ($session->listings !== null)
@@ -25,7 +25,7 @@
                         $place = $listing->publisher->id;
                         $view = $listing->url !== null && preg_match('#^https?://#i', $listing->url) === 1 ? $listing->url : null;
                         $mark = ListingWords::mark($listing->due);
-                        $prepared = $listing->status === SessionListingStatus::Waiting ? $listing->prepared : null;
+                        $prepared = $listing->state === SessionListingState::Waiting ? $listing->prepared : null;
                     @endphp
                     <div class="list-group-item" id="listing-{{ $place }}" data-testid="sessionListing">
                         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -35,7 +35,7 @@
                                 <a class="ms-auto" href="{{ $view }}" target="_blank" rel="noopener noreferrer" data-testid="listingView">View</a>
                             @endif
                         </div>
-                        @if ($listing->failure !== null && in_array($listing->status, [SessionListingStatus::Failed, SessionListingStatus::Waiting], true))
+                        @if ($listing->failure !== null && in_array($listing->state, [SessionListingState::Failed, SessionListingState::Waiting], true))
                             <p class="text-secondary mb-0 mt-1" data-testid="listingFailure">{{ $listing->failure }}</p>
                         @endif
                         @if ($prepared !== null)
@@ -63,7 +63,7 @@
                                 @endforeach
                             </div>
                         @endif
-                        @if ($listing->status === SessionListingStatus::Waiting && $mark !== null)
+                        @if ($listing->state === SessionListingState::Waiting && $mark !== null)
                             <div class="mt-2">
                                 <x-permitted-action operation="markSessionListingPosted" :label="$mark" testid="markListing" small>
                                     <x-button variant="primary" small :href="route('admin.sessions.listings.mark', ['sessionId' => $session->id, 'publisherId' => $place, ...\App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request())])" modal :target="\App\Http\Controllers\Admin\Sessions\ShowSession::LISTING_MARKS" testid="markListing">{{ $mark }}</x-button>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SessionListings;
 
-use App\Enums\SessionListings\SessionListingStatus;
+use App\Enums\SessionListings\SessionListingState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionListings\PreparedSessionListing;
 use App\Http\Resources\SessionListings\SessionListing as SessionListingResource;
@@ -108,7 +108,7 @@ final readonly class SessionListingResources
             }
         } else {
             foreach ($this->destinations->all() as $destination) {
-                $resources[] = new SessionListingResource(Reference::of($destination), $this->options->postsTo($head, $destination), SessionListingStatus::NotPosted, null, null, null, null, null, null, null);
+                $resources[] = new SessionListingResource(Reference::of($destination), $this->options->postsTo($head, $destination), SessionListingState::NotPosted, null, null, null, null, null, null, null);
             }
         }
         usort($resources, static fn (SessionListingResource $one, SessionListingResource $other): int => strcmp($one->publisher->name, $other->publisher->name));

@@ -30,8 +30,8 @@ final class HomeCallsTest extends PortalTestCase
         $firstCalls = [
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
-            'GET /api/v1/people/'.A::id('signedIn').'/recoveryCases limit,status',
-            'GET /api/v1/announcements limit,status',
+            'GET /api/v1/people/'.A::id('signedIn').'/recoveryCases limit,state',
+            'GET /api/v1/announcements limit,state',
             'GET /api/v1/categories limit',
             'GET /api/v1/people/'.A::id('signedIn').' include',
             'GET /api/v1/sessions coming,from,limit,until',

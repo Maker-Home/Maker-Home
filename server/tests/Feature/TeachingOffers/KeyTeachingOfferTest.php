@@ -28,7 +28,7 @@ final class KeyTeachingOfferTest extends TeachingOffersTestCase
         $made = KeysAlone::make($this->app, $this->people, self::DECIDING);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->accept($id, ['startsAt' => $starts[0]], $headers, $headers['Idempotency-Key'])->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $first = $this->accept($id, ['startsAt' => $starts[0]], $headers, $headers['Idempotency-Key'])->assertStatus(200)->assertJsonPath('state', 'accepted');
         $second = $this->accept($id, ['startsAt' => $starts[0]], $headers, $headers['Idempotency-Key'])->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
@@ -45,7 +45,7 @@ final class KeyTeachingOfferTest extends TeachingOffersTestCase
         $made = KeysAlone::make($this->app, $this->people, self::DECIDING);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$id.'/decline', ['reason' => 'The room is taken.'], $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $first = $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$id.'/decline', ['reason' => 'The room is taken.'], $headers)->assertStatus(200)->assertJsonPath('state', 'declined');
         $second = $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$id.'/decline', ['reason' => 'The room is taken.'], $headers)->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');

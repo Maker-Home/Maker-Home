@@ -166,10 +166,10 @@ final class CalendarLinesTest extends TestCase
 
     public function test_the_server_standing_chooses_the_dot_and_the_words_and_the_number_left_is_the_servers(): void
     {
-        $few = self::line(C::session('few', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
-        $one = self::line(C::session('one', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
-        $full = self::line(C::session('full', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
-        $noLimit = self::line(C::session('noLimit', 'A class', self::at(1), ['seats' => ['limit' => null, 'left' => null, 'status' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $few = self::line(C::session('few', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 3, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $one = self::line(C::session('one', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 1, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $full = self::line(C::session('full', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 0, 'state' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $noLimit = self::line(C::session('noLimit', 'A class', self::at(1), ['seats' => ['limit' => null, 'left' => null, 'state' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
 
         $this->assertSame(['3 seats left', CalendarSeats::Few], [$few->seatsWords, $few->seats]);
         $this->assertSame('1 seat left', $one->seatsWords);

@@ -18,7 +18,7 @@ final readonly class Announcement
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title, one line.
      * @param  string  $body  Its body, plain text with the documents' marks, but no file or picture.
-     * @param  AnnouncementStatus|string  $status  Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired.
+     * @param  AnnouncementState|string  $state  Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired.
      * @param  \DateTimeImmutable  $startsAt  When it is first shown, and sent wherever ticked.
      * @param  \DateTimeImmutable  $endsAt  When it stops being shown, unless it was retired before.
      * @param  AnnouncementWebsiteVisibility|string  $websiteVisibility  Who sees it on the website while it is current. Every home of a person signed in shows it while it is current.
@@ -34,7 +34,7 @@ final readonly class Announcement
         public string $etag,
         public string $title,
         public string $body,
-        public AnnouncementStatus|string $status,
+        public AnnouncementState|string $state,
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable $endsAt,
         public AnnouncementWebsiteVisibility|string $websiteVisibility,
@@ -60,7 +60,7 @@ final readonly class Announcement
             etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             body: Decode::asString(Decode::field($data, 'body')),
-            status: Decode::caseOrValue(AnnouncementStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(AnnouncementState::class, Decode::asString(Decode::field($data, 'state'))),
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             websiteVisibility: Decode::caseOrValue(AnnouncementWebsiteVisibility::class, Decode::asString(Decode::field($data, 'websiteVisibility'))),
@@ -85,7 +85,7 @@ final readonly class Announcement
         $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['body'] = $this->body;
-        $fields['status'] = ($this->status instanceof AnnouncementStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof AnnouncementState ? $this->state->value : $this->state);
         $fields['startsAt'] = Decode::moment($this->startsAt);
         $fields['endsAt'] = Decode::moment($this->endsAt);
         $fields['websiteVisibility'] = ($this->websiteVisibility instanceof AnnouncementWebsiteVisibility ? $this->websiteVisibility->value : $this->websiteVisibility);

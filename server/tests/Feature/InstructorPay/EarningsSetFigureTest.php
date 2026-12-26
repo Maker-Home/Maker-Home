@@ -20,13 +20,13 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $pay = $this->earningsOf($session)[$teacher->id][0];
         [, $as] = $this->treasurer();
 
-        $this->setTo($pay, 2500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0)->assertJsonPath('status', 'approved')->assertJsonPath('reason', 'The second hour was cut short.');
+        $this->setTo($pay, 2500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0)->assertJsonPath('state', 'approved')->assertJsonPath('reason', 'The second hour was cut short.');
         $this->refund($this->paymentOf($seat), 1000);
         $this->workEarnings();
 
         $this->assertSame([$teacher->id => 2500], $this->totalsOf($session), 'The figure set stands.');
         $last = $this->earningsOf($session)[$teacher->id][2];
-        $this->assertSame([0, 'waiting', 'A refund of $10.00 came after this was set.'], [$last->amount, $this->listedLine($session, $last)['status'], $last->reason]);
+        $this->assertSame([0, 'waiting', 'A refund of $10.00 came after this was set.'], [$last->amount, $this->listedLine($session, $last)['state'], $last->reason]);
     }
 
     public function test_a_figure_set_equal_to_what_waits_approves_it_with_the_line_of_nothing_that_says_who_set_it(): void
@@ -52,12 +52,12 @@ final class EarningsSetFigureTest extends EarningsTestCase
             $this->workEarnings();
         }
         $waiting = array_slice($this->earningsOf($session)[$teacher->id], 2);
-        $this->assertSame(['waiting', 'waiting'], array_map(fn (PersonEarning $line): string => $this->listedLine($session, $line)['status'], $waiting));
+        $this->assertSame(['waiting', 'waiting'], array_map(fn (PersonEarning $line): string => $this->listedLine($session, $line)['state'], $waiting));
 
         $this->setTo($waiting[0], 4000, $as)->assertStatus(201);
 
         $this->assertSame([$teacher->id => 4000], $this->totalsOf($session));
-        $this->assertSame(['approved', 'approved'], array_map(fn (PersonEarning $line): string => $this->listedLine($session, $line)['status'], $waiting), 'The treasurer has decided.');
+        $this->assertSame(['approved', 'approved'], array_map(fn (PersonEarning $line): string => $this->listedLine($session, $line)['state'], $waiting), 'The treasurer has decided.');
     }
 
     public function test_a_fact_that_does_not_move_the_figure_brings_no_line_of_nothing(): void
@@ -138,7 +138,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $this->assertSame([[], 1500], $this->waitingAndApproved($session), 'Nothing waits, and what is approved is the figure set.');
         $this->assertSame(-1000, $this->earningsOf($session)[$teacher->id][1]->amount, 'The refund was worked out before the set.');
         $nothing = array_values(array_filter($this->earningsOf($session)[$teacher->id], static fn (PersonEarning $line): bool => $line->amount === 0 && $line->made_by_person_id === null));
-        $this->assertSame([], array_values(array_filter($nothing, fn (PersonEarning $line): bool => $this->listedLine($session, $line)['status'] === 'waiting')), 'No line of nothing waits: the refund came before.');
+        $this->assertSame([], array_values(array_filter($nothing, fn (PersonEarning $line): bool => $this->listedLine($session, $line)['state'] === 'waiting')), 'No line of nothing waits: the refund came before.');
         $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($session->public_id));
     }
 
@@ -162,7 +162,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $waiting = [];
         $approved = 0;
         foreach ($this->listed($session) as $line) {
-            if ($line['status'] === 'waiting') {
+            if ($line['state'] === 'waiting') {
                 $waiting[] = (string) $line['id'];
             } else {
                 $approved += (int) $line['amount']['amount'];
@@ -209,7 +209,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $lines = $this->earningsOf($session)[$teacher->id];
         $this->assertSame([$teacher->id => 100], $this->totalsOf($session));
         $this->assertCount(3, $lines);
-        $this->assertSame([0, $reason, 'waiting'], [$lines[2]->amount, $lines[2]->reason, $this->listedLine($session, $lines[2])['status']]);
+        $this->assertSame([0, $reason, 'waiting'], [$lines[2]->amount, $lines[2]->reason, $this->listedLine($session, $lines[2])['state']]);
         $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($session->public_id), 'A second run adds none.');
     }
 }

@@ -145,9 +145,9 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
 
         $this->callOperation('GET', $list, headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.id', $counting->public_id)->assertJsonCount(1, 'items')
-            ->assertJsonPath('items.0.status', 'counting')->assertJsonPath('items.0.unmetNeeds', [])->assertJsonPath('items.0.stopsOn', null);
-        $this->callOperation('GET', $list.'&status=stopped', headers: $as)->assertStatus(200)
-            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $stopping->public_id)->assertJsonPath('items.0.status', 'stopped')
+            ->assertJsonPath('items.0.state', 'counting')->assertJsonPath('items.0.unmetNeeds', [])->assertJsonPath('items.0.stopsOn', null);
+        $this->callOperation('GET', $list.'&state=stopped', headers: $as)->assertStatus(200)
+            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $stopping->public_id)->assertJsonPath('items.0.state', 'stopped')
             ->assertJsonPath('items.0.unmetNeeds', [['certificationId' => $needed->public_id, 'name' => $needed->name, 'since' => $today->format('Y-m-d'), 'reason' => 'revoked']]);
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
@@ -164,9 +164,9 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $this->grantRoleTo($holder, $role);
 
         $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('items.0.status', 'counting')
+            ->assertJsonPath('items.0.state', 'counting')
             ->assertJsonPath('items.0.unmetNeeds', [['certificationId' => $needed->public_id, 'name' => $needed->name, 'since' => null, 'reason' => 'neverHeld']]);
-        $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role->public_id.'&status=stopped', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role->public_id.'&state=stopped', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 
     public function test_a_holding_names_the_roles_of_its_holder_that_need_it(): void

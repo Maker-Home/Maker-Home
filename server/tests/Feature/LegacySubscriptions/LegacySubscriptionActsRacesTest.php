@@ -6,7 +6,7 @@ namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Ledger\Payment;
 use App\Models\LegacySubscriptions\HeldPayment;
@@ -62,7 +62,7 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
         ]);
 
         $this->assertSame(['done', 'done'], $responses);
-        $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-RACE-HANDEND')->status());
+        $this->assertSame(LegacySubscriptionState::Ended, $this->subscription('I-SUB-RACE-HANDEND')->status());
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'legacySubscription')->where('record_public_id', $subscription->public_id)->where('action', 'updated')->count(), 'It ends once.');
     }
 

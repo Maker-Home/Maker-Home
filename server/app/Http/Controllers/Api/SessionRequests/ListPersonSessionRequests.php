@@ -39,7 +39,7 @@ final readonly class ListPersonSessionRequests
     public function __invoke(ListSessionRequestsRequest $request, Person $personId): SessionRequestList|Refusal
     {
         $programId = $request->programId();
-        $page = $this->reader->page($personId, $programId === null ? null : ($this->programs->record($programId)->id ?? 0), $request->status(), $request->suggestion(), $request->page());
+        $page = $this->reader->page($personId, $programId === null ? null : ($this->programs->record($programId)->id ?? 0), $request->state(), $request->suggestion(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

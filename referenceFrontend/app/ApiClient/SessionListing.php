@@ -16,7 +16,7 @@ final readonly class SessionListing
      *
      * @param  Reference  $publisher  The place.
      * @param  bool  $posted  Whether the session is posted there: what whoever manages it chose, else the place's default for its type, else true. Fixed for each place when the session is published.
-     * @param  SessionListingStatus|string  $status  Where it stands, worked out now.
+     * @param  SessionListingState|string  $state  Where it stands, worked out now.
      * @param  SessionListingDue|string|null  $due  What is due there now; null for nothing.
      * @param  string|null  $url  Its URL at the place; null where none is known.
      * @param  \DateTimeImmutable|null  $postedAt  When it was last posted, changed or canceled there; null until it is.
@@ -28,7 +28,7 @@ final readonly class SessionListing
     public function __construct(
         public Reference $publisher,
         public bool $posted,
-        public SessionListingStatus|string $status,
+        public SessionListingState|string $state,
         public SessionListingDue|string|null $due,
         public ?string $url,
         public ?\DateTimeImmutable $postedAt,
@@ -50,7 +50,7 @@ final readonly class SessionListing
         return new self(
             publisher: Reference::fromArray(Decode::asObject(Decode::field($data, 'publisher'))),
             posted: Decode::asBool(Decode::field($data, 'posted')),
-            status: Decode::caseOrValue(SessionListingStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(SessionListingState::class, Decode::asString(Decode::field($data, 'state'))),
             due: (Decode::field($data, 'due')) === null ? null : Decode::caseOrValue(SessionListingDue::class, Decode::asString(Decode::field($data, 'due'))),
             url: (Decode::field($data, 'url')) === null ? null : Decode::asString(Decode::field($data, 'url')),
             postedAt: (Decode::field($data, 'postedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'postedAt')),
@@ -71,7 +71,7 @@ final readonly class SessionListing
         $fields = [];
         $fields['publisher'] = $this->publisher->toArray();
         $fields['posted'] = $this->posted;
-        $fields['status'] = ($this->status instanceof SessionListingStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof SessionListingState ? $this->state->value : $this->state);
         $fields['due'] = $this->due === null ? null : ($this->due instanceof SessionListingDue ? $this->due->value : $this->due);
         $fields['url'] = $this->url;
         $fields['postedAt'] = $this->postedAt === null ? null : Decode::moment($this->postedAt);

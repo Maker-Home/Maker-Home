@@ -38,7 +38,7 @@ final class PersonReferralsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->respond('GET', self::PERSON, 200, self::personWith([
             'referrals' => ['pending' => 1, 'rewarded' => 2, 'noReward' => 0],
-            'referredBy' => ['referralId' => 'Referral', 'referrer' => ['id' => self::REFERRER, 'etag' => '"r00000000000000000000000000000000"', 'name' => 'Sample Referrer'], 'status' => 'rewarded'],
+            'referredBy' => ['referralId' => 'Referral', 'referrer' => ['id' => self::REFERRER, 'etag' => '"r00000000000000000000000000000000"', 'name' => 'Sample Referrer'], 'state' => 'rewarded'],
         ]));
 
         $page = $this->get(self::PAGE)->assertOk();

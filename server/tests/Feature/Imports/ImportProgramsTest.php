@@ -322,7 +322,7 @@ final class ImportProgramsTest extends ImportsTestCase
         foreach ([$holder, $newcomer] as $person) {
             $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();
             $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['registrationId' => $registration->public_id], $as)->assertStatus(201);
-            $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(200);
+            $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['mark' => 'completed'], $as)->assertStatus(200);
         }
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
 

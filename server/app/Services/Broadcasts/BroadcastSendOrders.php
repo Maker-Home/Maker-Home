@@ -6,7 +6,7 @@ namespace App\Services\Broadcasts;
 
 use App\Contracts\Authorizer;
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
@@ -134,7 +134,7 @@ final readonly class BroadcastSendOrders
     private function judge(Broadcast $broadcast, ?CarbonImmutable $sendAt, CarbonImmutable $now): ?Refusal
     {
         $status = $broadcast->status();
-        if (! in_array($status, [BroadcastStatus::Draft, BroadcastStatus::Scheduled], true)) {
+        if (! in_array($status, [BroadcastState::Draft, BroadcastState::Scheduled], true)) {
             return BroadcastRepository::alreadySent();
         }
         $lists = $this->broadcasts->listsOf($broadcast);

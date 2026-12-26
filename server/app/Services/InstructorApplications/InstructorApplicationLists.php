@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorApplications;
 
-use App\Enums\InstructorApplications\InstructorApplicationStatus;
+use App\Enums\InstructorApplications\InstructorApplicationState;
 use App\Http\Resources\InstructorApplications\InstructorApplicationList;
 use App\Models\People\Person;
 use App\Services\Programs\Programs;
@@ -33,11 +33,11 @@ final readonly class InstructorApplicationLists
      *
      * @param  ?Person  $person  The person whose applications are listed; null for everyone's.
      * @param  ?string  $programId  Only applications for this program; null for any.
-     * @param  ?InstructorApplicationStatus  $status  Only applications of this status; null for any.
+     * @param  ?InstructorApplicationState  $status  Only applications of this status; null for any.
      * @param  PageRequest  $request  The page.
      * @return InstructorApplicationList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?Person $person, ?string $programId, ?InstructorApplicationStatus $status, PageRequest $request): InstructorApplicationList|Refusal
+    public function page(?Person $person, ?string $programId, ?InstructorApplicationState $status, PageRequest $request): InstructorApplicationList|Refusal
     {
         $page = $this->reader->page($person, $programId === null ? null : ($this->programs->record($programId)->id ?? 0), $status, $request);
         if ($page instanceof Refusal) {

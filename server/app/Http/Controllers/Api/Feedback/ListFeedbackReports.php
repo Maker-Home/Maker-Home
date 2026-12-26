@@ -32,7 +32,7 @@ final readonly class ListFeedbackReports
      */
     public function __invoke(ListFeedbackReportsRequest $request): FeedbackReportList|Refusal
     {
-        $page = $this->reader->page($request->type(), $request->status(), $request->pageText(), $request->senderId(), $request->page());
+        $page = $this->reader->page($request->type(), $request->state(), $request->pageText(), $request->senderId(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

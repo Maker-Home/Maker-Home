@@ -11,7 +11,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Session;
 use App\ApiClient\SignatureRequest;
 use App\ApiClient\SignatureRequestDelivery;
-use App\ApiClient\SignatureRequestStatus;
+use App\ApiClient\SignatureRequestState;
 use App\Enums\CodePanelState;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -450,9 +450,9 @@ final readonly class TeachingSignatureRequests
         }
         $name = $found->forName !== '' ? $found->forName : $kept['name'];
 
-        $shown = match ($found->status) {
-            SignatureRequestStatus::Open => $this->open($sessionId, $found, $kept['secret'], $name),
-            SignatureRequestStatus::Signed => $this->done($sessionId, CodePanelState::Used, $name),
+        $shown = match ($found->state) {
+            SignatureRequestState::Open => $this->open($sessionId, $found, $kept['secret'], $name),
+            SignatureRequestState::Signed => $this->done($sessionId, CodePanelState::Used, $name),
             default => $this->done($sessionId, CodePanelState::Ended, $name),
         };
 

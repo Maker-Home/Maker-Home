@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Announcements;
 
 use App\Contracts\Authorizer;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\Permission;
 use App\Models\Broadcasts\Broadcast;
 use App\Support\Announcements\AnnouncementText;
@@ -25,10 +25,10 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $startsAt = $this->now()->addDays(2);
 
-        $posted = $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($startsAt)])->assertStatus(201)->assertJsonPath('status', 'scheduled');
+        $posted = $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($startsAt)])->assertStatus(201)->assertJsonPath('state', 'scheduled');
 
         $broadcast = $this->broadcastOf((string) $posted->json('id'));
-        $this->assertSame(BroadcastStatus::Scheduled, $broadcast->status());
+        $this->assertSame(BroadcastState::Scheduled, $broadcast->status());
         $this->assertSame($startsAt->format('Uu'), $broadcast->send_at?->format('Uu'), 'The send is ordered at the start.');
         $this->tick();
         $this->assertNull($broadcast->refresh()->started_at, 'Nothing is sent before the start.');
@@ -49,10 +49,10 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $startsAt = $this->now()->addDays(3);
 
         $this->callOperationFromRead('PATCH', '/api/v1/announcements/'.$id, ['title' => 'Notice moved', 'body' => 'Open later.', 'startsAt' => $this->moment($startsAt)], $as)
-            ->assertStatus(200)->assertJsonPath('status', 'scheduled')->assertJsonPath('title', 'Notice moved');
+            ->assertStatus(200)->assertJsonPath('state', 'scheduled')->assertJsonPath('title', 'Notice moved');
 
         $broadcast = $this->broadcastOf($id);
-        $this->assertSame(BroadcastStatus::Scheduled, $broadcast->status());
+        $this->assertSame(BroadcastState::Scheduled, $broadcast->status());
         $this->assertSame($startsAt->format('Uu'), $broadcast->send_at?->format('Uu'), 'The send is ordered at the new start.');
         $this->assertSame(['Notice moved', 'Notice moved', 'Open later.', "Notice moved\n\nOpen later."], [$broadcast->name, $broadcast->subject, $broadcast->body, $broadcast->short_body]);
         $this->assertSame([$changer->id, null], [$broadcast->ordered_by_person_id, $broadcast->ordered_by_integration_key_id], 'The changer ordered it.');
@@ -90,10 +90,10 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $id = (string) $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($startsAt)])->assertStatus(201)->json('id');
         $this->travelTo($startsAt->addSeconds(5));
 
-        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('status', 'ended');
+        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
 
         $broadcast = $this->broadcastOf($id);
-        $this->assertSame(BroadcastStatus::Draft, $broadcast->status(), 'The send that had not started is canceled.');
+        $this->assertSame(BroadcastState::Draft, $broadcast->status(), 'The send that had not started is canceled.');
         $this->tick();
         $this->assertNull($broadcast->refresh()->started_at, 'Nothing is sent.');
     }
@@ -110,9 +110,9 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $this->tick();
 
         $broadcast = $this->broadcastOf($ended);
-        $this->assertSame(BroadcastStatus::Draft, $broadcast->status(), 'The send of the ended one is set back to a draft.');
+        $this->assertSame(BroadcastState::Draft, $broadcast->status(), 'The send of the ended one is set back to a draft.');
         $this->assertFalse(DB::table('broadcast_recipients')->where('broadcast_id', $broadcast->id)->exists(), 'Nothing of it is sent.');
-        $this->assertSame(BroadcastStatus::Sending, $this->broadcastOf($current)->status(), 'The one not ended is sent in the same run.');
+        $this->assertSame(BroadcastState::Sending, $this->broadcastOf($current)->status(), 'The one not ended is sent in the same run.');
     }
 
     public function test_a_retire_of_one_ended_by_its_end_cancels_its_waiting_send(): void
@@ -123,9 +123,9 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $id = (string) $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($startsAt), 'endsAt' => $this->moment($startsAt->addMinutes(5))])->assertStatus(201)->json('id');
         $this->travelTo($startsAt->addMinutes(6));
 
-        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('status', 'ended');
+        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
 
-        $this->assertSame(BroadcastStatus::Draft, $this->broadcastOf($id)->status(), 'The send that had not started is canceled.');
+        $this->assertSame(BroadcastState::Draft, $this->broadcastOf($id)->status(), 'The send that had not started is canceled.');
         $this->assertNull($this->announcement($id)->retired_at, 'It ended by its end, and is answered as it is.');
     }
 
@@ -137,10 +137,10 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $id = (string) $this->announce($as, ['title' => 'Notice first', 'channels' => ['email'], 'startsAt' => $this->moment($startsAt)])->assertStatus(201)->json('id');
         $this->travelTo($startsAt->addSeconds(5));
 
-        $this->callOperationFromRead('PATCH', '/api/v1/announcements/'.$id, ['title' => 'Notice changed'], $as)->assertStatus(200)->assertJsonPath('status', 'current');
+        $this->callOperationFromRead('PATCH', '/api/v1/announcements/'.$id, ['title' => 'Notice changed'], $as)->assertStatus(200)->assertJsonPath('state', 'current');
 
         $broadcast = $this->broadcastOf($id);
-        $this->assertSame([BroadcastStatus::Scheduled, 'Notice changed', $this->now()->format('Uu')], [$broadcast->status(), $broadcast->subject, $broadcast->send_at?->format('Uu')], 'Ordered again now, the start having come.');
+        $this->assertSame([BroadcastState::Scheduled, 'Notice changed', $this->now()->format('Uu')], [$broadcast->status(), $broadcast->subject, $broadcast->send_at?->format('Uu')], 'Ordered again now, the start having come.');
         $this->tick();
         $this->assertNotNull($broadcast->refresh()->started_at);
         $this->assertSame('Notice changed', $broadcast->subject);
@@ -213,10 +213,10 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $startsAt = $this->now()->addDays(2);
         $id = (string) $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($startsAt)])->assertStatus(201)->json('id');
 
-        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('status', 'ended');
+        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
 
         $broadcast = $this->broadcastOf($id);
-        $this->assertSame(BroadcastStatus::Draft, $broadcast->status());
+        $this->assertSame(BroadcastState::Draft, $broadcast->status());
         $this->travelTo($startsAt);
         $this->tick();
         $this->assertNull($broadcast->refresh()->started_at, 'Nothing is sent at the old start.');
@@ -232,16 +232,16 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $this->travelTo($startsAt);
         $this->tick();
         $broadcast = $this->broadcastOf($id);
-        $this->assertSame(BroadcastStatus::Sending, $broadcast->status());
+        $this->assertSame(BroadcastState::Sending, $broadcast->status());
 
         $this->callOperationFromRead('PATCH', '/api/v1/announcements/'.$id, ['title' => 'Notice changed'], $as)->assertStatus(200)->assertJsonPath('title', 'Notice changed');
         $this->callOperationFromRead('PATCH', '/api/v1/announcements/'.$id, ['startsAt' => $this->moment($startsAt->addHour())], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['startsAt']]]);
         $broadcast->refresh();
         $this->assertSame([null, 'Notice first'], [$broadcast->canceled_at, $broadcast->subject], 'What is being sent stays as it was.');
-        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('status', 'ended');
+        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
 
         $this->assertNull($broadcast->refresh()->canceled_at, 'The send goes on whole.');
-        $this->assertNotSame(BroadcastStatus::Draft, $broadcast->status());
+        $this->assertNotSame(BroadcastState::Draft, $broadcast->status());
     }
 
     /**

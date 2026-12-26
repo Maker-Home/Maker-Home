@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\LegacySubscriptions;
 
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\PagedRequest;
@@ -20,11 +20,11 @@ use Illuminate\Validation\Rule;
  * each if wanted, and the page.
  */
 #[Describes('Only the subscriptions that pay for this person.', field: 'personId')]
-#[Describes('Only the subscriptions that stand so now. Left out for every one.', field: 'status')]
+#[Describes('Only the subscriptions that stand so now. Left out for every one.', field: 'state')]
 #[Describes('Only the subscriptions linked to their membership so. Left out for every one.', field: 'linkedBy')]
 #[Describes('Only the subscriptions whose payment is late past the setting\'s days with no word from the payment company, or, with false, those whose payment is not.', field: 'paymentLate')]
 #[Filter('personId', reads: 'person')]
-#[Filter('status')]
+#[Filter('state')]
 #[Filter('linkedBy')]
 #[Filter('paymentLate')]
 final class ListLegacySubscriptionsRequest extends ApiRequest
@@ -41,7 +41,7 @@ final class ListLegacySubscriptionsRequest extends ApiRequest
     {
         return [
             'personId' => ['sometimes', 'string', LedgerFields::ID_PATTERN],
-            'status' => ['sometimes', Rule::enum(LegacySubscriptionStatus::class)],
+            'state' => ['sometimes', Rule::enum(LegacySubscriptionState::class)],
             'linkedBy' => ['sometimes', Rule::enum(LegacySubscriptionLinkedBy::class)],
             'paymentLate' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
@@ -52,13 +52,13 @@ final class ListLegacySubscriptionsRequest extends ApiRequest
     public function filter(): LegacySubscriptionFilter
     {
         $personId = $this->validated('personId');
-        $status = $this->validated('status');
+        $status = $this->validated('state');
         $linkedBy = $this->validated('linkedBy');
         $late = $this->validated('paymentLate');
 
         return new LegacySubscriptionFilter(
             is_string($personId) ? $personId : null,
-            is_string($status) ? LegacySubscriptionStatus::from($status) : null,
+            is_string($status) ? LegacySubscriptionState::from($status) : null,
             is_string($linkedBy) ? LegacySubscriptionLinkedBy::from($linkedBy) : null,
             match (true) {
                 $late === true || $late === 'true' => true,

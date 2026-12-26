@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Closures;
 
 use App\Contracts\Authorizer;
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\Announcements\Announcement;
@@ -50,10 +50,10 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $announcement = $this->announcement((string) $first->json('announcementId'));
         $this->assertSame($closure->announcement_id, $announcement->id);
         $this->assertEquals([CarbonImmutable::now(), $closure->ends_at, null], [$announcement->starts_at, $announcement->ends_at, $announcement->broadcast_id], 'From the declaration to the closure\'s end, sent nowhere.');
-        $this->assertSame(AnnouncementStatus::Current, $announcement->status(CarbonImmutable::now()));
+        $this->assertSame(AnnouncementState::Current, $announcement->status(CarbonImmutable::now()));
         $first->assertJsonMissingPath('reopeningAnnouncementId');
         $this->callOperation('GET', '/api/v1/announcements/'.$announcement->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('title', $title)->assertJsonPath('status', 'current')->assertJsonPath('websiteVisibility', 'signedIn');
+            ->assertJsonPath('title', $title)->assertJsonPath('state', 'current')->assertJsonPath('websiteVisibility', 'signedIn');
     }
 
     public function test_email_ticked_orders_one_broadcast_now_and_nothing_is_sent_until_the_due_broadcasts_run(): void
@@ -64,7 +64,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $response = $this->declareClosure($this->closureBody(announcement: ['channels' => ['email']]), $as)->assertStatus(201);
 
         $broadcast = $this->broadcastOf($this->announcement((string) $response->json('announcementId')));
-        $this->assertSame([BroadcastStatus::Scheduled, [BroadcastChannel::Email]], [$broadcast->status(), $broadcast->channels()]);
+        $this->assertSame([BroadcastState::Scheduled, [BroadcastChannel::Email]], [$broadcast->status(), $broadcast->channels()]);
         $this->assertEquals(CarbonImmutable::now(), $broadcast->send_at, 'Ordered for now.');
         $this->assertSame([], $this->outbox->carried, 'Nothing is sent when the call returns.');
         $this->tick();
@@ -220,7 +220,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->assertSame($first->json('reopeningAnnouncementId'), $second->json('reopeningAnnouncementId'), 'The second is answered as it stands.');
         $this->assertSame(1, $this->stored(Announcement::class)->where('title', $title)->count(), 'One reopening announcement.');
         $reopening = $this->announcement((string) $first->json('reopeningAnnouncementId'));
-        $this->assertSame([$title, AnnouncementStatus::Current], [$reopening->title, $reopening->status(CarbonImmutable::now())]);
+        $this->assertSame([$title, AnnouncementState::Current], [$reopening->title, $reopening->status(CarbonImmutable::now())]);
         $this->assertEquals(CarbonImmutable::now(), $this->announcement((string) $declared->json('announcementId'))->retired_at, 'The closure\'s announcement is retired.');
         $this->assertSame(1, $this->closureHooks(HookName::ClosureDeclared, $id));
         $this->assertSame(1, $this->closureHooks(HookName::ClosureLifted, $id));
@@ -238,7 +238,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
 
         foreach ([$retired, $ended] as $declared) {
             $lifted = $this->lift((string) $declared->json('id'), $this->boardAdmin())->assertStatus(200)->assertJsonPath('state', 'lifted');
-            $this->assertSame(AnnouncementStatus::Current, $this->announcement((string) $lifted->json('reopeningAnnouncementId'))->status(CarbonImmutable::now()));
+            $this->assertSame(AnnouncementState::Current, $this->announcement((string) $lifted->json('reopeningAnnouncementId'))->status(CarbonImmutable::now()));
         }
 
         $this->assertEquals($retiredAt, $this->announcement($announcementId)->retired_at, 'Retired once, when it was.');

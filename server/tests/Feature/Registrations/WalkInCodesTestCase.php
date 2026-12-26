@@ -146,6 +146,6 @@ abstract class WalkInCodesTestCase extends AttendanceTestCase
      */
     protected function statusOf(TestResponse $made): string
     {
-        return (string) $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->json('status');
+        return (string) $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->json('state');
     }
 }

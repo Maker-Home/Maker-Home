@@ -6,7 +6,7 @@ namespace App\Services\Sessions;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Sessions\SessionRegistration;
-use App\Enums\Sessions\SessionSeatsStatus;
+use App\Enums\Sessions\SessionSeatsState;
 use App\Http\Resources\Calendar\SessionSeats as SessionSeatsResource;
 use App\Models\Sessions\Session;
 use App\Support\Sessions\PricingLevelDetails;
@@ -100,17 +100,17 @@ final readonly class SessionSeats
     {
         $limit = $rules->seats;
         if ($rules->program->registration !== SessionRegistration::Here) {
-            return new SessionSeatsResource(null, null, SessionSeatsStatus::NotNeeded);
+            return new SessionSeatsResource(null, null, SessionSeatsState::NotNeeded);
         }
         if ($limit === null) {
-            return new SessionSeatsResource(null, null, SessionSeatsStatus::NoLimit);
+            return new SessionSeatsResource(null, null, SessionSeatsState::NoLimit);
         }
         $left = max(0, $limit - max(0, $taken));
 
         return new SessionSeatsResource($limit, $left, match (true) {
-            $left === 0 => SessionSeatsStatus::Full,
-            $left <= $few => SessionSeatsStatus::Few,
-            default => SessionSeatsStatus::Many,
+            $left === 0 => SessionSeatsState::Full,
+            $left <= $few => SessionSeatsState::Few,
+            default => SessionSeatsState::Many,
         });
     }
 }

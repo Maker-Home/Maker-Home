@@ -7,7 +7,7 @@ namespace App\Services\InstructorPay\Reports;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
@@ -234,7 +234,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     private function owed(ReportQuery $query): array
     {
         $sums = [];
-        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->toBase()->get(['person_id', 'session_id', 'type', 'currency', 'amount'])->all();
+        $lines = $this->earnings->ofStatusAt(PersonEarningState::Approved, $query->at, $query->to)->where('amount', '<>', 0)->toBase()->get(['person_id', 'session_id', 'type', 'currency', 'amount'])->all();
         foreach ($lines as $line) {
             /** @var object{person_id: int|string, session_id: int|string|null, type: string, currency: string, amount: int|string} $line */
             $type = $line->type === PersonEarningType::Reimbursement->value ? PersonEarningType::Reimbursement->value : PersonEarningType::Pay->value;

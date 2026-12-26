@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Jobs\NoShows\SendBlockedRegistrationNotice;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
@@ -51,11 +51,11 @@ abstract class BlockedRegisteringTestCase extends WalkInsTestCase
         $now = CarbonImmutable::now()->startOfSecond();
         $ends = CarbonImmutable::instance($sessionDays->startOf($sessionDays->dayOf($now->addDays($days))));
         $values = match ($state) {
-            'approved' => ['state' => RegistrationBlockState::Approved, 'decided_by_person_id' => $admin->id, 'decided_at' => $now, 'days' => $days, 'starts_at' => $now->subHour(), 'ends_at' => $ends],
-            'endedEarly' => ['state' => RegistrationBlockState::Approved, 'decided_by_person_id' => $admin->id, 'decided_at' => $now->subDay(), 'days' => $days, 'starts_at' => $now->subDay(), 'ends_at' => $now->subMinute(), 'ended_by_person_id' => $admin->id, 'end_reason' => 'Talked it through.'],
-            'pending' => ['state' => RegistrationBlockState::Pending],
-            'declined' => ['state' => RegistrationBlockState::Declined, 'decided_by_person_id' => $admin->id, 'decided_at' => $now, 'decline_reason' => 'A first slip.'],
-            'withdrawn' => ['state' => RegistrationBlockState::Withdrawn, 'decided_at' => $now],
+            'approved' => ['state' => RegistrationBlockDecision::Approved, 'decided_by_person_id' => $admin->id, 'decided_at' => $now, 'days' => $days, 'starts_at' => $now->subHour(), 'ends_at' => $ends],
+            'endedEarly' => ['state' => RegistrationBlockDecision::Approved, 'decided_by_person_id' => $admin->id, 'decided_at' => $now->subDay(), 'days' => $days, 'starts_at' => $now->subDay(), 'ends_at' => $now->subMinute(), 'ended_by_person_id' => $admin->id, 'end_reason' => 'Talked it through.'],
+            'pending' => ['state' => RegistrationBlockDecision::Pending],
+            'declined' => ['state' => RegistrationBlockDecision::Declined, 'decided_by_person_id' => $admin->id, 'decided_at' => $now, 'decline_reason' => 'A first slip.'],
+            'withdrawn' => ['state' => RegistrationBlockDecision::Withdrawn, 'decided_at' => $now],
             default => throw new \LogicException("No block state {$state}."),
         };
 

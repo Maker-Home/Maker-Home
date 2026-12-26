@@ -44,7 +44,7 @@
                 @else
                     <x-table label="Cases" :headings="['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step', '']" actions>
                         @foreach ($cases->items as $case)
-                            @php($open = BillingWords::caseIsOpen($case->status))
+                            @php($open = BillingWords::caseIsOpen($case->state))
                             <tr data-testid="caseRow">
                                 <td><x-person-link :person="$case->payer" /></td>
                                 <td>
@@ -57,7 +57,7 @@
                                 <td>{{ MoneyWords::money($case->owed) }}</td>
                                 <td>{{ RecoveryWords::daysOverdue($case->dueOn, $today) }}</td>
                                 <td>
-                                    <x-status :tone="BillingWords::caseTone($case->status)">{{ BillingWords::caseStanding($case->status) }}</x-status>
+                                    <x-status :tone="BillingWords::caseTone($case->state)">{{ BillingWords::caseStanding($case->state) }}</x-status>
                                     @if ($case->hold !== null)
                                         <x-status tone="info" data-testid="onHold">On hold</x-status>
                                     @endif

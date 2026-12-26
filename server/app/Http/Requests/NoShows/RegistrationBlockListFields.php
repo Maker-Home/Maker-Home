@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\NoShows;
 
-use App\Enums\NoShows\RegistrationBlockStatus;
+use App\Enums\NoShows\RegistrationBlockState;
 use App\Support\Api\InputIdNames;
 
 /**
@@ -24,10 +24,10 @@ trait RegistrationBlockListFields
      */
     protected function listRules(): array
     {
-        $status = '(?:'.implode('|', array_map(static fn (RegistrationBlockStatus $status): string => $status->value, RegistrationBlockStatus::cases())).')';
+        $status = '(?:'.implode('|', array_map(static fn (RegistrationBlockState $status): string => $status->value, RegistrationBlockState::cases())).')';
 
         return [
-            'status' => ['sometimes', 'string', 'max:64', 'regex:/^'.$status.'(?:,'.$status.')*$/'],
+            'state' => ['sometimes', 'string', 'max:64', 'regex:/^'.$status.'(?:,'.$status.')*$/'],
             'personId' => ['sometimes', 'string', self::ID_PATTERN],
         ];
     }
@@ -35,17 +35,17 @@ trait RegistrationBlockListFields
     /**
      * The statuses asked for, each once, in the enum's order; none for every block.
      *
-     * @return list<RegistrationBlockStatus>
+     * @return list<RegistrationBlockState>
      */
-    public function statuses(): array
+    public function states(): array
     {
-        $value = $this->validated('status');
+        $value = $this->validated('state');
         if (! is_string($value)) {
             return [];
         }
         $named = explode(',', $value);
 
-        return array_values(array_filter(RegistrationBlockStatus::cases(), static fn (RegistrationBlockStatus $status): bool => in_array($status->value, $named, true)));
+        return array_values(array_filter(RegistrationBlockState::cases(), static fn (RegistrationBlockState $status): bool => in_array($status->value, $named, true)));
     }
 
     /**

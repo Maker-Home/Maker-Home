@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\GuardianshipRepository;
-use App\Enums\NoShows\NoShowAppealStatus;
+use App\Enums\NoShows\NoShowAppealState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -90,8 +90,8 @@ final readonly class NoShowAppealNotices
     public function send(string $key, string $appealId): bool
     {
         $wanted = match ($key) {
-            self::GRANTED => NoShowAppealStatus::Granted,
-            self::DECLINED => NoShowAppealStatus::Declined,
+            self::GRANTED => NoShowAppealState::Granted,
+            self::DECLINED => NoShowAppealState::Declined,
             default => throw new \LogicException("An appeal of a no-show sends no notice {$key}."),
         };
         $appeal = $this->table->isThere() ? NoShowAppeal::query()->where('public_id', $appealId)->first() : null;

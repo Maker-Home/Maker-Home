@@ -9,7 +9,7 @@ use App\ApiClient\ChangeCheckInRequest;
 use App\ApiClient\CheckIn;
 use App\ApiClient\CheckInRegistrationRequest;
 use App\ApiClient\CheckInToSign;
-use App\ApiClient\CompletionStatus;
+use App\ApiClient\CompletionMark;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -382,7 +382,7 @@ final readonly class RosterActions
         if ($etag === null) {
             return $this->untagged($request, 'setRegistrationCompletion', self::form('completion', $registrationId), $chosen !== null && $formAt !== null ? $formAt : $backTo);
         }
-        $result = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Completed, $chosen ?? Omitted::Field), $etag);
+        $result = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionMark::Completed, $chosen ?? Omitted::Field), $etag);
 
         if ($result instanceof Refusal && $chosen !== null && $formAt !== null) {
             return $this->outcome->refused($request, $result, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
@@ -407,7 +407,7 @@ final readonly class RosterActions
             return $this->untagged($request, 'setRegistrationCompletion', $form, $formAt);
         }
         $note = $request->request->get(self::NOTE);
-        $result = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Incomplete, note: is_string($note) ? $note : ''), $etag);
+        $result = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionMark::Incomplete, note: is_string($note) ? $note : ''), $etag);
         if ($result instanceof Refusal) {
             return $this->outcome->refused($request, $result, 'setRegistrationCompletion', $form, $formAt);
         }

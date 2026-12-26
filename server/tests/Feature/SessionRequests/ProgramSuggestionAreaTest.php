@@ -58,7 +58,7 @@ final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
         $this->assertRespondsAsDeclared($made);
         $made->assertJsonPath('suggestion.area.id', $shop->public_id)->assertJsonPath('suggestion.area.name', $shop->name)->assertJsonPath('messageCount', 0);
         $id = (string) $made->json('id');
-        $this->callOperation('GET', '/api/v1/sessionRequests?suggestion=true&status=open', headers: $asAdmin)->assertStatus(200)->assertJsonPath('items.0.suggestion.area.name', $shop->name);
+        $this->callOperation('GET', '/api/v1/sessionRequests?suggestion=true&state=open', headers: $asAdmin)->assertStatus(200)->assertJsonPath('items.0.suggestion.area.name', $shop->name);
         $this->ask($person, ['suggestion' => ['name' => 'Nowhere', 'description' => 'No such area.', 'areaId' => $this->unknownId()->value]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->callOperationFromRead('PATCH', '/api/v1/sessionRequests/'.$id, ['areaId' => $other->public_id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -86,7 +86,7 @@ final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
         $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$elsewhere.'/withdraw', ['reason' => 'Not ours'], headers: $asSteward)->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$inside.'/withdraw', ['reason' => 'Not ours'], headers: $asOtherSteward)->assertStatus(403);
         $this->callOperation('PATCH', '/api/v1/sessionRequests/'.$inside, ['areaId' => $other->public_id], $tagged)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/sessionRequests/'.$inside.'/withdraw', ['reason' => 'We have no room for it.'], headers: $tagged)->assertStatus(200)->assertJsonPath('status', 'closed');
+        $this->callOperation('POST', '/api/v1/sessionRequests/'.$inside.'/withdraw', ['reason' => 'We have no room for it.'], headers: $tagged)->assertStatus(200)->assertJsonPath('state', 'closed');
 
         $this->assertSame(1, $this->sendNotices());
         $this->assertSame([['program' => 'Dovetails', 'reason' => 'We have no room for it.']], self::withoutTags($this->noticesTo(SessionRequestNotices::CLOSED, $person)));

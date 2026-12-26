@@ -21,7 +21,7 @@ final readonly class SessionRequest
      * @param  ProgramSuggestion|null  $suggestion  The program suggested, as the person typed it; null for an ask for a program.
      * @param  list<Weekday|string>  $weekdays  The days that suit, in the order of the week; empty for any.
      * @param  list<TimeOfDay|string>  $timesOfDay  The times that suit, in the order of the day; empty for any.
-     * @param  SessionRequestStatus|string  $status  Open, or how it ended.
+     * @param  SessionRequestState|string  $state  Open, or how it ended.
      * @param  SessionSummary|null  $session  The session whose publishing ended it; null for any other.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $endedAt  When it ended; null while it is open.
@@ -35,7 +35,7 @@ final readonly class SessionRequest
         public ?ProgramSuggestion $suggestion,
         public array $weekdays,
         public array $timesOfDay,
-        public SessionRequestStatus|string $status,
+        public SessionRequestState|string $state,
         public ?SessionSummary $session,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $endedAt,
@@ -59,7 +59,7 @@ final readonly class SessionRequest
             suggestion: (Decode::field($data, 'suggestion')) === null ? null : ProgramSuggestion::fromArray(Decode::asObject(Decode::field($data, 'suggestion'))),
             weekdays: array_map(static fn (mixed $item): Weekday|string => Decode::caseOrValue(Weekday::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'weekdays'))),
             timesOfDay: array_map(static fn (mixed $item): TimeOfDay|string => Decode::caseOrValue(TimeOfDay::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'timesOfDay'))),
-            status: Decode::caseOrValue(SessionRequestStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(SessionRequestState::class, Decode::asString(Decode::field($data, 'state'))),
             session: (Decode::field($data, 'session')) === null ? null : SessionSummary::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             endedAt: (Decode::field($data, 'endedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endedAt')),
@@ -82,7 +82,7 @@ final readonly class SessionRequest
         $fields['suggestion'] = $this->suggestion === null ? null : $this->suggestion->toArray();
         $fields['weekdays'] = array_map(static fn (Weekday|string $item): string => ($item instanceof Weekday ? $item->value : $item), $this->weekdays);
         $fields['timesOfDay'] = array_map(static fn (TimeOfDay|string $item): string => ($item instanceof TimeOfDay ? $item->value : $item), $this->timesOfDay);
-        $fields['status'] = ($this->status instanceof SessionRequestStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof SessionRequestState ? $this->state->value : $this->state);
         $fields['session'] = $this->session === null ? null : $this->session->toArray();
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['endedAt'] = $this->endedAt === null ? null : Decode::moment($this->endedAt);

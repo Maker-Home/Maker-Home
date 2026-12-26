@@ -406,11 +406,11 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('POST', $read.'/notes', 201, self::note());
         $this->api->respond('POST', $read.'/notes', 201, self::note(['contact' => true]));
         $this->api->respond('POST', $read.'/hold', 200, self::workedCase());
-        $this->api->respond('POST', $read.'/close', 200, B::recoveryCase('case', ['status' => 'ended', 'closedAt' => A::MOMENT]));
+        $this->api->respond('POST', $read.'/close', 200, B::recoveryCase('case', ['state' => 'ended', 'closedAt' => A::MOMENT]));
         $this->api->respond('GET', $read, 200, self::workedCase(['included' => ['messages' => A::list([]), 'notes' => A::list([self::note()])]]));
         $this->api->respond('GET', $read, 200, self::workedCase(['hold' => self::hold()]));
         $this->api->respond('GET', $read, 200, self::workedCase());
-        $this->api->respond('GET', $read, 200, B::recoveryCase('case', ['status' => 'ended', 'closedAt' => A::MOMENT]));
+        $this->api->respond('GET', $read, 200, B::recoveryCase('case', ['state' => 'ended', 'closedAt' => A::MOMENT]));
 
         $html = $this->pressed('POST', $page.'/notes', ['form' => 'addNote', 'words' => 'Called them.', 'idempotencyKey' => str_repeat('q', 32)], ShowRecoveryCase::NOTES, $page);
         $this->assertStringContainsString('data-testid="caseNote"', InPlace::part($html, 'notesList'));
@@ -434,7 +434,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_a_reminder_and_a_contact_on_the_board_come_back_to_it_as_it_was_and_a_refusal_stands_in_the_row(): void
     {
         $this->signInHolding(self::TREASURER);
-        $board = self::HERE.'/admin/recovery-cases?status=withAdmins';
+        $board = self::HERE.'/admin/recovery-cases?state=withAdmins';
         $path = '/api/v1/recoveryCases/'.A::id('case').'/sendReminder';
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase()]));
         $this->api->respond('POST', $path, 202, self::workedCase());
@@ -446,7 +446,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $html = (string) $this->get($board, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="caseRow"', InPlace::part($html, ListBar::RESULTS));
         $this->assertNotice($html, 'Reminder sent');
-        $this->assertSame(['withAdmins'], [$this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']['status'] ?? null], 'The board is read as the person had it.');
+        $this->assertSame(['withAdmins'], [$this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']['state'] ?? null], 'The board is read as the person had it.');
 
         $this->call('POST', self::HERE.'/admin/recovery-cases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('t', 32), 'return' => 'board'], [], [], InPlace::pressed(ListBar::RESULTS, $board))->assertRedirect($board);
         $row = InPlace::part((string) $this->get($board, InPlace::read(ListBar::RESULTS))->getContent(), ListBar::RESULTS);
@@ -461,13 +461,13 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::workedCase());
         $press = ['idempotencyKey' => str_repeat('v', 32), 'return' => 'board'];
-        $headers = InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/recovery-cases?status=withAdmins');
+        $headers = InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/recovery-cases?state=withAdmins');
         unset($headers['HTTP_REFERER']);
 
         $this->call('POST', self::HERE.'/admin/recovery-cases/'.A::id('case').'/reminders', $press, [], [], $headers)
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/recovery-cases/'.A::id('case').'?from=%2Fadmin%2Frecovery-cases');
         $this->post(self::HERE.'/admin/recovery-cases/'.A::id('case').'/reminders', [...$press, 'idempotencyKey' => str_repeat('w', 32)])
-            ->assertRedirect(self::HERE.'/admin/recovery-cases?status=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open');
+            ->assertRedirect(self::HERE.'/admin/recovery-cases?state=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open');
     }
 
     public function test_each_form_of_the_tax_table_redraws_the_table_in_place(): void
@@ -599,7 +599,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     private static function workedCase(array $fields = []): array
     {
         return B::recoveryCase('case', [
-            'status' => 'withAdmins',
+            'state' => 'withAdmins',
             'nextStep' => ['type' => 'contact', 'on' => '2030-01-22'],
             'linkOpenedAt' => null,
             'lastMessageAt' => null,

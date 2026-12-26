@@ -8,7 +8,7 @@ use App\ApiClient\AgreementSigner;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\SignatureRequestStatus;
+use App\ApiClient\SignatureRequestState;
 use App\ApiClient\SignSignatureRequestAgreementRequest;
 use App\Http\Controllers\Portal\Agreements\NoLongerAsked;
 use App\Services\Admin\FormOutcome;
@@ -143,7 +143,7 @@ final readonly class SignSignatureRequest
 
             return $this->outcome->refused($request, $signed, 'signSignatureRequestAgreement', $form, $page);
         }
-        if ($signed->status === SignatureRequestStatus::Open && $signed->stillToSign !== []) {
+        if ($signed->state === SignatureRequestState::Open && $signed->stillToSign !== []) {
             return $this->outcome->done($request, $page, self::DONE);
         }
         $place->keeper->forget($signatureRequestId);

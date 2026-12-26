@@ -123,11 +123,11 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->checkIn($session, $own, $as)->assertStatus(201);
         $path = '/api/v1/registrations/'.$own->public_id.'/completion';
 
-        $this->callOperationFromRead('PUT', $path, ['status' => 'completed'], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration')->assertJsonPath('error.message', 'An events admin marks your own completion.');
+        $this->callOperationFromRead('PUT', $path, ['mark' => 'completed'], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration')->assertJsonPath('error.message', 'An events admin marks your own completion.');
         $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRegistration');
         $this->assertNull($this->stored(Registration::class)->whereKey($own->id)->sole()->completed_at);
         [, $manager] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $teacher);
-        $this->callOperationFromRead('PUT', $path, ['status' => 'completed'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['mark' => 'completed'], $manager)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $manager)->assertStatus(200);
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $teacher->id)->where('certification_id', $certification->id)->count(), 'Granted once an events admin marked it.');
     }
@@ -143,7 +143,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $count = fn (): mixed => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $manager)->assertStatus(200)->json('completedCount');
 
         $this->assertSame(0, $count(), 'Checked in, not yet marked.');
-        $this->callOperationFromRead('PUT', $path, ['status' => 'completed'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['mark' => 'completed'], $manager)->assertStatus(200);
         $this->assertSame(1, $count());
         $this->callOperationFromRead('DELETE', $path, headers: $manager)->assertStatus(200);
         $this->assertSame(0, $count(), 'Cleared, it is counted no more.');
@@ -159,7 +159,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         [, $manager] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->checkIn($session, $registration, $manager)->assertStatus(201);
         $path = '/api/v1/registrations/'.$registration->public_id.'/completion';
-        $this->callOperationFromRead('PUT', $path, ['status' => 'completed'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['mark' => 'completed'], $manager)->assertStatus(200);
         // As a mark that passed a submission left it: marked, earned, submitted, and nothing granted.
         DB::transaction(function () use ($session): void {
             $stored = $this->stored(Session::class)->whereKey($session->id)->sole();
@@ -169,13 +169,13 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $held = fn (): array => $this->stored(CertificationHolding::class)->where('person_id', $registration->person_id)->orderBy('certification_id')->pluck('certification_id')->all();
         $this->assertSame([], $held());
 
-        $this->callOperationFromRead('PUT', $path, ['status' => 'completed', 'certificationIds' => [$first->public_id, $second->public_id]], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['mark' => 'completed', 'certificationIds' => [$first->public_id, $second->public_id]], $manager)->assertStatus(200);
 
         $this->assertSame([$first->id, $second->id], $held(), 'Everything earned and not held is granted at once, not only what the call added.');
         $this->assertSame(1, $this->hooksOf('registration.completed', $registration->public_id));
         $this->callOperationFromRead('DELETE', $path, headers: $manager)->assertStatus(200)->assertJsonPath('completedAt', null);
         $this->assertSame([$first->id, $second->id], $held(), 'Clearing it revokes nothing.');
-        $this->callOperationFromRead('PUT', $path, ['status' => 'completed'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['mark' => 'completed'], $manager)->assertStatus(200);
         $this->assertSame(1, $this->hooksOf('registration.completed', $registration->public_id), 'A completion is announced once.');
     }
 
@@ -188,7 +188,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $made = $this->checkIn($session, $undone, $as)->assertStatus(201);
-        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$undone->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$undone->public_id.'/completion', ['mark' => 'completed'], $as)->assertStatus(200);
 
         $this->callOperationFromRead('DELETE', '/api/v1/checkIns/'.$made->json('id'), headers: $as)->assertStatus(204);
 
@@ -299,7 +299,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         foreach ([$all, $some, $notCompleted, $cleared] as $registration) {
             $this->checkIn($session, $registration, $as)->assertStatus(201);
         }
-        $complete = fn (Registration $registration, ?array $ids): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', $ids === null ? ['status' => 'completed'] : ['status' => 'completed', 'certificationIds' => $ids], $as);
+        $complete = fn (Registration $registration, ?array $ids): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', $ids === null ? ['mark' => 'completed'] : ['mark' => 'completed', 'certificationIds' => $ids], $as);
         $complete($all, null)->assertStatus(200)->assertJsonCount(2, 'earnedCertifications');
         $complete($some, [$second->public_id])->assertStatus(200)->assertJsonPath('earnedCertifications.0.id', $second->public_id);
         $complete($cleared, null)->assertStatus(200);
@@ -332,7 +332,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->checkIn($session, $registration, $as)->assertStatus(201);
-        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['mark' => 'completed'], $as)->assertStatus(200);
 
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
 
@@ -356,7 +356,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->checkIn($session, $registration, $as)->assertStatus(201);
-        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$registration->public_id.'/completion', ['mark' => 'completed'], $as)->assertStatus(200);
 
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
 
@@ -404,7 +404,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
             'setRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', $noShow, headers: $as), 200],
             'clearRegistrationNoShow' => [fn (array $as): TestResponse => $this->callOperationFromRead('DELETE', $noShow, headers: $as), 200],
             'changeCheckIn' => [fn (array $as): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/checkIns/'.$checkIn->public_id, ['late' => true], $as), 200],
-            'setRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$first->public_id.'/completion', ['status' => 'completed'], $as), 200],
+            'setRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$first->public_id.'/completion', ['mark' => 'completed'], $as), 200],
             'clearRegistrationCompletion' => [fn (array $as): TestResponse => $this->callOperationFromRead('DELETE', '/api/v1/registrations/'.$first->public_id.'/completion', headers: $as), 200],
             'checkInRegistration' => [function (array $as) use ($session, $second): TestResponse {
                 $response = $this->checkIn($session, $second, $as);

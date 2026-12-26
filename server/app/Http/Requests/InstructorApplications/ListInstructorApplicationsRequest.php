@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\InstructorApplications;
 
-use App\Enums\InstructorApplications\InstructorApplicationStatus;
+use App\Enums\InstructorApplications\InstructorApplicationState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Programs\ProgramFields;
@@ -17,9 +17,9 @@ use Illuminate\Validation\Rule;
  * one status, a page at a time.
  */
 #[Describes('Only the applications for this program, by its id.', field: 'programId')]
-#[Describes('Only the applications of this status.', field: 'status')]
+#[Describes('Only the applications of this status.', field: 'state')]
 #[Filter('programId', reads: 'program')]
-#[Filter('status')]
+#[Filter('state')]
 final class ListInstructorApplicationsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -34,7 +34,7 @@ final class ListInstructorApplicationsRequest extends ApiRequest
     {
         return [
             'programId' => ['sometimes', 'string', ProgramFields::ID_PATTERN],
-            'status' => ['sometimes', Rule::enum(InstructorApplicationStatus::class)],
+            'state' => ['sometimes', Rule::enum(InstructorApplicationState::class)],
             ...$this->pageRules(),
         ];
     }
@@ -48,10 +48,10 @@ final class ListInstructorApplicationsRequest extends ApiRequest
     }
 
     /** Only applications of this status; null for any. */
-    public function status(): ?InstructorApplicationStatus
+    public function state(): ?InstructorApplicationState
     {
-        $status = $this->validated('status');
+        $status = $this->validated('state');
 
-        return is_string($status) ? InstructorApplicationStatus::from($status) : null;
+        return is_string($status) ? InstructorApplicationState::from($status) : null;
     }
 }

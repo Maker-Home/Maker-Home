@@ -100,7 +100,7 @@ final class WalkInAttendeesTest extends WalkInsTestCase
 
         $read = $this->callOperation('GET', '/api/v1/walkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $guardian)[1])->assertStatus(200);
 
-        $this->assertSame('paying', $read->json('status'));
+        $this->assertSame('paying', $read->json('state'));
         $this->assertSame($session->public_id, $read->json('session.id'), 'The guardian pays for every seat, so the code is theirs.');
         $other = $this->callOperation('GET', '/api/v1/walkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $this->member())[1])->assertStatus(200);
         $this->assertArrayNotHasKey('event', (array) $other->json(), 'Not anyone else\'s.');

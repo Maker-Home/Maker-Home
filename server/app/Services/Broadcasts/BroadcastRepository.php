@@ -6,7 +6,7 @@ namespace App\Services\Broadcasts;
 
 use App\Contracts\Notifications\MessageOriginReader;
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Models\Broadcasts\Broadcast;
@@ -135,7 +135,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
 
         return $this->connections->connection()->transaction(function () use ($broadcast, $change, $lists, $destinations): Broadcast|Refusal {
             $locked = $this->lock($broadcast);
-            if ($locked->status() !== BroadcastStatus::Draft) {
+            if ($locked->status() !== BroadcastState::Draft) {
                 return self::alreadySent();
             }
             if ($change->name !== null) {
@@ -244,14 +244,14 @@ final readonly class BroadcastRepository implements MessageOriginReader
         return $this->connections->connection()->transaction(function () use ($broadcast): Broadcast|Refusal {
             $locked = $this->lock($broadcast);
             $status = $locked->status();
-            if ($status === BroadcastStatus::Sent) {
+            if ($status === BroadcastState::Sent) {
                 return new Refusal(RefusalCode::AlreadySent, 'This broadcast was sent already, so there is nothing to cancel.', 'The broadcast\'s send finished.');
             }
-            if ($status === BroadcastStatus::Scheduled) {
+            if ($status === BroadcastState::Scheduled) {
                 $locked->send_at = null;
                 $locked->fill($this->keyColumns->columns(ActedBy::system(), 'broadcasts', 'ordered'));
                 $locked->save();
-            } elseif ($status === BroadcastStatus::Sending) {
+            } elseif ($status === BroadcastState::Sending) {
                 $locked->canceled_at = $this->now();
                 $locked->save();
             }
@@ -273,7 +273,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
     {
         return $this->connections->connection()->transaction(function () use ($broadcast, $work): bool {
             $locked = $this->lock($broadcast);
-            if ($locked->status() !== BroadcastStatus::Scheduled || $locked->send_at === null || $locked->send_at->greaterThan($this->now())) {
+            if ($locked->status() !== BroadcastState::Scheduled || $locked->send_at === null || $locked->send_at->greaterThan($this->now())) {
                 return false;
             }
             $work($locked);
@@ -296,7 +296,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
     {
         return $this->connections->connection()->transaction(function () use ($broadcast, $done): bool {
             $locked = $this->lock($broadcast);
-            if ($locked->status() !== BroadcastStatus::Sending || ! $done($locked)) {
+            if ($locked->status() !== BroadcastState::Sending || ! $done($locked)) {
                 return false;
             }
             $locked->finished_at = $this->now();
@@ -379,10 +379,10 @@ final readonly class BroadcastRepository implements MessageOriginReader
      * One page of the broadcasts, the newest first, of one status where one is asked.
      *
      * @param  PageRequest  $request  The page asked for.
-     * @param  ?BroadcastStatus  $status  Only broadcasts that stand so; null for all.
+     * @param  ?BroadcastState  $status  Only broadcasts that stand so; null for all.
      * @return Page<Broadcast>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(PageRequest $request, ?BroadcastStatus $status): Page|Refusal
+    public function page(PageRequest $request, ?BroadcastState $status): Page|Refusal
     {
         /** @var Page<Broadcast>|Refusal */
         return $this->pager->page($this->listQuery($status), $request);
@@ -394,10 +394,10 @@ final readonly class BroadcastRepository implements MessageOriginReader
      * not in the list.
      *
      * @param  Broadcast  $broadcast  The broadcast.
-     * @param  ?BroadcastStatus  $status  Only broadcasts that stand so; null for all.
+     * @param  ?BroadcastState  $status  Only broadcasts that stand so; null for all.
      * @return Neighbors<Broadcast>
      */
-    public function neighbors(Broadcast $broadcast, ?BroadcastStatus $status): Neighbors
+    public function neighbors(Broadcast $broadcast, ?BroadcastState $status): Neighbors
     {
         /** @var Neighbors<Broadcast> */
         return $this->pager->neighbors($this->listQuery($status), $broadcast);
@@ -408,20 +408,20 @@ final readonly class BroadcastRepository implements MessageOriginReader
      * row key, which is total and holds no null. Where each stands is {@see Broadcast::status()}'s rule, kept
      * here as query conditions.
      *
-     * @param  ?BroadcastStatus  $status  Only broadcasts that stand so; null for all.
+     * @param  ?BroadcastState  $status  Only broadcasts that stand so; null for all.
      * @return Builder<Model> The pager takes any model's query.
      */
-    private function listQuery(?BroadcastStatus $status): Builder
+    private function listQuery(?BroadcastState $status): Builder
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Broadcast::query()->orderByDesc('id');
         match ($status) {
             null => null,
-            BroadcastStatus::Canceled => $query->whereNotNull('canceled_at'),
-            BroadcastStatus::Sent => $query->whereNotNull('finished_at'),
-            BroadcastStatus::Sending => $query->whereNotNull('started_at')->whereNull('finished_at')->whereNull('canceled_at'),
-            BroadcastStatus::Scheduled => $query->whereNotNull('send_at')->whereNull('started_at'),
-            BroadcastStatus::Draft => $query->whereNull('send_at'),
+            BroadcastState::Canceled => $query->whereNotNull('canceled_at'),
+            BroadcastState::Sent => $query->whereNotNull('finished_at'),
+            BroadcastState::Sending => $query->whereNotNull('started_at')->whereNull('finished_at')->whereNull('canceled_at'),
+            BroadcastState::Scheduled => $query->whereNotNull('send_at')->whereNull('started_at'),
+            BroadcastState::Draft => $query->whereNull('send_at'),
         };
 
         return $query;

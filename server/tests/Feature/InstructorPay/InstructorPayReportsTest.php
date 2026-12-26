@@ -174,7 +174,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->record($teacher, [$line], $as)->assertStatus(201);
         $this->setTo($line, 4000, $as)->assertStatus(201);
         foreach ($this->earningsOf($first)[$teacher->id] as $correction) {
-            if ($correction->id !== $line->id && $this->readLine($correction)['status'] === 'waiting') {
+            if ($correction->id !== $line->id && $this->readLine($correction)['state'] === 'waiting') {
                 $this->approveLine($correction);
             }
         }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Contracts\Tasks\TaskListReader;
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\InstructorPay\PersonEarning;
@@ -125,7 +125,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
             }
             // Since what holds it: its adding while it waits, its approval while it is owed.
             $approved = $approvedAt[$line->id] ?? null;
-            $status = $approved === null ? PersonEarningStatus::Waiting : PersonEarningStatus::Approved;
+            $status = $approved === null ? PersonEarningState::Waiting : PersonEarningState::Approved;
             $since = $approved ?? $line->created_at;
             $details[] = new TaskDetails(
                 TaskRecordType::PersonEarning,

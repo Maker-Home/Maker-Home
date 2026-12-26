@@ -76,7 +76,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/announcements')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<button[^>]*disabled[^>]*title="'.preg_quote(NoPermission::WORDS, '#').'"[^>]*data-testid="pill-status"#', $html, 'The filter is drawn disabled with the kit\'s words.');
+        $this->assertMatchesRegularExpression('#<button[^>]*disabled[^>]*title="'.preg_quote(NoPermission::WORDS, '#').'"[^>]*data-testid="pill-state"#', $html, 'The filter is drawn disabled with the kit\'s words.');
         $this->assertSame(['limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/announcements')[0]['query']);
     }
 
@@ -84,14 +84,14 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->respond('GET', '/api/v1/announcements', 200, A::list([
-            self::announcement(['id' => A::id('soon'), 'title' => 'Open house', 'status' => 'scheduled', 'startsAt' => '2030-01-20T18:00:00Z', 'endsAt' => '2030-01-27T18:00:00Z']),
+            self::announcement(['id' => A::id('soon'), 'title' => 'Open house', 'state' => 'scheduled', 'startsAt' => '2030-01-20T18:00:00Z', 'endsAt' => '2030-01-27T18:00:00Z']),
             self::announcement(['id' => A::id('sent'), 'title' => 'Shop closed Saturday', 'websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]),
-            self::announcement(['id' => A::id('old'), 'title' => 'Old news', 'status' => 'ended', 'retiredAt' => A::MOMENT]),
+            self::announcement(['id' => A::id('old'), 'title' => 'Old news', 'state' => 'ended', 'retiredAt' => A::MOMENT]),
         ], 'nextAnnouncements'));
         $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
 
         $page = $this->get('/admin/announcements')->assertOk();
-        $filtered = $this->get('/admin/announcements?status=ended')->assertOk();
+        $filtered = $this->get('/admin/announcements?state=ended')->assertOk();
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['<th scope="col">Title</th>', '<th scope="col">Starts</th>', '<th scope="col">Ends</th>', '<th scope="col">Status</th>'], false);
@@ -101,7 +101,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $page->assertSee('cursor=nextAnnouncements', false);
         $page->assertSee('href="http://localhost/admin/announcements/new" data-testid="newAnnouncement">New announcement</a>', false);
         $filtered->assertSee('No announcements');
-        $this->assertSame(['status' => 'ended', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/announcements')[1]['query']);
+        $this->assertSame(['state' => 'ended', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/announcements')[1]['query']);
     }
 
     public function test_new_announcement_is_drawn_disabled_for_a_person_who_may_not_post_them(): void
@@ -445,8 +445,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.broadcast.view']);
         $this->api->respond('GET', self::API, 200, self::announcement());
-        $this->api->respond('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => '2030-01-18T12:00:00Z']));
-        $this->api->respond('GET', self::API, 200, self::announcement(['status' => 'ended']));
+        $this->api->respond('GET', self::API, 200, self::announcement(['state' => 'ended', 'retiredAt' => '2030-01-18T12:00:00Z']));
+        $this->api->respond('GET', self::API, 200, self::announcement(['state' => 'ended']));
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $retired = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -471,7 +471,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_save_of_a_scheduled_one_sends_a_changed_start_the_end_and_the_website_with_the_version_tag_and_redraws_the_page_in_place(): void
     {
         $this->signInHolding(self::ALL);
-        $scheduled = self::announcement(['status' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z']);
+        $scheduled = self::announcement(['state' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z']);
         $this->api->respond('GET', self::API, 200, $scheduled);
         $this->api->respond('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
         $this->api->respond('GET', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
@@ -515,7 +515,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_a_form_sent_as_it_was_drawn_calls_nothing(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->fallback('GET', self::API, 200, self::announcement(['status' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z', 'body' => "Line one.\nLine two."]));
+        $this->api->fallback('GET', self::API, 200, self::announcement(['state' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z', 'body' => "Line one.\nLine two."]));
         $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
         $this->api->respond('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
 
@@ -575,8 +575,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $page = url(self::PAGE).'?'.self::kept();
         $this->api->respond('GET', self::API, 200, self::announcement());
-        $this->api->respond('DELETE', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
-        $this->api->respond('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
+        $this->api->respond('DELETE', self::API, 200, self::announcement(['state' => 'ended', 'retiredAt' => A::MOMENT]));
+        $this->api->respond('GET', self::API, 200, self::announcement(['state' => 'ended', 'retiredAt' => A::MOMENT]));
         $this->api->respond('DELETE', self::API, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->respond('GET', self::API, 200, self::announcement());
 
@@ -604,18 +604,18 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Old news'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/announcements?status=current');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/announcements?state=current');
 
         $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
 
         $head = InPlace::part($html, 'announcementHead');
-        $this->assertStringContainsString('href="/admin/announcements?status=current" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="/admin/announcements?state=current" title="Back to the list" data-testid="back"', $head);
         $this->assertStringContainsString('href="'.url('/admin/announcements/'.A::id('newer')).'?'.$kept.'" rel="prev"', $head);
         $this->assertStringContainsString('href="'.url('/admin/announcements/'.A::id('older')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
-        $this->assertSame(['status' => 'current'], $this->api->callsTo('GET', self::API.'/neighbors')[0]['query'], 'The read is asked with the list\'s status.');
+        $this->assertSame(['state' => 'current'], $this->api->callsTo('GET', self::API.'/neighbors')[0]['query'], 'The read is asked with the list\'s status.');
         $this->assertStringContainsString('action="http://localhost'.self::PAGE.'?'.$kept.'"', InPlace::part($html, 'announcementDetails'), 'Save keeps the list.');
-        $this->assertStringContainsString('<input type="hidden" name="'.ListUrl::FIELD.'" value="/admin/announcements?status=current">', $html, 'and carries it across the dialog.');
+        $this->assertStringContainsString('<input type="hidden" name="'.ListUrl::FIELD.'" value="/admin/announcements?state=current">', $html, 'and carries it across the dialog.');
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'?'.$kept.'"', $head, 'Discard keeps the list.');
     }
 
@@ -747,7 +747,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     private static function announcement(array $fields = []): array
     {
         return [
-            'id' => self::NOTICE, 'etag' => self::TAG, 'title' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.', 'status' => 'current',
+            'id' => self::NOTICE, 'etag' => self::TAG, 'title' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.', 'state' => 'current',
             'startsAt' => A::MOMENT, 'endsAt' => self::ENDS_AT, 'websiteVisibility' => 'signedIn', 'postedAt' => A::MOMENT, 'postedBy' => A::personSummary('poster', 'Sample Poster'), 'postedByIntegrationKey' => null,
             'broadcastId' => null, 'retiredAt' => null, 'pinnedDestinations' => [],
             ...$fields,
@@ -805,7 +805,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     private static function broadcast(): array
     {
         return [
-            'id' => A::id('broadcast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Shop closed Saturday', 'status' => 'sending', 'channels' => ['email', 'chatChannel'],
+            'id' => A::id('broadcast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Shop closed Saturday', 'state' => 'sending', 'channels' => ['email', 'chatChannel'],
             'longVersion' => ['subject' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.'], 'shortVersion' => ['body' => "Shop closed Saturday\n\nThe shop is closed."],
             'lists' => [['id' => A::id('everyone'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members in good standing']],
             'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0001', 'name' => '#general', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'destination' => 'C0002', 'name' => null, 'state' => 'waiting']],

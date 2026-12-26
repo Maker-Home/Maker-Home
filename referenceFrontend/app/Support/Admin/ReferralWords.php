@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\ReferralDetail;
 use App\ApiClient\ReferralReward;
 use App\ApiClient\ReferralRewardType;
-use App\ApiClient\ReferralStatus;
+use App\ApiClient\ReferralState;
 use App\Enums\Tone;
 
 /**
@@ -21,14 +21,14 @@ final class ReferralWords
     /**
      * Where a referral stands, as its short label.
      *
-     * @param  ReferralStatus|string  $status  The status the API derives, or the text of one this client does not know.
+     * @param  ReferralState|string  $status  The status the API derives, or the text of one this client does not know.
      */
-    public static function status(ReferralStatus|string $status): string
+    public static function status(ReferralState|string $status): string
     {
         return match ($status) {
-            ReferralStatus::Pending => 'Pending',
-            ReferralStatus::Rewarded => 'Rewarded',
-            ReferralStatus::NoReward => 'No reward',
+            ReferralState::Pending => 'Pending',
+            ReferralState::Rewarded => 'Rewarded',
+            ReferralState::NoReward => 'No reward',
             default => Words::of($status),
         };
     }
@@ -36,13 +36,13 @@ final class ReferralWords
     /**
      * The tone of a status: amber while it waits, green once rewarded, grey where it earned nothing.
      *
-     * @param  ReferralStatus|string  $status  The status the API derives.
+     * @param  ReferralState|string  $status  The status the API derives.
      */
-    public static function statusTone(ReferralStatus|string $status): Tone
+    public static function statusTone(ReferralState|string $status): Tone
     {
         return match ($status) {
-            ReferralStatus::Pending => Tone::Warning,
-            ReferralStatus::Rewarded => Tone::Success,
+            ReferralState::Pending => Tone::Warning,
+            ReferralState::Rewarded => Tone::Success,
             default => Tone::Neutral,
         };
     }

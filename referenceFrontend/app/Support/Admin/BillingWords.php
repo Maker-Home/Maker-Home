@@ -7,7 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\BillingRunOutcome;
 use App\ApiClient\DiscountCode;
 use App\ApiClient\DiscountCodeWithClaims;
-use App\ApiClient\RecoveryCaseStatus;
+use App\ApiClient\RecoveryCaseState;
 use App\ApiClient\RecoveryCause;
 use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\TaxRate;
@@ -69,14 +69,14 @@ final class BillingWords
     /**
      * Where a case of a failed payment stands.
      */
-    public static function caseStanding(RecoveryCaseStatus|string $standing): string
+    public static function caseStanding(RecoveryCaseState|string $standing): string
     {
         return match ($standing) {
-            RecoveryCaseStatus::Retrying => 'Retrying',
-            RecoveryCaseStatus::WaitingOnMember => 'Waiting on member',
-            RecoveryCaseStatus::WithAdmins => 'With admins',
-            RecoveryCaseStatus::Recovered => 'Recovered',
-            RecoveryCaseStatus::Ended => 'Ended',
+            RecoveryCaseState::Retrying => 'Retrying',
+            RecoveryCaseState::WaitingOnMember => 'Waiting on member',
+            RecoveryCaseState::WithAdmins => 'With admins',
+            RecoveryCaseState::Recovered => 'Recovered',
+            RecoveryCaseState::Ended => 'Ended',
             default => Words::of($standing),
         };
     }
@@ -84,12 +84,12 @@ final class BillingWords
     /**
      * The tone of the status for where a case stands.
      */
-    public static function caseTone(RecoveryCaseStatus|string $standing): Tone
+    public static function caseTone(RecoveryCaseState|string $standing): Tone
     {
         return match ($standing) {
-            RecoveryCaseStatus::WithAdmins => Tone::Danger,
-            RecoveryCaseStatus::Retrying, RecoveryCaseStatus::WaitingOnMember => Tone::Warning,
-            RecoveryCaseStatus::Recovered => Tone::Success,
+            RecoveryCaseState::WithAdmins => Tone::Danger,
+            RecoveryCaseState::Retrying, RecoveryCaseState::WaitingOnMember => Tone::Warning,
+            RecoveryCaseState::Recovered => Tone::Success,
             default => Tone::Neutral,
         };
     }
@@ -97,9 +97,9 @@ final class BillingWords
     /**
      * Whether a case is still open: retrying, waiting on the member or with admins.
      */
-    public static function caseIsOpen(RecoveryCaseStatus|string $standing): bool
+    public static function caseIsOpen(RecoveryCaseState|string $standing): bool
     {
-        return in_array($standing, [RecoveryCaseStatus::Retrying, RecoveryCaseStatus::WaitingOnMember, RecoveryCaseStatus::WithAdmins], true);
+        return in_array($standing, [RecoveryCaseState::Retrying, RecoveryCaseState::WaitingOnMember, RecoveryCaseState::WithAdmins], true);
     }
 
     /**

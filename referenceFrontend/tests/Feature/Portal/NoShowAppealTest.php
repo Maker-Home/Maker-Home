@@ -43,7 +43,7 @@ final class NoShowAppealTest extends PortalTestCase
     public function test_the_home_reads_the_appeals_status_once_one_is_on_file_and_offers_nothing_once_the_day_passed(): void
     {
         $this->signInWithWarning();
-        $this->api->respond('GET', $this->registrationPath(), 200, self::missed(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'status' => 'pending']]));
+        $this->api->respond('GET', $this->registrationPath(), 200, self::missed(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'state' => 'pending']]));
         $part = InPlace::part((string) $this->get('/portal')->assertOk()->getContent(), ShowHome::TO_FINISH);
         $this->assertStringContainsString('data-testid="noShowAppealStatus">Appeal sent</p>', $part);
         $this->assertStringNotContainsString('data-testid="noShowAppeal"', $part);
@@ -61,8 +61,8 @@ final class NoShowAppealTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([
             self::missed([], 'open', 'An open class'),
-            self::missed(['appeal' => ['id' => A::id('granted'), 'etag' => '"re39332eeb0927592afd1e795338a2b61"', 'status' => 'granted']], 'granted', 'A granted class'),
-            self::missed(['appeal' => ['id' => A::id('declined'), 'etag' => '"r192cb26ca19a06e8867cdcc502b1d5b7"', 'status' => 'declined']], 'declined', 'A declined class'),
+            self::missed(['appeal' => ['id' => A::id('granted'), 'etag' => '"re39332eeb0927592afd1e795338a2b61"', 'state' => 'granted']], 'granted', 'A granted class'),
+            self::missed(['appeal' => ['id' => A::id('declined'), 'etag' => '"r192cb26ca19a06e8867cdcc502b1d5b7"', 'state' => 'declined']], 'declined', 'A declined class'),
             self::missed(['appealUntil' => self::at('-1 hour')], 'late', 'A late class'),
         ]));
 
@@ -93,7 +93,7 @@ final class NoShowAppealTest extends PortalTestCase
         $this->assertSame(str_repeat('a', 32), $sent['headers']['Idempotency-Key'] ?? null);
         $this->drawAfresh();
         $this->signInWithWarning();
-        $this->api->respond('GET', $this->registrationPath(), 200, self::missed(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'status' => 'pending']]));
+        $this->api->respond('GET', $this->registrationPath(), 200, self::missed(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'state' => 'pending']]));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
         $this->assertStringContainsString('Appeal sent', InPlace::part($html, ShowHome::TO_FINISH));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(NoShowAppealForm::DONE).'</div>', $html);
@@ -211,7 +211,7 @@ final class NoShowAppealTest extends PortalTestCase
             'id' => A::id('appeal'),
             'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'person' => A::personSummary('signedIn', 'Sample Member'),
             'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"r8c06265b617a4e7c26a6a9dca9ceb9a6"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
-            'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
+            'state' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }
 }

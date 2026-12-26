@@ -11,7 +11,7 @@
     redrawing the head, the notice under it, the facts and the history; a row's act redraws the history, its
     refusal at its top, and a refusal of an act of the head is the page's notice.
 --}}
-@use('App\ApiClient\RegistrationBlockStatus')
+@use('App\ApiClient\RegistrationBlockState')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\Lists\ListUrl')
@@ -21,9 +21,9 @@
     $from = [NoShowForms::FROM_BLOCK => $block->id];
     $until = NoShowWords::day($block->endsAt, $zone);
     $title = 'Block: '.$block->person->name;
-    $tone = NoShowWords::tone($block->status);
-    $waits = $block->status === RegistrationBlockStatus::Pending;
-    $holds = $block->status === RegistrationBlockStatus::Active;
+    $tone = NoShowWords::tone($block->state);
+    $waits = $block->state === RegistrationBlockState::Pending;
+    $holds = $block->state === RegistrationBlockState::Active;
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
@@ -31,7 +31,7 @@
     </x-slot:scripts>
     <x-record-head :title="$title" :steps="$steps" part="blockHead" :tone="$tone" :sections="['blockSection' => 'Block', 'blockHistorySection' => 'History']">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="blockStatus">{{ NoShowWords::status($block->status) }}</x-status>
+            <x-status :tone="$tone" data-testid="blockStatus">{{ NoShowWords::status($block->state) }}</x-status>
         </x-slot:line>
         @if ($waits)
             <x-slot:actions>
@@ -77,7 +77,7 @@
                         <dd class="mh-fact__value"><x-person-link :person="$block->person" data-testid="blockPerson" /></dd>
                     </div>
                     <x-facts.fact label="No-shows" :value="(string) ($block->noShowCount ?? '—')" />
-                    <x-facts.fact label="Status" :value="NoShowWords::status($block->status)" />
+                    <x-facts.fact label="Status" :value="NoShowWords::status($block->state)" />
                     <x-facts.fact label="Length" :value="NoShowWords::length($block)" />
                     <x-facts.fact label="Until" :value="$until" />
                 </x-facts>

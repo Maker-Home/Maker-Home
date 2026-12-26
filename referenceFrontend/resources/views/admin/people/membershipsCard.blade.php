@@ -42,7 +42,7 @@
                         @else
                             a person no longer on file
                         @endif
-                        <x-status :tone="ReferralWords::statusTone($referred->status)" class="ms-1">{{ ReferralWords::status($referred->status) }}</x-status>
+                        <x-status :tone="ReferralWords::statusTone($referred->state)" class="ms-1">{{ ReferralWords::status($referred->state) }}</x-status>
                     </p>
                 @endif
                 @if ($referralCount > 0)

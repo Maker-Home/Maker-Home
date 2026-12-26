@@ -7,7 +7,7 @@ namespace App\Services\NoShows;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Jobs\NoShows\SendRegistrationBlockNotice;
 use App\Jobs\NoShows\SettleNoShows;
 use App\Models\NoShows\RegistrationBlock;
@@ -79,10 +79,10 @@ final readonly class RegistrationBlockDecisions
     {
         return $this->connections->connection()->transaction(function () use ($block, $by): RegistrationBlock|Refusal {
             [$person, $held] = $this->lock($block);
-            $waited = $held->state === RegistrationBlockState::Pending;
+            $waited = $held->state === RegistrationBlockDecision::Pending;
             $this->ladder->settle($person);
             $locked = $this->row($block);
-            if ($locked->state !== RegistrationBlockState::Pending) {
+            if ($locked->state !== RegistrationBlockDecision::Pending) {
                 if ($waited) {
                     $this->settleAfterwards($locked);
                 }
@@ -94,7 +94,7 @@ final readonly class RegistrationBlockDecisions
                 ?? throw new \LogicException('A block that still waits once its person is settled has a no-show that calls for one.');
             $now = CarbonImmutable::instance($this->terms->now());
             $locked->fill([
-                'state' => RegistrationBlockState::Approved,
+                'state' => RegistrationBlockDecision::Approved,
                 ...$this->keyColumns->columns($by, 'registration_blocks', 'decided'),
                 'decided_at' => $now,
                 'days' => $days,
@@ -124,11 +124,11 @@ final readonly class RegistrationBlockDecisions
     {
         return $this->connections->connection()->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
             [$person, $locked] = $this->lock($block);
-            if ($locked->state !== RegistrationBlockState::Pending) {
+            if ($locked->state !== RegistrationBlockDecision::Pending) {
                 return self::decided();
             }
             $locked->fill([
-                'state' => RegistrationBlockState::Declined,
+                'state' => RegistrationBlockDecision::Declined,
                 ...$this->keyColumns->columns($by, 'registration_blocks', 'decided'),
                 'decided_at' => CarbonImmutable::instance($this->terms->now()),
                 'decline_reason' => $reason,
@@ -156,7 +156,7 @@ final readonly class RegistrationBlockDecisions
         return $this->connections->connection()->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
             [$person, $locked] = $this->lock($block);
             $now = CarbonImmutable::instance($this->terms->now());
-            if ($locked->state !== RegistrationBlockState::Approved || $locked->starts_at === null || $locked->ends_at === null || $locked->starts_at > $now || $locked->ends_at <= $now) {
+            if ($locked->state !== RegistrationBlockDecision::Approved || $locked->starts_at === null || $locked->ends_at === null || $locked->starts_at > $now || $locked->ends_at <= $now) {
                 return new Refusal(RefusalCode::RegistrationBlockDecided, 'You can\'t end this block, because it isn\'t active.', 'The block does not hold now.');
             }
             $locked->fill(['ends_at' => $now, ...$this->keyColumns->columns($by, 'registration_blocks', 'ended'), 'end_reason' => $reason, 'end_announced_at' => $now]);

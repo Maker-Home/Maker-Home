@@ -15,10 +15,10 @@ use App\Support\Contract\Filter;
  */
 #[Describes('Words to find in the notification\'s key or its long version\'s default subject, case ignored. A notification is listed where every word is found.', field: 'search')]
 #[Describes('Only the notifications of this group.', field: 'group')]
-#[Describes('Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.', field: 'status')]
+#[Describes('Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.', field: 'enabled')]
 #[Filter('search', reads: 'key')]
 #[Filter('group')]
-#[Filter('status', reads: 'enabled')]
+#[Filter('enabled')]
 final class ListNotificationsRequest extends ApiRequest
 {
     use NotificationListFields;

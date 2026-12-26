@@ -11,7 +11,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RoleGrantList;
-use App\ApiClient\RoleGrantStatus;
+use App\ApiClient\RoleGrantState;
 use App\ApiClient\Setting;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminResponses;
@@ -136,7 +136,7 @@ final readonly class ListRoleGrants
             return $this->responses->refusedPage($holdings, 'listRoleGrants', 'Who has which role');
         }
 
-        $askedStopped = $this->pool->listRoleGrants(status: RoleGrantStatus::Stopped, cursor: FormInput::query($request, self::STOPPED_CURSOR), limit: self::STOPPED_PAGE, returnTotalSize: true);
+        $askedStopped = $this->pool->listRoleGrants(state: RoleGrantState::Stopped, cursor: FormInput::query($request, self::STOPPED_CURSOR), limit: self::STOPPED_PAGE, returnTotalSize: true);
         $askedShell = $this->person->mayCall('readSetting') ? $this->pool->readSetting(ShellAccess::SETTING) : null;
         $askedOutlivingKeys = $this->person->mayCall('listIntegrationKeys') ? $this->askOutlivingKeys(FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null;
         $askedCertificationHoldings = $this->person->mayCall('listCertificationHoldings')

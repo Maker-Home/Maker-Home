@@ -8,7 +8,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Permissions\GrantType;
-use App\Enums\Permissions\RoleGrantStatus;
+use App\Enums\Permissions\RoleGrantState;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -301,12 +301,12 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?Role  $role  Only holdings of this role.
      * @param  ?Person  $person  Only this person's holdings.
      * @param  ?\Closure(Person): bool  $shown  Whether the caller is given a mention of a holder; null for every one.
-     * @param  RoleGrantStatus  $status  The holdings that count, or those in date that a certification their role needs stops (PRM-7).
+     * @param  RoleGrantState  $status  The holdings that count, or those in date that a certification their role needs stops (PRM-7).
      * @return Page<RoleGrantView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null, RoleGrantStatus $status = RoleGrantStatus::Counting): Page|Refusal
+    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null, RoleGrantState $status = RoleGrantState::Counting): Page|Refusal
     {
-        $query = ($status === RoleGrantStatus::Stopped ? $this->roleGrants->stopped() : $this->roleGrants->current())->orderBy('id');
+        $query = ($status === RoleGrantState::Stopped ? $this->roleGrants->stopped() : $this->roleGrants->current())->orderBy('id');
         if ($role !== null) {
             $query->where('role_id', $role->id);
         }

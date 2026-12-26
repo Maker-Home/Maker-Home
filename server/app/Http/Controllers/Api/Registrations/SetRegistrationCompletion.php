@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Enums\Sessions\CompletionStatus;
+use App\Enums\Sessions\CompletionMark;
 use App\Http\Requests\Registrations\SetRegistrationCompletionRequest;
 use App\Http\Resources\Registrations\Registrant;
 use App\Models\Registrations\Registration;
@@ -87,7 +87,7 @@ final readonly class SetRegistrationCompletion
             return $notAClass;
         }
         $manages = $this->authorization->manages($caller, $session);
-        $marked = $request->status() === CompletionStatus::Incomplete
+        $marked = $request->mark() === CompletionMark::Incomplete
             ? $this->completions->setIncomplete($registrationId, $request->note(), $by, $manages)
             : $this->completions->set($registrationId, $request->certificationIds(), $by, $manages);
 

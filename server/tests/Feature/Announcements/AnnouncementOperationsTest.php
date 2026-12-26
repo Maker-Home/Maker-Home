@@ -30,8 +30,8 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
 
         $posted = $this->announce($as, ['body' => "# Notice\n\n- *one* [link](https://example.org)", 'websiteVisibility' => 'everyone'])->assertStatus(201);
 
-        $this->assertSame(['id', 'etag', 'title', 'body', 'status', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'postedByIntegrationKey', 'broadcastId', 'retiredAt', 'pinnedDestinations'], array_keys((array) $posted->json()));
-        $posted->assertJsonPath('body', "# Notice\n\n- *one* [link](https://example.org)")->assertJsonPath('status', 'current')->assertJsonPath('websiteVisibility', 'everyone')
+        $this->assertSame(['id', 'etag', 'title', 'body', 'state', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'postedByIntegrationKey', 'broadcastId', 'retiredAt', 'pinnedDestinations'], array_keys((array) $posted->json()));
+        $posted->assertJsonPath('body', "# Notice\n\n- *one* [link](https://example.org)")->assertJsonPath('state', 'current')->assertJsonPath('websiteVisibility', 'everyone')
             ->assertJsonPath('postedBy.id', $admin->public_id)->assertJsonPath('broadcastId', null)->assertJsonPath('retiredAt', null);
         $this->assertSame('no-store', $posted->headers->get('Cache-Control'));
         $path = '/api/v1/announcements/'.$posted->json('id');
@@ -44,7 +44,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $this->callOperationFromRead('PATCH', $path, ['websiteVisibility' => 'signedIn'], $as)->assertStatus(200)->assertJsonPath('websiteVisibility', 'signedIn');
         $retired = $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('title', 'Notice changed');
         $this->assertNotNull($retired->json('retiredAt'));
-        $retired->assertJsonPath('status', 'ended');
+        $retired->assertJsonPath('state', 'ended');
         $this->assertNotNull($this->announcement((string) $posted->json('id'))->retired_at, 'Retired, it stays on record.');
     }
 

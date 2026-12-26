@@ -13,14 +13,14 @@ final readonly class FeedbackNetworkRequest
 {
     /**
      * @param  string  $url  Its address.
-     * @param  ?int  $status  The HTTP status it was answered with; null where the browser did not say.
+     * @param  ?int  $httpStatus  The HTTP status it was answered with; null where the browser did not say.
      * @param  ?int  $durationMs  How long it took, in milliseconds; null where the page did not say.
      * @param  ?\DateTimeInterface  $at  When it was made; null where the page did not say.
      * @param  ?string  $page  The address of the page it was made from, where the report covers more than one; null otherwise.
      */
     public function __construct(
         public string $url,
-        public ?int $status,
+        public ?int $httpStatus,
         public ?int $durationMs,
         public ?\DateTimeInterface $at,
         public ?string $page,

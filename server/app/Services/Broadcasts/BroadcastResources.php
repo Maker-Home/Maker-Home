@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Broadcasts\DestinationState;
 use App\Http\Resources\Broadcasts\Broadcast as BroadcastResource;
 use App\Http\Resources\Broadcasts\BroadcastDestination;
@@ -158,7 +158,7 @@ final readonly class BroadcastResources
      */
     private function recipientCounts(Broadcast $broadcast): ?array
     {
-        if (! in_array($broadcast->status(), [BroadcastStatus::Draft, BroadcastStatus::Scheduled], true)) {
+        if (! in_array($broadcast->status(), [BroadcastState::Draft, BroadcastState::Scheduled], true)) {
             return null;
         }
         $counts = $this->audience->counts($broadcast, $broadcast->channels());

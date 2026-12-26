@@ -15,7 +15,7 @@ use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\SessionChangeRequests\SessionChangeRequestState;
 use App\Enums\SessionChangeRequests\SessionChangeRequestType;
-use App\Enums\Sessions\CompletionStatus;
+use App\Enums\Sessions\CompletionMark;
 use App\Enums\Sessions\SessionInclude;
 use App\Http\Resources\Calendar\Session as SessionResource;
 use App\Http\Resources\Hardware\CheckInTabletList;
@@ -701,11 +701,11 @@ final readonly class PracticeAnswerer
             }
             $marks = PracticeResources::marks($state, $key);
             unset($marks['completed'], $marks['notCompleted'], $marks['note']);
-            $status = CompletionStatus::tryFrom((string) ($input['status'] ?? ''));
-            if ($status === CompletionStatus::Completed) {
+            $mark = CompletionMark::tryFrom((string) ($input['mark'] ?? ''));
+            if ($mark === CompletionMark::Completed) {
                 $marks['completed'] = $this->days->now()->getTimestamp();
             }
-            if ($status === CompletionStatus::Incomplete) {
+            if ($mark === CompletionMark::Incomplete) {
                 $marks['notCompleted'] = $this->days->now()->getTimestamp();
                 $marks['note'] = is_string($input['note'] ?? null) ? $input['note'] : null;
             }

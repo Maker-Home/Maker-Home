@@ -6,7 +6,7 @@ namespace App\Services\LegacySubscriptions;
 
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Http\Resources\Reference;
@@ -89,7 +89,7 @@ final readonly class LegacySubscriptionResources
             $ownMemberships[$subscription->id] = $memberships[$subscription->membership_id] ?? throw new \LogicException('A subscription\'s membership is always on file.');
         }
         $details = $this->subscriptions->getDetailsOf($subscriptions);
-        $active = array_values(array_filter($subscriptions, static fn (LegacySubscription $subscription): bool => $subscription->status() === LegacySubscriptionStatus::Active));
+        $active = array_values(array_filter($subscriptions, static fn (LegacySubscription $subscription): bool => $subscription->status() === LegacySubscriptionState::Active));
         $expected = $this->notPaid->expectedOnEach($active, $details, $memberships);
         $payers = $this->dueItems->payersOf(array_values($memberships));
         $payerPeople = [];
@@ -147,7 +147,7 @@ final readonly class LegacySubscriptionResources
      */
     public function paymentLate(LegacySubscription $subscription): bool
     {
-        return $subscription->status() === LegacySubscriptionStatus::Active && $this->lateAfter($this->notPaid->expectedOn($subscription));
+        return $subscription->status() === LegacySubscriptionState::Active && $this->lateAfter($this->notPaid->expectedOn($subscription));
     }
 
     /**

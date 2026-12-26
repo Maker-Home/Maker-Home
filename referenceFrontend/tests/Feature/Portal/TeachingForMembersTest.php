@@ -93,7 +93,7 @@ final class TeachingForMembersTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'program' => ['id' => A::id($programWord), 'etag' => '"r97a8cdfdd779d9caadbc58e928407c6e"', 'name' => $programName],
-            'note' => 'I build furniture at home.', 'status' => 'open',
+            'note' => 'I build furniture at home.', 'state' => 'open',
             'createdAt' => $this->now->modify('-2 days')->format(C::MOMENT), 'endedAt' => null,
         ];
     }
@@ -156,7 +156,7 @@ final class TeachingForMembersTest extends PortalTestCase
             $this->assertArrayNotHasKey('needsMoreInstructors', $call['query'], 'The member\'s side lists no classes that need teachers.');
         }
         $applications = $this->api->callsTo('GET', $this->applicationsPath())[0]['query'];
-        $this->assertSame(['open', '100'], [$applications['status'], (string) $applications['limit']]);
+        $this->assertSame(['open', '100'], [$applications['state'], (string) $applications['limit']]);
     }
 
     public function test_about_teaching_is_not_drawn_while_the_organization_wrote_none(): void
@@ -181,7 +181,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->assertStringContainsString('Withdraw your application?', $card);
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'" data-mh-target="'.ShowTeaching::BOARD.'"\s*>.*?name="_method" value="DELETE"#s', $card);
 
-        $this->api->respond('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, ['etag' => '"r5ea500f109929702cfff4322a9b998c0"', ...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
+        $this->api->respond('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, ['etag' => '"r5ea500f109929702cfff4322a9b998c0"', ...$this->application('mine', 'laser', 'Laser cutting'), 'state' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
         $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine')));
         $this->api->forgetResponses();

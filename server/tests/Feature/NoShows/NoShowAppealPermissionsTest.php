@@ -85,14 +85,14 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $this->readAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.view');
         $this->declineAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.decline');
         $sessions = $this->holding(StartingRoles::EVENTS);
-        $this->readAppeal($appeal, $sessions)->assertStatus(200)->assertJsonPath('status', 'pending')->assertHeader('Cache-Control', 'no-store');
+        $this->readAppeal($appeal, $sessions)->assertStatus(200)->assertJsonPath('state', 'pending')->assertHeader('Cache-Control', 'no-store');
         $this->declineAppeal($appeal, $sessions)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.decline');
         $this->declineAppeal($appeal, $this->reader())->assertStatus(403);
         $this->assertNull($this->appealOf($missed)->declined_at);
 
         $board = $this->holding(StartingRoles::BOARD);
-        $this->declineAppeal($appeal, $board)->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('block', null);
-        $this->declineAppeal($this->appealOf($other), $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(200)->assertJsonPath('status', 'declined');
+        $this->declineAppeal($appeal, $board)->assertStatus(200)->assertJsonPath('state', 'declined')->assertJsonPath('block', null);
+        $this->declineAppeal($this->appealOf($other), $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(200)->assertJsonPath('state', 'declined');
     }
 
     public function test_an_appeal_is_read_and_declined_by_its_own_permissions_and_who_declined_is_named_to_its_readers(): void
@@ -102,7 +102,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $appeal = $this->appealOf($missed);
         [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
 
-        $this->readAppeal($appeal, $deciding)->assertStatus(200)->assertJsonPath('status', 'pending');
+        $this->readAppeal($appeal, $deciding)->assertStatus(200)->assertJsonPath('state', 'pending');
         $this->readAppeal($this->unknownId()->value, $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->declineAppeal($appeal, $deciding)->assertStatus(200)->assertJsonPath('declinedBy.id', $admin->public_id);
         [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView], person: $person);

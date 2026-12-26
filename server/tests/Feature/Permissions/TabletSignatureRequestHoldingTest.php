@@ -52,7 +52,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $tablet = $this->tabletSetUp();
         $id = $tablet->public_id;
         $key = $this->keyCaller($tablet);
-        $this->point($at['event'], $id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $id, $at['teacher'])->assertStatus(201);
 
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
         $this->assertTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsSignatureRequestCreate, $other['event']), 'Pointing does not narrow it.');
@@ -66,7 +66,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsCheckInCreate, $at['event']), 'Released, it checks nobody in.');
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
 
-        $this->point($at['event'], $id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $id, $at['teacher'])->assertStatus(201);
         $this->travelTo($at['event']->ends_at->addSeconds((int) $this->stored(Session::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
         $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsCheckInCreate, $at['event']), 'Its window closed, it checks nobody in.');
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
@@ -110,7 +110,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $key = $this->keyCaller($tablet);
 
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::SystemJobView), 'Unpointed.');
-        $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(201);
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::SystemJobView), 'Pointed.');
         $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsCheckInCreate, $other['event']));
     }
@@ -120,7 +120,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         [$at, $other] = $this->classesAtTheirStart(2);
         $tablet = $this->tabletSetUp([Permission::SystemGlobalAdmin]);
         $key = $this->keyCaller($tablet);
-        $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(201);
 
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::MembersPersonListView));
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
@@ -135,7 +135,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $pointed = $this->tabletSetUp();
-        $this->point($at['event'], $pointed->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $pointed->public_id, $at['teacher'])->assertStatus(201);
         $keys = [
             $this->keyCaller($this->tabletSetUp()),
             $this->keyCaller($pointed),

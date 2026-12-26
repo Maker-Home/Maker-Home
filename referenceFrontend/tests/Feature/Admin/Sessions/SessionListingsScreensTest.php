@@ -74,7 +74,7 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
      */
     private static function listing(string $id, string $name, string $status, array $fields = []): array
     {
-        return ['publisher' => ['id' => $id, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => $name], 'posted' => true, 'status' => $status, 'due' => null, 'url' => null, 'postedAt' => null,
+        return ['publisher' => ['id' => $id, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => $name], 'posted' => true, 'state' => $status, 'due' => null, 'url' => null, 'postedAt' => null,
             'postedByIntegrationKey' => null, 'failure' => null, 'prepared' => null, ...$fields];
     }
 

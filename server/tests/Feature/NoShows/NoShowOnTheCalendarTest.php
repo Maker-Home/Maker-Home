@@ -32,7 +32,7 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         $this->assertIsString($read->json('yours.registration.noShow.appealUntil'));
         $appealId = $this->appeal($missed, $own)->assertStatus(201)->json('id');
 
-        $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('yours.registration.noShow.appeal', ['id' => $appealId, 'status' => 'pending']);
+        $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('yours.registration.noShow.appeal', ['id' => $appealId, 'state' => 'pending']);
     }
 
     public function test_an_events_yours_answers_no_no_show_for_an_event_attended_one_not_registered_for_or_another_persons_no_show(): void

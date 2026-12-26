@@ -9,7 +9,7 @@ use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
 use App\Enums\SessionListings\SessionListingDue;
-use App\Enums\SessionListings\SessionListingStatus;
+use App\Enums\SessionListings\SessionListingState;
 use App\Enums\Sessions\SessionState;
 use App\Models\SessionListings\SessionListing;
 use App\Models\Sessions\Session;
@@ -325,14 +325,14 @@ final readonly class SessionListingRepository
      * @param  SessionListing  $listing  The row.
      * @param  ?SessionListingDue  $due  What is due.
      */
-    private static function statusOf(SessionListing $listing, ?SessionListingDue $due): SessionListingStatus
+    private static function statusOf(SessionListing $listing, ?SessionListingDue $due): SessionListingState
     {
         return match (true) {
-            $listing->canceled_at !== null => SessionListingStatus::Canceled,
-            $due === null => $listing->posted_at === null ? SessionListingStatus::NotPosted : SessionListingStatus::Posted,
-            $listing->by_hand => SessionListingStatus::Waiting,
-            $listing->failure !== null => SessionListingStatus::Failed,
-            default => SessionListingStatus::Pending,
+            $listing->canceled_at !== null => SessionListingState::Canceled,
+            $due === null => $listing->posted_at === null ? SessionListingState::NotPosted : SessionListingState::Posted,
+            $listing->by_hand => SessionListingState::Waiting,
+            $listing->failure !== null => SessionListingState::Failed,
+            default => SessionListingState::Pending,
         };
     }
 

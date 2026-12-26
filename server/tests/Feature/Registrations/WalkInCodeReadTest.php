@@ -230,7 +230,7 @@ final class WalkInCodeReadTest extends WalkInsTestCase
      */
     private function assertNeither(TestResponse $read, string $status, string $what): void
     {
-        $this->assertSame($status, $read->json('status'), $what);
+        $this->assertSame($status, $read->json('state'), $what);
         $this->assertArrayNotHasKey('event', (array) $read->json(), $what);
         $this->assertArrayNotHasKey('price', (array) $read->json(), $what);
     }

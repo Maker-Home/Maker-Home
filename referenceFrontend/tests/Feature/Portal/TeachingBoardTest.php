@@ -132,7 +132,7 @@ final class TeachingBoardTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"r91d85826378750229087405325c230cd"', 'program' => ['id' => A::id($programWord), 'etag' => '"r720f057087c5599ade5e7f179d64c706"', 'name' => 'Sample program'],
             'session' => $sessionWord === null ? null : ['id' => A::id($sessionWord), 'etag' => '"r85b52a62e6708b312574ccf83d7e5be9"', 'title' => 'Sample class', 'startsAt' => $this->now->modify('+3 days')->format(C::MOMENT)],
-            'starts' => $sessionWord === null ? [$this->now->modify('+10 days')->format(C::MOMENT)] : [], 'note' => null, 'status' => 'open',
+            'starts' => $sessionWord === null ? [$this->now->modify('+10 days')->format(C::MOMENT)] : [], 'note' => null, 'state' => 'open',
             'createdAt' => $this->now->modify('-1 day')->format(C::MOMENT), 'endedAt' => null,
         ];
     }
@@ -215,7 +215,7 @@ final class TeachingBoardTest extends PortalTestCase
         $programs = $this->api->callsTo('GET', self::PROGRAMS)[0]['query'];
         $this->assertSame([$this->personId, '100'], [$programs['instructorId'], (string) $programs['limit']]);
         $offers = $this->api->callsTo('GET', $this->offersPath())[0]['query'];
-        $this->assertSame(['open', '100'], [$offers['status'], (string) $offers['limit']]);
+        $this->assertSame(['open', '100'], [$offers['state'], (string) $offers['limit']]);
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/sessions'), 'The page reads no classes that need a teacher.');
     }
 
@@ -268,7 +268,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertStringContainsString('action="http://localhost/portal/teaching/offers/'.A::id('classOffer').'"', $laser);
         $this->assertStringContainsString('Withdraw your offer?', $laser);
 
-        $this->api->respond('DELETE', '/api/v1/teachingOffers/'.A::id('programOffer'), 200, ['etag' => '"r725e977fe0db587b9705f1ca622fddf8"', ...$this->offer('programOffer', 'laser'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
+        $this->api->respond('DELETE', '/api/v1/teachingOffers/'.A::id('programOffer'), 200, ['etag' => '"r725e977fe0db587b9705f1ca622fddf8"', ...$this->offer('programOffer', 'laser'), 'state' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
         $this->delete('/portal/teaching/offers/'.A::id('programOffer'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/teachingOffers/'.A::id('programOffer')));
 
@@ -302,7 +302,7 @@ final class TeachingBoardTest extends PortalTestCase
         $sessions = $this->api->callsTo('GET', '/api/v1/sessions')[0]['query'];
         $this->assertSame([$this->now->format('Y-m-d'), $this->now->modify('+92 days')->format('Y-m-d')], [$sessions['from'], $sessions['until']]);
         $this->assertContains($sessions['needsTeacher'], ['true', true, '1']);
-        $this->assertSame('open', $this->api->callsTo('GET', $this->offersPath())[0]['query']['status']);
+        $this->assertSame('open', $this->api->callsTo('GET', $this->offersPath())[0]['query']['state']);
     }
 
     public function test_an_offer_for_a_program_sends_the_dates_given_with_what_you_know_and_the_key(): void

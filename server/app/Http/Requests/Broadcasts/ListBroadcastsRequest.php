@@ -13,8 +13,8 @@ use App\Support\Contract\Filter;
  * The input of listing the broadcasts (MSG-4): only broadcasts of one status, if wanted, as
  * {@see BroadcastListFields} reads it, and the page.
  */
-#[Describes('Only broadcasts that stand so.', field: 'status')]
-#[Filter('status')]
+#[Describes('Only broadcasts that stand so.', field: 'state')]
+#[Filter('state')]
 final class ListBroadcastsRequest extends ApiRequest
 {
     use BroadcastListFields;

@@ -103,7 +103,7 @@ final readonly class ListRecoveryCases
         $caseLinks = [];
         $mayView = $this->access->mayCall('readRecoveryCase');
         foreach ($cases instanceof Refusal ? [] : $cases->items as $case) {
-            if (BillingWords::caseIsOpen($case->status) && $case->hold === null) {
+            if (BillingWords::caseIsOpen($case->state) && $case->hold === null) {
                 $keys[$case->id] = $this->keys->forForm($request, self::reminderForm($case->id));
             }
             if ($mayView) {
@@ -116,7 +116,7 @@ final readonly class ListRecoveryCases
             'cases' => $cases instanceof Refusal ? null : $cases,
             'refusal' => $refusal,
             'bar' => $bar,
-            'everyOpen' => $filters === [] || $filters === ['status' => RecoveryCaseList::openQuery()['status']],
+            'everyOpen' => $filters === [] || $filters === ['state' => RecoveryCaseList::openQuery()['state']],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
             'today' => $this->days->today(),

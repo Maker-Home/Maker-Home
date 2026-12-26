@@ -10,7 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Enums\Recovery\RecoveryCause;
 use App\Http\Requests\Recovery\AddRecoveryCaseNoteRequest;
 use App\Http\Requests\Recovery\HoldRecoveryCaseRequest;
@@ -156,7 +156,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
      *
      * @param  RecoveryCase  $case  The case.
      */
-    protected function standing(RecoveryCase $case): RecoveryCaseStatus
+    protected function standing(RecoveryCase $case): RecoveryCaseState
     {
         return $this->app->make(RecoveryReader::class)->standing($case);
     }

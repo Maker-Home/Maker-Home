@@ -9,7 +9,7 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
-use App\Enums\Registrations\SignatureRequestStatus;
+use App\Enums\Registrations\SignatureRequestState;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
@@ -113,7 +113,7 @@ final readonly class SignatureRequestNotices
     public function send(string $requestId): bool
     {
         $request = $this->requests->find($requestId);
-        if ($request === null || $request->sent_to_address === null || $this->requests->statusesOf([$request])[$request->id] !== SignatureRequestStatus::Open) {
+        if ($request === null || $request->sent_to_address === null || $this->requests->statusesOf([$request])[$request->id] !== SignatureRequestState::Open) {
             return false;
         }
         $session = $request->isForPerson() ? null : $this->requests->sessionOf($request);

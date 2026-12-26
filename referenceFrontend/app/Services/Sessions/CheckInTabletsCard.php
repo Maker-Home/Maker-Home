@@ -133,7 +133,7 @@ final readonly class CheckInTabletsCard
                 'id' => $tablet->hardwareId,
                 'name' => $tablet->name,
                 'location' => $tablet->location?->name,
-                'status' => $tablet->status === null ? null : TabletWords::status($tablet->status),
+                'status' => $tablet->state === null ? null : TabletWords::status($tablet->state),
                 'pointedHere' => $tablet->pointedHere,
                 'available' => $tablet->available && ! $tablet->pointedHere,
                 'point' => $tablet->available && ! $tablet->pointedHere ? $this->urls->route($routes.'.checkInTablets.point', $at) : null,

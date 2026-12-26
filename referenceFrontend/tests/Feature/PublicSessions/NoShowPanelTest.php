@@ -49,9 +49,9 @@ final class NoShowPanelTest extends PortalTestCase
     {
         $cases = [
             'excused' => [self::noShow(['counts' => false, 'step' => null, 'excusedAt' => A::MOMENT, 'appealUntil' => null]), 'Excused', null],
-            'sent' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'pending']]), 'No-show', 'Appeal sent'],
-            'granted' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'granted']]), 'No-show', 'Appeal granted'],
-            'declined' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'declined']]), 'No-show', 'Appeal declined'],
+            'sent' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'state' => 'pending']]), 'No-show', 'Appeal sent'],
+            'granted' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'state' => 'granted']]), 'No-show', 'Appeal granted'],
+            'declined' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'state' => 'declined']]), 'No-show', 'Appeal declined'],
             'late' => [self::noShow(['appealUntil' => self::at('-1 hour')]), 'No-show', null],
         ];
         foreach ($cases as $name => [$noShow, $words, $status]) {
@@ -95,7 +95,7 @@ final class NoShowPanelTest extends PortalTestCase
         $this->assertSame(['reason' => 'My car broke down.'], $this->api->callsTo('POST', '/api/v1/registrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
         $this->drawAfresh();
         $this->signInAsMember();
-        $this->scriptEvent(self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'pending']]));
+        $this->scriptEvent(self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'state' => 'pending']]));
         $html = (string) $this->get($this->sessionPage('/sessions/'.$this->sessionId), InPlace::read(ShowSession::YOURS))->assertOk()->getContent();
         $part = InPlace::part($html, ShowSession::YOURS);
         $this->assertStringContainsString('data-testid="eventAppealStatus">Appeal sent</span>', $part);
@@ -175,7 +175,7 @@ final class NoShowPanelTest extends PortalTestCase
             'id' => A::id('appeal'),
             'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'person' => A::personSummary('signedIn', 'Sample Member'),
             'registration' => ['id' => A::id('missed'), 'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"rac4330aa1f03bffde5d567e53ada9e14"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
-            'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
+            'state' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }
 

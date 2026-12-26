@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\AnnouncementList as Page;
-use App\ApiClient\AnnouncementStatus;
+use App\ApiClient\AnnouncementState;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -35,7 +35,7 @@ final readonly class AnnouncementList implements NeighborsRead
     public const string OPERATION = 'listAnnouncements';
 
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /** How many announcements a page of the list shows. */
     private const int PAGE_SIZE = 50;
@@ -74,7 +74,7 @@ final readonly class AnnouncementList implements NeighborsRead
         $status = $query->get(self::STATUS);
 
         return $this->pool->listAnnouncements(
-            status: $status === null ? null : AnnouncementStatus::tryFrom($status),
+            state: $status === null ? null : AnnouncementState::tryFrom($status),
             retired: $query->bool(ListFilter::RETIRED),
             cursor: $query->get(ListDeclaration::CURSOR),
             limit: self::PAGE_SIZE,
@@ -94,6 +94,6 @@ final readonly class AnnouncementList implements NeighborsRead
     {
         $status = $query->get(self::STATUS);
 
-        return $this->pool->readAnnouncementNeighbors($recordId, status: $status === null ? null : AnnouncementStatus::tryFrom($status), retired: $query->bool(ListFilter::RETIRED));
+        return $this->pool->readAnnouncementNeighbors($recordId, state: $status === null ? null : AnnouncementState::tryFrom($status), retired: $query->bool(ListFilter::RETIRED));
     }
 }

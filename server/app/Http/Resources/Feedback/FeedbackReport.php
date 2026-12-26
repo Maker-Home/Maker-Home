@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Feedback;
 
-use App\Enums\Feedback\FeedbackStatus;
+use App\Enums\Feedback\FeedbackState;
 use App\Enums\Feedback\FeedbackType;
 use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
@@ -24,7 +24,7 @@ final readonly class FeedbackReport
     /**
      * @param  PublicId  $id  The report's id.
      * @param  FeedbackType  $type  What the person picked.
-     * @param  FeedbackStatus  $status  New, or how it was closed. Worked out from how it was closed.
+     * @param  FeedbackState  $state  New, or how it was closed. Worked out from how it was closed.
      * @param  string  $message  What the person typed.
      * @param  ?Reference  $sender  Who sent it, given to every caller who may read the report.
      * @param  \DateTimeInterface  $receivedAt  When it arrived.
@@ -47,7 +47,7 @@ final readonly class FeedbackReport
     public function __construct(
         public PublicId $id,
         public FeedbackType $type,
-        public FeedbackStatus $status,
+        public FeedbackState $state,
         public string $message,
         #[MayBeLeftOut] #[References('person')] public ?Reference $sender,
         public \DateTimeInterface $receivedAt,

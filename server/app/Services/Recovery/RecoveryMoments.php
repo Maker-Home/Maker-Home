@@ -14,7 +14,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Notifications\Channel;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\Recovery\RecoveryCase;
@@ -121,8 +121,8 @@ final readonly class RecoveryMoments
         if ($standing->isOpen() || ! $this->announcements->claim($case->public_id, RecoveryAnnouncements::CLOSED, $this->clock->now())) {
             return false;
         }
-        $this->hooks->announce(HookName::RecoveryCaseClosed, ['recoveryCaseId' => $case->public_id, 'personId' => $this->reader->payerOf($case)->public_id, 'status' => $standing->value]);
-        $this->log->info('Recovery case over', ['recoveryCaseId' => $case->public_id, 'status' => $standing->value]);
+        $this->hooks->announce(HookName::RecoveryCaseClosed, ['recoveryCaseId' => $case->public_id, 'personId' => $this->reader->payerOf($case)->public_id, 'state' => $standing->value]);
+        $this->log->info('Recovery case over', ['recoveryCaseId' => $case->public_id, 'state' => $standing->value]);
 
         return true;
     }
@@ -162,7 +162,7 @@ final readonly class RecoveryMoments
         $standing = $this->reader->standing($case);
         if (! $standing->isOpen()) {
             $over = $this->connections->connection()->transaction(fn (): bool => $this->announceOver($case));
-            if ($standing === RecoveryCaseStatus::Ended && $this->reader->awaitsComeBack($case)) {
+            if ($standing === RecoveryCaseState::Ended && $this->reader->awaitsComeBack($case)) {
                 $this->connections->connection()->transaction(fn (): bool => $this->sequences->start(RecoveryNotices::COME_BACK_SEQUENCE, $case->publicId()));
             }
 

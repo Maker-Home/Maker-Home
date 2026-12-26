@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\RoleGrantList;
-use App\ApiClient\RoleGrantStatus;
+use App\ApiClient\RoleGrantState;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -30,7 +30,7 @@ final readonly class RoleGrantsList
     public const string ROLE = 'roleId';
 
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /** What each status says. */
     public const array STATUSES = ['counting' => 'Active', 'stopped' => 'Stopped'];
@@ -64,7 +64,7 @@ final readonly class RoleGrantsList
     {
         return $this->pool->listRoleGrants(
             roleId: $query->get(self::ROLE),
-            status: RoleGrantStatus::tryFrom($query->get(self::STATUS) ?? ''),
+            state: RoleGrantState::tryFrom($query->get(self::STATUS) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

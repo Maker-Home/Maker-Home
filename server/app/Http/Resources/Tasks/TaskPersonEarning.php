@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tasks;
 
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
@@ -19,12 +19,12 @@ final readonly class TaskPersonEarning
     /**
      * @param  Reference  $session  The session's id.
      * @param  Money  $amount  The line's amount, with its sign.
-     * @param  PersonEarningStatus  $status  `waiting` for approval, or `approved` and not paid yet.
+     * @param  PersonEarningState  $state  `waiting` for approval, or `approved` and not paid yet.
      */
     public function __construct(
         #[References('session')] public Reference $session,
         public Money $amount,
-        public PersonEarningStatus $status,
+        public PersonEarningState $state,
     ) {}
 
     /**

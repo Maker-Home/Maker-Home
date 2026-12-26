@@ -44,7 +44,7 @@ final class PersonPaymentSamplesTest extends PersonPaymentsTestCase
         $later = [$this->personPaymentOf($theirs[2]), $this->personPaymentOf($theirs[3])];
         $this->assertSame([LedgerExternalMethod::Check, LedgerExternalMethod::Transfer], array_map(static fn (?PersonPayment $payment): ?LedgerExternalMethod => $payment?->method, $later), 'The third and fourth are paid by check and then by transfer, each on a payment of its own.');
         $this->assertNotSame($byCheck->id, $later[0]?->id);
-        $this->assertSame(['paid', 'approved', 'paid', 'paid', 'waiting'], array_map(fn (PersonEarning $line): string => (string) $this->readLine($line)['status'], $theirs));
+        $this->assertSame(['paid', 'approved', 'paid', 'paid', 'waiting'], array_map(fn (PersonEarning $line): string => (string) $this->readLine($line)['state'], $theirs));
     }
 
     /**

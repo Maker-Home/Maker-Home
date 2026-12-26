@@ -17,7 +17,7 @@ final readonly class Broadcast
      * @param  string  $id  The broadcast's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What it is called, for the admins; no recipient reads it.
-     * @param  BroadcastStatus|string  $status  Where it stands, worked out from its send.
+     * @param  BroadcastState|string  $state  Where it stands, worked out from its send.
      * @param  list<BroadcastChannel|string>  $channels  The channels it goes by, in their fixed order.
      * @param  BroadcastLongVersion|null  $longVersion  The subject and body an email carries; null until written.
      * @param  BroadcastShortVersion|null  $shortVersion  The body a text and a post carry; null until written.
@@ -38,7 +38,7 @@ final readonly class Broadcast
         public string $id,
         public string $etag,
         public string $name,
-        public BroadcastStatus|string $status,
+        public BroadcastState|string $state,
         public array $channels,
         public ?BroadcastLongVersion $longVersion,
         public ?BroadcastShortVersion $shortVersion,
@@ -69,7 +69,7 @@ final readonly class Broadcast
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
-            status: Decode::caseOrValue(BroadcastStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(BroadcastState::class, Decode::asString(Decode::field($data, 'state'))),
             channels: array_map(static fn (mixed $item): BroadcastChannel|string => Decode::caseOrValue(BroadcastChannel::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'channels'))),
             longVersion: (Decode::field($data, 'longVersion')) === null ? null : BroadcastLongVersion::fromArray(Decode::asObject(Decode::field($data, 'longVersion'))),
             shortVersion: (Decode::field($data, 'shortVersion')) === null ? null : BroadcastShortVersion::fromArray(Decode::asObject(Decode::field($data, 'shortVersion'))),
@@ -99,7 +99,7 @@ final readonly class Broadcast
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
-        $fields['status'] = ($this->status instanceof BroadcastStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof BroadcastState ? $this->state->value : $this->state);
         $fields['channels'] = array_map(static fn (BroadcastChannel|string $item): string => ($item instanceof BroadcastChannel ? $item->value : $item), $this->channels);
         $fields['longVersion'] = $this->longVersion === null ? null : $this->longVersion->toArray();
         $fields['shortVersion'] = $this->shortVersion === null ? null : $this->shortVersion->toArray();

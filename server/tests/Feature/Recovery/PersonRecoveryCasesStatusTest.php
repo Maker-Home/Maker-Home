@@ -35,21 +35,21 @@ final class PersonRecoveryCasesStatusTest extends RecoveryTestCase
         [, $other] = $this->signedIn();
         $path = '/api/v1/people/'.$payer->public_id.'/recoveryCases';
 
-        $this->assertSame([$retrying->public_id], $this->idsOf($this->list($path.'?status=retrying', $own)));
-        $this->assertSame([$retrying->public_id, $withAdmins->public_id], $this->idsOf($this->list($path.'?status=retrying,waitingOnMember,withAdmins', $own)), 'The open ones, the newest first.');
+        $this->assertSame([$retrying->public_id], $this->idsOf($this->list($path.'?state=retrying', $own)));
+        $this->assertSame([$retrying->public_id, $withAdmins->public_id], $this->idsOf($this->list($path.'?state=retrying,waitingOnMember,withAdmins', $own)), 'The open ones, the newest first.');
         $this->assertSame([$retrying->public_id, $recovered->public_id, $ended->public_id, $withAdmins->public_id], $this->idsOf($this->list($path, $own)), 'With no standing, every case.');
-        $first = $this->list($path.'?status=retrying,withAdmins,ended&limit=2', $own);
+        $first = $this->list($path.'?state=retrying,withAdmins,ended&limit=2', $own);
         $cursor = $first->json('nextCursor');
         $this->assertIsString($cursor);
-        $second = $this->list($path.'?status=retrying,withAdmins,ended&limit=2&cursor='.$cursor, $own);
+        $second = $this->list($path.'?state=retrying,withAdmins,ended&limit=2&cursor='.$cursor, $own);
 
         $this->assertSame([$retrying->public_id, $ended->public_id], $this->idsOf($first), 'The page is whole, the recovered case between skipped.');
         $this->assertSame([$withAdmins->public_id], $this->idsOf($second));
         $this->assertNull($second->json('nextCursor'));
-        $hidden = $this->callOperation('GET', $path.'?status=retrying', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/recoveryCases?status=retrying', headers: $other)->assertStatus(403);
+        $hidden = $this->callOperation('GET', $path.'?state=retrying', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/recoveryCases?state=retrying', headers: $other)->assertStatus(403);
         $this->assertSame($unknown->getContent(), $hidden->getContent(), 'Another person\'s cases are refused as an id that names nobody is.');
-        $this->callOperation('GET', $path.'?status=open', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', $path.'?state=open', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

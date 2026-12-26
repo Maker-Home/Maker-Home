@@ -7,7 +7,7 @@ namespace App\Services\NoShows;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\NoShows\NoShowAppealStatus;
+use App\Enums\NoShows\NoShowAppealState;
 use App\Jobs\NoShows\SendNoShowAppealNotice;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\People\Person;
@@ -122,7 +122,7 @@ final readonly class NoShowAppeals
     {
         return $this->connections->connection()->transaction(function () use ($appeal, $by, $reason): NoShowAppeal|Refusal {
             [$person, $registration, $locked] = $this->lock($appeal);
-            if ($this->statusOf($locked, $person, $registration) !== NoShowAppealStatus::Pending) {
+            if ($this->statusOf($locked, $person, $registration) !== NoShowAppealState::Pending) {
                 return new Refusal(RefusalCode::AppealClosed, 'You can\'t decline this appeal, because it was already decided or withdrawn.', 'The appeal is not pending.');
             }
             $locked->fill(['declined_at' => CarbonImmutable::instance($this->terms->now()), ...$this->keyColumns->columns($by, 'no_show_appeals', 'declined'), 'decline_reason' => $reason]);
@@ -156,7 +156,7 @@ final readonly class NoShowAppeals
      * @param  Person  $person  Its registration's person.
      * @param  Registration  $registration  Its registration, as stored now.
      */
-    public function statusOf(NoShowAppeal $appeal, Person $person, Registration $registration): NoShowAppealStatus
+    public function statusOf(NoShowAppeal $appeal, Person $person, Registration $registration): NoShowAppealState
     {
         $noShow = $this->noShowOf($person, $registration);
 
@@ -177,7 +177,7 @@ final readonly class NoShowAppeals
         }
         $appeal = NoShowAppeal::query()->where('registration_id', $registration->id)->lockForUpdate()->first();
 
-        return $appeal !== null && $this->statusOf($appeal, $person, $registration) === NoShowAppealStatus::Pending ? $appeal : null;
+        return $appeal !== null && $this->statusOf($appeal, $person, $registration) === NoShowAppealState::Pending ? $appeal : null;
     }
 
     /**

@@ -68,7 +68,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertOpen($id, HookName::InstructorApplicationWithdrawn);
         $this->assertOpen($other, HookName::InstructorApplicationWithdrawn);
 
-        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
+        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->assertSame($person->id, $this->applicationRecord($id)->ended_by_person_id);
     }
 
@@ -88,7 +88,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertOpen($id, HookName::InstructorApplicationAccepted);
 
         $this->reauthentications->given = true;
-        $this->accept($id, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $asAdmin)->assertStatus(200)->assertJsonPath('state', 'accepted');
         $this->assertSame($admin->id, $this->applicationRecord($id)->ended_by_person_id, 'A decided application names who decided it.');
         $this->assertSame($person->id, $this->applicationRecord($id)->person_id);
 
@@ -137,7 +137,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertNull($program->instructor_certification_id);
         [, $declared] = $this->signedIn([Permission::EventsInstructorApplicationAccept, Permission::EventsProgramInstructorCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationCreate, Permission::MembersPersonView]);
 
-        $this->accept($id, $declared)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $declared)->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $this->assertNotNull($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'), 'The certification was defined.');
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
@@ -152,7 +152,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->fixture->inGoodStanding(holder: $admin);
         $id = (string) $this->apply($admin, ['programId' => $program->public_id, 'note' => 'I teach it.'], $as)->assertStatus(201)->json('id');
 
-        $this->accept($id, $as)->assertStatus(200)->assertJsonPath('status', 'accepted')->assertJsonPath('person.id', $admin->public_id);
+        $this->accept($id, $as)->assertStatus(200)->assertJsonPath('state', 'accepted')->assertJsonPath('person.id', $admin->public_id);
 
         $this->assertSame($admin->id, $this->applicationRecord($id)->ended_by_person_id);
         $program->refresh();
@@ -173,7 +173,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->decline($id, $body, $this->key([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertOpen($id, HookName::InstructorApplicationDeclined);
 
-        $this->decline($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined')->assertHeader('Cache-Control', 'no-store');
+        $this->decline($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('state', 'declined')->assertHeader('Cache-Control', 'no-store');
         $this->assertSame($admin->id, $this->applicationRecord($id)->ended_by_person_id);
     }
 

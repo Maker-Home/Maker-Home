@@ -9,7 +9,7 @@ use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\SessionListings\SessionListingDue;
-use App\Enums\SessionListings\SessionListingStatus;
+use App\Enums\SessionListings\SessionListingState;
 use App\Jobs\SessionListings\PostSessionListing;
 use App\Models\SessionListings\SessionListing;
 use App\Models\Sessions\Session;
@@ -115,9 +115,9 @@ final class SessionListingGuardsTest extends SessionListingsTestCase
         }
         $this->runJob($this->listing($session, $unfit));
 
-        $this->assertSame(SessionListingStatus::Failed, $this->viewAt($session, $unmade)->status);
+        $this->assertSame(SessionListingState::Failed, $this->viewAt($session, $unmade)->status);
         $waiting = $this->viewAt($session, $unfit);
-        $this->assertSame(SessionListingStatus::Waiting, $waiting->status);
+        $this->assertSame(SessionListingState::Waiting, $waiting->status);
         $this->assertStringContainsString('built for another version', (string) $waiting->listing->failure);
         $this->assertSame([], $this->calls($unmade));
         $this->assertSame([], $this->calls($unfit));
@@ -140,7 +140,7 @@ final class SessionListingGuardsTest extends SessionListingsTestCase
         }
 
         $view = $this->viewAt($session, $publisher);
-        $this->assertSame([SessionListingStatus::Waiting, SessionListingDue::Post], [$view->status, $view->due]);
+        $this->assertSame([SessionListingState::Waiting, SessionListingDue::Post], [$view->status, $view->due]);
         $this->assertStringContainsString('Post it by hand', (string) $view->listing->failure);
         $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::ListingsToPost)?->reader();
         $this->assertNotNull($taskList);
@@ -157,26 +157,26 @@ final class SessionListingGuardsTest extends SessionListingsTestCase
         $this->work([$session]);
 
         $this->assertSame([], $this->calls($publisher));
-        $this->assertSame(SessionListingStatus::NotPosted, $this->viewAt($session, $publisher)->status);
+        $this->assertSame(SessionListingState::NotPosted, $this->viewAt($session, $publisher)->status);
     }
 
     public function test_a_listing_posted_by_hand_waits_again_when_its_event_is_changed_and_when_it_is_canceled(): void
     {
         [$publisher, $session, $listing] = $this->waiting();
         [, $admin] = $this->admin();
-        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
+        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['state'] ?? null);
 
         $this->changeProgram($session, new ProgramChange('Intro to soldering, moved', null, null, false, null, false, null, null));
         $this->announce(HookName::SessionChanged, $session, ['title']);
         $this->work([$session]);
-        $this->assertSame([SessionListingStatus::Waiting, SessionListingDue::Change], [$this->viewAt($session, $publisher)->status, $this->viewAt($session, $publisher)->due]);
-        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
+        $this->assertSame([SessionListingState::Waiting, SessionListingDue::Change], [$this->viewAt($session, $publisher)->status, $this->viewAt($session, $publisher)->due]);
+        $this->assertSame('posted', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['state'] ?? null);
         $this->app->make(SessionRepository::class)->cancel($session, 'The teacher is ill.');
         $this->announce(HookName::SessionCanceled, $session);
         $this->work([$session]);
 
-        $this->assertSame([SessionListingStatus::Waiting, SessionListingDue::Cancel], [$this->viewAt($session, $publisher)->status, $this->viewAt($session, $publisher)->due]);
-        $this->assertSame('canceled', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
+        $this->assertSame([SessionListingState::Waiting, SessionListingDue::Cancel], [$this->viewAt($session, $publisher)->status, $this->viewAt($session, $publisher)->due]);
+        $this->assertSame('canceled', $this->listingIn($this->markListing($session, $publisher, [], $admin)->assertStatus(200), $publisher)['state'] ?? null);
         $this->assertSame(['post:'.$listing->public_id], array_map(static fn (string $call): string => substr($call, 0, strlen('post:'.$listing->public_id)), $this->calls($publisher)), 'The place was asked by program once.');
     }
 

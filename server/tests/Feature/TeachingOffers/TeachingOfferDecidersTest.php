@@ -29,7 +29,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
         $this->accept($id, $body, $this->key())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertOpen($id, HookName::TeachingOfferAccepted);
 
-        $this->accept($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('state', 'accepted');
         $this->assertSame($admin->id, $this->offerRecord($id)->ended_by_person_id, 'A decided offer names who decided it.');
         $this->assertSame($teacher->id, $this->offerRecord($id)->person_id);
     }
@@ -47,7 +47,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
         $this->decline($id, $body, $this->key())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertOpen($id, HookName::TeachingOfferDeclined);
 
-        $this->decline($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined')->assertHeader('Cache-Control', 'no-store');
+        $this->decline($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('state', 'declined')->assertHeader('Cache-Control', 'no-store');
         $this->assertSame($admin->id, $this->offerRecord($id)->ended_by_person_id);
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $id));
     }
@@ -65,7 +65,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
         $this->assertOpen($id, HookName::TeachingOfferWithdrawn);
         $this->assertNull($this->offerRecord($other)->ended_as);
 
-        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
+        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->assertSame($teacher->id, $this->offerRecord($id)->ended_by_person_id);
     }
 

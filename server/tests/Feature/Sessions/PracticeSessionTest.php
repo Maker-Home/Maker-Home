@@ -284,14 +284,14 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         [, $teacher] = $this->realClass();
         [, $as] = $this->signedIn(person: $teacher);
 
-        $made = $this->callOperation('POST', self::EVENT.'/walkInCodes', null, [...$as, 'Idempotency-Key' => 'practice-walk-in-1234'])->assertStatus(201)->assertJsonPath('status', 'open');
+        $made = $this->callOperation('POST', self::EVENT.'/walkInCodes', null, [...$as, 'Idempotency-Key' => 'practice-walk-in-1234'])->assertStatus(201)->assertJsonPath('state', 'open');
         $this->assertIsString($made->json('secret'));
         $this->scan($as);
-        $this->callOperation('GET', self::EVENT.'/walkInCodes', headers: $as)->assertJsonPath('items.0.status', 'paying');
+        $this->callOperation('GET', self::EVENT.'/walkInCodes', headers: $as)->assertJsonPath('items.0.state', 'paying');
         $this->assertNotContains(PracticeRoster::registrationId(PracticeRoster::WALK_IN), array_column($this->callOperation('GET', self::EVENT.'/registrations', headers: $as)->json('items'), 'id'));
         $this->scan($as);
 
-        $this->callOperation('GET', self::EVENT.'/walkInCodes', headers: $as)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations.0.id', PracticeRoster::registrationId(PracticeRoster::WALK_IN));
+        $this->callOperation('GET', self::EVENT.'/walkInCodes', headers: $as)->assertJsonPath('items.0.state', 'used')->assertJsonPath('items.0.registrations.0.id', PracticeRoster::registrationId(PracticeRoster::WALK_IN));
         $this->assertContains(PracticeRoster::registrationId(PracticeRoster::WALK_IN), array_column($this->callOperation('GET', self::EVENT.'/registrations', headers: $as)->json('items'), 'id'));
     }
 
@@ -301,7 +301,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
         $arrived = $this->checkInPractice(PracticeRoster::NOT_SIGNED, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
 
-        $this->callOperation('POST', '/api/v1/checkIns/'.$arrived->json('id').'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'practice-sign-12345'])->assertStatus(201)->assertJsonPath('status', 'open');
+        $this->callOperation('POST', '/api/v1/checkIns/'.$arrived->json('id').'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'practice-sign-12345'])->assertStatus(201)->assertJsonPath('state', 'open');
         $waiting = $this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as), PracticeRoster::NOT_SIGNED);
         $this->assertIsArray($waiting['checkIn'], 'Arrived, and waiting to sign.');
         $this->assertNull($waiting['checkIn']['checkedInAt']);
@@ -310,7 +310,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         $row = $this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as), PracticeRoster::NOT_SIGNED);
         $this->assertIsString($row['checkIn']['checkedInAt'] ?? null);
         $this->assertSame([], $row['toSign']);
-        $this->callOperation('GET', self::EVENT.'/signatureRequests', headers: $as)->assertJsonPath('items.0.status', 'signed');
+        $this->callOperation('GET', self::EVENT.'/signatureRequests', headers: $as)->assertJsonPath('items.0.state', 'signed');
     }
 
     public function test_a_practice_code_s_address_opened_by_anyone_is_a_code_not_known(): void
@@ -472,7 +472,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
             'Show code to sign' => ['POST', '/api/v1/checkIns/'.$waiting.'/signatureRequests', ['delivery' => 'code'], 201, null],
             'No-show' => ['PUT', '/api/v1/registrations/'.PracticeRoster::registrationId(PracticeRoster::PHOTO).'/noShow', null, 200, self::EVENT.'/registrations'],
             'Clear the no-show' => ['DELETE', '/api/v1/registrations/'.PracticeRoster::registrationId(PracticeRoster::PHOTO).'/noShow', null, 200, self::EVENT.'/registrations'],
-            'Mark completed' => ['PUT', '/api/v1/registrations/'.$sample.'/completion', ['status' => 'completed'], 200, self::EVENT.'/registrations'],
+            'Mark completed' => ['PUT', '/api/v1/registrations/'.$sample.'/completion', ['mark' => 'completed'], 200, self::EVENT.'/registrations'],
             'Undo completed' => ['DELETE', '/api/v1/registrations/'.$sample.'/completion', null, 200, self::EVENT.'/registrations'],
             'Add a walk-in' => ['POST', self::EVENT.'/walkInCodes', null, 201, null],
             'Start session' => ['POST', self::EVENT.'/timeEntries/'.$teacher->public_id.'/start', null, 200, null],
@@ -541,8 +541,8 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
             'a second change request' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->session.'/changeRequests', ['type' => 'cancel', 'reason' => 'Ill'], $key($as)),
             'listSessionChangeRequests' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->session.'/changeRequests', headers: $as),
             'setRegistrationNoShow' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('PUT', '/api/v1/registrations/'.$on->registrations[PracticeRoster::GUESTS].'/noShow', null, $as),
-            'setRegistrationCompletion' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PUT', '/api/v1/registrations/'.$on->registrations[PracticeRoster::SAMPLE].'/completion', ['status' => 'completed'], $as, $on->session.'/registrations'),
-            'completion of a person not here' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PUT', '/api/v1/registrations/'.$on->registrations[PracticeRoster::GUESTS].'/completion', ['status' => 'completed'], $as, $on->session.'/registrations'),
+            'setRegistrationCompletion' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PUT', '/api/v1/registrations/'.$on->registrations[PracticeRoster::SAMPLE].'/completion', ['mark' => 'completed'], $as, $on->session.'/registrations'),
+            'completion of a person not here' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PUT', '/api/v1/registrations/'.$on->registrations[PracticeRoster::GUESTS].'/completion', ['mark' => 'completed'], $as, $on->session.'/registrations'),
             'changeCheckIn' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PATCH', '/api/v1/checkIns/'.$checkInOf($on, PracticeRoster::SAMPLE, $as), ['leftEarly' => true], $as, $on->session.'/checkIns'),
             'setSessionLinks' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperationFromRead('PUT', $on->session.'/links', ['links' => [['title' => 'Slides', 'description' => '', 'url' => 'https://example.org/slides']]], $as),
             'changeProgramText' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$on->program.'/text', ['description' => 'New words'], $as),

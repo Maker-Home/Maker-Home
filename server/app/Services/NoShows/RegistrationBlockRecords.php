@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\People\PersonRepository;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Services\Permissions\PersonMentions;
@@ -56,14 +56,14 @@ final readonly class RegistrationBlockRecords
      */
     public function pending(): Builder
     {
-        return RegistrationBlock::query()->where('state', RegistrationBlockState::Pending->value)->orderBy('created_at')->orderBy('id');
+        return RegistrationBlock::query()->where('state', RegistrationBlockDecision::Pending->value)->orderBy('created_at')->orderBy('id');
     }
 
     /**
      * One page of blocks, the newest made first, of some statuses at a moment or any, of one person or
      * anyone's ({@see listQuery()}). A person named who is on no record has no block, and the page is empty.
      *
-     * @param  list<RegistrationBlockStatus>  $statuses  Only blocks in one of these statuses; none for any.
+     * @param  list<RegistrationBlockState>  $statuses  Only blocks in one of these statuses; none for any.
      * @param  ?string  $personId  Only this person's, by their public id; null for anyone's.
      * @param  \DateTimeImmutable  $at  The moment the statuses are read at.
      * @param  PageRequest  $page  The page.
@@ -89,7 +89,7 @@ final readonly class RegistrationBlockRecords
      * either side, its place and the total. A block the filters do not keep holds its place and is not in the
      * list. A person named who is on no record has no block.
      *
-     * @param  list<RegistrationBlockStatus>  $statuses  Only blocks in one of these statuses; none for any.
+     * @param  list<RegistrationBlockState>  $statuses  Only blocks in one of these statuses; none for any.
      * @param  ?string  $personId  Only this person's, by their public id; null for anyone's.
      * @param  \DateTimeImmutable  $at  The moment the statuses are read at.
      * @param  Caller  $caller  Who is asking.
@@ -114,7 +114,7 @@ final readonly class RegistrationBlockRecords
      * The list of blocks as the caller is given it, the one query its page and a block's place in it are read
      * from: the newest made first, of some statuses at a moment or any, of one person or anyone's.
      *
-     * @param  list<RegistrationBlockStatus>  $statuses  Only blocks in one of these statuses; none for any.
+     * @param  list<RegistrationBlockState>  $statuses  Only blocks in one of these statuses; none for any.
      * @param  ?string  $personId  Only this person's, by their public id; null for anyone's.
      * @param  \DateTimeImmutable  $at  The moment the statuses are read at.
      * @param  Caller  $caller  Who is asking.
@@ -136,11 +136,11 @@ final readonly class RegistrationBlockRecords
                 foreach ($statuses as $status) {
                     $any->orWhere(static function (Builder $one) use ($status, $moment): void {
                         match ($status) {
-                            RegistrationBlockStatus::Pending => $one->where('state', RegistrationBlockState::Pending->value),
-                            RegistrationBlockStatus::Declined => $one->where('state', RegistrationBlockState::Declined->value),
-                            RegistrationBlockStatus::Withdrawn => $one->where('state', RegistrationBlockState::Withdrawn->value),
-                            RegistrationBlockStatus::Active => $one->where('state', RegistrationBlockState::Approved->value)->where('ends_at', '>', $moment),
-                            RegistrationBlockStatus::Ended => $one->where('state', RegistrationBlockState::Approved->value)->where('ends_at', '<=', $moment),
+                            RegistrationBlockState::Pending => $one->where('state', RegistrationBlockDecision::Pending->value),
+                            RegistrationBlockState::Declined => $one->where('state', RegistrationBlockDecision::Declined->value),
+                            RegistrationBlockState::Withdrawn => $one->where('state', RegistrationBlockDecision::Withdrawn->value),
+                            RegistrationBlockState::Active => $one->where('state', RegistrationBlockDecision::Approved->value)->where('ends_at', '>', $moment),
+                            RegistrationBlockState::Ended => $one->where('state', RegistrationBlockDecision::Approved->value)->where('ends_at', '<=', $moment),
                         };
                     });
                 }

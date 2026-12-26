@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
@@ -123,9 +123,9 @@ final class LegacySubscription extends Model implements AuditedRecord, RecordOfP
     /**
      * Where it stands, from its record: ended once its end is recorded, active otherwise.
      */
-    public function status(): LegacySubscriptionStatus
+    public function status(): LegacySubscriptionState
     {
-        return $this->ended_at !== null ? LegacySubscriptionStatus::Ended : LegacySubscriptionStatus::Active;
+        return $this->ended_at !== null ? LegacySubscriptionState::Ended : LegacySubscriptionState::Active;
     }
 
     /**

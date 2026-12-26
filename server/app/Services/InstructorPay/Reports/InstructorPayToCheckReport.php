@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
-use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningState;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Enums\Sessions\ProgramType;
@@ -360,7 +360,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         $given = $query->parameter('waitingDays');
         $days = (int) (in_array($given, self::WAITING_DAYS, true) ? $given : self::DEFAULT_WAITING_DAYS);
         $before = $query->at->sub(new \DateInterval("P{$days}D"))->format('Y-m-d H:i:s.uP');
-        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Waiting, $query->at, $query->to)->where('created_at', '<', $before)->get()->all();
+        $lines = $this->earnings->ofStatusAt(PersonEarningState::Waiting, $query->at, $query->to)->where('created_at', '<', $before)->get()->all();
         $lines = array_values($lines);
         $people = $this->sessions->people(array_map(static fn (PersonEarning $line): int => $line->person_id, $lines));
         $sessions = $this->sessions->classes(array_values(array_filter(array_map(static fn (PersonEarning $line): ?int => $line->session_id, $lines), static fn (?int $key): bool => $key !== null)));

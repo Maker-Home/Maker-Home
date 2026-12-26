@@ -39,7 +39,7 @@ final class DidNotCompleteTest extends AttendanceTestCase
     {
         [$session, $certification, $registration, $person, $as] = $this->checkedInClass();
 
-        $this->mark($registration, ['status' => 'incomplete', 'note' => self::NOTE], $as)->assertStatus(200)
+        $this->mark($registration, ['mark' => 'incomplete', 'note' => self::NOTE], $as)->assertStatus(200)
             ->assertJsonPath('completionNote', self::NOTE)->assertJsonPath('completedAt', null)->assertJsonPath('notCompletedAt', fn (mixed $at): bool => is_string($at));
         [, $own] = $this->signedIn(person: $person);
         $mine = fn (): array => (array) $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $own)->assertStatus(200)->json();
@@ -57,15 +57,15 @@ final class DidNotCompleteTest extends AttendanceTestCase
     {
         [, , $registration, , $as] = $this->checkedInClass();
 
-        $this->mark($registration, ['status' => 'incomplete'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->mark($registration, ['status' => 'incomplete', 'note' => self::NOTE, 'certificationIds' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->mark($registration, ['mark' => 'incomplete'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->mark($registration, ['mark' => 'incomplete', 'note' => self::NOTE, 'certificationIds' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('not_completed_at'), 'Nothing is marked.');
     }
 
     public function test_a_later_class_of_the_program_shows_the_note_to_its_instructor_and_not_to_a_caller_without_the_roster(): void
     {
         [$session, , $registration, $person, $as] = $this->checkedInClass();
-        $this->mark($registration, ['status' => 'incomplete', 'note' => self::NOTE], $as)->assertStatus(200);
+        $this->mark($registration, ['mark' => 'incomplete', 'note' => self::NOTE], $as)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $later = $this->aClass(days: 10, programId: $this->programOf($session)->public_id);
         $again = $this->registered($later, $person);
@@ -79,7 +79,7 @@ final class DidNotCompleteTest extends AttendanceTestCase
         $this->assertSame($session->public_id, $rows[0]['notCompletedBefore']['session']['id'] ?? null);
         [, $blind] = $this->signedIn(self::MARKING);
         $this->checkIn($later, $again, $blind)->assertStatus(201);
-        $row = (array) $this->mark($again, ['status' => 'incomplete', 'note' => 'Again.'], $blind)->assertStatus(200)->json();
+        $row = (array) $this->mark($again, ['mark' => 'incomplete', 'note' => 'Again.'], $blind)->assertStatus(200)->json();
         $this->assertIsString($row['notCompletedAt']);
         $this->assertArrayNotHasKey('completionNote', $row);
         $this->assertArrayNotHasKey('notCompletedBefore', $row);
@@ -88,11 +88,11 @@ final class DidNotCompleteTest extends AttendanceTestCase
     public function test_a_person_marked_completed_after_did_not_complete_is_granted_what_the_program_gives(): void
     {
         [$session, $certification, $registration, $person, $as] = $this->checkedInClass();
-        $this->mark($registration, ['status' => 'incomplete', 'note' => self::NOTE], $as)->assertStatus(200);
+        $this->mark($registration, ['mark' => 'incomplete', 'note' => self::NOTE], $as)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         [, $managing] = $this->signedIn([...self::MARKING, Permission::EventsRosterView, ...self::MANAGING]);
 
-        $this->mark($registration, ['status' => 'completed'], $managing)->assertStatus(200)->assertJsonPath('notCompletedAt', null)->assertJsonPath('completionNote', null);
+        $this->mark($registration, ['mark' => 'completed'], $managing)->assertStatus(200)->assertJsonPath('notCompletedAt', null)->assertJsonPath('completionNote', null);
 
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->where('person_id', $person->id)->count(), 'Granted at once.');
     }

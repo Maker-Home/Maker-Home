@@ -23,7 +23,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\Registrations\SignatureRequestDelivery;
-use App\Enums\Registrations\SignatureRequestStatus;
+use App\Enums\Registrations\SignatureRequestState;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -482,7 +482,7 @@ final readonly class SignatureRequests
     {
         return $this->connections->connection()->transaction(function () use ($request, $documentId, $versionNumber, $nameAsSigned, $signer): SignatureRequest|Refusal {
             $locked = SignatureRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
-            if ($this->statusesOf([$locked])[$locked->id] !== SignatureRequestStatus::Open) {
+            if ($this->statusesOf([$locked])[$locked->id] !== SignatureRequestState::Open) {
                 return self::refused();
             }
             if ($locked->isForPerson()) {
@@ -720,7 +720,7 @@ final readonly class SignatureRequests
      * - `ended`: otherwise. No day rule.
      *
      * @param  list<SignatureRequest>  $requests  The requests.
-     * @return array<int, SignatureRequestStatus> By the requests' row keys.
+     * @return array<int, SignatureRequestState> By the requests' row keys.
      */
     public function statusesOf(array $requests): array
     {
@@ -737,7 +737,7 @@ final readonly class SignatureRequests
      * Where each of some requests made for a person stands now, as {@see statusesOf()} says.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each made for a person.
-     * @return array<int, SignatureRequestStatus> By the requests' row keys.
+     * @return array<int, SignatureRequestState> By the requests' row keys.
      */
     private function statusesOfPeople(array $requests): array
     {
@@ -787,7 +787,7 @@ final readonly class SignatureRequests
         foreach ($requests as $request) {
             $person = $people[$request->person_id] ?? null;
             $statuses[$request->id] = match (true) {
-                isset($signed[$request->id]) => SignatureRequestStatus::Signed,
+                isset($signed[$request->id]) => SignatureRequestState::Signed,
                 $person !== null
                     && $request->expires_at > $now
                     && ! $person->isMerged()
@@ -797,8 +797,8 @@ final readonly class SignatureRequests
                         $request->isMadeAtHardware() => isset($keysMaySign[$request->made_by_integration_key_id ?? 0]),
                         default => isset($keysMayRecord[$request->made_by_integration_key_id ?? 0]),
                     }
-                && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->document_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
-                default => SignatureRequestStatus::Ended,
+                && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->document_id] ?? null) === $request->id) => SignatureRequestState::Open,
+                default => SignatureRequestState::Ended,
             };
         }
 
@@ -809,7 +809,7 @@ final readonly class SignatureRequests
      * Where each of some check-ins' requests stands now, as {@see statusesOf()} says.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each a check-in's.
-     * @return array<int, SignatureRequestStatus> By the requests' row keys.
+     * @return array<int, SignatureRequestState> By the requests' row keys.
      */
     private function statusesOfCheckIns(array $requests): array
     {
@@ -846,7 +846,7 @@ final readonly class SignatureRequests
             $registration = $checkIn === null ? null : ($registrations[$checkIn->registration_id] ?? null);
             $session = $registration === null ? null : ($sessions[$registration->session_id] ?? null);
             $statuses[$request->id] = match (true) {
-                isset($signed[$request->id]) => SignatureRequestStatus::Signed,
+                isset($signed[$request->id]) => SignatureRequestState::Signed,
                 $session !== null
                     && $request->expires_at > $now
                     && CheckIns::unconfirmed($registration) === null
@@ -855,8 +855,8 @@ final readonly class SignatureRequests
                     && $session->canceled_at === null
                     && $session->attendance_submitted_at === null
                     && ($request->made_by_person_id !== null ? isset($mayTake[$session->id.':'.$request->made_by_person_id]) : isset($keysMayTake[$session->id.':'.($request->made_by_integration_key_id ?? 0)]))
-                    && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$checkInKey] ?? null) === $request->id) => SignatureRequestStatus::Open,
-                default => SignatureRequestStatus::Ended,
+                    && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$checkInKey] ?? null) === $request->id) => SignatureRequestState::Open,
+                default => SignatureRequestState::Ended,
             };
         }
 

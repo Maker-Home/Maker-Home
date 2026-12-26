@@ -74,6 +74,7 @@ One repository, a folder for each part that is deployed, named for its role and 
   - A name that quotes an outside system's own word stays that word, checked against the vendor's documentation before it is changed.
 - **The API is lowerCamelCase:** JSON fields, path segments, hook names (`membership.lapsed`), refusal codes and every catalogue value. Two classes carry a name across and nothing else maps one: the resource class, where a model becomes API fields (`paid_through` to `paidThrough`), and the form request, where input becomes typed values (**API**).
 - **No boolean begins `is`:** it is named for what it says, as `hasValue`, `secret` or `allowed`. A walk of the contract holds it.
+- **No field and no filter is named `status`:** where a record stands in its life is its `state`, and the filter that reads it is `state`. The status of a membership and of a person keeps the glossary's word, with their filters, and so does the health check's, the name a monitor reads. An HTTP status is `httpStatus`. A walk of the contract holds it.
 - A fixed list of values is a backed enum or a set of class constants, never free text compared against string literals.
 - **Nothing names the organization** (OPS-9): its words are settings or data, in no code, template, built-in text, default or test, and the documents under `docs/` are the one place it is named (the standards test's rule `organizationWord`).
 - **The project's words are the vocabulary** in `docs/reference/glossary.md`, the same in code, the API, screens and documents, in American spelling (`color`).

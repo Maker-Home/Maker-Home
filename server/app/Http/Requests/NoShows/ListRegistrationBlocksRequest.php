@@ -13,9 +13,9 @@ use App\Support\Contract\Filter;
  * The input of listing blocks from registering (EVT-21): only those in some statuses, only
  * one person's, each if wanted, as {@see RegistrationBlockListFields} reads them, and the page.
  */
-#[Describes('Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.', field: 'status')]
+#[Describes('Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.', field: 'state')]
 #[Describes('Only the blocks of this person.', field: 'personId')]
-#[Filter('status')]
+#[Filter('state')]
 #[Filter('personId', reads: 'person')]
 final class ListRegistrationBlocksRequest extends ApiRequest
 {

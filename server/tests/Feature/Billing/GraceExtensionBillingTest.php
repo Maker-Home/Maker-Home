@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Payments\PaymentsChargeOrigin;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Jobs\Billing\VoidEndedTerms;
 use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Ledger\InvoiceLine;
@@ -80,7 +80,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
         $this->assertCount(2, $retries, 'Retried on day 3 and day 7 alone.');
         $this->assertSame([MembershipTermDays::after($due, 3), MembershipTermDays::after($due, 7)], array_map(static fn (Charge $charge): string => $charge->created_at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d'), $retries));
         $this->assertSame(MembershipStatus::Grace, $this->getOwnStatus($membership), 'Past the plan\'s grace, still in grace.');
-        $this->assertNotSame(RecoveryCaseStatus::Ended, $this->app->make(RecoveryReader::class)->standing($case), 'The case does not end while the grace is extended.');
+        $this->assertNotSame(RecoveryCaseState::Ended, $this->app->make(RecoveryReader::class)->standing($case), 'The case does not end while the grace is extended.');
         $line = $this->stored(InvoiceLine::class)->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)->orderByDesc('id')->firstOrFail();
         $this->assertFalse($this->app->make(EndedTerms::class)->hasEnded($line), 'Its term can still be paid.');
 
@@ -89,7 +89,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
         $this->runRetries();
 
         $this->assertSame(MembershipStatus::Lapsed, $this->getOwnStatus($membership));
-        $this->assertSame(RecoveryCaseStatus::Ended, $this->app->make(RecoveryReader::class)->standing($case));
+        $this->assertSame(RecoveryCaseState::Ended, $this->app->make(RecoveryReader::class)->standing($case));
         $this->assertCount(1, $this->charges($payer, PaymentsChargeOrigin::Renewal));
         $this->assertCount(2, $this->charges($payer, PaymentsChargeOrigin::RecoveryRetry));
     }

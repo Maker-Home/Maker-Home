@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Registrations\SignatureRequestStatus;
+use App\Enums\Registrations\SignatureRequestState;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\SignatureRequests;
@@ -31,7 +31,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::SystemIntegrationKeyView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->press($at['checkInId'], $headers, $headers['Idempotency-Key'])->assertStatus(201)->assertJsonPath('status', 'open')
+        $first = $this->press($at['checkInId'], $headers, $headers['Idempotency-Key'])->assertStatus(201)->assertJsonPath('state', 'open')
             ->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id)->assertJsonPath('createdBy', null);
         $second = $this->press($at['checkInId'], $headers, $headers['Idempotency-Key'])->assertStatus(201);
 
@@ -39,12 +39,12 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
         $stored = $this->stored(SignatureRequest::class)->where('made_by_integration_key_id', $made->key->id)->sole();
         $this->assertNull($stored->made_by_person_id);
         $this->assertActorIsTheKey($stored->public_id, $made);
-        $this->assertSame([$stored->id => SignatureRequestStatus::Open], $this->app->make(SignatureRequests::class)->statusesOf([$stored]));
+        $this->assertSame([$stored->id => SignatureRequestState::Open], $this->app->make(SignatureRequests::class)->statusesOf([$stored]));
         $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
             ->assertJsonPath('items.0.id', $stored->public_id)->assertJsonPath('items.0.createdByIntegrationKey.id', $made->key->public_id);
         DB::transaction(function () use ($made): void {
             $this->app->make(IntegrationKeyService::class)->revoke($made->key->fresh() ?? $made->key);
         });
-        $this->assertSame([$stored->id => SignatureRequestStatus::Ended], $this->app->make(SignatureRequests::class)->statusesOf([$stored->fresh() ?? $stored]), 'A revoked key lets nobody sign.');
+        $this->assertSame([$stored->id => SignatureRequestState::Ended], $this->app->make(SignatureRequests::class)->statusesOf([$stored->fresh() ?? $stored]), 'A revoked key lets nobody sign.');
     }
 }

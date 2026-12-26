@@ -20,10 +20,10 @@ final class ViolationsListTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationView, PermissionKey::MembersViolationTypeView);
         $this->api->always('GET', '/api/v1/violationTypes', 200, A::list([V::type('unsafe', 'Unsafe tool use')]));
-        $this->api->respond('GET', '/api/v1/violations', 200, [...A::list([V::violation('saw', self::OTHER), V::violation('old', self::OTHER, ['status' => 'expired'])]), 'totalSize' => 2, 'totalSizeIsMore' => false]);
+        $this->api->respond('GET', '/api/v1/violations', 200, [...A::list([V::violation('saw', self::OTHER), V::violation('old', self::OTHER, ['state' => 'expired'])]), 'totalSize' => 2, 'totalSizeIsMore' => false]);
         $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Jordan Ellis']));
 
-        $page = $this->get('/admin/violations?status=counting')->assertOk();
+        $page = $this->get('/admin/violations?state=counting')->assertOk();
         $html = (string) $page->getContent();
 
         $page->assertSee('<span class="nav-link-title">Violations</span>', false);
@@ -31,9 +31,9 @@ final class ViolationsListTest extends AdminTestCase
             $this->assertStringContainsString('>'.$view.'<', $html);
         }
         $this->assertSame(2, substr_count($html, 'data-testid="violationRow"'));
-        $this->assertStringContainsString('href="http://localhost/admin/violations/'.A::id('saw').'?from=%2Fadmin%2Fviolations%3Fstatus%3Dcounting"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/violations/'.A::id('saw').'?from=%2Fadmin%2Fviolations%3Fstate%3Dcounting"', $html);
         $this->assertStringContainsString('Jordan Ellis', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.self::OTHER), 'A person on several rows is read once.');
-        $this->assertSame('counting', $this->api->callsTo('GET', '/api/v1/violations')[0]['query']['status'] ?? null);
+        $this->assertSame('counting', $this->api->callsTo('GET', '/api/v1/violations')[0]['query']['state'] ?? null);
     }
 }

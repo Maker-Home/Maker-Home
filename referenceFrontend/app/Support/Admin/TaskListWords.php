@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\PersonEarningStatus;
+use App\ApiClient\PersonEarningState;
 use App\ApiClient\RefundNotMadeCause;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\SessionListingDue;
@@ -133,8 +133,8 @@ final class TaskListWords
     {
         $line = ($instructor ?? 'An instructor').': '.MoneyAmount::shown($earning->amount->amount, $earning->amount->currency).' for '.$earning->session->name;
 
-        return $line.match ($earning->status) {
-            PersonEarningStatus::Approved => ', approved, not paid',
+        return $line.match ($earning->state) {
+            PersonEarningState::Approved => ', approved, not paid',
             default => ', waiting for approval',
         };
     }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\NoShowAppealStatus;
+use App\ApiClient\NoShowAppealState;
 use App\ApiClient\PersonNoShow;
 use App\ApiClient\RegistrationBlock;
-use App\ApiClient\RegistrationBlockStatus;
+use App\ApiClient\RegistrationBlockState;
 use App\ApiClient\RegistrationNoShow;
 use App\Enums\Tone;
 
@@ -68,11 +68,11 @@ final class NoShowWords
     /**
      * A block's status in words.
      *
-     * @param  RegistrationBlockStatus|string  $status  The status, or the text of one this client does not know.
+     * @param  RegistrationBlockState|string  $status  The status, or the text of one this client does not know.
      */
-    public static function status(RegistrationBlockStatus|string $status): string
+    public static function status(RegistrationBlockState|string $status): string
     {
-        $value = $status instanceof RegistrationBlockStatus ? $status->value : $status;
+        $value = $status instanceof RegistrationBlockState ? $status->value : $status;
 
         return self::STATUSES[$value] ?? Words::of($value);
     }
@@ -80,11 +80,11 @@ final class NoShowWords
     /**
      * An appeal's status in words (EVT-22).
      *
-     * @param  NoShowAppealStatus|string  $status  The status, or the text of one this client does not know.
+     * @param  NoShowAppealState|string  $status  The status, or the text of one this client does not know.
      */
-    public static function appealStatus(NoShowAppealStatus|string $status): string
+    public static function appealStatus(NoShowAppealState|string $status): string
     {
-        $value = $status instanceof NoShowAppealStatus ? $status->value : $status;
+        $value = $status instanceof NoShowAppealState ? $status->value : $status;
 
         return self::APPEAL_STATUSES[$value] ?? Words::of($value);
     }
@@ -94,17 +94,17 @@ final class NoShowWords
      */
     public static function appealWaits(RegistrationNoShow $noShow): bool
     {
-        return $noShow->appeal !== null && $noShow->appeal->status === NoShowAppealStatus::Pending;
+        return $noShow->appeal !== null && $noShow->appeal->state === NoShowAppealState::Pending;
     }
 
     /**
      * The tone of a block's status.
      *
-     * @param  RegistrationBlockStatus|string  $status  The status, or the text of one this client does not know.
+     * @param  RegistrationBlockState|string  $status  The status, or the text of one this client does not know.
      */
-    public static function tone(RegistrationBlockStatus|string $status): Tone
+    public static function tone(RegistrationBlockState|string $status): Tone
     {
-        $value = $status instanceof RegistrationBlockStatus ? $status->value : $status;
+        $value = $status instanceof RegistrationBlockState ? $status->value : $status;
 
         return self::TONES[$value] ?? self::PLAIN_TONE;
     }
@@ -112,11 +112,11 @@ final class NoShowWords
     /**
      * The tone of an appeal's status (EVT-22).
      *
-     * @param  NoShowAppealStatus|string  $status  The status, or the text of one this client does not know.
+     * @param  NoShowAppealState|string  $status  The status, or the text of one this client does not know.
      */
-    public static function appealTone(NoShowAppealStatus|string $status): Tone
+    public static function appealTone(NoShowAppealState|string $status): Tone
     {
-        $value = $status instanceof NoShowAppealStatus ? $status->value : $status;
+        $value = $status instanceof NoShowAppealState ? $status->value : $status;
 
         return self::APPEAL_TONES[$value] ?? self::PLAIN_TONE;
     }

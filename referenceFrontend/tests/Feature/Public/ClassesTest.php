@@ -70,7 +70,7 @@ final class ClassesTest extends PortalTestCase
             self::program('tig', 'TIG welding', ['categories' => [$laser], 'needsMoreInstructors' => true]),
         ]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([
-            C::session('latheClass', 'Wood lathe class', self::at(3), ['seats' => ['limit' => 6, 'left' => 2, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
+            C::session('latheClass', 'Wood lathe class', self::at(3), ['seats' => ['limit' => 6, 'left' => 2, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
         ]));
 
         $page = $this->get('/classes');
@@ -114,7 +114,7 @@ final class ClassesTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/programs/'.A::id('lathe'), 200, self::program('lathe', 'Wood lathe', [
             'categories' => [C::category('wood', 'Woodshop')], 'picture' => ProgramAnswers::picture('lathePic', 'lathe'), 'description' => "Turning between centers.\nBring glasses.",
         ]));
-        $class = C::session('latheClass', 'Wood lathe class', self::at(4), ['seats' => ['limit' => 6, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
+        $class = C::session('latheClass', 'Wood lathe class', self::at(4), ['seats' => ['limit' => 6, 'left' => 0, 'state' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$class]));
 
         $page = $this->get($this->programAddress(A::id('lathe')));

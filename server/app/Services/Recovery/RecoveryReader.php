@@ -11,7 +11,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -516,7 +516,7 @@ final readonly class RecoveryReader
     /**
      * Where a case stands now.
      */
-    public function standing(RecoveryCase $case): RecoveryCaseStatus
+    public function standing(RecoveryCase $case): RecoveryCaseState
     {
         return $this->standingFrom($this->getDetails([$case])[$case->id]);
     }
@@ -525,7 +525,7 @@ final readonly class RecoveryReader
      * Where each of some cases stands now, read for them all at once.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
-     * @return array<int, RecoveryCaseStatus> By each case's row key.
+     * @return array<int, RecoveryCaseState> By each case's row key.
      */
     public function standingsOf(array $cases): array
     {
@@ -842,27 +842,27 @@ final readonly class RecoveryReader
      *
      * @param  RecoveryCaseDetails  $details  What was read of it.
      */
-    public function standingFrom(RecoveryCaseDetails $details): RecoveryCaseStatus
+    public function standingFrom(RecoveryCaseDetails $details): RecoveryCaseState
     {
         $case = $details->case;
         if ($details->closure !== null || $details->allVoid) {
-            return RecoveryCaseStatus::Ended;
+            return RecoveryCaseState::Ended;
         }
         if ($details->owedTogether() <= 0) {
-            return RecoveryCaseStatus::Recovered;
+            return RecoveryCaseState::Recovered;
         }
         if ($details->lineEnded || $details->membershipEnded) {
-            return RecoveryCaseStatus::Ended;
+            return RecoveryCaseState::Ended;
         }
         $day = $this->days->dayOf($details->at);
         if ($this->inForceOn($details->unreleasedHold, $day) !== null || $day >= $this->needsContactOn($case)) {
-            return RecoveryCaseStatus::WithAdmins;
+            return RecoveryCaseState::WithAdmins;
         }
         if ($this->hasChargeUnderWay($details->charges) || ($this->retriedBySchedule($case, $details->charges) && $this->nextRetryFrom($details) !== null)) {
-            return RecoveryCaseStatus::Retrying;
+            return RecoveryCaseState::Retrying;
         }
 
-        return RecoveryCaseStatus::WaitingOnMember;
+        return RecoveryCaseState::WaitingOnMember;
     }
 
     /**

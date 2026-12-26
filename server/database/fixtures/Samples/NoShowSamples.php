@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\RegistrationState;
 use App\Enums\Sessions\SessionRegistration;
@@ -242,7 +242,7 @@ final readonly class NoShowSamples implements SampleChapter
     private function decide(SampleContext $context): int
     {
         $made = 0;
-        $waiting = static fn (Person $person): ?RegistrationBlock => (new RegistrationBlock)->newQuery()->where('person_id', $person->id)->where('state', RegistrationBlockState::Pending->value)->first();
+        $waiting = static fn (Person $person): ?RegistrationBlock => (new RegistrationBlock)->newQuery()->where('person_id', $person->id)->where('state', RegistrationBlockDecision::Pending->value)->first();
         $blocked = $context->people[self::PEOPLE['blocked']] ?? null;
         $block = $blocked === null ? null : $waiting($blocked);
         if ($block !== null) {
@@ -338,7 +338,7 @@ final readonly class NoShowSamples implements SampleChapter
         $made = 0;
         foreach (['waiting' => false, 'blocked' => true] as $purpose => $declined) {
             $person = $context->people[self::PEOPLE[$purpose]] ?? null;
-            $block = $person === null ? null : (new RegistrationBlock)->newQuery()->where('person_id', $person->id)->where('state', '<>', RegistrationBlockState::Withdrawn->value)->orderByDesc('id')->first();
+            $block = $person === null ? null : (new RegistrationBlock)->newQuery()->where('person_id', $person->id)->where('state', '<>', RegistrationBlockDecision::Withdrawn->value)->orderByDesc('id')->first();
             if ($block === null || (new NoShowAppeal)->newQuery()->where('registration_id', $block->registration_id)->exists()) {
                 continue;
             }

@@ -15,11 +15,11 @@ use App\Support\Contract\Filter;
  * them, a page at a time.
  */
 #[Describes('Only the reports of this type.', field: 'type')]
-#[Describes('Only the reports that stand so.', field: 'status')]
+#[Describes('Only the reports that stand so.', field: 'state')]
 #[Describes('Only the reports sent from a page whose address holds this text, in any case.', field: 'page')]
 #[Describes('Only the reports this person sent. An id that names nobody lists nothing.', field: 'senderId')]
 #[Filter('type')]
-#[Filter('status')]
+#[Filter('state')]
 #[Filter('page', reads: 'url')]
 #[Filter('senderId', reads: 'sender')]
 final class ListFeedbackReportsRequest extends ApiRequest

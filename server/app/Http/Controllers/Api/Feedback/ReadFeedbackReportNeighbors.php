@@ -38,7 +38,7 @@ final readonly class ReadFeedbackReportNeighbors
      */
     public function __invoke(ReadFeedbackReportNeighborsRequest $request, FeedbackReport $feedbackReportId): ListNeighbors
     {
-        $neighbors = $this->reader->neighbors($feedbackReportId, $request->type(), $request->status(), $request->pageText(), $request->senderId());
+        $neighbors = $this->reader->neighbors($feedbackReportId, $request->type(), $request->state(), $request->pageText(), $request->senderId());
 
         return ListNeighbors::of($neighbors->map(static fn (FeedbackReport $report): ListNeighbor => new ListNeighbor($report->publicId(), self::nameOf($report->message))));
     }

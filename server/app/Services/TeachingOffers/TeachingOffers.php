@@ -12,7 +12,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\TeachingOffers\TeachingOfferEnd;
-use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Enums\TeachingOffers\TeachingOfferState;
 use App\Http\Middleware\ResolveInputIds;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -414,7 +414,7 @@ final readonly class TeachingOffers
      */
     private static function ended(TeachingOffer $offer, string $act = 'accept'): Refusal
     {
-        $status = TeachingOfferStatus::of($offer->ended_as)->value;
+        $status = TeachingOfferState::of($offer->ended_as)->value;
 
         return new Refusal(RefusalCode::OfferEnded, "You can't {$act} this offer. It was {$status} already.", 'The offer ended already.');
     }

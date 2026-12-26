@@ -37,6 +37,6 @@ final readonly class ListAnnouncements
      */
     public function __invoke(ListAnnouncementsRequest $request): Page|Refusal
     {
-        return $this->list->page($request->status(), $request->retired(), Caller::of($request), AddressDetails::of($request), $request->page());
+        return $this->list->page($request->state(), $request->retired(), Caller::of($request), AddressDetails::of($request), $request->page());
     }
 }

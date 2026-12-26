@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\Tasks\TaskListReader;
-use App\Enums\NoShows\NoShowAppealStatus;
+use App\Enums\NoShows\NoShowAppealState;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
@@ -117,7 +117,7 @@ final readonly class NoShowsTaskList implements TaskListReader
         foreach ($appeals as $appeal) {
             $registration = $registrations[$appeal->registration_id] ?? null;
             $person = $registration === null ? null : ($people[$registration->person_id] ?? null);
-            if ($registration === null || NoShowAppealStatusService::statusOf($appeal, $registration, $counts[$registration->id] ?? false, null) !== NoShowAppealStatus::Pending) {
+            if ($registration === null || NoShowAppealStatusService::statusOf($appeal, $registration, $counts[$registration->id] ?? false, null) !== NoShowAppealState::Pending) {
                 continue;
             }
             $items[] = new TaskDetails(TaskRecordType::NoShowAppeal, $appeal->publicId(), $person, $appeal->created_at->toDateTimeImmutable());

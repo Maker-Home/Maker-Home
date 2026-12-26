@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\Sessions\SessionRegistration;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\Registrations\CheckIn;
@@ -159,7 +159,7 @@ final class NoShowLadderTest extends NoShowsTestCase
         $admin = $this->member(null);
         DB::transaction(function () use ($person, $admin): void {
             $block = $this->stored(RegistrationBlock::class)->where('person_id', $person->id)->sole();
-            $block->fill(['state' => RegistrationBlockState::Declined, 'decided_at' => now(), 'decided_by_person_id' => $admin->id, 'decline_reason' => 'The bus broke down.']);
+            $block->fill(['state' => RegistrationBlockDecision::Declined, 'decided_at' => now(), 'decided_by_person_id' => $admin->id, 'decline_reason' => 'The bus broke down.']);
             $block->save();
         });
 

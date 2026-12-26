@@ -570,7 +570,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
             self::holding('fourth', null),
             self::holding('sixth', ['type' => 'area', 'recordId' => A::id('loft')]),
         ]));
-        $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([['etag' => '"r780dfae6d9f70e90a2494ad90620eab3"', ...self::holding('fifth', ['type' => 'program', 'recordId' => A::id('binding')]), 'status' => 'stopped']]));
+        $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([['etag' => '"r780dfae6d9f70e90a2494ad90620eab3"', ...self::holding('fifth', ['type' => 'program', 'recordId' => A::id('binding')]), 'state' => 'stopped']]));
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('stitchers', 'Stitchers news')]));
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
         $this->api->respond('GET', '/api/v1/programs', 403, A::refusal('permissionMissing', 'You may not see the programs.'));

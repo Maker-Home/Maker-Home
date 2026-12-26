@@ -28,6 +28,6 @@ final readonly class ListInstructorApplications
      */
     public function __invoke(ListInstructorApplicationsRequest $request): InstructorApplicationList|Refusal
     {
-        return $this->lists->page(null, $request->programId(), $request->status(), $request->page());
+        return $this->lists->page(null, $request->programId(), $request->state(), $request->page());
     }
 }

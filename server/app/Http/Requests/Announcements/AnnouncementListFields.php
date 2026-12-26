@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Announcements;
 
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Http\Requests\RetiredFilter;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +22,7 @@ trait AnnouncementListFields
     protected function listRules(): array
     {
         return [
-            'status' => ['sometimes', Rule::enum(AnnouncementStatus::class)],
+            'state' => ['sometimes', Rule::enum(AnnouncementState::class)],
             ...RetiredFilter::rules(),
         ];
     }
@@ -30,11 +30,11 @@ trait AnnouncementListFields
     /**
      * Only announcements that stand so; null for all.
      */
-    public function status(): ?AnnouncementStatus
+    public function state(): ?AnnouncementState
     {
-        $status = $this->validated('status');
+        $status = $this->validated('state');
 
-        return is_string($status) ? AnnouncementStatus::from($status) : null;
+        return is_string($status) ? AnnouncementState::from($status) : null;
     }
 
     /**

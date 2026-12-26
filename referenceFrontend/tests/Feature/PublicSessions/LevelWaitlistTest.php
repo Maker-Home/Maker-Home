@@ -150,7 +150,7 @@ final class LevelWaitlistTest extends PortalTestCase
                 Levels::level(Levels::ID, 'Regular', C::money(0), C::money(0), null, ['limit' => 4, 'soldOut' => $full]),
                 Levels::level(self::VIP, 'VIP', C::money(0), C::money(0), null, ['limit' => 1, 'soldOut' => true]),
             ],
-            'seats' => ['limit' => 5, 'left' => $full ? 0 : 1, 'status' => $full ? 'full' : 'few', 'waitlistOpen' => $full, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => 5, 'left' => $full ? 0 : 1, 'state' => $full ? 'full' : 'few', 'waitlistOpen' => $full, 'reservedForWaitlistUntil' => null],
             'waitlistMode' => 'inTurn',
             'yours' => $yours,
         ]));

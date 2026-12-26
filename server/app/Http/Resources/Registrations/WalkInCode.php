@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Enums\Registrations\WalkInCodeStatus;
+use App\Enums\Registrations\WalkInCodeState;
 use App\Http\Resources\Calendar\Session;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
@@ -27,7 +27,7 @@ final readonly class WalkInCode
      * @param  PublicId  $sessionId  The session it lets a person into.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $expiresAt  When it runs out.
-     * @param  WalkInCodeStatus  $status  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
+     * @param  WalkInCodeState  $state  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
      * @param  ?string  $secret  Its secret, 256 random bits, which with its id is the credential a person registers with: given only by the press that made it, and left out of every other answer.
      * @param  ?Reference  $createdBy  The instructor who made it: in a list of a session's codes alone, and left out to a caller not signed in.
      * @param  ?list<WalkInCodeRegistration>  $registrations  The confirmed registrations made with it, a person's and those of the people they registered with them, in the order made: each one the roster names to the caller, and none before the code is used. In a list of a session's codes alone.
@@ -42,7 +42,7 @@ final readonly class WalkInCode
         public PublicId $sessionId,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $expiresAt,
-        public WalkInCodeStatus $status,
+        public WalkInCodeState $state,
         #[MayBeLeftOut] public ?string $secret = null,
         #[MayBeLeftOut] #[References('person')] public ?Reference $createdBy = null,
         #[MayBeLeftOut] public ?array $registrations = null,

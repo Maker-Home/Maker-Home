@@ -70,7 +70,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
     {
         return [
             'id' => self::BLOCK,
-            'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'status' => $status,
+            'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'state' => $status,
             'registration' => ['id' => self::NO_SHOW, 'etag' => '"rbce1a29829fc58c9e8e51db1bcd42d90"', 'session' => ['id' => self::EVENT, 'etag' => '"rc692736140cbc9d293c8efd829269f8e"', 'name' => 'Laser basics'], 'endsOn' => self::day('-3 days')],
             'noShowCount' => 2, 'days' => 30, 'startsAt' => null, 'endsAt' => self::at('+30 days'),
             'decidedBy' => null, 'decidedAt' => null, 'declineReason' => null, 'endedBy' => null, 'endReason' => null, ...$fields,
@@ -123,7 +123,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
      * @param  ?array<string, mixed>  $excuse  Its excuse; null for none.
      * @return array<string, mixed>
      */
-    private static function noShow(string $registrationId = self::NO_SHOW, string $title = 'Laser basics', ?string $endsOn = null, array $noShow = [], ?array $block = ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'status' => 'pending'], ?array $excuse = null): array
+    private static function noShow(string $registrationId = self::NO_SHOW, string $title = 'Laser basics', ?string $endsOn = null, array $noShow = [], ?array $block = ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'state' => 'pending'], ?array $excuse = null): array
     {
         return [
             'etag' => '"rb7fe47d67b96c1e6b35b9eebc8bb7524"',
@@ -142,7 +142,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
     private static function excusedNoShow(): array
     {
         return self::noShow(self::OLDER_NO_SHOW, 'Welding basics', self::day('-90 days'), ['counts' => false, 'step' => null, 'excusedAt' => self::at('-80 days')],
-            ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'status' => 'withdrawn'], ['reason' => 'Their car broke down.', 'excusedBy' => A::personSummary('board', 'Sample Board')]);
+            ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'state' => 'withdrawn'], ['reason' => 'Their car broke down.', 'excusedBy' => A::personSummary('board', 'Sample Board')]);
     }
 
     /**
@@ -205,11 +205,11 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
 
-        $page = $this->get('/admin/no-shows?status=pending')->assertOk();
+        $page = $this->get('/admin/no-shows?state=pending')->assertOk();
 
-        $this->assertSame(['status' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
-        $page->assertSee('href="http://localhost/admin/no-shows?status=pending&amp;view=built-in-waiting"', false)->assertSee('href="http://localhost/admin/no-shows?status=active&amp;view=built-in-active"', false);
-        $page->assertSeeInOrder(['Waiting', 'Active'])->assertSee('name="status"', false);
+        $this->assertSame(['state' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
+        $page->assertSee('href="http://localhost/admin/no-shows?state=pending&amp;view=built-in-waiting"', false)->assertSee('href="http://localhost/admin/no-shows?state=active&amp;view=built-in-active"', false);
+        $page->assertSeeInOrder(['Waiting', 'Active'])->assertSee('name="state"', false);
     }
 
     public function test_a_waiting_block_offers_approve_with_its_day_and_decline(): void
@@ -379,7 +379,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $acknowledged = self::at('-20 days');
         $this->scriptBlock(self::block(), null, [
             self::noShow(noShow: ['step' => 3]),
-            self::noShow('Regira03', 'Drill basics', self::day('-10 days'), [], ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'status' => 'declined']),
+            self::noShow('Regira03', 'Drill basics', self::day('-10 days'), [], ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'state' => 'declined']),
             self::noShow('Regira04', 'Lathe basics', self::day('-30 days'), ['step' => 1, 'acknowledgedAt' => $acknowledged], null),
             self::noShow('Regira05', 'Router basics', self::day('-60 days'), ['step' => 1], null),
             self::excusedNoShow(),
@@ -445,7 +445,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
     public function test_the_persons_card_draws_the_two_tables_with_end_block_on_an_active_block(): void
     {
         $this->holding(...self::EVERY);
-        $this->scriptPerson([self::block('active'), self::older()], [self::noShow(block: ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'status' => 'active']), self::excusedNoShow()]);
+        $this->scriptPerson([self::block('active'), self::older()], [self::noShow(block: ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'state' => 'active']), self::excusedNoShow()]);
 
         $page = $this->get('/admin/people/'.self::PERSON)->assertOk();
 
@@ -639,7 +639,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->api->fallback('GET', self::API_NO_SHOWS, 200, A::list([self::noShow()], 'noShowsPageTwo'));
         $this->api->fallback('GET', '/api/v1/registrationBlocks', 200, A::list([self::block(), self::older()]));
         $this->api->respond('GET', self::API_BLOCK.'/neighbors', 200, self::neighbors('Sample Earlier, Laser basics', 'Sample Later, Welding basics'));
-        $list = '/admin/no-shows?status=pending';
+        $list = '/admin/no-shows?state=pending';
         $kept = ListUrl::FIELD.'='.rawurlencode($list);
 
         $this->get($list)->assertOk();
@@ -647,8 +647,8 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $direct = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $listed = array_values(array_filter(array_column($this->api->callsTo('GET', '/api/v1/registrationBlocks'), 'query'), static fn (array $query): bool => ! isset($query['personId'])));
-        $this->assertSame([['status' => 'pending']], array_column($this->api->callsTo('GET', self::API_BLOCK.'/neighbors'), 'query'), 'The neighbors are read once, with the filter, and not for a page opened directly.');
-        $this->assertSame($listed[0]['status'], $this->api->callsTo('GET', self::API_BLOCK.'/neighbors')[0]['query']['status'], 'The list and the neighbors take the filter from one place.');
+        $this->assertSame([['state' => 'pending']], array_column($this->api->callsTo('GET', self::API_BLOCK.'/neighbors'), 'query'), 'The neighbors are read once, with the filter, and not for a page opened directly.');
+        $this->assertSame($listed[0]['state'], $this->api->callsTo('GET', self::API_BLOCK.'/neighbors')[0]['query']['state'], 'The list and the neighbors take the filter from one place.');
         $head = InPlace::part($html, 'blockHead');
         $this->assertStringContainsString('href="'.e($list).'" title="Back to the list" data-testid="back"', $head);
         $this->assertStringContainsString('href="'.url('/admin/no-shows/'.A::id('before')).'?'.$kept.'" rel="prev"', $head);
@@ -724,7 +724,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
     public function test_each_press_of_a_block_comes_back_to_the_page_as_it_was_opened(): void
     {
         $this->holding(...self::EVERY);
-        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/no-shows?status=pending');
+        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/no-shows?state=pending');
         $this->api->fallback('POST', self::API_BLOCK.'/approve', 200, self::block('active'));
         $this->api->fallback('POST', self::API_BLOCK.'/decline', 200, self::block('declined'));
         $this->api->fallback('POST', self::API_BLOCK.'/end', 200, self::block('ended'));

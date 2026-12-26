@@ -42,7 +42,7 @@
                                 <td>{{ $application->note }}</td>
                                 <td><x-moment :at="$application->createdAt" /></td>
                                 <td>
-                                    @if ($application->status->value === 'open')
+                                    @if ($application->state->value === 'open')
                                         <div class="btn-list flex-nowrap">
                                             <x-permitted-action operation="acceptInstructorApplication" label="Accept" testid="accept" small>
                                                 <x-confirm-action :id="'accept-'.$application->id" testid="accept" label="Accept" small tone="primary" title="Accept this application?" confirm="Accept"
@@ -60,7 +60,7 @@
                                             </x-permitted-action>
                                         </div>
                                     @else
-                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($application->status) }}</span>
+                                        <span class="text-secondary" data-testid="rowStatus">{{ \App\Support\Admin\Words::of($application->state) }}</span>
                                     @endif
                                 </td>
                             </tr>

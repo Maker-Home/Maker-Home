@@ -8,7 +8,7 @@ use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
-use App\Enums\Permissions\RoleGrantStatus;
+use App\Enums\Permissions\RoleGrantState;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
@@ -45,7 +45,7 @@ final readonly class RoleGrant implements PersonRecordResource
      * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it is given for a time.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
      * @param  ?RoleGrantLimit  $limit  The one record the holding is limited to; null for a holding with no limit.
-     * @param  RoleGrantStatus  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
+     * @param  RoleGrantState  $state  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  ?string  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
      * @param  ?Reference  $grantedBy  Who gave it, by name, under the same rule as `grantedByPersonId`: null where the command line tool or an integration key gave it, and where the caller is not given a mention of the person who gave it.
@@ -61,7 +61,7 @@ final readonly class RoleGrant implements PersonRecordResource
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?RoleGrantLimit $limit,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public RoleGrantStatus $status,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public RoleGrantState $state,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $unmetNeeds,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[Format(StringFormat::Date)] public ?string $stopsOn,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[References('person')] public ?Reference $grantedBy,

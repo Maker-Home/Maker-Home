@@ -58,13 +58,13 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $scanned = $this->scanAtTablet($at, $badge, $tablet)->assertStatus(201)->assertJsonPath('credentialType', 'badge');
         $made = $this->press((string) $scanned->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
-        $this->sign($made)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->sign($made)->assertStatus(200)->assertJsonPath('state', 'signed');
 
         $signature = $this->signatureThrough($made);
         $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::Badge, $at['teacherPerson']->id], [$signature->place, $signature->credential_type, $signature->pointed_by_person_id]);
         $this->release($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(204);
         [$admin, $asAdmin] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView]);
-        $this->point($at['event'], $tablet['hardware']->public_id, $asAdmin)->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $asAdmin)->assertStatus(201);
         $again = $this->stored(AgreementSignature::class)->whereKey($signature->id)->sole();
         $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::Badge, $at['teacherPerson']->id], [$again->place, $again->credential_type, $again->pointed_by_person_id], 'Kept as it was signed, whoever points the tablet later.');
         $this->assertNotSame($admin->id, $again->pointed_by_person_id);
@@ -137,7 +137,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
         $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView]);
-        $this->point($at['event'], $tablet['hardware']->public_id, KeysAlone::headers($key))->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, KeysAlone::headers($key))->assertStatus(201);
         $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->asHardware($tablet))->assertStatus(201);
         $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
@@ -156,8 +156,8 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $scanned = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201)->assertJsonPath('registrationId', $at['registrations'][2]->public_id);
         $made = $this->press((string) $scanned->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
-        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'open');
-        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'open');
+        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('state', 'signed');
 
         $parts = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->orderBy('id')->get();
         $this->assertSame(
@@ -232,7 +232,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     private function pointed(Session $session, array $as): array
     {
         $tablet = $this->hardwareOf();
-        $this->point($session, $tablet['hardware']->public_id, $as)->assertStatus(200)->assertJsonPath('pointedHere', true);
+        $this->point($session, $tablet['hardware']->public_id, $as)->assertStatus(201)->assertJsonPath('pointedHere', true);
 
         return $tablet;
     }

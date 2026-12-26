@@ -33,7 +33,7 @@ final class ReferralListsTest extends MembershipsTestCase
         $listed = $this->callOperation('GET', $this->personPath($member), null, $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
         $this->assertSame([$second->public_id, $first->public_id], array_column((array) $listed->json('items'), 'id'));
-        $listed->assertJsonPath('items.0.status', 'pending')->assertJsonPath('items.0.referrer.id', $member->public_id)
+        $listed->assertJsonPath('items.0.state', 'pending')->assertJsonPath('items.0.referrer.id', $member->public_id)
             ->assertJsonPath('items.0.code', $second->code)->assertJsonPath('items.0.joinedOn', $this->app->make(MembershipDays::class)->today());
         foreach (['detail', 'qualifiesOn', 'settledAt', 'reward'] as $hidden) {
             $listed->assertJsonMissingPath('items.0.'.$hidden);
@@ -51,9 +51,9 @@ final class ReferralListsTest extends MembershipsTestCase
         [, $as] = $this->signedIn(person: $member);
 
         $this->assertSame(array_reverse(array_map(static fn (Referral $one): string => $one->public_id, $made)), $this->everyPage($this->personPath($member).'?limit=1', $as));
-        $this->assertCount(3, $this->everyPage($this->personPath($member).'?status=pending,rewarded', $as));
-        $this->assertSame([], $this->everyPage($this->personPath($member).'?status=noReward', $as));
-        $this->callOperation('GET', $this->personPath($member).'?status=kept', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertCount(3, $this->everyPage($this->personPath($member).'?state=pending,rewarded', $as));
+        $this->assertSame([], $this->everyPage($this->personPath($member).'?state=noReward', $as));
+        $this->callOperation('GET', $this->personPath($member).'?state=kept', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_every_referral_is_listed_and_read_with_the_permission_to_view_referrals_kept_to_a_referrer_or_a_person_referred(): void
@@ -71,7 +71,7 @@ final class ReferralListsTest extends MembershipsTestCase
         $this->assertSame([], $this->everyPage('/api/v1/referrals?referrerId='.$this->unknownId()->value, $admin), 'An id that names nobody lists nothing.');
         $this->callOperation('GET', '/api/v1/referrals/'.$elsewhere->public_id, null, $admin)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $elsewhere->public_id)->assertJsonPath('referrer.id', $other->public_id)->assertJsonPath('referred.id', $referred->public_id)
-            ->assertJsonPath('status', 'pending')->assertJsonPath('reward', null);
+            ->assertJsonPath('state', 'pending')->assertJsonPath('reward', null);
     }
 
     public function test_a_persons_record_carries_their_code_and_counts_and_to_an_admin_the_referral_they_joined_by(): void
@@ -92,7 +92,7 @@ final class ReferralListsTest extends MembershipsTestCase
             ->assertJsonPath('referralCode', null)->assertJsonMissingPath('referredBy');
         $this->callOperation('GET', '/api/v1/people/'.$joiner->public_id, null, $admin)->assertStatus(200)
             ->assertJsonPath('referredBy.referralId', $made->public_id)->assertJsonPath('referredBy.referrer.id', $member->public_id)
-            ->assertJsonPath('referredBy.status', 'pending');
+            ->assertJsonPath('referredBy.state', 'pending');
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id, null, $admin)->assertJsonPath('referredBy', null);
     }
 

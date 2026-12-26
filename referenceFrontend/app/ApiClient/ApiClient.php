@@ -1328,7 +1328,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $personId  Only the violations of this person.
      * @param  string|null  $violationTypeId  Only the violations of this type.
-     * @param  string|null  $status  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
+     * @param  string|null  $state  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
      * @param  bool|null  $atThreshold  Only the violations of people whose points are at or over the suspension threshold now. A caller whose holding is limited to an area is given none by it, since a tally reads every violation of the person.
      * @param  \DateTimeImmutable|null  $occurredFrom  Only violations that happened at or after this time.
      * @param  \DateTimeImmutable|null  $occurredBefore  Only violations that happened before this time.
@@ -1340,7 +1340,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listViolations(?string $personId = null, ?string $violationTypeId = null, ?string $status = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ViolationList|Refusal
+    public function listViolations(?string $personId = null, ?string $violationTypeId = null, ?string $state = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ViolationList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -1349,8 +1349,8 @@ final readonly class ApiClient
         if ($violationTypeId !== null) {
             $query['violationTypeId'] = $violationTypeId;
         }
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($atThreshold !== null) {
             $query['atThreshold'] = $atThreshold ? 'true' : 'false';
@@ -1498,7 +1498,7 @@ final readonly class ApiClient
      * @param  string  $violationId  The violation's id.
      * @param  string|null  $personId  Only the violations of this person.
      * @param  string|null  $violationTypeId  Only the violations of this type.
-     * @param  string|null  $status  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
+     * @param  string|null  $state  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
      * @param  bool|null  $atThreshold  Only the violations of people whose points are at or over the suspension threshold now. A caller whose holding is limited to an area is given none by it, since a tally reads every violation of the person.
      * @param  \DateTimeImmutable|null  $occurredFrom  Only violations that happened at or after this time.
      * @param  \DateTimeImmutable|null  $occurredBefore  Only violations that happened before this time.
@@ -1507,7 +1507,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readViolationNeighbors(string $violationId, ?string $personId = null, ?string $violationTypeId = null, ?string $status = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null): ListNeighbors|Refusal
+    public function readViolationNeighbors(string $violationId, ?string $personId = null, ?string $violationTypeId = null, ?string $state = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -1516,8 +1516,8 @@ final readonly class ApiClient
         if ($violationTypeId !== null) {
             $query['violationTypeId'] = $violationTypeId;
         }
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($atThreshold !== null) {
             $query['atThreshold'] = $atThreshold ? 'true' : 'false';
@@ -3321,18 +3321,18 @@ final readonly class ApiClient
      * `GET /api/v1/people/{personId}/referrals`, permission members.personReferral.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
+     * @param  string|null  $state  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonReferrals(string $personId, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferralList|Refusal
+    public function listPersonReferrals(string $personId, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferralList|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -3358,14 +3358,14 @@ final readonly class ApiClient
      *
      * @param  string|null  $referrerId  Only the referrals this member made. An id that names nobody lists nothing.
      * @param  string|null  $referredId  Only the referral of this person. An id that names nobody lists nothing.
-     * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
+     * @param  string|null  $state  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listReferrals(?string $referrerId = null, ?string $referredId = null, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferralList|Refusal
+    public function listReferrals(?string $referrerId = null, ?string $referredId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferralList|Refusal
     {
         $query = [];
         if ($referrerId !== null) {
@@ -3374,8 +3374,8 @@ final readonly class ApiClient
         if ($referredId !== null) {
             $query['referredId'] = $referredId;
         }
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -6243,11 +6243,11 @@ final readonly class ApiClient
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @param  string|null  $status  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
+     * @param  string|null  $state  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null, ?string $status = null): RecoveryCaseDetailList|Refusal
+    public function listPersonRecoveryCases(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null, ?string $state = null): RecoveryCaseDetailList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6259,8 +6259,8 @@ final readonly class ApiClient
         if ($returnTotalSize !== null) {
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/recoveryCases', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
@@ -6275,7 +6275,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/recoveryCases`, permission money.recoveryCase.view.
      *
-     * @param  string|null  $status  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
+     * @param  string|null  $state  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      * @param  string|null  $type  Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.
      * @param  string|null  $from  Only cases whose first line was due on this day or later, in the organization's time zone.
      * @param  string|null  $until  Only cases whose first line was due on this day or earlier, in the organization's time zone.
@@ -6288,11 +6288,11 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecoveryCases(?string $status = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecoveryCaseDetailList|Refusal
+    public function listRecoveryCases(?string $state = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecoveryCaseDetailList|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($type !== null) {
             $query['type'] = $type;
@@ -6437,7 +6437,7 @@ final readonly class ApiClient
      * `GET /api/v1/recoveryCases/{recoveryCaseId}/neighbors`, permission money.recoveryCase.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string|null  $status  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
+     * @param  string|null  $state  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      * @param  string|null  $type  Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.
      * @param  string|null  $from  Only cases whose first line was due on this day or later, in the organization's time zone.
      * @param  string|null  $until  Only cases whose first line was due on this day or earlier, in the organization's time zone.
@@ -6447,11 +6447,11 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readRecoveryCaseNeighbors(string $recoveryCaseId, ?string $status = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null): ListNeighbors|Refusal
+    public function readRecoveryCaseNeighbors(string $recoveryCaseId, ?string $state = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null): ListNeighbors|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($type !== null) {
             $query['type'] = $type;
@@ -6990,7 +6990,7 @@ final readonly class ApiClient
      * `GET /api/v1/legacySubscriptions`, permission money.legacySubscription.view.
      *
      * @param  string|null  $personId  Only the subscriptions that pay for this person.
-     * @param  LegacySubscriptionStatus|null  $status  Only the subscriptions that stand so now. Left out for every one.
+     * @param  LegacySubscriptionState|null  $state  Only the subscriptions that stand so now. Left out for every one.
      * @param  LegacySubscriptionLinkedBy|null  $linkedBy  Only the subscriptions linked to their membership so. Left out for every one.
      * @param  bool|null  $paymentLate  Only the subscriptions whose payment is late past the setting's days with no word from the payment company, or, with false, those whose payment is not.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -6999,14 +6999,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listLegacySubscriptions(?string $personId = null, ?LegacySubscriptionStatus $status = null, ?LegacySubscriptionLinkedBy $linkedBy = null, ?bool $paymentLate = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LegacySubscriptionList|Refusal
+    public function listLegacySubscriptions(?string $personId = null, ?LegacySubscriptionState $state = null, ?LegacySubscriptionLinkedBy $linkedBy = null, ?bool $paymentLate = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LegacySubscriptionList|Refusal
     {
         $query = [];
         if ($personId !== null) {
             $query['personId'] = $personId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($linkedBy !== null) {
             $query['linkedBy'] = $linkedBy->value;
@@ -7354,18 +7354,18 @@ final readonly class ApiClient
      * `GET /api/v1/people/{personId}/personEarnings`, permission money.personEarning.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  PersonEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
+     * @param  PersonEarningState|null  $state  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonPersonEarnings(string $personId, ?PersonEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonEarningList|Refusal
+    public function listPersonPersonEarnings(string $personId, ?PersonEarningState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonEarningList|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -7459,14 +7459,14 @@ final readonly class ApiClient
      *
      * @param  string|null  $personId  Only the lines of this person. An id that names nobody lists nothing.
      * @param  string|null  $sessionId  Only the lines of this session. An id that names no session lists nothing.
-     * @param  PersonEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
+     * @param  PersonEarningState|null  $state  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAllPersonEarnings(?string $personId = null, ?string $sessionId = null, ?PersonEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonEarningList|Refusal
+    public function listAllPersonEarnings(?string $personId = null, ?string $sessionId = null, ?PersonEarningState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonEarningList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -7475,8 +7475,8 @@ final readonly class ApiClient
         if ($sessionId !== null) {
             $query['sessionId'] = $sessionId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -10681,7 +10681,7 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $programId  Only the requests for this program, by its id, a suggestion put under it among them.
-     * @param  SessionRequestStatus|null  $status  Only the requests of this status.
+     * @param  SessionRequestState|null  $state  Only the requests of this status.
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a program. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -10689,14 +10689,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonSessionRequests(string $personId, ?string $programId = null, ?SessionRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SessionRequestList|Refusal
+    public function listPersonSessionRequests(string $personId, ?string $programId = null, ?SessionRequestState $state = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SessionRequestList|Refusal
     {
         $query = [];
         if ($programId !== null) {
             $query['programId'] = $programId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($suggestion !== null) {
             $query['suggestion'] = $suggestion ? 'true' : 'false';
@@ -10749,7 +10749,7 @@ final readonly class ApiClient
      * `GET /api/v1/sessionRequests`, permission events.sessionRequest.view.
      *
      * @param  string|null  $programId  Only the requests for this program, by its id, a suggestion put under it among them.
-     * @param  SessionRequestStatus|null  $status  Only the requests of this status.
+     * @param  SessionRequestState|null  $state  Only the requests of this status.
      * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a program. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -10757,14 +10757,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSessionRequests(?string $programId = null, ?SessionRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SessionRequestList|Refusal
+    public function listSessionRequests(?string $programId = null, ?SessionRequestState $state = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SessionRequestList|Refusal
     {
         $query = [];
         if ($programId !== null) {
             $query['programId'] = $programId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($suggestion !== null) {
             $query['suggestion'] = $suggestion ? 'true' : 'false';
@@ -10895,14 +10895,14 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $programId  Only the offers for this program or a session of it, by its id.
      * @param  string|null  $sessionId  Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.
-     * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
+     * @param  TeachingOfferState|null  $state  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonTeachingOffers(string $personId, ?string $programId = null, ?string $sessionId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TeachingOfferList|Refusal
+    public function listPersonTeachingOffers(string $personId, ?string $programId = null, ?string $sessionId = null, ?TeachingOfferState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TeachingOfferList|Refusal
     {
         $query = [];
         if ($programId !== null) {
@@ -10911,8 +10911,8 @@ final readonly class ApiClient
         if ($sessionId !== null) {
             $query['sessionId'] = $sessionId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -10963,14 +10963,14 @@ final readonly class ApiClient
      *
      * @param  string|null  $programId  Only the offers for this program or a session of it, by its id.
      * @param  string|null  $sessionId  Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.
-     * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
+     * @param  TeachingOfferState|null  $state  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listTeachingOffers(?string $programId = null, ?string $sessionId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TeachingOfferList|Refusal
+    public function listTeachingOffers(?string $programId = null, ?string $sessionId = null, ?TeachingOfferState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TeachingOfferList|Refusal
     {
         $query = [];
         if ($programId !== null) {
@@ -10979,8 +10979,8 @@ final readonly class ApiClient
         if ($sessionId !== null) {
             $query['sessionId'] = $sessionId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -11081,21 +11081,21 @@ final readonly class ApiClient
      * `GET /api/v1/instructorApplications`, permission events.instructorApplication.view.
      *
      * @param  string|null  $programId  Only the applications for this program, by its id.
-     * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
+     * @param  InstructorApplicationState|null  $state  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInstructorApplications(?string $programId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorApplicationList|Refusal
+    public function listInstructorApplications(?string $programId = null, ?InstructorApplicationState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorApplicationList|Refusal
     {
         $query = [];
         if ($programId !== null) {
             $query['programId'] = $programId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -11196,21 +11196,21 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $programId  Only the applications for this program, by its id.
-     * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
+     * @param  InstructorApplicationState|null  $state  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonInstructorApplications(string $personId, ?string $programId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorApplicationList|Refusal
+    public function listPersonInstructorApplications(string $personId, ?string $programId = null, ?InstructorApplicationState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): InstructorApplicationList|Refusal
     {
         $query = [];
         if ($programId !== null) {
             $query['programId'] = $programId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -11544,7 +11544,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/registrationBlocks`, permission events.registrationBlock.view.
      *
-     * @param  string|null  $status  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
+     * @param  string|null  $state  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
      * @param  string|null  $personId  Only the blocks of this person.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -11552,11 +11552,11 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRegistrationBlocks(?string $status = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RegistrationBlockList|Refusal
+    public function listRegistrationBlocks(?string $state = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RegistrationBlockList|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($personId !== null) {
             $query['personId'] = $personId;
@@ -11679,16 +11679,16 @@ final readonly class ApiClient
      * `GET /api/v1/registrationBlocks/{registrationBlockId}/neighbors`, permission events.registrationBlock.view.
      *
      * @param  string  $registrationBlockId  The registration block's id.
-     * @param  string|null  $status  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
+     * @param  string|null  $state  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
      * @param  string|null  $personId  Only the blocks of this person.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readRegistrationBlockNeighbors(string $registrationBlockId, ?string $status = null, ?string $personId = null): ListNeighbors|Refusal
+    public function readRegistrationBlockNeighbors(string $registrationBlockId, ?string $state = null, ?string $personId = null): ListNeighbors|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($state !== null) {
+            $query['state'] = $state;
         }
         if ($personId !== null) {
             $query['personId'] = $personId;
@@ -14289,14 +14289,14 @@ final readonly class ApiClient
      *
      * @param  string|null  $search  Words to find in the notification's key or its long version's default subject, case ignored. A notification is listed where every word is found.
      * @param  NotificationGroup|null  $group  Only the notifications of this group.
-     * @param  string|null  $status  Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.
+     * @param  string|null  $enabled  Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listNotifications(?string $search = null, ?NotificationGroup $group = null, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationList|Refusal
+    public function listNotifications(?string $search = null, ?NotificationGroup $group = null, ?string $enabled = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -14305,8 +14305,8 @@ final readonly class ApiClient
         if ($group !== null) {
             $query['group'] = $group->value;
         }
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($enabled !== null) {
+            $query['enabled'] = $enabled;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -14419,11 +14419,11 @@ final readonly class ApiClient
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  string|null  $search  Words to find in the notification's key or its long version's default subject, case ignored. A notification is listed where every word is found.
      * @param  NotificationGroup|null  $group  Only the notifications of this group.
-     * @param  string|null  $status  Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.
+     * @param  string|null  $enabled  Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readNotificationNeighbors(string $notificationKey, ?string $search = null, ?NotificationGroup $group = null, ?string $status = null): ListNeighbors|Refusal
+    public function readNotificationNeighbors(string $notificationKey, ?string $search = null, ?NotificationGroup $group = null, ?string $enabled = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -14432,8 +14432,8 @@ final readonly class ApiClient
         if ($group !== null) {
             $query['group'] = $group->value;
         }
-        if ($status !== null) {
-            $query['status'] = $status;
+        if ($enabled !== null) {
+            $query['enabled'] = $enabled;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), $query, null, []);
         if (! $response->successful()) {
@@ -15549,18 +15549,18 @@ final readonly class ApiClient
      *
      * `GET /api/v1/broadcasts`, permission messages.broadcast.view.
      *
-     * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
+     * @param  BroadcastState|null  $state  Only broadcasts that stand so.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBroadcasts(?BroadcastStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BroadcastList|Refusal
+    public function listBroadcasts(?BroadcastState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BroadcastList|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -15693,15 +15693,15 @@ final readonly class ApiClient
      * `GET /api/v1/broadcasts/{broadcastId}/neighbors`, permission messages.broadcast.view.
      *
      * @param  string  $broadcastId  The broadcast's id.
-     * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
+     * @param  BroadcastState|null  $state  Only broadcasts that stand so.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readBroadcastNeighbors(string $broadcastId, ?BroadcastStatus $status = null): ListNeighbors|Refusal
+    public function readBroadcastNeighbors(string $broadcastId, ?BroadcastState $state = null): ListNeighbors|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/broadcasts/{broadcastId}/neighbors', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), $query, null, []);
         if (! $response->successful()) {
@@ -15784,7 +15784,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/announcements`, public.
      *
-     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
+     * @param  AnnouncementState|null  $state  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -15792,11 +15792,11 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAnnouncements(?AnnouncementStatus $status = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AnnouncementList|Refusal
+    public function listAnnouncements(?AnnouncementState $state = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AnnouncementList|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($retired !== null) {
             $query['retired'] = $retired ? 'true' : 'false';
@@ -15910,16 +15910,16 @@ final readonly class ApiClient
      * `GET /api/v1/announcements/{announcementId}/neighbors`, public.
      *
      * @param  string  $announcementId  The announcement's id.
-     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website.
+     * @param  AnnouncementState|null  $state  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readAnnouncementNeighbors(string $announcementId, ?AnnouncementStatus $status = null, ?bool $retired = null): ListNeighbors|Refusal
+    public function readAnnouncementNeighbors(string $announcementId, ?AnnouncementState $state = null, ?bool $retired = null): ListNeighbors|Refusal
     {
         $query = [];
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($retired !== null) {
             $query['retired'] = $retired ? 'true' : 'false';
@@ -16647,21 +16647,21 @@ final readonly class ApiClient
      * `GET /api/v1/roleGrants`, permission system.role.view.
      *
      * @param  string|null  $roleId  Only holdings of this role.
-     * @param  RoleGrantStatus|null  $status  Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.
+     * @param  RoleGrantState|null  $state  Only holdings in date that count now, `counting`, the default, or those a certification their role needs stops, `stopped`. A role that carries the global admin permission always counts.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRoleGrants(?string $roleId = null, ?RoleGrantStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RoleGrantList|Refusal
+    public function listRoleGrants(?string $roleId = null, ?RoleGrantState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RoleGrantList|Refusal
     {
         $query = [];
         if ($roleId !== null) {
             $query['roleId'] = $roleId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -19524,7 +19524,7 @@ final readonly class ApiClient
      * `GET /api/v1/feedbackReports`, permission system.feedbackReport.view.
      *
      * @param  FeedbackType|null  $type  Only the reports of this type.
-     * @param  FeedbackStatus|null  $status  Only the reports that stand so.
+     * @param  FeedbackState|null  $state  Only the reports that stand so.
      * @param  string|null  $page  Only the reports sent from a page whose address holds this text, in any case.
      * @param  string|null  $senderId  Only the reports this person sent. An id that names nobody lists nothing.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -19533,14 +19533,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listFeedbackReports(?FeedbackType $type = null, ?FeedbackStatus $status = null, ?string $page = null, ?string $senderId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): FeedbackReportList|Refusal
+    public function listFeedbackReports(?FeedbackType $type = null, ?FeedbackState $state = null, ?string $page = null, ?string $senderId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): FeedbackReportList|Refusal
     {
         $query = [];
         if ($type !== null) {
             $query['type'] = $type->value;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($page !== null) {
             $query['page'] = $page;
@@ -19664,20 +19664,20 @@ final readonly class ApiClient
      *
      * @param  string  $feedbackReportId  The feedback report's id.
      * @param  FeedbackType|null  $type  Only the reports of this type.
-     * @param  FeedbackStatus|null  $status  Only the reports that stand so.
+     * @param  FeedbackState|null  $state  Only the reports that stand so.
      * @param  string|null  $page  Only the reports sent from a page whose address holds this text, in any case.
      * @param  string|null  $senderId  Only the reports this person sent. An id that names nobody lists nothing.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readFeedbackReportNeighbors(string $feedbackReportId, ?FeedbackType $type = null, ?FeedbackStatus $status = null, ?string $page = null, ?string $senderId = null): ListNeighbors|Refusal
+    public function readFeedbackReportNeighbors(string $feedbackReportId, ?FeedbackType $type = null, ?FeedbackState $state = null, ?string $page = null, ?string $senderId = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($type !== null) {
             $query['type'] = $type->value;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($page !== null) {
             $query['page'] = $page;

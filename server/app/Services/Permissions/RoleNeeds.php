@@ -10,7 +10,7 @@ use App\Contracts\Permissions\RoleRequirements;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
-use App\Enums\Permissions\RoleGrantStatus;
+use App\Enums\Permissions\RoleGrantState;
 use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\ResolveInputIds;
@@ -159,7 +159,7 @@ final readonly class RoleNeeds implements RoleRequirements
                 }
             }
             $stopped = $unmet !== [] && ! in_array($grant->role_id, $working, true);
-            $lacking[$grant->id] = new GrantNeeds($unmet, $stopsOn, $stopped ? RoleGrantStatus::Stopped : RoleGrantStatus::Counting, $stopping);
+            $lacking[$grant->id] = new GrantNeeds($unmet, $stopsOn, $stopped ? RoleGrantState::Stopped : RoleGrantState::Counting, $stopping);
         }
 
         return $lacking;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Signing;
 
 use App\ApiClient\Refusal;
-use App\ApiClient\SignatureRequestStatus;
+use App\ApiClient\SignatureRequestState;
 use App\Services\Links\LinkApi;
 use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -60,7 +60,7 @@ final readonly class OpenSigningCode
             return ($this->notWorking)();
         }
         $read = $this->links->client(null)->readSignatureRequest($signatureRequestId, $secret);
-        if ($read instanceof Refusal || ! in_array($read->status, [SignatureRequestStatus::Open, SignatureRequestStatus::Signed], true)) {
+        if ($read instanceof Refusal || ! in_array($read->state, [SignatureRequestState::Open, SignatureRequestState::Signed], true)) {
             return ($this->notWorking)();
         }
         $this->codes->keep($read->id, $secret, $read->expiresAt);

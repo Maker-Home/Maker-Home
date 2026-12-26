@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Recovery;
 
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
@@ -90,7 +90,7 @@ final readonly class RecoveryCaseListing
      * One page of the cases a person pays for, the newest first, kept to standings where any are named,
      * as the list across people is kept to them. The caller has been allowed the person already.
      *
-     * @param  list<RecoveryCaseStatus>  $standings  Only cases that stand so now; every case where empty.
+     * @param  list<RecoveryCaseState>  $standings  Only cases that stand so now; every case where empty.
      * @return Page<RecoveryCase>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function ofPayer(Person $payer, array $standings, PageRequest $page): Page|Refusal
@@ -162,7 +162,7 @@ final readonly class RecoveryCaseListing
      * other.
      *
      * @param  Builder<RecoveryCase>  $query  The query, filtered and ordered.
-     * @param  list<RecoveryCaseStatus>  $standings  The standings kept.
+     * @param  list<RecoveryCaseState>  $standings  The standings kept.
      * @return Builder<RecoveryCase>
      */
     private function keptToStandings(Builder $query, array $standings): Builder
@@ -178,13 +178,13 @@ final readonly class RecoveryCaseListing
      * where ended is not asked.
      *
      * @param  Builder<RecoveryCase>  $query  The query, filtered; it is not changed.
-     * @param  list<RecoveryCaseStatus>  $standings  The standings kept.
+     * @param  list<RecoveryCaseState>  $standings  The standings kept.
      * @return list<int>
      */
     private function keysStanding(Builder $query, array $standings): array
     {
         $candidates = clone $query;
-        if (! in_array(RecoveryCaseStatus::Ended, $standings, true)) {
+        if (! in_array(RecoveryCaseState::Ended, $standings, true)) {
             // A closed case is ended whatever else is true of it: it can stand no other way.
             $candidates->whereNotExists(static function (QueryBuilder $closures): void {
                 $closures->selectRaw('1')->from('recovery_closures')->whereColumn('recovery_closures.recovery_case_id', 'recovery_cases.id');

@@ -6,7 +6,7 @@ namespace App\Services\Announcements;
 
 use App\ApiClient\Announcement;
 use App\ApiClient\AnnouncementList;
-use App\ApiClient\AnnouncementStatus;
+use App\ApiClient\AnnouncementState;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
@@ -63,7 +63,7 @@ final class HomeAnnouncements implements PooledReader
      */
     private function listed(): PendingCall
     {
-        return $this->listed ??= $this->pool->listAnnouncements(AnnouncementStatus::Current, limit: self::SHOWN);
+        return $this->listed ??= $this->pool->listAnnouncements(AnnouncementState::Current, limit: self::SHOWN);
     }
 
     /**

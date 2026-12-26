@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TeachingOffers;
 
-use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Enums\TeachingOffers\TeachingOfferState;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Support\Api\CursorPager;
@@ -77,11 +77,11 @@ final readonly class TeachingOfferReader
      * @param  ?Person  $person  The person; null for everyone's.
      * @param  ?int  $programKey  Only offers for this program or a session of it; null for any.
      * @param  ?int  $sessionKey  Only offers naming this class; null for any.
-     * @param  ?TeachingOfferStatus  $status  Only offers of this status; null for any.
+     * @param  ?TeachingOfferState  $status  Only offers of this status; null for any.
      * @param  PageRequest  $page  The page.
      * @return Page<TeachingOffer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?Person $person, ?int $programKey, ?int $sessionKey, ?TeachingOfferStatus $status, PageRequest $page): Page|Refusal
+    public function page(?Person $person, ?int $programKey, ?int $sessionKey, ?TeachingOfferState $status, PageRequest $page): Page|Refusal
     {
         $query = TeachingOffer::query()->orderByDesc('id');
         if ($person !== null) {
@@ -95,7 +95,7 @@ final readonly class TeachingOfferReader
         }
         match ($status) {
             null => null,
-            TeachingOfferStatus::Open => $query->whereNull('ended_at'),
+            TeachingOfferState::Open => $query->whereNull('ended_at'),
             default => $query->where('ended_as', $status->value),
         };
 

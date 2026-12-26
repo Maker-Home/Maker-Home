@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Broadcasts;
 
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use Illuminate\Validation\Rule;
 
 /**
@@ -21,17 +21,17 @@ trait BroadcastListFields
     protected function listRules(): array
     {
         return [
-            'status' => ['sometimes', Rule::enum(BroadcastStatus::class)],
+            'state' => ['sometimes', Rule::enum(BroadcastState::class)],
         ];
     }
 
     /**
      * Only broadcasts that stand so; null for all.
      */
-    public function status(): ?BroadcastStatus
+    public function state(): ?BroadcastState
     {
-        $status = $this->validated('status');
+        $status = $this->validated('state');
 
-        return is_string($status) ? BroadcastStatus::from($status) : null;
+        return is_string($status) ? BroadcastState::from($status) : null;
     }
 }

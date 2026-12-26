@@ -178,7 +178,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/walkInCodes', 200, A::list([[
             'id' => A::id('code'),
             'etag' => '"rc2c27e4185254871332ad297ae966443"', 'sessionId' => self::EVENT, 'createdAt' => self::at('-5 minutes'), 'expiresAt' => self::at('+5 minutes'),
-            'status' => 'paying', 'createdBy' => ['id' => A::id('teacher'), 'etag' => '"r2ea2b63e1b9554f932f178219081e52d"', 'name' => 'Terry Teacher'],
+            'state' => 'paying', 'createdBy' => ['id' => A::id('teacher'), 'etag' => '"r2ea2b63e1b9554f932f178219081e52d"', 'name' => 'Terry Teacher'],
         ]]));
 
         $page = $this->get('/admin/sessions/'.self::EVENT.'/attendance');
@@ -199,7 +199,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
             ['DELETE', self::person('amy').'/check-ins/'.A::id('amyC'), ['etag' => self::ROW_TAG], 'DELETE', '/api/v1/checkIns/'.A::id('amyC'), 204, null, null],
             ['PUT', self::person('amy').'/no-show', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'PUT', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
             ['DELETE', self::person('amy').'/no-show', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
-            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, ['status' => 'completed']],
+            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, ['mark' => 'completed']],
             ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
         foreach ($marks as [$method, $address, $input, $apiMethod, $apiPath, $status, $answer, $body]) {
@@ -503,7 +503,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
 
         $this->api->respond('PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, ['etag' => '"r592d2149f714d41ee98d16aa86cd0a55"', ...$amy, 'notCompletedAt' => A::MOMENT, 'completionNote' => 'Needs the router part again.']);
         $this->from(self::person('amy').'/did-not-complete')->put(self::person('amy').'/did-not-complete', ['etag' => $amy['etag'], 'note' => 'Needs the router part again.'])->assertRedirect(self::roster());
-        $this->assertSame(['status' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('amy').'/completion')[0]['body']);
+        $this->assertSame(['mark' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('amy').'/completion')[0]['body']);
     }
 
     public function test_a_person_who_arrived_and_waits_to_sign_is_shown_so_on_the_admins_roster(): void
@@ -552,7 +552,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->scriptRoster(self::readable(), ...$waiting());
         $made = '/api/v1/checkIns/'.A::id('zedC').'/signatureRequests';
         $at = self::person('zed').'/check-ins/'.A::id('zedC').'/signature-requests';
-        $request = ['id' => A::id('code'), 'etag' => '"rc2c27e4185254871332ad297ae966443"', 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'place' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
+        $request = ['id' => A::id('code'), 'etag' => '"rc2c27e4185254871332ad297ae966443"', 'state' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'place' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
             'session' => ['id' => self::EVENT, 'etag' => '"r3ae85300dbe1d0344dc80149c42bcae6"', 'title' => 'Sample session', 'startsAt' => self::at('-1 hour'), 'toSign' => []], 'checkInId' => A::id('zedC'), 'delivery' => 'code',
             'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
         $this->api->respond('POST', $made, 201, ['etag' => '"rc1d266b18a9fd59fa8a01fda225c06c6"', ...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);

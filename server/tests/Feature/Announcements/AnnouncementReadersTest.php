@@ -75,18 +75,18 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         foreach (['scheduled', 'ended'] as $status) {
             foreach ([[], $member, $key, $this->signedInWithPersonalToken()[1]] as $headers) {
                 $counted = count($this->refused->counted);
-                $this->callOperation('GET', '/api/v1/announcements?status='.$status, headers: $headers)->assertStatus(403)
+                $this->callOperation('GET', '/api/v1/announcements?state='.$status, headers: $headers)->assertStatus(403)
                     ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.broadcast.view');
                 $this->assertCount($counted + 1, $this->refused->counted, 'The refusal is counted as a security event.');
             }
         }
         $counted = count($this->refused->counted);
-        $this->assertSame($this->ordered($made, ['currentEveryone']), $this->listed([], '&status=current', $made));
-        $this->assertSame($this->ordered($made, ['currentEveryone', 'currentSignedIn']), $this->listed($member, '&status=current', $made));
-        $this->assertSame($this->ordered($made, ['scheduled']), $this->listed($reader, '&status=scheduled', $made));
-        $this->assertSame($this->ordered($made, ['currentEveryone', 'currentSignedIn']), $this->listed($reader, '&status=current', $made));
-        $this->assertSame($this->ordered($made, ['endedByItsEnd']), $this->listed($reader, '&status=ended', $made));
-        $this->assertSame($this->ordered($made, ['endedByRetire']), $this->listed($reader, '&status=ended&retired=true', $made));
+        $this->assertSame($this->ordered($made, ['currentEveryone']), $this->listed([], '&state=current', $made));
+        $this->assertSame($this->ordered($made, ['currentEveryone', 'currentSignedIn']), $this->listed($member, '&state=current', $made));
+        $this->assertSame($this->ordered($made, ['scheduled']), $this->listed($reader, '&state=scheduled', $made));
+        $this->assertSame($this->ordered($made, ['currentEveryone', 'currentSignedIn']), $this->listed($reader, '&state=current', $made));
+        $this->assertSame($this->ordered($made, ['endedByItsEnd']), $this->listed($reader, '&state=ended', $made));
+        $this->assertSame($this->ordered($made, ['endedByRetire']), $this->listed($reader, '&state=ended&retired=true', $made));
         $this->assertCount($counted, $this->refused->counted, 'A list given is counted as nothing.');
     }
 
@@ -100,8 +100,8 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
 
         $this->assertSame([$made['scheduled'], $made['currentSignedIn'], $made['currentEveryone'], $made['endedByItsEnd']], $listed, 'The newest start first, then the newest made.');
         foreach (['scheduled', 'current', 'ended'] as $status) {
-            foreach ([...$this->listed($reader, '&status='.$status, $made), ...$this->listed($reader, '&retired=true&status='.$status, $made)] as $id) {
-                $this->callOperation('GET', '/api/v1/announcements/'.$id, headers: $reader)->assertStatus(200)->assertJsonPath('status', $status);
+            foreach ([...$this->listed($reader, '&state='.$status, $made), ...$this->listed($reader, '&retired=true&state='.$status, $made)] as $id) {
+                $this->callOperation('GET', '/api/v1/announcements/'.$id, headers: $reader)->assertStatus(200)->assertJsonPath('state', $status);
             }
         }
     }
@@ -114,9 +114,9 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         $endsAt = $startsAt->addHour();
         $id = (string) $this->announce($admin, ['websiteVisibility' => 'everyone', 'startsAt' => $this->moment($startsAt), 'endsAt' => $this->moment($endsAt)])->assertStatus(201)->json('id');
         $standing = function (string $status) use ($id, $admin, $member): void {
-            $this->callOperation('GET', '/api/v1/announcements/'.$id, headers: $admin)->assertStatus(200)->assertJsonPath('status', $status);
+            $this->callOperation('GET', '/api/v1/announcements/'.$id, headers: $admin)->assertStatus(200)->assertJsonPath('state', $status);
             foreach (['scheduled', 'current', 'ended'] as $filter) {
-                $listed = in_array($id, $this->listed($admin, '&status='.$filter, ['it' => $id]), true);
+                $listed = in_array($id, $this->listed($admin, '&state='.$filter, ['it' => $id]), true);
                 $this->assertSame($filter === $status, $listed, "The {$filter} filter, when it is {$status}.");
             }
             $this->callOperation('GET', '/api/v1/announcements/'.$id)->assertStatus($status === 'current' ? 200 : 403);
@@ -173,7 +173,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
             'endedByRetire' => (string) $this->announce($admin, ['websiteVisibility' => 'everyone'])->assertStatus(201)->json('id'),
             'scheduled' => (string) $this->announce($admin, ['websiteVisibility' => 'everyone', 'startsAt' => $this->moment($now->addDays(2))])->assertStatus(201)->json('id'),
         ];
-        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$made['endedByRetire'], headers: $admin)->assertStatus(200)->assertJsonPath('status', 'ended');
+        $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$made['endedByRetire'], headers: $admin)->assertStatus(200)->assertJsonPath('state', 'ended');
 
         return $made;
     }

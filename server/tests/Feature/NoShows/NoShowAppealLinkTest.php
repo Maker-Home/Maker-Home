@@ -44,7 +44,7 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $token)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $token)->assertStatus(403);
 
-        $this->appeal($missed, $token)->assertStatus(201)->assertJsonPath('status', 'pending')->assertJsonMissingPath('block');
+        $this->appeal($missed, $token)->assertStatus(201)->assertJsonPath('state', 'pending')->assertJsonMissingPath('block');
         $this->callOperation('GET', '/api/v1/registrations/'.$missed->public_id, headers: $token)->assertStatus(401);
         $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401);
         $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('registration_id', $missed->id)->count());

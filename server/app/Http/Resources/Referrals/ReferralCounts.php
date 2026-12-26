@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Referrals;
 
-use App\Enums\Referrals\ReferralStatus;
+use App\Enums\Referrals\ReferralState;
 use App\Support\Referrals\PersonReferralDetails;
 
 /**
@@ -31,6 +31,6 @@ final readonly class ReferralCounts
      */
     public static function of(PersonReferralDetails $facts): self
     {
-        return new self($facts->counts[ReferralStatus::Pending->value] ?? 0, $facts->counts[ReferralStatus::Rewarded->value] ?? 0, $facts->counts[ReferralStatus::NoReward->value] ?? 0);
+        return new self($facts->counts[ReferralState::Pending->value] ?? 0, $facts->counts[ReferralState::Rewarded->value] ?? 0, $facts->counts[ReferralState::NoReward->value] ?? 0);
     }
 }

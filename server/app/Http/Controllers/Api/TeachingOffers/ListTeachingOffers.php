@@ -28,6 +28,6 @@ final readonly class ListTeachingOffers
      */
     public function __invoke(ListTeachingOffersRequest $request): TeachingOfferList|Refusal
     {
-        return $this->lists->page(null, $request->programId(), $request->sessionId(), $request->status(), $request->page());
+        return $this->lists->page(null, $request->programId(), $request->sessionId(), $request->state(), $request->page());
     }
 }

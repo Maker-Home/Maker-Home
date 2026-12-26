@@ -11,7 +11,7 @@
     other act the head, the form and the results, and the page asks first where the form holds changes not
     saved. Results are drawn as they were when the page loaded.
 --}}
-@use('App\ApiClient\BroadcastStatus')
+@use('App\ApiClient\BroadcastState')
 @use('App\ApiClient\WordingVersion')
 @use('App\Http\Controllers\Admin\Broadcasts\BroadcastWords')
 @use('App\Http\Controllers\Admin\Broadcasts\CancelBroadcastSend')
@@ -27,9 +27,9 @@
     $form = ChangeBroadcast::FORM;
     $held = $broadcast->announcementId !== null;
     $heldWords = $held ? BroadcastWords::OF_ANNOUNCEMENT : NoPermission::WORDS;
-    $tone = BroadcastWords::tone($broadcast->status);
-    $draft = $status === BroadcastStatus::Draft;
-    $cancellable = $status === BroadcastStatus::Scheduled || $status === BroadcastStatus::Sending;
+    $tone = BroadcastWords::tone($broadcast->state);
+    $draft = $status === BroadcastState::Draft;
+    $cancellable = $status === BroadcastState::Scheduled || $status === BroadcastState::Sending;
     $started = BroadcastWords::started($broadcast);
     $waiting = array_sum(array_map(static fn (\App\ApiClient\BroadcastChannelResults $row): int => $row->waiting, $broadcast->results));
     $count = static fn (?int $figure): string => $figure === null ? '—' : \App\Support\Admin\SystemWords::number($figure);
@@ -43,8 +43,8 @@
     $whyOff = match (true) {
         $fieldsOpen => null,
         $held => BroadcastWords::OF_ANNOUNCEMENT,
-        $status === BroadcastStatus::Scheduled => 'Its send is set. Cancel the send to change it.',
-        $status === BroadcastStatus::Sending => 'It is being sent.',
+        $status === BroadcastState::Scheduled => 'Its send is set. Cancel the send to change it.',
+        $status === BroadcastState::Sending => 'It is being sent.',
         $saveWhyOff !== null => $saveWhyOff,
         default => null,
     };
@@ -59,14 +59,14 @@
     <x-record-head :title="$broadcast->name" :steps="$steps" part="broadcastHead" :tone="$tone" :form="$editable ? ShowBroadcast::FORM_ID : null" :save-why-off="$saveWhyOff" :sections="$sections"
                    :discard="route('admin.broadcasts.show', ['broadcastId' => $broadcast->id, ...$kept])" :redraw="ShowBroadcast::SAVE" :changed="$faults->form === $form">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="status">{{ BroadcastWords::status($broadcast->status) }}</x-status>
-            @if ($status === BroadcastStatus::Scheduled)
+            <x-status :tone="$tone" data-testid="status">{{ BroadcastWords::status($broadcast->state) }}</x-status>
+            @if ($status === BroadcastState::Scheduled)
                 <span data-testid="scheduledFor">Scheduled for <x-moment :at="$broadcast->sendAt" />.</span>
-            @elseif ($status === BroadcastStatus::Sending)
+            @elseif ($status === BroadcastState::Sending)
                 <span data-testid="sendingNow">Sending now. Reload the page to see the latest results.</span>
-            @elseif ($status === BroadcastStatus::Sent)
+            @elseif ($status === BroadcastState::Sent)
                 <span data-testid="sentAt">Sent. It finished <x-moment :at="$broadcast->finishedAt" />.</span>
-            @elseif ($status === BroadcastStatus::Canceled)
+            @elseif ($status === BroadcastState::Canceled)
                 <span data-testid="canceledAt">The send was stopped <x-moment :at="$broadcast->canceledAt" />. Those not yet sent to were not sent to.</span>
             @endif
             @if ($held)
@@ -76,7 +76,7 @@
         @if ($cancellable)
             <x-slot:act>
                 <x-permitted-action operation="cancelBroadcastSend" :when="! $held" label="Cancel send" testid="cancelSend" :words="$heldWords" small>
-                    @if ($status === BroadcastStatus::Scheduled)
+                    @if ($status === BroadcastState::Scheduled)
                         <x-confirm-action id="cancelSend" testid="cancelSend" label="Cancel send" title="Cancel this send?" confirm="Cancel send" keep-label="Keep it" method="delete" small
                                           :target="\App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::SEND" :action="route('admin.broadcasts.cancel', ['broadcastId' => $broadcast->id, ...$kept])" :etag="RecordTags::forForm(request(), CancelBroadcastSend::FORM, $broadcast->etag)">
                             <p class="mb-0">The broadcast goes back to a draft.</p>

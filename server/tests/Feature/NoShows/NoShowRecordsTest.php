@@ -6,7 +6,7 @@ namespace Tests\Feature\NoShows;
 
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\NoShows\RegistrationBlocks;
-use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -81,7 +81,7 @@ final class NoShowRecordsTest extends NoShowsTestCase
         });
 
         $moved = $this->stored(RegistrationBlock::class)->whereKey($waiting->id)->sole();
-        $this->assertSame([$kept->id, RegistrationBlockState::Withdrawn], [$moved->person_id, $moved->state]);
+        $this->assertSame([$kept->id, RegistrationBlockDecision::Withdrawn], [$moved->person_id, $moved->state]);
         $this->assertSame(1, $this->stored(RegistrationBlock::class)->where('person_id', $kept->id)->where('state', 'pending')->count());
         $this->assertSame($kept->id, $this->stored(Registration::class)->whereKey($acknowledged->id)->sole()->no_show_acknowledged_by_person_id);
     }
@@ -133,7 +133,7 @@ final class NoShowRecordsTest extends NoShowsTestCase
             (new RegistrationBlock([
                 'person_id' => $person->id,
                 'registration_id' => $registration->id,
-                'state' => RegistrationBlockState::Approved,
+                'state' => RegistrationBlockDecision::Approved,
                 'decided_by_person_id' => $admin->id,
                 'decided_at' => CarbonImmutable::now(),
                 'days' => (int) $start->diffInDays($end),

@@ -6,7 +6,7 @@ namespace App\Support\Admin;
 
 use App\ApiClient\FeedbackCaptureSurface;
 use App\ApiClient\FeedbackErrorType;
-use App\ApiClient\FeedbackStatus;
+use App\ApiClient\FeedbackState;
 use App\ApiClient\FeedbackType;
 use App\Enums\Tone;
 use Illuminate\Http\Request;
@@ -47,12 +47,12 @@ final class FeedbackWords
     /**
      * A report's status.
      */
-    public static function status(FeedbackStatus|string $status): string
+    public static function status(FeedbackState|string $status): string
     {
         return match ($status) {
-            FeedbackStatus::New => 'New',
-            FeedbackStatus::Done => 'Done',
-            FeedbackStatus::Declined => 'Declined',
+            FeedbackState::New => 'New',
+            FeedbackState::Done => 'Done',
+            FeedbackState::Declined => 'Declined',
             default => Words::of($status),
         };
     }
@@ -60,11 +60,11 @@ final class FeedbackWords
     /**
      * The tone of a status: info while new, green once done, grey once declined.
      */
-    public static function statusTone(FeedbackStatus|string $status): Tone
+    public static function statusTone(FeedbackState|string $status): Tone
     {
         return match ($status) {
-            FeedbackStatus::New => Tone::Info,
-            FeedbackStatus::Done => Tone::Success,
+            FeedbackState::New => Tone::Info,
+            FeedbackState::Done => Tone::Success,
             default => Tone::Neutral,
         };
     }

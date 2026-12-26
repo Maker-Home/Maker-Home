@@ -7,7 +7,7 @@ namespace App\Services\Registrations;
 use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
-use App\Enums\Registrations\WalkInCodeStatus;
+use App\Enums\Registrations\WalkInCodeState;
 use App\Enums\Sessions\SessionPriceFor;
 use App\Http\Resources\Calendar\SessionMissing;
 use App\Http\Resources\Calendar\SessionOther;
@@ -106,7 +106,7 @@ final readonly class WalkInCodeResources
     {
         $standing = $this->codes->statusesOf([$code])[$code->id];
         $session = Session::query()->whereKey($code->session_id)->firstOrFail();
-        $theirs = $standing->status === WalkInCodeStatus::Open || ($reader !== null && $standing->isOwnedBy($reader->id));
+        $theirs = $standing->status === WalkInCodeState::Open || ($reader !== null && $standing->isOwnedBy($reader->id));
         $shown = $theirs && $session->published_at !== null && ! $session->private;
         $answer = $shown ? $this->sessionResources->calendar([$session], $this->audiences->viewerOf($caller), $reader, byId: true, asking: $caller, audienceLifted: true)[0] : null;
         $price = $shown ? $this->charged($session, $reader, $levelId) : null;

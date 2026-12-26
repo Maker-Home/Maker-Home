@@ -225,7 +225,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
         $woodshop = $this->nextComing('woodshopSafety', []);
         $this->assertNotSame($firstWoodshop, $woodshop['id']);
         $this->assertSame(3, $woodshop['seats']['left']);
-        $this->assertSame('full', $this->nextComing('laserOrientation', [])['seats']['status']);
+        $this->assertSame('full', $this->nextComing('laserOrientation', [])['seats']['state']);
     }
 
     /**

@@ -49,7 +49,7 @@ final class ViolationAnswers
         return [
             'id' => A::id($word), 'etag' => self::TAG, 'personId' => $personId,
             'violationType' => ['id' => A::id('unsafe'), 'etag' => self::TYPE_TAG, 'name' => 'Unsafe tool use'],
-            'occurredAt' => '2030-01-10T15:00:00Z', 'wordsForPerson' => null, 'status' => 'counting', 'countsUntil' => '2031-01-10T15:00:00Z',
+            'occurredAt' => '2030-01-10T15:00:00Z', 'wordsForPerson' => null, 'state' => 'counting', 'countsUntil' => '2031-01-10T15:00:00Z',
             'withdrawnAt' => null, 'points' => 1, 'personIsTold' => true, 'happened' => 'Ran the table saw with the blade guard off.',
             'consequence' => 'A written warning', 'area' => null, 'tool' => null, 'links' => [],
             'recordedBy' => ['id' => A::id('steward'), 'etag' => '"r0d4f1a2b3c4d5e6f708192a3b4c5d6e7"', 'name' => 'Priya Steward', 'photoUrl' => null],

@@ -10,7 +10,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\Notifications\TextConsents;
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Broadcasts\BroadcastState;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\MailingLists\MailingListType;
@@ -253,7 +253,7 @@ final readonly class BroadcastHandOver
      */
     private function reasonNotToGo(Message $message, Broadcast $broadcast, ?BroadcastChannel $channel): string|MessageNotYetSent|null
     {
-        if ($broadcast->status() === BroadcastStatus::Canceled) {
+        if ($broadcast->status() === BroadcastState::Canceled) {
             return 'the send was canceled';
         }
         if ($channel === BroadcastChannel::Email) {

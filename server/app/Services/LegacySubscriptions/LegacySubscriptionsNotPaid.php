@@ -11,7 +11,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Recovery\RecoveryCause;
@@ -207,7 +207,7 @@ final readonly class LegacySubscriptionsNotPaid
      */
     private function open(LegacySubscription $subscription, string $onDay, ?string $reportId, bool $late, ?string $today = null, int $lateDays = 0): bool
     {
-        if ($subscription->status() !== LegacySubscriptionStatus::Active || $this->subscriptions->isSecond($subscription)) {
+        if ($subscription->status() !== LegacySubscriptionState::Active || $this->subscriptions->isSecond($subscription)) {
             $this->log->info('A payment of a subscription that no longer pays for its membership was not made, and changes nothing', ['legacySubscriptionId' => $subscription->public_id]);
 
             return false;

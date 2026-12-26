@@ -68,7 +68,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $row = $rows[$first->public_id];
         $this->assertArrayNotHasKey('lines', $row, 'A row holds no field the read alone gives.');
         $this->assertArrayNotHasKey('charges', $row);
-        $this->assertSame('waitingOnMember', $row['status']);
+        $this->assertSame('waitingOnMember', $row['state']);
         $this->assertSame(1200, $row['owed']['amount']);
         $this->assertSame($this->ledgerRows->day(0), $row['dueOn']);
         $this->assertNotSame('', $row['words']);
@@ -93,9 +93,9 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $all = [$waiting, $retrying, $held, $contacted];
         $ids = fn (string $query): array => array_keys($this->rowsOf((array) $this->callOperation('GET', '/api/v1/recoveryCases?limit=200&'.$query, headers: $as)->assertStatus(200)->json('items'), $all));
 
-        $this->assertSame([$retrying->public_id], $ids('status=retrying'));
-        $this->assertSame([$waiting->public_id, $retrying->public_id, $contacted->public_id], $ids('status=retrying,waitingOnMember'));
-        $this->assertSame([$held->public_id], $ids('status=withAdmins'));
+        $this->assertSame([$retrying->public_id], $ids('state=retrying'));
+        $this->assertSame([$waiting->public_id, $retrying->public_id, $contacted->public_id], $ids('state=retrying,waitingOnMember'));
+        $this->assertSame([$held->public_id], $ids('state=withAdmins'));
         $this->assertSame([$retrying->public_id], $ids('type=itemTerm'));
         $this->assertSame([$held->public_id], $ids('held=true'));
         $this->assertSame([$waiting->public_id, $retrying->public_id, $contacted->public_id], $ids('held=false'));
@@ -104,7 +104,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame([$waiting->public_id, $retrying->public_id, $held->public_id, $contacted->public_id], $ids('from='.$this->ledgerRows->day(0).'&until='.$this->ledgerRows->day(0)));
         $this->assertSame($ids('from='.$this->ledgerRows->day(0).'&until='.$this->ledgerRows->day(0)), $ids('datePreset=today'), 'A preset keeps what its two days keep.');
         $this->assertSame([], $ids('datePreset=yesterday'));
-        $this->callOperation('GET', '/api/v1/recoveryCases?status=open', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/recoveryCases?state=open', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/recoveryCases?payer=me', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
@@ -115,7 +115,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $seen = [];
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/recoveryCases?status=waitingOnMember&type=donation&limit=1'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/recoveryCases?state=waitingOnMember&type=donation&limit=1'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
             $seen = [...$seen, ...array_keys($this->rowsOf((array) $page->json('items'), $made))];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));
@@ -216,7 +216,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/hold';
 
         $held = $this->callOperationFromRead('POST', $path, ['reason' => 'Will pay on payday.', 'expectedPaymentOn' => $this->ledgerRows->day(4)], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('held', true)->assertJsonPath('status', 'withAdmins')->assertJsonPath('hold.reason', 'Will pay on payday.')->assertJsonPath('hold.expectedPaymentOn', $this->ledgerRows->day(4))
+            ->assertJsonPath('held', true)->assertJsonPath('state', 'withAdmins')->assertJsonPath('hold.reason', 'Will pay on payday.')->assertJsonPath('hold.expectedPaymentOn', $this->ledgerRows->day(4))
             ->assertJsonPath('hold.heldBy.id', $admin->public_id)->assertJsonPath('nextStep', ['type' => 'expectedPayment', 'on' => $this->ledgerRows->day(4)]);
         $this->callOperationFromRead('POST', $path, ['reason' => 'Will pay on payday.', 'expectedPaymentOn' => $this->ledgerRows->day(4)], $as)->assertStatus(200)->assertJsonPath('hold.heldAt', $held->json('hold.heldAt'));
         $this->assertSame(1, $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->count(), 'The same hold again changes nothing.');

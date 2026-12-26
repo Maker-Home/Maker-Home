@@ -33,7 +33,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting($minor);
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('stillToSign', ['person', 'guardian']);
 
-        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('stillToSign', ['person']);
+        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('stillToSign', ['person']);
 
         $signature = $this->theirAtTheDoor($minor);
         $this->assertSame([null, true, 'Any Parent Typed'], [$signature->guardian_person_id, $signature->signed_by_guardian_not_on_record, $signature->name_as_signed]);
@@ -41,7 +41,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $this->deliverSignatureHooks($minor);
         $this->assertNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Not checked in on the guardian\'s part alone.');
 
-        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
+        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('state', 'signed')->assertJsonPath('stillToSign', []);
         $this->assertTrue($this->isCurrent($minor));
         $this->deliverSignatureHooks($minor);
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Checked in once both have signed.');

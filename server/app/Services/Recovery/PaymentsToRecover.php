@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Recovery;
 
 use App\Contracts\Tasks\TaskListReader;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
@@ -93,7 +93,7 @@ final readonly class PaymentsToRecover implements TaskListReader
     private function getCaseDetails(array $cases): array
     {
         $details = $this->reader->getDetails($cases);
-        $withAdmins = array_values(array_filter($cases, fn (RecoveryCase $case): bool => $this->reader->standingFrom($details[$case->id]) === RecoveryCaseStatus::WithAdmins
+        $withAdmins = array_values(array_filter($cases, fn (RecoveryCase $case): bool => $this->reader->standingFrom($details[$case->id]) === RecoveryCaseState::WithAdmins
             && $this->reader->inForce($details[$case->id]->unreleasedHold) === null));
         if ($withAdmins === []) {
             return [];

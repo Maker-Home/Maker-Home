@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Announcements;
 
 use App\Contracts\Authorizer;
-use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
@@ -64,7 +64,7 @@ final readonly class AnnouncementResources
      */
     public function reads(Announcement $announcement, bool $signedIn, bool $readsAll): bool
     {
-        return $readsAll || ($announcement->status($this->now()) === AnnouncementStatus::Current
+        return $readsAll || ($announcement->status($this->now()) === AnnouncementState::Current
             && ($signedIn || $announcement->website_visibility === AnnouncementWebsiteVisibility::Everyone));
     }
 

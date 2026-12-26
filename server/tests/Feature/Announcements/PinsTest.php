@@ -553,7 +553,7 @@ final class PinsTest extends AnnouncementsTestCase
         $destination = $this->board('Welcome');
         $this->posted($as, $plugin, $destination);
         $this->keepPins();
-        $list = fn (): TestResponse => $this->callOperation('GET', '/api/v1/announcements?status=current', headers: $as)->assertStatus(200);
+        $list = fn (): TestResponse => $this->callOperation('GET', '/api/v1/announcements?state=current', headers: $as)->assertStatus(200);
         $one = $this->statementsOf($list);
         $other = $this->board('Notices');
         foreach ([$destination, $other, $other] as $where) {

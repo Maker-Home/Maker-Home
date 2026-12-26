@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Feedback;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\FeedbackReportList;
-use App\ApiClient\FeedbackStatus;
+use App\ApiClient\FeedbackState;
 use App\ApiClient\FeedbackType;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -39,7 +39,7 @@ final readonly class FeedbackList implements NeighborsRead
     public const string TYPE = 'type';
 
     /** The address's field of the status. */
-    public const string STATUS = 'status';
+    public const string STATUS = 'state';
 
     /** The address's field of the page. */
     public const string PAGE = 'page';
@@ -67,7 +67,7 @@ final readonly class FeedbackList implements NeighborsRead
             $types[$type->value] = FeedbackWords::type($type);
         }
         $statuses = [];
-        foreach (FeedbackStatus::cases() as $status) {
+        foreach (FeedbackState::cases() as $status) {
             $statuses[$status->value] = FeedbackWords::status($status);
         }
 
@@ -88,7 +88,7 @@ final readonly class FeedbackList implements NeighborsRead
     /** The built-in view New: the reports no admin has closed. */
     public static function newView(): BuiltInView
     {
-        return new BuiltInView('New', [self::STATUS => FeedbackStatus::New->value]);
+        return new BuiltInView('New', [self::STATUS => FeedbackState::New->value]);
     }
 
     /**
@@ -111,7 +111,7 @@ final readonly class FeedbackList implements NeighborsRead
 
         return $this->pool->listFeedbackReports(
             type: $type === null ? null : FeedbackType::tryFrom($type),
-            status: $status === null ? null : FeedbackStatus::tryFrom($status),
+            state: $status === null ? null : FeedbackState::tryFrom($status),
             page: $query->get(self::PAGE),
             senderId: $query->get(self::SENDER),
             cursor: $query->get(ListDeclaration::CURSOR),
@@ -133,7 +133,7 @@ final readonly class FeedbackList implements NeighborsRead
         return $this->pool->readFeedbackReportNeighbors(
             $recordId,
             type: $type === null ? null : FeedbackType::tryFrom($type),
-            status: $status === null ? null : FeedbackStatus::tryFrom($status),
+            state: $status === null ? null : FeedbackState::tryFrom($status),
             page: $query->get(self::PAGE),
             senderId: $query->get(self::SENDER),
         );

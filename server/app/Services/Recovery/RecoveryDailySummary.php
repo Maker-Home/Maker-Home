@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListSummary;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Enums\Recovery\RecoveryCaseStatus;
+use App\Enums\Recovery\RecoveryCaseState;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseLine;
@@ -144,7 +144,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
             $cases = array_values(RecoveryCase::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
             $recovered = [];
             foreach ($this->reader->getDetails($cases) as $key => $details) {
-                if ($this->reader->standingFrom($details) === RecoveryCaseStatus::Recovered) {
+                if ($this->reader->standingFrom($details) === RecoveryCaseState::Recovered) {
                     $recovered[] = $key;
                 }
             }

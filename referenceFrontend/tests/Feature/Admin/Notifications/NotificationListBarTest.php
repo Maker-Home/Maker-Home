@@ -32,15 +32,15 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
         $this->assertSame([['returnTotalSize' => 'true']], $this->listCalls());
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         $this->assertStringContainsString('data-testid="listSearch"', $form);
-        foreach (['group' => 'Group', 'status' => 'Status'] as $field => $label) {
+        foreach (['group' => 'Group', 'enabled' => 'Status'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown from the start.');
         }
         $this->assertMatchesRegularExpression('#<span>Billing</span>.*<span>Membership and account</span>.*<span>Classes and events</span>.*<span>Teaching</span>.*<span>Security</span>#s', $form, 'The groups in the order the Groups card draws them.');
         $this->assertSame(6, substr_count($form, 'name="group" value="'), 'Any, then one choice for each of the five groups.');
-        $this->assertMatchesRegularExpression('#name="status" value="on"\s*>\s*<span>On</span>.*name="status" value="off"\s*>\s*<span>Off</span>.*name="status" value="always"\s*>\s*<span>Always on</span>#s', $form);
+        $this->assertMatchesRegularExpression('#name="enabled" value="on"\s*>\s*<span>On</span>.*name="enabled" value="off"\s*>\s*<span>Off</span>.*name="enabled" value="always"\s*>\s*<span>Always on</span>#s', $form);
         $views = self::between($html, 'data-testid="views"', '</details>');
         foreach (['on' => 'On', 'off' => 'Off'] as $status => $name) {
-            $this->assertStringContainsString('href="'.self::LIST.'?status='.$status.'&amp;view=built-in-'.$status.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">'.$name.'<', $views);
+            $this->assertStringContainsString('href="'.self::LIST.'?enabled='.$status.'&amp;view=built-in-'.$status.'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">'.$name.'<', $views);
         }
         $this->assertStringContainsString('data-testid="noNotifications"', $html);
         $this->assertLessThan(strpos($html, 'data-testid="listResults"'), strpos($html, 'id="'.ShowNotifications::GROUPS.'"'), 'The Groups card stands above the bar.');
@@ -52,21 +52,21 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
         $this->groupsRead();
         $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'nextNotifications']);
 
-        $html = (string) $this->get('/admin/notifications?search=lapsed&group=security&status=on')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/notifications?search=lapsed&group=security&enabled=on')->assertOk()->getContent();
 
-        $this->assertSame([['search' => 'lapsed', 'group' => 'security', 'status' => 'on', 'returnTotalSize' => 'true']], $this->listCalls());
+        $this->assertSame([['search' => 'lapsed', 'group' => 'security', 'enabled' => 'on', 'returnTotalSize' => 'true']], $this->listCalls());
         $this->assertStringContainsString('>Group: Security', self::between($html, 'data-testid="pill-group"', '</details>'));
-        $this->assertStringContainsString('>Status: On', self::between($html, 'data-testid="pill-status"', '</details>'));
+        $this->assertStringContainsString('>Status: On', self::between($html, 'data-testid="pill-enabled"', '</details>'));
         $this->assertStringContainsString('data-testid="noNotificationsMatch"', $html);
-        $this->assertStringContainsString('href="'.self::LIST.'?search=lapsed&amp;group=security&amp;status=on&amp;cursor=nextNotifications"', $html, 'The next page keeps the search and the filters.');
+        $this->assertStringContainsString('href="'.self::LIST.'?search=lapsed&amp;group=security&amp;enabled=on&amp;cursor=nextNotifications"', $html, 'The next page keeps the search and the filters.');
         $enable = self::between($html, 'data-testid="groupOn-security"', '</form>');
-        foreach (['search' => 'lapsed', 'group' => 'security', 'status' => 'on'] as $field => $value) {
+        foreach (['search' => 'lapsed', 'group' => 'security', 'enabled' => 'on'] as $field => $value) {
             $this->assertStringContainsString('<input type="hidden" name="'.$field.'" value="'.$value.'">', $enable);
         }
 
         $this->api->respond('POST', '/api/v1/notificationGroups/security/enable', 200, ['changed' => 1]);
-        $this->post('/admin/notification-groups/security/enable', ['search' => 'lapsed', 'group' => 'security', 'status' => 'on', 'cursor' => 'nextNotifications'])
-            ->assertRedirect(self::LIST.'?search=lapsed&group=security&status=on&cursor=nextNotifications');
+        $this->post('/admin/notification-groups/security/enable', ['search' => 'lapsed', 'group' => 'security', 'enabled' => 'on', 'cursor' => 'nextNotifications'])
+            ->assertRedirect(self::LIST.'?search=lapsed&group=security&enabled=on&cursor=nextNotifications');
     }
 
     public function test_a_built_in_view_opens_with_its_status(): void
@@ -75,9 +75,9 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
         $this->groupsRead();
         $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $html = (string) $this->get('/admin/notifications?status=off&view=built-in-off')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/notifications?enabled=off&view=built-in-off')->assertOk()->getContent();
 
-        $this->assertSame([['status' => 'off', 'returnTotalSize' => 'true']], $this->listCalls());
+        $this->assertSame([['enabled' => 'off', 'returnTotalSize' => 'true']], $this->listCalls());
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Off<', $html);
     }
 
@@ -85,7 +85,7 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::MessagesNotificationView);
 
-        $this->get('/admin/notifications?group=noSuchGroup&status=on')->assertStatus(303)->assertRedirect(self::LIST.'?status=on');
+        $this->get('/admin/notifications?group=noSuchGroup&enabled=on')->assertStatus(303)->assertRedirect(self::LIST.'?enabled=on');
 
         $this->assertSame([], $this->listCalls());
     }
@@ -96,7 +96,7 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
         $this->groupsRead();
         $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $html = (string) $this->get('/admin/notifications?status=always', InPlace::read(ListBar::TARGET))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/notifications?enabled=always', InPlace::read(ListBar::TARGET))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ListBar::TARGET);
         $this->assertStringContainsString('>Status: Always on', $parts[ListBar::PART]);

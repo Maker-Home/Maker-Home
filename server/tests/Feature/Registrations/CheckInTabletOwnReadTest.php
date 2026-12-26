@@ -23,8 +23,8 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
         [$mine, $theirs] = $this->classesAtTheirStart(2);
         $tablet = $this->hardwareOf();
         $other = $this->hardwareOf();
-        $this->point($mine['event'], $tablet['hardware']->public_id, $mine['teacher'])->assertStatus(200);
-        $this->point($theirs['event'], $other['hardware']->public_id, $theirs['teacher'])->assertStatus(200);
+        $this->point($mine['event'], $tablet['hardware']->public_id, $mine['teacher'])->assertStatus(201);
+        $this->point($theirs['event'], $other['hardware']->public_id, $theirs['teacher'])->assertStatus(201);
         $session = $this->stored(Session::class)->whereKey($mine['event']->id)->sole();
         $closes = $session->ends_at->addSeconds($session->access_ends_after_seconds);
 
@@ -46,7 +46,7 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         $session = $this->stored(Session::class)->whereKey($at['event']->id)->firstOrFail();
         DB::transaction(static function () use ($session): void {
             $session->forceFill(['private' => true, 'published_at' => null]);
@@ -64,7 +64,7 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
         $reader = $this->hardwareOf(HardwareType::Reader);
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $maker = $this->people->person();
         $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);

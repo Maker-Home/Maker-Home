@@ -8,7 +8,7 @@ use App\ApiClient\AgreementSigner;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SignatureRequest;
-use App\ApiClient\SignatureRequestStatus;
+use App\ApiClient\SignatureRequestState;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -144,10 +144,10 @@ final readonly class ShowSignatureRequest
         $minor = in_array(AgreementSigner::Guardian, $read->signers, true);
         $values = ['heading' => self::heading($read, $place->time->zone()), 'minor' => $minor, 'done' => $faults->done];
         $agreement = $read->agreement;
-        if ($read->status === SignatureRequestStatus::Signed || ($read->status === SignatureRequestStatus::Open && $read->stillToSign === [])) {
+        if ($read->state === SignatureRequestState::Signed || ($read->state === SignatureRequestState::Open && $read->stillToSign === [])) {
             return $this->page([...$values, 'state' => self::SIGNED_ALREADY], $faults, $place);
         }
-        if ($read->status !== SignatureRequestStatus::Open || $agreement === null) {
+        if ($read->state !== SignatureRequestState::Open || $agreement === null) {
             return $this->page([...$values, 'state' => self::endedWords($place) ?? self::ENDED], $faults, $place);
         }
 

@@ -33,7 +33,7 @@ final class CheckInTabletPresetTest extends CheckInTabletTestCase
         foreach ($preset as $permission) {
             $this->assertSame(! $atClass($permission), $permissions->checkRecord($caller, $permission, $at['event']) === true, "{$permission->value} before the tablet is pointed.");
         }
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
+        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(201);
         foreach ($preset as $permission) {
             $this->assertTrue($permissions->checkRecord($caller, $permission, $at['event']) === true, "{$permission->value} at the class the tablet is pointed at.");
             $this->assertSame(! $atClass($permission), $permissions->checkRecord($caller, $permission, $second['event']) === true, "{$permission->value} at another class.");

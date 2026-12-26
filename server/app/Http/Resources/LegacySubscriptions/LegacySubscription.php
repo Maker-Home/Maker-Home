@@ -8,7 +8,7 @@ use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
-use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
+use App\Enums\LegacySubscriptions\LegacySubscriptionState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
@@ -38,7 +38,7 @@ final readonly class LegacySubscription implements PersonRecordResource
      * @param  PublicId  $membershipId  The membership it pays for.
      * @param  ?Money  $amount  The amount last seen: the newest report's that gives one, or else the amount it was made with; null where none is known.
      * @param  ?int  $intervalMonths  The months each payment is for, last seen as the amount is; null where none is known.
-     * @param  LegacySubscriptionStatus  $status  Where it stands.
+     * @param  LegacySubscriptionState  $state  Where it stands.
      * @param  bool  $paymentLate  Whether its next payment is late past the setting's days with no word from the payment company, while it is active.
      * @param  LegacySubscriptionLinkedBy  $linkedBy  How it came to name its membership.
      * @param  ?string  $lastPaymentOn  The day of its newest payment reported, in the organization's time zone; null where none was.
@@ -60,7 +60,7 @@ final readonly class LegacySubscription implements PersonRecordResource
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $membershipId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $intervalMonths,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LegacySubscriptionStatus $status,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LegacySubscriptionState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $paymentLate,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LegacySubscriptionLinkedBy $linkedBy,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $lastPaymentOn,

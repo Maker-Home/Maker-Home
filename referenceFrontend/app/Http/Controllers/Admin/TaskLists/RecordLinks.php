@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\AccountingRecordType;
-use App\ApiClient\PersonEarningStatus;
+use App\ApiClient\PersonEarningState;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
@@ -114,7 +114,7 @@ final readonly class RecordLinks
             $type === 'program' && $taskList === TaskListKey::Demand->value => 'programUnmetDemand',
             $type === 'program' && $taskList === TaskListKey::NeedsTeacher->value => 'programNeedsTeacher',
             $type === 'event' && $taskList === TaskListKey::NeedsTeacher->value => 'classNeedsTeacher',
-            $type === 'personEarning' && $item->personEarning?->status === PersonEarningStatus::Approved => 'personEarningApproved',
+            $type === 'personEarning' && $item->personEarning?->state === PersonEarningState::Approved => 'personEarningApproved',
             $type === 'reimbursementRequest' && $item->reimbursementRequest?->state === ReimbursementRequestState::Approved => 'reimbursementRequestOwed',
             default => $type,
         };

@@ -50,7 +50,7 @@ final class NoShowAppealLinkTokenTest extends TestCase
                     'id' => A::id('appeal'),
                     'etag' => '"rc59ae4fa42e66f91fc89ea1a356e3b40"', 'person' => A::personSummary('missing', 'Sample Missing'),
                     'registration' => ['id' => $this->registrationId, 'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'session' => ['id' => $sessionId, 'etag' => '"r32f9b16f70d7cb476336621fff51b3dc"', 'name' => 'Sample laser class'], 'endsOn' => $ended->format('Y-m-d')],
-                    'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null], 201),
+                    'state' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null], 201),
                 str_ends_with($path, '/sessions/'.$sessionId) => Http::response(C::session('missedEvent', 'Sample laser class', $ended)),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
