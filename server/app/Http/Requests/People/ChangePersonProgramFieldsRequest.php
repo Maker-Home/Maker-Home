@@ -29,6 +29,9 @@ use App\Support\People\ProfileFieldValueToSet;
 #[Describes('Values of the organization\'s fields, each field named once and each one the program lists. A field named twice, or one not in use, is refused with invalidArgument naming it, and nothing is set.', field: 'profileFields')]
 #[Describes('The key of a field in use.', field: 'profileFields.*.fieldKey')]
 #[Describes('The value in its field\'s type\'s form, as setPersonProfileFields takes it; null clears it. A value that does not fit the field\'s type is refused as invalidArgument naming it, and nothing is set.', field: 'profileFields.*.value')]
+#[Describes('The contact\'s name.', field: 'emergencyContact.name')]
+#[Describes('Their phone number.', field: 'emergencyContact.phone')]
+#[Describes('What this contact is to the person, in their own words.', field: 'emergencyContact.relationship')]
 final class ChangePersonProgramFieldsRequest extends ApiRequest
 {
     use PersonFields;

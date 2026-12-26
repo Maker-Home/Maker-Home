@@ -13,6 +13,24 @@ final readonly class PersonIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  MessageRecordList|null  $messages  The messages sent to the person, newest first, ten to a page, as listPersonMessages lists them.
+     * @param  PersonAgreementList|null  $agreements  Where the person stands in each agreement, by the title each stands at, fifty to a page, as listPersonAgreements lists them.
+     * @param  IdentityCheckList|null  $identityChecks  The identity checks recorded for the person, newest first, fifty to a page, as listIdentityChecks lists them.
+     * @param  AffiliationList|null  $affiliations  The person's affiliations for a lower price, ended ones included, newest first, fifty to a page, as listPersonAffiliations lists them.
+     * @param  AccessCardList|null  $accessCards  The person's access cards, newest first, unassigned ones included, fifty to a page, as listAccessCards lists them.
+     * @param  CertificationHoldingList|null  $certificationHoldings  The person's certifications the caller may see, revoked ones included, by the certification's name, fifty to a page, as listPersonCertificationHoldings lists them.
+     * @param  SignatureRequestList|null  $signatureRequests  The signature requests made for the person at onboarding, newest first, fifty to a page, as listPersonSignatureRequests lists them.
+     * @param  RecurringItemList|null  $recurringItems  The person's holdings of extra items and those they are billed for, ended ones included, the oldest first, fifty to a page, as listPersonRecurringItems lists them.
+     * @param  SignInSessionList|null  $signInSessions  The person's sign-in sessions, fifty to a page, as listSignInSessions lists them. Given only to a caller shown the person's private class.
+     * @param  PersonalTokenList|null  $personalTokens  The person's personal tokens, newest first, fifty to a page, as listPersonalTokens lists them. Given only to a caller shown the person's private class.
+     * @param  BadgeEnrollmentList|null  $badgeEnrollments  The person's phones enrolled for the badge, newest first, revoked ones included, fifty to a page, as listBadgeEnrollments lists them.
+     * @param  RegistrationList|null  $registrations  The person's registrations for sessions, canceled ones included, newest first, ten to a page, as listPersonRegistrations lists them.
+     * @param  PersonNoShowList|null  $noShows  The person's no-shows, the newest session first, fifty to a page, as listPersonNoShows lists them.
+     * @param  PersonNote|null  $note  The admins' note about the person, one object, as readPersonNote reads it.
+     * @param  ViolationList|null  $violations  The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them.
+     * @param  PersonRequirements|null  $requirements  What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, one object, as readPersonRequirements answers it naming no certification.
+     * @param  RegistrationBlockList|null  $registrationBlocks  The person's registration blocks, of every status, fifty to a page, as listRegistrationBlocks lists them with the person as its filter.
      */
     public function __construct(
         public ?MessageRecordList $messages,

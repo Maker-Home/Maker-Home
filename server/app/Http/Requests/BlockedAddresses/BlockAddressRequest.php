@@ -26,6 +26,7 @@ use Psr\Clock\ClockInterface;
 #[Describes('When the block lifts by itself, where it should: a moment later than now.', field: 'endsAt', checkedBeyondRules: true)]
 #[Describes('True to block a range that holds the caller\'s own address.', field: 'confirmOwnAddress')]
 #[Example(['range' => '203.0.113.0/24', 'reason' => 'A burst of refused sign-ins.'])]
+#[Describes('Why it is blocked, as the admin writes it.', field: 'reason')]
 final class BlockAddressRequest extends ApiRequest
 {
     /**

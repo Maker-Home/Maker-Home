@@ -23,6 +23,7 @@ use Illuminate\Validation\Rule;
 #[Describes('An ISO 4217 currency code: the invoice\'s own, or it is refused with currencyRefused.', field: 'amount.currency')]
 #[Example(['type' => 'waive', 'lineId' => 'Lm3Qx8Rt', 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The blade was already cracked.'])]
 #[PartOf('lineId', 'invoiceId')]
+#[Describes('Why, as the admin writes it.', field: 'reason')]
 final class CreateInvoiceAdjustmentRequest extends ApiRequest
 {
     /**

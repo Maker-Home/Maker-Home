@@ -16,6 +16,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether the lines in the class are taxed, with the taxes the class holds.', field: 'taxed')]
 #[Describes('On whose advice the class is set, such as the accountant who confirmed it. Required where it is taxed; left out, no advice is recorded.', field: 'advisedBy', checkedBeyondRules: true)]
 #[Example(['name' => 'Goods taken home', 'taxed' => true, 'advisedBy' => 'The accountant, by letter.'])]
+#[Describes('What the class is called.', field: 'name')]
 final class SetTaxClassRequest extends ApiRequest
 {
     /**

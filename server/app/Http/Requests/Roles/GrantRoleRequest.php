@@ -22,6 +22,7 @@ use App\Support\Contract\NamedInput;
 #[Describes('The one record the holding is limited to: the permissions of the role that may be limited to its type are given on that record alone, and nothing else of the role. Left out or null, the holding has no limit.', field: 'limit')]
 #[Describes('The id of the record of that type.', field: 'limit.recordId')]
 #[IdTypedBy('limit.recordId', 'limit.type')]
+#[Describes('The role given.', field: 'roleId')]
 final class GrantRoleRequest extends ApiRequest
 {
     use ReadsEnd;

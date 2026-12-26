@@ -11,6 +11,10 @@ final readonly class EmergencyContactInput
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string  $name  The contact's name.
+     * @param  string  $phone  Their phone number.
+     * @param  string|Omitted  $relationship  What this contact is to the person, in their own words.
      */
     public function __construct(
         public string $name,

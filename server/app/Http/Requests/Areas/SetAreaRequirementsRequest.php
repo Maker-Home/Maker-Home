@@ -27,6 +27,8 @@ use Illuminate\Validation\Validator;
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
 #[NamedInput('requirements.*', RequirementFields::SCHEMA)]
 #[Example(['certifications' => [['certificationId' => 'Sample0C', 'required' => true]], 'requirements' => [['type' => 'agreement', 'documentId' => 'Sample0A'], ['type' => 'identityCheck']]])]
+#[Describes('The certification.', field: 'certifications.*.certificationId')]
+#[Describes('Whether it is asked of everyone who comes in; false for one attached to the area, any of which counts.', field: 'certifications.*.required')]
 final class SetAreaRequirementsRequest extends ApiRequest
 {
     /**

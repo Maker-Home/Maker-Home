@@ -37,6 +37,15 @@ use App\Support\Purchases\PurchaseReplacement;
 #[Describes('A referral code the person was given, as typed or carried by a link, sent by anyone who joins, a person on record among them. It is kept with the purchase and never answered. It is never refused for its value, nothing says whether it belongs to anyone, and no join is blocked by it: once the join is paid, it is recorded as a referral of the member who holds it where every rule of a referral holds.', field: 'referralCode')]
 #[Example(['legalName' => 'Example Person', 'email' => 'person@example.org', 'dateOfBirth' => '1990-01-01'])]
 #[NotARecord('replacementFor.purchaseId', 'The earlier purchase of a caller not signed in, which the operation finds by its id and its secret together, so that a wrong secret and an id of none are answered alike.')]
+#[Describes('The postal address of the person who joins, where they give one.', field: 'postalAddress')]
+#[Describes('Who to call for the person who joins in an emergency, where they give one.', field: 'emergencyContact')]
+#[Describes('One to three lines.', field: 'postalAddress.lines')]
+#[Describes('The city or town.', field: 'postalAddress.city')]
+#[Describes('The state, county or province.', field: 'postalAddress.region')]
+#[Describes('The postal code.', field: 'postalAddress.postalCode')]
+#[Describes('The contact\'s name.', field: 'emergencyContact.name')]
+#[Describes('Their phone number.', field: 'emergencyContact.phone')]
+#[Describes('What this contact is to the person, in their own words.', field: 'emergencyContact.relationship')]
 final class StartMembershipPurchaseRequest extends ApiRequest
 {
     /** The fields only a visitor sends, each asked of them. */

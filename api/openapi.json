@@ -136647,12 +136647,14 @@
                                 "name": {
                                     "type": "string",
                                     "minLength": 1,
-                                    "maxLength": 200
+                                    "maxLength": 200,
+                                    "description": "The child's name, as one line."
                                 },
                                 "dateOfBirth": {
                                     "type": "string",
                                     "format": "date",
-                                    "minLength": 1
+                                    "minLength": 1,
+                                    "description": "The day the child was born: a day no later than today."
                                 }
                             }
                         },
@@ -137126,7 +137128,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/accessArea"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -137320,7 +137323,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/accessCard"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -137937,7 +137941,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/accountingBalanceLine"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -138040,7 +138045,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/accountingPayeeLine"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -138313,7 +138319,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/accountingPosting"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -138671,7 +138678,8 @@
                     "text": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 2000
+                        "maxLength": 2000,
+                        "description": "What the note says, as plain text."
                     }
                 }
             },
@@ -138733,7 +138741,8 @@
                         "type": "string",
                         "format": "uri",
                         "maxLength": 2000,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "The outside https URL every delivery is sent to."
                     },
                     "hooks": {
                         "type": "array",
@@ -138741,7 +138750,8 @@
                             "$ref": "#/components/schemas/hookName"
                         },
                         "minItems": 1,
-                        "maxItems": 200
+                        "maxItems": 200,
+                        "description": "The hooks it chooses, each once."
                     }
                 }
             },
@@ -139033,7 +139043,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/affiliation"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -139173,7 +139184,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/affiliationType"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -139566,7 +139578,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/announcement"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -141919,7 +141932,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/badgeEnrollment"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -142370,7 +142384,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/billerSwitch"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -142769,10 +142784,12 @@
                         "items": {
                             "$ref": "#/components/schemas/legacySubscription"
                         },
+                        "description": "Each subscription a payment company runs itself that pays or paid for a membership billed to them, an ended one included, the oldest first.",
                         "x-visibility": "money"
                     },
                     "included": {
                         "$ref": "#/components/schemas/billingAccountSummaryIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer. Given only by a read that sent `include`, and empty where none was given.",
                         "x-visibility": "money"
                     },
                     "includable": {
@@ -142781,6 +142798,7 @@
                             "$ref": "#/components/schemas/accountInclude"
                         },
                         "maxItems": 3,
+                        "description": "Every include this caller may be given for this account, asked for or not, one that waits among them. Given only by a read that sent `include`.",
                         "x-visibility": "money"
                     },
                     "includeWaiting": {
@@ -142789,6 +142807,7 @@
                             "$ref": "#/components/schemas/accountInclude"
                         },
                         "maxItems": 3,
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`.",
                         "x-visibility": "money"
                     }
                 }
@@ -142799,13 +142818,16 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "paymentMethods": {
-                        "$ref": "#/components/schemas/paymentsSavedMethodList"
+                        "$ref": "#/components/schemas/paymentsSavedMethodList",
+                        "description": "The payer's saved payment methods, ten to a page, as listPersonPaymentMethods lists them."
                     },
                     "invoices": {
-                        "$ref": "#/components/schemas/ledgerInvoiceList"
+                        "$ref": "#/components/schemas/ledgerInvoiceList",
+                        "description": "The invoices the payer pays, newest first, fifty to a page, as listPersonInvoices lists them."
                     },
                     "payments": {
-                        "$ref": "#/components/schemas/ledgerPaymentList"
+                        "$ref": "#/components/schemas/ledgerPaymentList",
+                        "description": "The payments the payer made, newest first, fifty to a page, as listPersonPayments lists them."
                     }
                 },
                 "examples": [
@@ -143562,7 +143584,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/billingRunEntry"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -143866,7 +143889,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/billingUpcomingRenewal"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -143954,7 +143978,8 @@
                     "reason": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 500
+                        "maxLength": 500,
+                        "description": "Why it is blocked, as the admin writes it."
                     },
                     "endsAt": {
                         "type": [
@@ -144501,7 +144526,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/broadcast"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -145485,21 +145511,24 @@
                         "x-readAlone": true
                     },
                     "included": {
-                        "$ref": "#/components/schemas/certificationIncluded"
+                        "$ref": "#/components/schemas/certificationIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given."
                     },
                     "includable": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/certificationInclude"
                         },
-                        "maxItems": 1
+                        "maxItems": 1,
+                        "description": "Every include this caller may be given for this certification, asked for or not, one that waits among them. Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/certificationInclude"
                         },
-                        "maxItems": 1
+                        "maxItems": 1,
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`."
                     }
                 }
             },
@@ -145646,7 +145675,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/certificationGrant"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -146025,7 +146055,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/certificationHolding"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -146191,7 +146222,8 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "holdings": {
-                        "$ref": "#/components/schemas/certificationHoldingList"
+                        "$ref": "#/components/schemas/certificationHoldingList",
+                        "description": "Who holds the certification, revoked holdings included, by the holder's name, fifty to a page, as listCertificationHoldings lists them with the certification as its filter."
                     }
                 },
                 "examples": [
@@ -146336,7 +146368,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/certification"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -147085,7 +147118,8 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What the client is called."
                     },
                     "redirectUris": {
                         "type": "array",
@@ -147098,7 +147132,8 @@
                             "minLength": 1
                         },
                         "minItems": 1,
-                        "maxItems": 20
+                        "maxItems": 20,
+                        "description": "The exact addresses the sign-in pages may send a person back to, sent whole."
                     }
                 }
             },
@@ -147322,7 +147357,8 @@
                             "null"
                         ],
                         "minimum": 30,
-                        "maximum": 31536000
+                        "maximum": 31536000,
+                        "description": "Its pace: how often, in seconds, the key is expected to call; null for no pace."
                     }
                 }
             },
@@ -147629,7 +147665,8 @@
                         "items": {
                             "$ref": "#/components/schemas/transportDestinationInput"
                         },
-                        "maxItems": 10
+                        "maxItems": 10,
+                        "description": "The destinations its short version is posted to, sent whole, at most ten: each a place at a message transport."
                     }
                 }
             },
@@ -147773,7 +147810,8 @@
                             "null"
                         ],
                         "maxLength": 40,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "Their phone number; null removes it."
                     },
                     "postalAddress": {
                         "oneOf": [
@@ -147783,7 +147821,8 @@
                             {
                                 "type": "null"
                             }
-                        ]
+                        ],
+                        "description": "Their postal address, sent whole; null removes it."
                     },
                     "emergencyContact": {
                         "oneOf": [
@@ -147793,7 +147832,8 @@
                             {
                                 "type": "null"
                             }
-                        ]
+                        ],
+                        "description": "Who to call for them in an emergency, sent whole; null removes it."
                     },
                     "dateOfBirth": {
                         "type": [
@@ -147843,10 +147883,12 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What the plan is called."
                     },
                     "price": {
-                        "$ref": "#/components/schemas/moneyInput"
+                        "$ref": "#/components/schemas/moneyInput",
+                        "description": "The amount of one term, in the organization's currency."
                     },
                     "term": {
                         "$ref": "#/components/schemas/planTerm"
@@ -147854,17 +147896,21 @@
                     "peopleCovered": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 50
+                        "maximum": 50,
+                        "description": "How many people the plan covers."
                     },
                     "gracePeriodSeconds": {
                         "type": "integer",
-                        "minimum": 0
+                        "minimum": 0,
+                        "description": "How long past the paid-through day a membership on the plan is in grace, in seconds."
                     },
                     "needsApproval": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Whether an admin approves a membership on the plan before it starts."
                     },
                     "publicCanBuy": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Whether the public can buy it; where false, only admins assign it."
                     },
                     "description": {
                         "type": [
@@ -148334,7 +148380,8 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What people call the role."
                     },
                     "permissions": {
                         "type": "array",
@@ -148738,10 +148785,12 @@
                             "pattern": "^[A-Za-z0-9]{8}$",
                             "minLength": 1
                         },
-                        "maxItems": 50
+                        "maxItems": 50,
+                        "description": "The roles it is given to, sent whole."
                     },
                     "posting": {
-                        "$ref": "#/components/schemas/taskListPostingInput"
+                        "$ref": "#/components/schemas/taskListPostingInput",
+                        "description": "Whether and where it posts to an admin channel."
                     }
                 }
             },
@@ -148922,7 +148971,8 @@
                         "type": "string",
                         "format": "uri",
                         "maxLength": 2000,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "The outside https URL every delivery is sent to from now; a new address gives a new signing secret."
                     },
                     "hooks": {
                         "type": "array",
@@ -148930,7 +148980,8 @@
                             "$ref": "#/components/schemas/hookName"
                         },
                         "minItems": 1,
-                        "maxItems": 200
+                        "maxItems": 200,
+                        "description": "The hooks it chooses, each once, sent whole."
                     }
                 }
             },
@@ -149174,7 +149225,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/chatTransport"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -150287,7 +150339,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/checkoutsPlugin"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -151942,7 +151995,8 @@
                         "description": "The type of invoice line it applies to; left out or null for any type but a donation and a line that gives money back, which no code applies to and none is made for.\n\n- `membershipTerm`: A term of a membership (MEM-3).\n- `itemTerm`: A term of an extra service (SVC-3).\n- `classSeat`: A seat in a session.\n- `materialsFee`: The materials of a session.\n- `fee`: Any other fee, raised by hand.\n- `planChangeCharge`: What the new plan costs for the rest of the term when a plan changes (PAY-38, PAY-43)."
                     },
                     "amountOff": {
-                        "$ref": "#/components/schemas/moneyInput"
+                        "$ref": "#/components/schemas/moneyInput",
+                        "description": "The amount it takes off, in the organization's currency, where it takes an amount and not a share."
                     },
                     "shareOffMillionths": {
                         "type": "integer",
@@ -152162,7 +152216,8 @@
                     "reason": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 500
+                        "maxLength": 500,
+                        "description": "Why, as the admin writes it."
                     }
                 }
             },
@@ -152491,7 +152546,8 @@
                         ],
                         "format": "email",
                         "maxLength": 254,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "The email address for the person's messages. Left out for none."
                     },
                     "phone": {
                         "type": [
@@ -152499,7 +152555,8 @@
                             "null"
                         ],
                         "maxLength": 40,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "Their phone number. Left out for none."
                     },
                     "postalAddress": {
                         "oneOf": [
@@ -152509,7 +152566,8 @@
                             {
                                 "type": "null"
                             }
-                        ]
+                        ],
+                        "description": "Their postal address. Left out for none."
                     },
                     "emergencyContact": {
                         "oneOf": [
@@ -152519,7 +152577,8 @@
                             {
                                 "type": "null"
                             }
-                        ]
+                        ],
+                        "description": "Who to call for them in an emergency. Left out for none."
                     },
                     "dateOfBirth": {
                         "type": [
@@ -152626,10 +152685,12 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What the plan is called."
                     },
                     "price": {
-                        "$ref": "#/components/schemas/moneyInput"
+                        "$ref": "#/components/schemas/moneyInput",
+                        "description": "The amount of one term, in the organization's currency."
                     },
                     "term": {
                         "$ref": "#/components/schemas/planTerm"
@@ -152637,17 +152698,21 @@
                     "peopleCovered": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 50
+                        "maximum": 50,
+                        "description": "How many people the plan covers."
                     },
                     "gracePeriodSeconds": {
                         "type": "integer",
-                        "minimum": 0
+                        "minimum": 0,
+                        "description": "How long past the paid-through day a membership on the plan is in grace, in seconds."
                     },
                     "needsApproval": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Whether an admin approves a membership on the plan before it starts."
                     },
                     "publicCanBuy": {
-                        "type": "boolean"
+                        "type": "boolean",
+                        "description": "Whether the public can buy it; where false, only admins assign it."
                     },
                     "description": {
                         "type": [
@@ -153167,7 +153232,8 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What people call the role."
                     },
                     "permissions": {
                         "type": "array",
@@ -154466,6 +154532,7 @@
                     },
                     "included": {
                         "$ref": "#/components/schemas/currentTokenIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.",
                         "x-visibility": "private"
                     },
                     "includable": {
@@ -154474,6 +154541,7 @@
                             "$ref": "#/components/schemas/currentTokenInclude"
                         },
                         "maxItems": 1,
+                        "description": "Every include this caller may be given for this token, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.",
                         "x-visibility": "private"
                     },
                     "includeWaiting": {
@@ -154482,6 +154550,7 @@
                             "$ref": "#/components/schemas/currentTokenInclude"
                         },
                         "maxItems": 1,
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25, SEC-59). Given only by a read that sent `include`.",
                         "x-visibility": "private"
                     }
                 }
@@ -154499,7 +154568,8 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "appData": {
-                        "$ref": "#/components/schemas/appData"
+                        "$ref": "#/components/schemas/appData",
+                        "description": "What the calling app keeps about the person, as readAppData answers it for that app, given only to a token issued through an app."
                     }
                 },
                 "examples": [
@@ -154977,7 +155047,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/directorySync"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -155116,7 +155187,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/directorySyncTransport"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -155259,7 +155331,8 @@
                         "type": [
                             "string",
                             "null"
-                        ]
+                        ],
+                        "description": "The id of the one person who may use it; null for anyone."
                     },
                     "usesAllowed": {
                         "type": [
@@ -155276,7 +155349,8 @@
                         "description": "How many uses one person has; null for no limit."
                     },
                     "uses": {
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "How many times it is used: the uses claimed by orders, less those released and those of an order that is not live."
                     },
                     "startsOn": {
                         "type": "string",
@@ -155955,21 +156029,24 @@
                         "x-readAlone": true
                     },
                     "included": {
-                        "$ref": "#/components/schemas/documentIncluded"
+                        "$ref": "#/components/schemas/documentIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given."
                     },
                     "includable": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/documentInclude"
                         },
-                        "maxItems": 1
+                        "maxItems": 1,
+                        "description": "Every include this caller may be given for this document, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/documentInclude"
                         },
-                        "maxItems": 1
+                        "maxItems": 1,
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`."
                     }
                 }
             },
@@ -156083,7 +156160,8 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "versions": {
-                        "$ref": "#/components/schemas/documentVersionList"
+                        "$ref": "#/components/schemas/documentVersionList",
+                        "description": "Its versions, the first first, fifty to a page, as listDocumentVersions lists them. Given to a caller who reads them: anyone for a document that must be signed."
                     }
                 },
                 "examples": [
@@ -156141,7 +156219,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/document"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -156932,17 +157011,20 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 200
+                        "maxLength": 200,
+                        "description": "The contact's name."
                     },
                     "phone": {
                         "type": "string",
                         "minLength": 3,
-                        "maxLength": 40
+                        "maxLength": 40,
+                        "description": "Their phone number."
                     },
                     "relationship": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "What this contact is to the person, in their own words."
                     }
                 }
             },
@@ -157010,7 +157092,8 @@
                     "reason": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 2000
+                        "maxLength": 2000,
+                        "description": "Why it ends early, as the admin writes it."
                     },
                     "endsOn": {
                         "type": [
@@ -158222,7 +158305,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/freeMonthGrant"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -158465,7 +158549,8 @@
                     "roleId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9]{8}$",
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "The role given."
                     },
                     "endsAt": {
                         "type": [
@@ -160470,7 +160555,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/identityCheck"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -160786,7 +160872,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/importRun"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -162029,21 +162116,24 @@
                         ]
                     },
                     "included": {
-                        "$ref": "#/components/schemas/itemIncluded"
+                        "$ref": "#/components/schemas/itemIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given."
                     },
                     "includable": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/itemInclude"
                         },
-                        "maxItems": 2
+                        "maxItems": 2,
+                        "description": "Every include this caller may be given for this item, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/itemInclude"
                         },
-                        "maxItems": 2
+                        "maxItems": 2,
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`."
                     }
                 }
             },
@@ -162061,10 +162151,12 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "units": {
-                        "$ref": "#/components/schemas/itemUnitList"
+                        "$ref": "#/components/schemas/itemUnitList",
+                        "description": "The item's numbered units, retired ones included, the oldest first, fifty to a page, as listItemUnits lists them."
                     },
                     "waitlistEntries": {
-                        "$ref": "#/components/schemas/itemWaitlistEntryList"
+                        "$ref": "#/components/schemas/itemWaitlistEntryList",
+                        "description": "The entries on the item's waitlist, in line order, every state, two hundred to a page, as listItemWaitlistEntries lists them."
                     }
                 },
                 "examples": [
@@ -164159,11 +164251,13 @@
                     },
                     "creditApplied": {
                         "$ref": "#/components/schemas/money",
+                        "description": "What of the payer's credit would come off paying it with the saved method now: the least of the credit they may spend and what the lines that would be charged owe. Read alone; null in a row.",
                         "x-visibility": "money",
                         "x-readAlone": true
                     },
                     "amountDue": {
                         "$ref": "#/components/schemas/money",
+                        "description": "What the payer's saved method would be charged for it now, the credit taken off, which payInvoiceWithSavedMethod is sent as expectedTotal. Read alone; null in a row.",
                         "x-visibility": "money",
                         "x-readAlone": true
                     }
@@ -164366,7 +164460,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ledgerInvoice"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -165131,7 +165226,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ledgerPayment"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -165552,7 +165648,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ledgerPayoutOrder"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -166149,7 +166246,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/legacySubscriptionComparison"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -166466,7 +166564,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/legacySubscription"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -166635,7 +166734,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/legacySubscriptionReport"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -167437,7 +167537,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/mailingListMember"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -167607,7 +167708,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/mailingListPeopleSet"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -167919,7 +168021,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/mailingListView"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -167993,7 +168096,8 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What the key is called."
                     },
                     "permissions": {
                         "type": "array",
@@ -168002,7 +168106,8 @@
                             "$ref": "#/components/schemas/permissionKey"
                         },
                         "minItems": 1,
-                        "maxItems": 100
+                        "maxItems": 100,
+                        "description": "The permissions it is given, each once: only those the caller holds."
                     },
                     "expiresAt": {
                         "type": [
@@ -168019,7 +168124,8 @@
                             "null"
                         ],
                         "minimum": 30,
-                        "maximum": 31536000
+                        "maximum": 31536000,
+                        "description": "Its pace: how often, in seconds, the key is expected to call. Left out for no pace."
                     },
                     "clientId": {
                         "type": "string",
@@ -168874,7 +168980,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/membership"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -169550,7 +169657,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/messageDestination"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -169803,7 +169911,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/messageRecord"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -169982,7 +170091,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/messageTransport"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -171169,7 +171279,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/notification"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -171291,7 +171402,8 @@
                     "body": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 20000
+                        "maxLength": 20000,
+                        "description": "The body an email is made from."
                     }
                 }
             },
@@ -171556,7 +171668,8 @@
                     "body": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 20000
+                        "maxLength": 20000,
+                        "description": "The body a chat message is made from."
                     }
                 }
             },
@@ -172954,7 +173067,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/paymentReportsDispute"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -173400,7 +173514,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/paymentReportsRefundOrder"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -173770,7 +173885,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/paymentsCharge"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -174235,7 +174351,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/paymentsSavedMethod"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -176683,55 +176800,72 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "messages": {
-                        "$ref": "#/components/schemas/messageRecordList"
+                        "$ref": "#/components/schemas/messageRecordList",
+                        "description": "The messages sent to the person, newest first, ten to a page, as listPersonMessages lists them."
                     },
                     "agreements": {
-                        "$ref": "#/components/schemas/personAgreementList"
+                        "$ref": "#/components/schemas/personAgreementList",
+                        "description": "Where the person stands in each agreement, by the title each stands at, fifty to a page, as listPersonAgreements lists them."
                     },
                     "identityChecks": {
-                        "$ref": "#/components/schemas/identityCheckList"
+                        "$ref": "#/components/schemas/identityCheckList",
+                        "description": "The identity checks recorded for the person, newest first, fifty to a page, as listIdentityChecks lists them."
                     },
                     "affiliations": {
-                        "$ref": "#/components/schemas/affiliationList"
+                        "$ref": "#/components/schemas/affiliationList",
+                        "description": "The person's affiliations for a lower price, ended ones included, newest first, fifty to a page, as listPersonAffiliations lists them."
                     },
                     "accessCards": {
-                        "$ref": "#/components/schemas/accessCardList"
+                        "$ref": "#/components/schemas/accessCardList",
+                        "description": "The person's access cards, newest first, unassigned ones included, fifty to a page, as listAccessCards lists them."
                     },
                     "certificationHoldings": {
-                        "$ref": "#/components/schemas/certificationHoldingList"
+                        "$ref": "#/components/schemas/certificationHoldingList",
+                        "description": "The person's certifications the caller may see, revoked ones included, by the certification's name, fifty to a page, as listPersonCertificationHoldings lists them."
                     },
                     "signatureRequests": {
-                        "$ref": "#/components/schemas/signatureRequestList"
+                        "$ref": "#/components/schemas/signatureRequestList",
+                        "description": "The signature requests made for the person at onboarding, newest first, fifty to a page, as listPersonSignatureRequests lists them."
                     },
                     "recurringItems": {
-                        "$ref": "#/components/schemas/recurringItemList"
+                        "$ref": "#/components/schemas/recurringItemList",
+                        "description": "The person's holdings of extra items and those they are billed for, ended ones included, the oldest first, fifty to a page, as listPersonRecurringItems lists them."
                     },
                     "signInSessions": {
-                        "$ref": "#/components/schemas/signInSessionList"
+                        "$ref": "#/components/schemas/signInSessionList",
+                        "description": "The person's sign-in sessions, fifty to a page, as listSignInSessions lists them. Given only to a caller shown the person's private class."
                     },
                     "personalTokens": {
-                        "$ref": "#/components/schemas/personalTokenList"
+                        "$ref": "#/components/schemas/personalTokenList",
+                        "description": "The person's personal tokens, newest first, fifty to a page, as listPersonalTokens lists them. Given only to a caller shown the person's private class."
                     },
                     "badgeEnrollments": {
-                        "$ref": "#/components/schemas/badgeEnrollmentList"
+                        "$ref": "#/components/schemas/badgeEnrollmentList",
+                        "description": "The person's phones enrolled for the badge, newest first, revoked ones included, fifty to a page, as listBadgeEnrollments lists them."
                     },
                     "registrations": {
-                        "$ref": "#/components/schemas/registrationList"
+                        "$ref": "#/components/schemas/registrationList",
+                        "description": "The person's registrations for sessions, canceled ones included, newest first, ten to a page, as listPersonRegistrations lists them."
                     },
                     "noShows": {
-                        "$ref": "#/components/schemas/personNoShowList"
+                        "$ref": "#/components/schemas/personNoShowList",
+                        "description": "The person's no-shows, the newest session first, fifty to a page, as listPersonNoShows lists them."
                     },
                     "note": {
-                        "$ref": "#/components/schemas/personNote"
+                        "$ref": "#/components/schemas/personNote",
+                        "description": "The admins' note about the person, one object, as readPersonNote reads it."
                     },
                     "violations": {
-                        "$ref": "#/components/schemas/violationList"
+                        "$ref": "#/components/schemas/violationList",
+                        "description": "The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them."
                     },
                     "requirements": {
-                        "$ref": "#/components/schemas/personRequirements"
+                        "$ref": "#/components/schemas/personRequirements",
+                        "description": "What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, one object, as readPersonRequirements answers it naming no certification."
                     },
                     "registrationBlocks": {
-                        "$ref": "#/components/schemas/registrationBlockList"
+                        "$ref": "#/components/schemas/registrationBlockList",
+                        "description": "The person's registration blocks, of every status, fifty to a page, as listRegistrationBlocks lists them with the person as its filter."
                     }
                 },
                 "examples": [
@@ -177769,7 +177903,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/person"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -178086,7 +178221,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/personNoShow"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -178564,7 +178700,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/personPaymentDue"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -179978,7 +180115,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/plan"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -181665,7 +181803,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/pluginSettingChoice"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -182263,22 +182402,26 @@
                             "minLength": 1
                         },
                         "minItems": 1,
-                        "maxItems": 3
+                        "maxItems": 3,
+                        "description": "One to three lines."
                     },
                     "city": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "The city or town."
                     },
                     "region": {
                         "type": "string",
                         "maxLength": 100,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "The state, county or province."
                     },
                     "postalCode": {
                         "type": "string",
                         "maxLength": 20,
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "The postal code."
                     },
                     "country": {
                         "type": "string",
@@ -184198,21 +184341,24 @@
                         "description": "How many seconds before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesSecondsBefore."
                     },
                     "included": {
-                        "$ref": "#/components/schemas/programIncluded"
+                        "$ref": "#/components/schemas/programIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given."
                     },
                     "includable": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/programInclude"
                         },
-                        "maxItems": 2
+                        "maxItems": 2,
+                        "description": "Every include this caller may be given for this program, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/programInclude"
                         },
-                        "maxItems": 2
+                        "maxItems": 2,
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`."
                     }
                 }
             },
@@ -184335,10 +184481,12 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "sessions": {
-                        "$ref": "#/components/schemas/sessionList"
+                        "$ref": "#/components/schemas/sessionList",
+                        "description": "The program's coming sessions, from today, the soonest first, twenty to a page, as listProgramSessions lists them."
                     },
                     "directorySyncs": {
-                        "$ref": "#/components/schemas/directorySyncList"
+                        "$ref": "#/components/schemas/directorySyncList",
+                        "description": "The chat channels synced with the people who completed the program, by the channel's name, fifty to a page, as listDirectorySyncs lists them with the set completedProgram and the program as its filters."
                     }
                 },
                 "examples": [
@@ -185038,7 +185186,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/programInstructor"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -186642,7 +186791,8 @@
                         "description": "The id of the thing, such as a plan the public can buy, for a type priced by what it is. A type whose amount is the payer's, such as a donation, takes amount instead."
                     },
                     "amount": {
-                        "$ref": "#/components/schemas/moneyInput"
+                        "$ref": "#/components/schemas/moneyInput",
+                        "description": "The amount the giver chooses, for a donation whose amount is chosen."
                     },
                     "items": {
                         "type": "array",
@@ -186681,7 +186831,8 @@
                                             "minLength": 1,
                                             "description": "An ISO 4217 currency code."
                                         }
-                                    }
+                                    },
+                                    "description": "The amount the giver chooses, for a donation whose amount is chosen."
                                 },
                                 "quantity": {
                                     "type": "integer",
@@ -186797,7 +186948,8 @@
                                             "minLength": 1,
                                             "description": "An ISO 4217 currency code: the organization's own, or the invoice is refused with currencyRefused."
                                         }
-                                    }
+                                    },
+                                    "description": "The amount of the line before tax."
                                 }
                             }
                         },
@@ -187681,6 +187833,7 @@
                         "items": {
                             "$ref": "#/components/schemas/recoveryCaseLine"
                         },
+                        "description": "Its lines, in the order they were added. Given by the read alone. Derived.",
                         "x-visibility": "money",
                         "x-readAlone": true
                     },
@@ -187689,6 +187842,7 @@
                         "items": {
                             "$ref": "#/components/schemas/recoveryCaseCharge"
                         },
+                        "description": "The charge that failed and every charge since that pays its lines, the oldest first. Given by the read alone. Derived.",
                         "x-visibility": "money",
                         "x-readAlone": true
                     },
@@ -187789,6 +187943,7 @@
                     },
                     "included": {
                         "$ref": "#/components/schemas/recoveryCaseDetailIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.",
                         "x-visibility": "money"
                     },
                     "includable": {
@@ -187797,6 +187952,7 @@
                             "$ref": "#/components/schemas/recoveryCaseInclude"
                         },
                         "maxItems": 2,
+                        "description": "Every include this caller may be given for this case, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.",
                         "x-visibility": "money"
                     },
                     "includeWaiting": {
@@ -187805,6 +187961,7 @@
                             "$ref": "#/components/schemas/recoveryCaseInclude"
                         },
                         "maxItems": 2,
+                        "description": "The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.",
                         "x-visibility": "money"
                     }
                 }
@@ -187815,10 +187972,12 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "messages": {
-                        "$ref": "#/components/schemas/messageRecordList"
+                        "$ref": "#/components/schemas/messageRecordList",
+                        "description": "The messages sent about the case, newest first, 25 to a page, as listRecoveryCaseMessages lists them."
                     },
                     "notes": {
-                        "$ref": "#/components/schemas/recoveryCaseNoteList"
+                        "$ref": "#/components/schemas/recoveryCaseNoteList",
+                        "description": "The notes admins wrote on the case, newest first, 25 to a page, as listRecoveryCaseNotes lists them."
                     }
                 },
                 "examples": [
@@ -187905,7 +188064,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/recoveryCaseDetail"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -188254,7 +188414,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/recoveryCaseNote"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -188700,7 +188861,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/recurringItem"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -189170,7 +189332,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/reference"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -189441,7 +189604,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/referral"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -189684,6 +189848,7 @@
                 "properties": {
                     "error": {
                         "type": "object",
+                        "description": "What was refused: its code, its words for a person and for a developer, and the fields it names.",
                         "additionalProperties": false,
                         "required": [
                             "code",
@@ -190124,7 +190289,8 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What the client is called."
                     },
                     "redirectUris": {
                         "type": "array",
@@ -190137,7 +190303,8 @@
                             "minLength": 1
                         },
                         "minItems": 1,
-                        "maxItems": 20
+                        "maxItems": 20,
+                        "description": "The exact addresses the sign-in pages may send a person back to."
                     }
                 }
             },
@@ -191960,7 +192127,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/registrationBlock"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -192398,7 +192566,8 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "messages": {
-                        "$ref": "#/components/schemas/registrationMessageList"
+                        "$ref": "#/components/schemas/registrationMessageList",
+                        "description": "The messages about the registration, newest first, 10 to a page, as listRegistrationMessages lists them."
                     }
                 },
                 "examples": [
@@ -192948,7 +193117,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/registrationMessage"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -195579,7 +195749,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/report"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -197503,7 +197674,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/rosterType"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -198677,7 +198849,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/searchGroupResults"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -200580,21 +200753,24 @@
                         "description": "When check-in at it opens, and its instructor's Start class is taken, without a word: its start less the setting sessionEarlyCheckInMinutes, the moment a check-in too early names as `opensAt` (EVT-9). Given with every answer."
                     },
                     "included": {
-                        "$ref": "#/components/schemas/sessionIncluded"
+                        "$ref": "#/components/schemas/sessionIncluded",
+                        "description": "Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given."
                     },
                     "includable": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionInclude"
                         },
-                        "maxItems": 8
+                        "maxItems": 8,
+                        "description": "Every include this caller may be given for this session, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`."
                     },
                     "includeWaiting": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionInclude"
                         },
-                        "maxItems": 8
+                        "maxItems": 8,
+                        "description": "The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25, SEC-59). Given only by a read that sent `include`."
                     }
                 }
             },
@@ -201223,28 +201399,36 @@
                 "description": "What the read gave for the includes named, each under its name: given only by a read that sent include.",
                 "properties": {
                     "registrations": {
-                        "$ref": "#/components/schemas/registrantList"
+                        "$ref": "#/components/schemas/registrantList",
+                        "description": "Who is registered for the session, the first registered first, canceled ones included, fifty to a page, as listSessionRegistrations lists them."
                     },
                     "timeEntries": {
-                        "$ref": "#/components/schemas/timeEntryList"
+                        "$ref": "#/components/schemas/timeEntryList",
+                        "description": "When each instructor of the session was to start and end it and when they did, ten to a page, as listSessionTimeEntries lists them: an instructor of it is given their own alone."
                     },
                     "walkInCodes": {
-                        "$ref": "#/components/schemas/walkInCodeList"
+                        "$ref": "#/components/schemas/walkInCodeList",
+                        "description": "The session's walk-in codes, newest first, ten to a page, as listWalkInCodes lists them."
                     },
                     "signatureRequests": {
-                        "$ref": "#/components/schemas/signatureRequestList"
+                        "$ref": "#/components/schemas/signatureRequestList",
+                        "description": "The session's signature requests, newest first, fifty to a page, as listSessionSignatureRequests lists them."
                     },
                     "purchases": {
-                        "$ref": "#/components/schemas/purchaseList"
+                        "$ref": "#/components/schemas/purchaseList",
+                        "description": "The open purchases holding seats at the session, fifty to a page, as listSessionPurchases lists them."
                     },
                     "waitlistEntries": {
-                        "$ref": "#/components/schemas/waitlistEntryList"
+                        "$ref": "#/components/schemas/waitlistEntryList",
+                        "description": "The places on the session's waitlist, by joining, in every state, a hundred to a page, as listSessionWaitlistEntries lists them."
                     },
                     "checkInTablets": {
-                        "$ref": "#/components/schemas/checkInTabletList"
+                        "$ref": "#/components/schemas/checkInTabletList",
+                        "description": "The check-in tablets the session's page may point at it, by name, two hundred to a page, as listSessionCheckInTablets lists them."
                     },
                     "accessRecords": {
-                        "$ref": "#/components/schemas/accessRecordList"
+                        "$ref": "#/components/schemas/accessRecordList",
+                        "description": "The session's access record, newest first, twenty-five to a page, as listSessionAccessRecords lists it: it asks a recent reauthentication."
                     }
                 },
                 "examples": [
@@ -203685,7 +203869,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionRequestMessage"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -203908,6 +204093,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionReviewPicture"
                         },
+                        "description": "The pictures the person took at the session and added to it, the newest first, at most five, each with when an admin approved it for the program's page; empty where it has none. Shown with the permission to see its pictures, which its own person and its link hold.",
                         "x-shownWith": [
                             "events.sessionReviewPicture.view",
                             "events.sessionReviewPicture.mine.view"
@@ -204032,7 +204218,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/sessionReview"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -205245,10 +205432,12 @@
                                 "certificationId": {
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9]{8}$",
-                                    "minLength": 1
+                                    "minLength": 1,
+                                    "description": "The certification."
                                 },
                                 "required": {
-                                    "type": "boolean"
+                                    "type": "boolean",
+                                    "description": "Whether it is asked of everyone who comes in; false for one attached to the area, any of which counts."
                                 }
                             }
                         },
@@ -206507,7 +206696,8 @@
                     "name": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 100
+                        "maxLength": 100,
+                        "description": "What the class is called."
                     },
                     "taxed": {
                         "type": "boolean",
@@ -207187,7 +207377,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/shadowCharge"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -208508,7 +208699,8 @@
                             {
                                 "type": "null"
                             }
-                        ]
+                        ],
+                        "description": "The postal address of the person who joins, where they give one."
                     },
                     "emergencyContact": {
                         "oneOf": [
@@ -208518,7 +208710,8 @@
                             {
                                 "type": "null"
                             }
-                        ]
+                        ],
+                        "description": "Who to call for the person who joins in an emergency, where they give one."
                     },
                     "dateOfBirth": {
                         "type": [
@@ -208642,12 +208835,14 @@
                                 "name": {
                                     "type": "string",
                                     "minLength": 1,
-                                    "maxLength": 200
+                                    "maxLength": 200,
+                                    "description": "The child's name, as one line."
                                 },
                                 "dateOfBirth": {
                                     "type": "string",
                                     "format": "date",
-                                    "minLength": 1
+                                    "minLength": 1,
+                                    "description": "The day the child was born: a day no later than today."
                                 }
                             }
                         },
@@ -208856,7 +209051,8 @@
                     "reason": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 2000
+                        "maxLength": 2000,
+                        "description": "Why the person is suspended, as the admin writes it."
                     }
                 }
             },
@@ -209920,7 +210116,8 @@
                         "items": {
                             "$ref": "#/components/schemas/transportDestinationInput"
                         },
-                        "maxItems": 10
+                        "maxItems": 10,
+                        "description": "The destinations it posts to, sent whole, at most ten: each a place at a message transport."
                     }
                 }
             },
@@ -212237,7 +212434,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/tool"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -213042,7 +213240,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/unplacedRecord"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -213505,7 +213704,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/violation"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [
@@ -213826,7 +214026,8 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/violationType"
-                        }
+                        },
+                        "description": "The rows of this page, in the list's order."
                     },
                     "nextCursor": {
                         "type": [

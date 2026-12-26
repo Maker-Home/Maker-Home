@@ -35,8 +35,9 @@ final readonly class Item
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  list<ItemIncludedUnit>|null  $includedUnits  The units of it included without charge, each with what they are included with, in the order the rows were made, only those offered; empty where none are. Given only to a caller who may manage items.
      * @param  ItemUnitsByState|null  $unitsByState  How many of its units stand in each state today, retired ones included (SVC-14); null for an item that hands out no numbered units. Given only to a caller who may list its units.
-     * @param  list<ItemInclude|string>|null  $includable
-     * @param  list<ItemInclude|string>|null  $includeWaiting
+     * @param  ItemIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<ItemInclude|string>|null  $includable  Every include this caller may be given for this item, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<ItemInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

@@ -31,8 +31,10 @@ final readonly class DiscountCode
      * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any type but a donation.
      * @param  ?Money  $amountOff  The amount it takes off; null where it takes a share.
      * @param  ?int  $shareOffMillionths  The share it takes off, in millionths; null where it takes an amount.
+     * @param  ?string  $forPersonId  The id of the one person who may use it; null for anyone.
      * @param  ?int  $usesAllowed  How many uses it has in all; null for no limit.
      * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
+     * @param  int  $uses  How many times it is used: the uses claimed by orders, less those released and those of an order that is not live.
      * @param  string  $startsOn  The first day it may be used, in the organization's time zone.
      * @param  ?string  $endsOn  The last day it may be used; null for no end.
      * @param  ?\DateTimeInterface  $endedAt  When it was ended at once, after which it is never usable; null for a code not ended.

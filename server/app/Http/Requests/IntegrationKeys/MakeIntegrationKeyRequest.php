@@ -33,6 +33,9 @@ use Psr\Clock\ClockInterface;
 #[Describes(AllowedNetworksFields::BUILDING_WORDS, field: AllowedNetworksFields::FIELD.'.buildingNetwork')]
 #[Describes(AllowedNetworksFields::RANGES_WORDS, field: AllowedNetworksFields::FIELD.'.ranges', checkedBeyondRules: true)]
 #[Example(['name' => 'Frontend key', 'permissions' => ['system.callerAddress.state']])]
+#[Describes('What the key is called.', field: 'name')]
+#[Describes('The permissions it is given, each once: only those the caller holds.', field: 'permissions')]
+#[Describes('Its pace: how often, in seconds, the key is expected to call. Left out for no pace.', field: 'heartbeatIntervalSeconds')]
 final class MakeIntegrationKeyRequest extends ApiRequest
 {
     /** The shape of a client's public id. */

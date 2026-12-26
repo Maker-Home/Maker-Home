@@ -12,7 +12,7 @@ final readonly class TaskListPostingInput
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<TransportDestinationInput>  $destinations
+     * @param  list<TransportDestinationInput>  $destinations  The destinations it posts to, sent whole, at most ten: each a place at a message transport.
      */
     public function __construct(
         public PostingMode $mode,

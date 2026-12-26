@@ -13,6 +13,9 @@ final readonly class ItemIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  ItemUnitList|null  $units  The item's numbered units, retired ones included, the oldest first, fifty to a page, as listItemUnits lists them.
+     * @param  ItemWaitlistEntryList|null  $waitlistEntries  The entries on the item's waitlist, in line order, every state, two hundred to a page, as listItemWaitlistEntries lists them.
      */
     public function __construct(
         public ?ItemUnitList $units,

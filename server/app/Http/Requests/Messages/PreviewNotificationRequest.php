@@ -23,6 +23,8 @@ use Illuminate\Validation\Rule;
 #[Describes('A long version not yet saved, to preview in place of the saved one; sent only when the long version is previewed.', field: 'longVersion')]
 #[Describes('The subject line, which is not blank.', field: 'longVersion.subject')]
 #[Describes('A short version not yet saved, to preview in place of the saved one; sent only when the short version is previewed.', field: 'shortVersion')]
+#[Describes('The body an email is made from.', field: 'longVersion.body')]
+#[Describes('The body a chat message is made from.', field: 'shortVersion.body')]
 final class PreviewNotificationRequest extends ApiRequest
 {
     use ReadsWording;

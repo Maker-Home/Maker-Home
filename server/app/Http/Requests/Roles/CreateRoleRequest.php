@@ -15,6 +15,7 @@ use App\Support\Permissions\RoleDefinition;
 #[Describes('The permissions the role holds, the whole list, each for every record. A permission that is built in, which only a relationship or good standing gives, is refused. A role that holds the global admin permission lists beside it only the two marks of a frontend\'s key.', field: 'permissions', checkedBeyondRules: true)]
 #[Describes('The ids of the certifications the role needs, set whole: a holding of the role counts only while each counts for its holder. A role that carries the global admin permission keeps working past a lapse. A certification deleted or never made is refused.', field: 'needsCertifications')]
 #[Example(['name' => 'Role A', 'permissions' => ['members.person.view', 'members.person.edit', 'members.person.changeSignInAddress']])]
+#[Describes('What people call the role.', field: 'name')]
 final class CreateRoleRequest extends ApiRequest
 {
     use ReadsRole;

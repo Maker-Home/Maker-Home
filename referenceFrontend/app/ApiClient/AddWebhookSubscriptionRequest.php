@@ -12,7 +12,8 @@ final readonly class AddWebhookSubscriptionRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<HookName>  $hooks
+     * @param  string  $url  The outside https URL every delivery is sent to.
+     * @param  list<HookName>  $hooks  The hooks it chooses, each once.
      */
     public function __construct(
         public string $url,

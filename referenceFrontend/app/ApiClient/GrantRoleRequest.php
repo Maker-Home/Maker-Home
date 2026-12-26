@@ -12,6 +12,7 @@ final readonly class GrantRoleRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $roleId  The role given.
      * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the role ends by itself, where it is given for a time: a moment later than now.
      * @param  RoleGrantLimitInput|null|Omitted  $limit  The one record the holding is limited to: the permissions of the role that may be limited to its type are given on that record alone, and nothing else of the role. Left out or null, the holding has no limit.
      */

@@ -11,6 +11,8 @@ final readonly class SuspendPersonRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string  $reason  Why the person is suspended, as the admin writes it.
      */
     public function __construct(
         public string $reason,

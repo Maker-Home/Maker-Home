@@ -96,7 +96,8 @@ final class IncludesContractTest extends TestCase
             'violations' => ['$ref' => '#/components/schemas/violationList'],
             'requirements' => ['$ref' => '#/components/schemas/personRequirements'],
             'registrationBlocks' => ['$ref' => '#/components/schemas/registrationBlockList'],
-        ], $schemas['personIncluded']['properties'] ?? null, 'Each is its list\'s own answer, or the note\'s own.');
+        ], self::references((array) ($schemas['personIncluded']['properties'] ?? null)), 'Each is its list\'s own answer, or the note\'s own.');
+        $this->assertNotContains('', array_map(static fn (array $include): string => (string) ($include['description'] ?? ''), (array) $schemas['personIncluded']['properties']), 'Each says what it is, in the words of its case.');
         $this->assertSame(['type' => 'object', 'permission' => 'members.personNote.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1], $includable['note'], 'The note is one object.');
         $this->assertSame('object', $includable['requirements']['type'] ?? null, 'What entering requires is one object, the record its read answers.');
         $this->assertArrayNotHasKey('required', $schemas['personIncluded']);
@@ -127,7 +128,7 @@ final class IncludesContractTest extends TestCase
             'paymentMethods' => ['$ref' => '#/components/schemas/paymentsSavedMethodList'],
             'invoices' => ['$ref' => '#/components/schemas/ledgerInvoiceList'],
             'payments' => ['$ref' => '#/components/schemas/ledgerPaymentList'],
-        ], $schemas['billingAccountSummaryIncluded']['properties'] ?? null);
+        ], self::references((array) ($schemas['billingAccountSummaryIncluded']['properties'] ?? null)));
         foreach (['included', 'includable', 'includeWaiting'] as $field) {
             $this->assertNotContains($field, $schemas['billingAccountSummary']['required'] ?? [], $field);
         }
@@ -153,13 +154,13 @@ final class IncludesContractTest extends TestCase
             $this->assertSame(array_column($includes, 0), array_column((array) $read['x-includable'], 'listOperationId'), $path);
             $this->assertSame(array_column($includes, 1), array_column((array) $read['x-includable'], 'size'), $path);
             $this->assertContains('include', array_column((array) ($read['parameters'] ?? []), 'name'), $path);
-            $this->assertSame(array_map(static fn (array $include): array => ['$ref' => '#/components/schemas/'.$include[2]], $includes), $schemas[$schema]['properties'] ?? null, $path);
+            $this->assertSame(array_map(static fn (array $include): array => ['$ref' => '#/components/schemas/'.$include[2]], $includes), self::references((array) ($schemas[$schema]['properties'] ?? null)), $path);
         }
         $this->assertSame(['public', []], [$contract['paths']['/api/v1/documents/{documentId}']['get']['x-includable']['versions']['permission'] ?? null, $contract['paths']['/api/v1/documents/{documentId}']['get']['x-includable']['versions']['scopes'] ?? null], 'An include of a public list is public and asks no scope.');
         $current = $contract['paths']['/api/v1/tokens/current']['get'] ?? null;
         $this->assertIsArray($current);
         $this->assertSame(['type' => 'object', 'permission' => 'members.appData.mine.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 2], $current['x-includable']['appData'] ?? null, 'Who is calling carries the app data as one object.');
-        $this->assertSame(['appData' => ['$ref' => '#/components/schemas/appData']], $schemas['currentTokenIncluded']['properties'] ?? null);
+        $this->assertSame(['appData' => ['$ref' => '#/components/schemas/appData']], self::references((array) ($schemas['currentTokenIncluded']['properties'] ?? null)));
     }
 
     public function test_an_object_include_is_its_resource_whole_and_has_no_size_and_no_list(): void
@@ -185,7 +186,7 @@ final class IncludesContractTest extends TestCase
         $this->assertIsArray($schemas);
 
         $this->assertSame(['type' => 'object', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1], $read['x-includable']['messages'] ?? null);
-        $this->assertSame(['$ref' => '#/components/schemas/sampleIncludedObject'], $schemas['personIncluded']['properties']['messages'] ?? null);
+        $this->assertSame(['messages' => ['$ref' => '#/components/schemas/sampleIncludedObject']], array_intersect_key(self::references((array) ($schemas['personIncluded']['properties'] ?? null)), ['messages' => true]));
         $this->assertSame(['note'], $schemas['sampleIncludedObject']['required'] ?? null);
     }
 
@@ -302,5 +303,17 @@ final class IncludesContractTest extends TestCase
         }
 
         return [];
+    }
+
+    /**
+     * Each include's schema as the reference it makes, its words left aside: an include says beside its
+     * reference what it is.
+     *
+     * @param  array<array-key, mixed>  $properties  The properties of a record's schema of its includes.
+     * @return array<array-key, mixed>
+     */
+    private static function references(array $properties): array
+    {
+        return array_map(static fn (mixed $include): mixed => is_array($include) ? array_intersect_key($include, ['$ref' => true]) : $include, $properties);
     }
 }

@@ -51,6 +51,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The code\'s secret.', field: 'walkInCode.secret')]
 #[PartOf('pricingLevelIds', 'sessionId')]
 #[NotARecord('replacementFor.purchaseId', 'The earlier purchase of a caller not signed in, which the operation finds by its id and its secret together, so that a wrong secret and an id of none are answered alike.')]
+#[Describes('The child\'s name, as one line.', field: 'children.*.name')]
+#[Describes('The day the child was born: a day no later than today.', field: 'children.*.dateOfBirth')]
 final class StartSessionPurchaseRequest extends ApiRequest
 {
     /** The fields that say who the buyer is, which a caller signed in does not send: they are on record. */

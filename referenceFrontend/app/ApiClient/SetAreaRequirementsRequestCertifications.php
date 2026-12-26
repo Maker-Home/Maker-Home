@@ -11,6 +11,9 @@ final readonly class SetAreaRequirementsRequestCertifications
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string  $certificationId  The certification.
+     * @param  bool  $required  Whether it is asked of everyone who comes in; false for one attached to the area, any of which counts.
      */
     public function __construct(
         public string $certificationId,

@@ -13,6 +13,8 @@ final readonly class CertificationIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  CertificationHoldingList|null  $holdings  Who holds the certification, revoked holdings included, by the holder's name, fifty to a page, as listCertificationHoldings lists them with the certification as its filter.
      */
     public function __construct(
         public ?CertificationHoldingList $holdings,

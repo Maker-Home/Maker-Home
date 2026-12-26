@@ -14,6 +14,7 @@ final readonly class RaiseInvoiceRequestLines
      *
      * @param  RaiseInvoiceRequestLinesType  $type  - `materialsFee`: The materials of a session. - `fee`: Any other fee, raised by hand.
      * @param  string  $words  What the line says, for the payer.
+     * @param  RaiseInvoiceRequestLinesAmount  $amount  The amount of the line before tax.
      */
     public function __construct(
         public RaiseInvoiceRequestLinesType $type,

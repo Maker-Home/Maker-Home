@@ -23,9 +23,10 @@ final readonly class BillingAccountSummary
      * @param  Money  $inCredit  What they have in credit to spend, which is spent on a charge before the saved method is.
      * @param  BillingSavedMethodHints|null  $savedMethod  The hints of the saved method renewals are charged to; null where none is saved, or the caller may not see it.
      * @param  list<BillingThing>  $things  Each thing billed to them.
-     * @param  list<LegacySubscription>  $legacySubscriptions
-     * @param  list<AccountInclude|string>|null  $includable
-     * @param  list<AccountInclude|string>|null  $includeWaiting
+     * @param  list<LegacySubscription>  $legacySubscriptions  Each subscription a payment company runs itself that pays or paid for a membership billed to them, an ended one included, the oldest first.
+     * @param  BillingAccountSummaryIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer. Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<AccountInclude|string>|null  $includable  Every include this caller may be given for this account, asked for or not, one that waits among them. Given only by a read that sent `include`.
+     * @param  list<AccountInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`.
      */
     public function __construct(
         public string $personId,

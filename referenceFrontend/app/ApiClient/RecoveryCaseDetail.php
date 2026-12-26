@@ -25,8 +25,8 @@ final readonly class RecoveryCaseDetail
      * @param  \DateTimeImmutable  $openedAt  When it opened.
      * @param  string  $dueOn  The day its first line was due, in the organization's time zone, which a client counts the days overdue from.
      * @param  Money  $owed  What its lines still owe together. Derived.
-     * @param  list<RecoveryCaseLine>|null  $lines
-     * @param  list<RecoveryCaseCharge>|null  $charges
+     * @param  list<RecoveryCaseLine>|null  $lines  Its lines, in the order they were added. Given by the read alone. Derived.
+     * @param  list<RecoveryCaseCharge>|null  $charges  The charge that failed and every charge since that pays its lines, the oldest first. Given by the read alone. Derived.
      * @param  string|null  $nextRetryOn  The day its next retry is due, in the organization's time zone; null where none is to come. Derived.
      * @param  bool  $held  Whether an admin's hold of its messages and retries is in force.
      * @param  \DateTimeImmutable|null  $closedAt  When an admin closed it; null where none did.
@@ -37,8 +37,9 @@ final readonly class RecoveryCaseDetail
      * @param  RecoveryCaseHold|null  $hold  The admin's hold in force; null where none is.
      * @param  string|null  $graceEndsOn  For a case of a membership's term, the last day of the membership's grace as it stands today, in the organization's time zone: the plan's grace from its last paid day, or an admin's extension where that runs later. Null for any other case, and for a membership not past its last paid day. Derived.
      * @param  MembershipGraceExtension|null  $graceExtension  For a case of a membership's term, an admin's extension of the membership's grace in force today; null where none is, and for any other case. Derived.
-     * @param  list<RecoveryCaseInclude|string>|null  $includable
-     * @param  list<RecoveryCaseInclude|string>|null  $includeWaiting
+     * @param  RecoveryCaseDetailIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<RecoveryCaseInclude|string>|null  $includable  Every include this caller may be given for this case, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<RecoveryCaseInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

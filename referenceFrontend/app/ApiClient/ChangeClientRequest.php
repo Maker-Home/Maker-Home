@@ -12,7 +12,8 @@ final readonly class ChangeClientRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<string>|Omitted  $redirectUris
+     * @param  string|Omitted  $name  What the client is called.
+     * @param  list<string>|Omitted  $redirectUris  The exact addresses the sign-in pages may send a person back to, sent whole.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,

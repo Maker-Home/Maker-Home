@@ -94,8 +94,9 @@ final readonly class Session
      * @param  EffectiveTerms|null  $effectiveTerms  Its terms for registering and canceling in force, worked out at each answer from what it and its program state and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6), with the moments its deadline and the close of registration fall on: its own, which a move changes nothing of; what holds for a registration is its own answer (EVT-8). Given with every answer.
      * @param  bool|null  $effectiveReviewsAsked  Whether it asks the people checked in for a review once its attendance is handed in, in force: its program's, or the setting reviewsAsked's where its program states none (EVT-47). Given for a session of a class, and left out for an event's.
      * @param  \DateTimeImmutable|null  $checkInOpensAt  When check-in at it opens, and its instructor's Start class is taken, without a word: its start less the setting sessionEarlyCheckInMinutes, the moment a check-in too early names as `opensAt` (EVT-9). Given with every answer.
-     * @param  list<SessionInclude|string>|null  $includable
-     * @param  list<SessionInclude|string>|null  $includeWaiting
+     * @param  SessionIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<SessionInclude|string>|null  $includable  Every include this caller may be given for this session, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<SessionInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

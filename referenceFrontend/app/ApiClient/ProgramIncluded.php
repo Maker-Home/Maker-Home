@@ -13,6 +13,9 @@ final readonly class ProgramIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  SessionList|null  $sessions  The program's coming sessions, from today, the soonest first, twenty to a page, as listProgramSessions lists them.
+     * @param  DirectorySyncList|null  $directorySyncs  The chat channels synced with the people who completed the program, by the channel's name, fifty to a page, as listDirectorySyncs lists them with the set completedProgram and the program as its filters.
      */
     public function __construct(
         public ?SessionList $sessions,

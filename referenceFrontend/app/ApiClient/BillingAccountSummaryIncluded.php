@@ -13,6 +13,10 @@ final readonly class BillingAccountSummaryIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  PaymentsSavedMethodList|null  $paymentMethods  The payer's saved payment methods, ten to a page, as listPersonPaymentMethods lists them.
+     * @param  LedgerInvoiceList|null  $invoices  The invoices the payer pays, newest first, fifty to a page, as listPersonInvoices lists them.
+     * @param  LedgerPaymentList|null  $payments  The payments the payer made, newest first, fifty to a page, as listPersonPayments lists them.
      */
     public function __construct(
         public ?PaymentsSavedMethodList $paymentMethods,

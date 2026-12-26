@@ -13,6 +13,8 @@ final readonly class CurrentTokenIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  AppData|null  $appData  What the calling app keeps about the person, as readAppData answers it for that app, given only to a token issued through an app.
      */
     public function __construct(
         public ?AppData $appData,

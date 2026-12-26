@@ -30,6 +30,17 @@ use Illuminate\Validation\Rule;
 #[InputDefault('useGravatar', true)]
 #[Describes(SetPersonNoteRequest::TEXT_WORDS.' Set only by a caller who holds members.personNote.edit for the person, or refused with permissionMissing. Left out or null, there is none.', field: 'note')]
 #[Example(['legalName' => 'Example Person', 'email' => 'person@example.org'])]
+#[Describes('The email address for the person\'s messages. Left out for none.', field: 'email')]
+#[Describes('Their phone number. Left out for none.', field: 'phone')]
+#[Describes('Their postal address. Left out for none.', field: 'postalAddress')]
+#[Describes('Who to call for them in an emergency. Left out for none.', field: 'emergencyContact')]
+#[Describes('One to three lines.', field: 'postalAddress.lines')]
+#[Describes('The city or town.', field: 'postalAddress.city')]
+#[Describes('The state, county or province.', field: 'postalAddress.region')]
+#[Describes('The postal code.', field: 'postalAddress.postalCode')]
+#[Describes('The contact\'s name.', field: 'emergencyContact.name')]
+#[Describes('Their phone number.', field: 'emergencyContact.phone')]
+#[Describes('What this contact is to the person, in their own words.', field: 'emergencyContact.relationship')]
 final class CreatePersonRequest extends ApiRequest
 {
     use PersonFields;

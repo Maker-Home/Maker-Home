@@ -13,6 +13,8 @@ final readonly class DocumentIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  DocumentVersionList|null  $versions  Its versions, the first first, fifty to a page, as listDocumentVersions lists them. Given to a caller who reads them: anyone for a document that must be signed.
      */
     public function __construct(
         public ?DocumentVersionList $versions,

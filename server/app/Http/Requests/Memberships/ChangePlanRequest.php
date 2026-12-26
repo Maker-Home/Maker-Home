@@ -37,6 +37,12 @@ use Illuminate\Validation\Rule;
 #[Describes(HoursFields::OPENS_WORDS, field: 'hours.*.opens')]
 #[Describes(HoursFields::CLOSES_WORDS, field: 'hours.*.closes')]
 #[NamedInput('hours.*', 'hoursPeriodInput')]
+#[Describes('What the plan is called.', field: 'name')]
+#[Describes('The amount of one term, in the organization\'s currency.', field: 'price')]
+#[Describes('How many people the plan covers.', field: 'peopleCovered')]
+#[Describes('How long past the paid-through day a membership on the plan is in grace, in seconds.', field: 'gracePeriodSeconds')]
+#[Describes('Whether an admin approves a membership on the plan before it starts.', field: 'needsApproval')]
+#[Describes('Whether the public can buy it; where false, only admins assign it.', field: 'publicCanBuy')]
 final class ChangePlanRequest extends ApiRequest
 {
     /**

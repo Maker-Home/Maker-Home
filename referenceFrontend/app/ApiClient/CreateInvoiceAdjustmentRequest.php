@@ -14,6 +14,7 @@ final readonly class CreateInvoiceAdjustmentRequest
      *
      * @param  string  $lineId  The line of this invoice it corrects.
      * @param  CreateInvoiceAdjustmentRequestAmount  $amount  How much of what the line charges, tax included, it takes off, or it is refused with nothingOwed: an amount waived is at most what is still owed on the line; a void is at most what is not yet voided of it, and what was paid of the line beyond what it then stands at comes back to the payer as credit.
+     * @param  string  $reason  Why, as the admin writes it.
      */
     public function __construct(
         public LedgerAdjustmentType $type,

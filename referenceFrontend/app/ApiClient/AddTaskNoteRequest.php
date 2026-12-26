@@ -11,6 +11,8 @@ final readonly class AddTaskNoteRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string  $text  What the note says, as plain text.
      */
     public function __construct(
         public string $text,

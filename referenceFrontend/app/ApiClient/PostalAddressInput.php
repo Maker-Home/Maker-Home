@@ -12,7 +12,10 @@ final readonly class PostalAddressInput
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<string>  $lines
+     * @param  list<string>  $lines  One to three lines.
+     * @param  string  $city  The city or town.
+     * @param  string  $region  The state, county or province.
+     * @param  string  $postalCode  The postal code.
      * @param  string  $country  An ISO 3166 two-letter country code.
      */
     public function __construct(

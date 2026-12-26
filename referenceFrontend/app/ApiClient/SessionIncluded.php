@@ -13,6 +13,15 @@ final readonly class SessionIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  RegistrantList|null  $registrations  Who is registered for the session, the first registered first, canceled ones included, fifty to a page, as listSessionRegistrations lists them.
+     * @param  TimeEntryList|null  $timeEntries  When each instructor of the session was to start and end it and when they did, ten to a page, as listSessionTimeEntries lists them: an instructor of it is given their own alone.
+     * @param  WalkInCodeList|null  $walkInCodes  The session's walk-in codes, newest first, ten to a page, as listWalkInCodes lists them.
+     * @param  SignatureRequestList|null  $signatureRequests  The session's signature requests, newest first, fifty to a page, as listSessionSignatureRequests lists them.
+     * @param  PurchaseList|null  $purchases  The open purchases holding seats at the session, fifty to a page, as listSessionPurchases lists them.
+     * @param  WaitlistEntryList|null  $waitlistEntries  The places on the session's waitlist, by joining, in every state, a hundred to a page, as listSessionWaitlistEntries lists them.
+     * @param  CheckInTabletList|null  $checkInTablets  The check-in tablets the session's page may point at it, by name, two hundred to a page, as listSessionCheckInTablets lists them.
+     * @param  AccessRecordList|null  $accessRecords  The session's access record, newest first, twenty-five to a page, as listSessionAccessRecords lists it: it asks a recent reauthentication.
      */
     public function __construct(
         public ?RegistrantList $registrations,

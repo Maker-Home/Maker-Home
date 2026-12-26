@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Clients;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\SignIn\RedirectUri;
 
@@ -13,6 +14,8 @@ use App\Support\SignIn\RedirectUri;
  * send people back to, each one {@see RedirectUri} allows.
  */
 #[Example(['name' => 'Reference frontend', 'redirectUris' => ['https://frontend.example.org/signedIn']])]
+#[Describes('What the client is called.', field: 'name')]
+#[Describes('The exact addresses the sign-in pages may send a person back to.', field: 'redirectUris')]
 final class RegisterClientRequest extends ApiRequest
 {
     /**

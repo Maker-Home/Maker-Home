@@ -35,8 +35,9 @@ final readonly class Certification
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
      * @param  CertificationRequiredBy|null  $requiredBy  The tools, the areas and the programs that require it, those the caller may see. Given by the read alone.
      * @param  list<Reference>|null  $instructorPrograms  The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer.
-     * @param  list<CertificationInclude|string>|null  $includable
-     * @param  list<CertificationInclude|string>|null  $includeWaiting
+     * @param  CertificationIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<CertificationInclude|string>|null  $includable  Every include this caller may be given for this certification, asked for or not, one that waits among them. Given only by a read that sent `include`.
+     * @param  list<CertificationInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

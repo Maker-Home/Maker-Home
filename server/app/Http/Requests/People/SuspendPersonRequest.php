@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
  * The input of suspending a person (MEM-10): why.
  */
 #[Example(['reason' => 'Left the shop doors open overnight twice.'])]
+#[Describes('Why the person is suspended, as the admin writes it.', field: 'reason')]
 final class SuspendPersonRequest extends ApiRequest
 {
     /**

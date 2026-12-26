@@ -14,7 +14,8 @@ final readonly class ChangeWebhookSubscriptionRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<HookName>|Omitted  $hooks
+     * @param  string|Omitted  $url  The outside https URL every delivery is sent to from now; a new address gives a new signing secret.
+     * @param  list<HookName>|Omitted  $hooks  The hooks it chooses, each once, sent whole.
      */
     public function __construct(
         public string|Omitted $url = Omitted::Field,

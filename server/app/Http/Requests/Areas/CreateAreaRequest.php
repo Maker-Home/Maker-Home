@@ -21,6 +21,10 @@ use App\Support\People\PostalAddress;
 #[Describes('Its own address. Left out or null for none, when it takes the address of the nearest area above that has one.', field: 'address')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'address.country')]
 #[Example(['name' => 'Wood shop'])]
+#[Describes('One to three lines.', field: 'address.lines')]
+#[Describes('The city or town.', field: 'address.city')]
+#[Describes('The state, county or province.', field: 'address.region')]
+#[Describes('The postal code.', field: 'address.postalCode')]
 final class CreateAreaRequest extends ApiRequest
 {
     /**

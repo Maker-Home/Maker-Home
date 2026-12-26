@@ -15,6 +15,7 @@ final readonly class ChangeIntegrationKeyRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  What the key is called; a key always has a name.
+     * @param  int|null|Omitted  $heartbeatIntervalSeconds  Its pace: how often, in seconds, the key is expected to call; null for no pace.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,

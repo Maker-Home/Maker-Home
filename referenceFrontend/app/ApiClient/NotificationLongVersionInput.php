@@ -13,6 +13,7 @@ final readonly class NotificationLongVersionInput
      * The fields, as the contract names them.
      *
      * @param  string  $subject  The subject line, which is not blank.
+     * @param  string  $body  The body an email is made from.
      */
     public function __construct(
         public string $subject,

@@ -15,6 +15,7 @@ use App\Support\Contract\Example;
  */
 #[Example(['reason' => 'Asked to end the membership at the front desk.', 'endsOn' => '2030-05-04'])]
 #[Describes('The new last day it runs, from yesterday on and no later than the end it has. Left out or null, yesterday, so it ends at once.', field: 'endsOn')]
+#[Describes('Why it ends early, as the admin writes it.', field: 'reason')]
 final class EndMembershipRequest extends ApiRequest
 {
     /**

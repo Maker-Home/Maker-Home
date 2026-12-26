@@ -25,6 +25,10 @@ use Illuminate\Validation\Validator;
 #[Describes('Its own address; null clears it, so it takes the address of the nearest area above that has one.', field: 'address')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'address.country')]
 #[Example(['name' => 'Wood shop', 'parentId' => '3Zk2wQvT'])]
+#[Describes('One to three lines.', field: 'address.lines')]
+#[Describes('The city or town.', field: 'address.city')]
+#[Describes('The state, county or province.', field: 'address.region')]
+#[Describes('The postal code.', field: 'address.postalCode')]
 final class ChangeAreaRequest extends ApiRequest
 {
     /**

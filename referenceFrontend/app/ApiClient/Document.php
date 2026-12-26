@@ -33,8 +33,9 @@ final readonly class Document
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.
      * @param  list<Reference>|null  $programs  The programs it goes with, by name: a handout of a session goes with its program. Given by the read alone.
      * @param  list<Reference>|null  $certifications  The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone.
-     * @param  list<DocumentInclude|string>|null  $includable
-     * @param  list<DocumentInclude|string>|null  $includeWaiting
+     * @param  DocumentIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<DocumentInclude|string>|null  $includable  Every include this caller may be given for this document, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<DocumentInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

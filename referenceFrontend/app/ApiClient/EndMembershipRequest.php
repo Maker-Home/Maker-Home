@@ -12,6 +12,7 @@ final readonly class EndMembershipRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $reason  Why it ends early, as the admin writes it.
      * @param  string|null|Omitted  $endsOn  The new last day it runs, from yesterday on and no later than the end it has. Left out or null, yesterday, so it ends at once.
      */
     public function __construct(

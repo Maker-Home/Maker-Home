@@ -218,7 +218,7 @@ final class ContractGeneratorTest extends TestCase
             'additionalProperties' => false,
             'required' => ['items', 'nextCursor', 'previousCursor'],
             'properties' => [
-                'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/sketchResource']],
+                'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/sketchResource'], 'description' => 'The rows of this page, in the list\'s order.'],
                 'nextCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the next page. Null on the last page.'],
                 'previousCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the page before. Null on the first page.'],
                 'totalSize' => ['type' => 'integer', 'minimum' => 0, 'description' => 'How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time.'],

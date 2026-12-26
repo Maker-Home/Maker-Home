@@ -12,6 +12,7 @@ final readonly class SetTaxClassRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $name  What the class is called.
      * @param  bool  $taxed  Whether the lines in the class are taxed, with the taxes the class holds.
      * @param  string|Omitted  $advisedBy  On whose advice the class is set, such as the accountant who confirmed it. Required where it is taxed; left out, no advice is recorded.
      */

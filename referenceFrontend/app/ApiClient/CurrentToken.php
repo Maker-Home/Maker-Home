@@ -32,8 +32,9 @@ final readonly class CurrentToken
      * @param  bool  $onFamilyAccount  Whether the person is on a family account now, as its payer or one of its people, so the member's menu offers Family account. Worked out when asked.
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
      * @param  string|null  $photoUrl  The address of the person's picture, the photo they gave or their Gravatar, so the header shows it: readPersonPhoto for them on this server, whose query changes when the picture does, so a changed picture is a new address; null where they have none. As the person's own read gives it to them. Worked out when asked.
-     * @param  list<CurrentTokenInclude|string>|null  $includable
-     * @param  list<CurrentTokenInclude|string>|null  $includeWaiting
+     * @param  CurrentTokenIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<CurrentTokenInclude|string>|null  $includable  Every include this caller may be given for this token, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<CurrentTokenInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $etag,

@@ -628,6 +628,7 @@ TEXT;
             'properties' => [
                 'error' => [
                     'type' => 'object',
+                    'description' => 'What was refused: its code, its words for a person and for a developer, and the fields it names.',
                     'additionalProperties' => false,
                     'required' => [
                         'code',

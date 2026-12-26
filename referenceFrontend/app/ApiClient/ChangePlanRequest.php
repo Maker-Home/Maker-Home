@@ -14,6 +14,12 @@ final readonly class ChangePlanRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string|Omitted  $name  What the plan is called.
+     * @param  MoneyInput|Omitted  $price  The amount of one term, in the organization's currency.
+     * @param  int|Omitted  $peopleCovered  How many people the plan covers.
+     * @param  int|Omitted  $gracePeriodSeconds  How long past the paid-through day a membership on the plan is in grace, in seconds.
+     * @param  bool|Omitted  $needsApproval  Whether an admin approves a membership on the plan before it starts.
+     * @param  bool|Omitted  $publicCanBuy  Whether the public can buy it; where false, only admins assign it.
      * @param  string|null|Omitted  $description  What the plan is and who it is for, as plain text that the join pages show with its line breaks; null for none.
      * @param  list<string>|Omitted  $areaIds  The areas a membership on the plan lets its people into, at most twenty-five, each once, sent whole; empty for every area. An area granted covers every area inside it and every tool in them, and lets the person through the areas above it on the way in. An id that is no area, or a retired area the plan does not grant already, is refused with unknownReference naming it. Left out, they are unchanged.
      * @param  string|null|Omitted  $firstTermStartsAfterProgramId  The program a new member's first term starts after (MEM-24): their first term, and the day they are paid through, count from the day they complete it, that is hold every certification it grants. Until then they are a member in good standing and nothing more is charged; the term starts anyway once the days the setting firstTermStartsWithinDays gives have run from their first day of cover. Null for none. An id that is no program, or a retired program the plan does not name already, is refused with unknownReference, and a program that grants no certification with programGrantsNothing. Left out, it is unchanged; a change judges only what it sends.

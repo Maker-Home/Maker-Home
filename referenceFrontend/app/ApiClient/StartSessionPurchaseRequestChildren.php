@@ -11,6 +11,9 @@ final readonly class StartSessionPurchaseRequestChildren
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string  $name  The child's name, as one line.
+     * @param  string  $dateOfBirth  The day the child was born: a day no later than today.
      */
     public function __construct(
         public string $name,

@@ -13,6 +13,8 @@ final readonly class RegistrationIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  RegistrationMessageList|null  $messages  The messages about the registration, newest first, 10 to a page, as listRegistrationMessages lists them.
      */
     public function __construct(
         public ?RegistrationMessageList $messages,

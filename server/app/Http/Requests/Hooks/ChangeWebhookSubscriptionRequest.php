@@ -19,6 +19,8 @@ use Illuminate\Validation\Rule;
 #[Example(['url' => 'https://hooks.example.org/makerhome', 'hooks' => ['person.created']])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
+#[Describes('The outside https URL every delivery is sent to from now; a new address gives a new signing secret.', field: 'url')]
+#[Describes('The hooks it chooses, each once, sent whole.', field: 'hooks')]
 final class ChangeWebhookSubscriptionRequest extends ApiRequest
 {
     /** @return array<string, list<mixed>> */

@@ -11,6 +11,8 @@ final readonly class NotificationShortVersionInput
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string  $body  The body a chat message is made from.
      */
     public function __construct(
         public string $body,

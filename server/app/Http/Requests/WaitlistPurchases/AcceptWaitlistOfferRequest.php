@@ -33,6 +33,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the session offers several levels, and left out where it offers one. A level that is not one the session offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the session offers several, with invalidArgument.', field: 'pricingLevelIds')]
 #[Describes('How many guests the buyer brings, 0 to 8, where the session takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
 #[PartOf('pricingLevelIds', 'sessionWaitlistEntryId')]
+#[Describes('The child\'s name, as one line.', field: 'children.*.name')]
+#[Describes('The day the child was born: a day no later than today.', field: 'children.*.dateOfBirth')]
 final class AcceptWaitlistOfferRequest extends ApiRequest
 {
     /** The most other people on record, or children typed, one purchase registers along with the buyer. */

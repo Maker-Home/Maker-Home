@@ -26,7 +26,7 @@ final readonly class SessionReview
      * @param  list<SessionReviewQuestion>|null  $questions  Its questions in their order, as they were asked, with the answers. Given by the read alone.
      * @param  bool|null  $quotable  Whether the person lets the organization quote their words on its website and in its publicity; null where they did not answer that.
      * @param  \DateTimeImmutable|null  $quoteAnsweredAt  When they last answered that, or withdrew it; null where they did not answer it.
-     * @param  list<SessionReviewPicture>|null  $pictures
+     * @param  list<SessionReviewPicture>|null  $pictures  The pictures the person took at the session and added to it, the newest first, at most five, each with when an admin approved it for the program's page; empty where it has none. Shown with the permission to see its pictures, which its own person and its link hold.
      */
     public function __construct(
         public string $id,

@@ -16,7 +16,7 @@ final readonly class ChangeNotificationRequest
      *
      * @param  NotificationLongVersionInput|Omitted  $longVersion  The long version, which email carries; only a notification with a channel that carries it takes one.
      * @param  NotificationShortVersionInput|Omitted  $shortVersion  The short version, which a chat message carries, to one person or to a destination; only a notification with a channel that carries it takes one.
-     * @param  list<TransportDestinationInput>|Omitted  $destinations
+     * @param  list<TransportDestinationInput>|Omitted  $destinations  The destinations its short version is posted to, sent whole, at most ten: each a place at a message transport.
      */
     public function __construct(
         public NotificationLongVersionInput|Omitted $longVersion = Omitted::Field,

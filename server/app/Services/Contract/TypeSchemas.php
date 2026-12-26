@@ -295,6 +295,8 @@ final readonly class TypeSchemas
             $problems = [];
             foreach ($this->includes->of($read) as $include) {
                 $name = (string) $include->name()->value;
+                $case = new \ReflectionEnumBackedCase($include->name(), $include->name()->name);
+                $meaning = $this->types->meaning($case);
                 $continuedBy = $include->getListOperationId();
                 if ($continuedBy === null) {
                     $resource = (string) $include->resource();
@@ -303,7 +305,7 @@ final readonly class TypeSchemas
 
                         continue;
                     }
-                    $properties[$name] = $this->resource($resource, $registry);
+                    $properties[$name] = self::described($this->resource($resource, $registry), $meaning);
 
                     continue;
                 }
@@ -314,7 +316,7 @@ final readonly class TypeSchemas
 
                     continue;
                 }
-                $properties[$name] = $answer;
+                $properties[$name] = self::described($answer, $meaning);
             }
             if ($problems !== []) {
                 throw new ContractError($problems);
@@ -358,6 +360,18 @@ final readonly class TypeSchemas
     public static function includedSchemaName(\ReflectionClass $record): string
     {
         return lcfirst($record->getShortName()).'Included';
+    }
+
+    /**
+     * An include's schema with its words: the doc comment of its case, said beside the reference.
+     *
+     * @param  array<string, mixed>  $schema  The include's schema, a reference to a record or a page.
+     * @param  ?string  $meaning  The words of its case; null for none.
+     * @return array<string, mixed>
+     */
+    private static function described(array $schema, ?string $meaning): array
+    {
+        return $meaning === null ? $schema : [...$schema, 'description' => $meaning];
     }
 
     /**
@@ -413,7 +427,7 @@ final readonly class TypeSchemas
             'additionalProperties' => false,
             'required' => ['items', 'nextCursor', 'previousCursor'],
             'properties' => [
-                'items' => ['type' => 'array', 'items' => $itemReference],
+                'items' => ['type' => 'array', 'items' => $itemReference, 'description' => 'The rows of this page, in the list\'s order.'],
                 'nextCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the next page. Null on the last page.'],
                 'previousCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the page before. Null on the first page.'],
                 'totalSize' => ['type' => 'integer', 'minimum' => 0, 'description' => 'How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time.'],
@@ -674,8 +688,10 @@ final readonly class TypeSchemas
     {
         $type = $property->getType();
         $doc = $this->types->property($property);
-        if ($doc === null && $constructor !== null && $property->isPromoted()) {
-            $doc = $this->types->parameter($constructor, $property->getName());
+        if ($constructor !== null && $property->isPromoted() && ($doc === null || $doc['description'] === '')) {
+            // A promoted field's `@var` may say its type alone, and the constructor's `@param` its words.
+            $param = $this->types->parameter($constructor, $property->getName());
+            $doc = $doc === null ? $param : ['type' => $doc['type'], 'description' => $param['description'] ?? ''];
         }
         $scalars = $type instanceof \ReflectionUnionType ? $this->scalarUnion($type) : null;
         if ($type instanceof \ReflectionUnionType && self::isJsonValue($type)) {

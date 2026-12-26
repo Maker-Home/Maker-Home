@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Clients;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\SignIn\RedirectUri;
@@ -15,6 +16,8 @@ use App\Support\SignIn\RedirectUri;
  */
 #[Example(['name' => 'Member app', 'redirectUris' => ['https://app.example.org/signedIn']])]
 #[MinimumFields(1)]
+#[Describes('What the client is called.', field: 'name')]
+#[Describes('The exact addresses the sign-in pages may send a person back to, sent whole.', field: 'redirectUris')]
 final class ChangeClientRequest extends ApiRequest
 {
     /**

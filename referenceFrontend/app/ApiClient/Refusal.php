@@ -13,6 +13,8 @@ final readonly class Refusal
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  RefusalError  $error  What was refused: its code, its words for a person and for a developer, and the fields it names.
      */
     public function __construct(
         public RefusalError $error,

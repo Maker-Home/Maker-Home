@@ -32,6 +32,9 @@ use Illuminate\Validation\Rule;
 #[NamedInput('posting.destinations.*', 'transportDestinationInput')]
 #[Describes('The message transport that reaches the destination.', field: 'posting.destinations.*.pluginId')]
 #[Describes('The transport\'s own name or id for the destination.', field: 'posting.destinations.*.destination')]
+#[Describes('The roles it is given to, sent whole.', field: 'roleIds')]
+#[Describes('Whether and where it posts to an admin channel.', field: 'posting')]
+#[Describes('The destinations it posts to, sent whole, at most ten: each a place at a message transport.', field: 'posting.destinations')]
 final class ChangeTaskListRequest extends ApiRequest
 {
     /** The most roles one task list is given to. */

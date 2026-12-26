@@ -42,6 +42,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The id of the affiliation type it is limited to, such as student: a line is discounted only where the person it is for holds an affiliation of that type on the day it is priced. Left out or null for anyone. A retired type is refused as unknownReference.', field: 'affiliationTypeId')]
 #[Describes('Whether it applies to people with that affiliation with no code typed, beside any code typed: where both could apply, the one that takes more off applies, never both. Only with affiliationTypeId, and never with usesAllowed or usesPerPerson. Left out for false.', field: 'appliesByItself')]
 #[Example(['code' => 'SPRING-25', 'words' => 'A quarter off the first month', 'lineType' => 'membershipTerm', 'shareOffMillionths' => 250000, 'usesAllowed' => 100, 'usesPerPerson' => 1])]
+#[Describes('The amount it takes off, in the organization\'s currency, where it takes an amount and not a share.', field: 'amountOff')]
 final class CreateDiscountCodeRequest extends ApiRequest
 {
     /** What a code is: six characters at least, so it is not soon guessed. */

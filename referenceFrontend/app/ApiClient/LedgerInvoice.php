@@ -36,6 +36,8 @@ final readonly class LedgerInvoice
      * @param  PaymentPluginUse|string  $checkoutUse  What its payer's own checkout of it is for, the use listPaymentPlugins is asked with: recurringCharges where a line has a term, of a membership, a service or a recurring donation, and singlePayments otherwise. A checkout that saves the method asks recurringCharges, and one for someone else adminCharges, whatever this says.
      * @param  string|null  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
      * @param  Reference|null  $raisedByIntegrationKey  The integration key that raised it by hand, where a key did; null where a person or the system did.
+     * @param  Money|null  $creditApplied  What of the payer's credit would come off paying it with the saved method now: the least of the credit they may spend and what the lines that would be charged owe. Read alone; null in a row.
+     * @param  Money|null  $amountDue  What the payer's saved method would be charged for it now, the credit taken off, which payInvoiceWithSavedMethod is sent as expectedTotal. Read alone; null in a row.
      */
     public function __construct(
         public string $id,

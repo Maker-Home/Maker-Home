@@ -61,8 +61,9 @@ final readonly class Program
      * @param  int|null  $cancelSecondsBefore  The seconds before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelSecondsBefore.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; left out where it states none, for the setting sessionCancellationFeePercent.
      * @param  int|null  $registrationClosesSecondsBefore  How many seconds before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesSecondsBefore.
-     * @param  list<ProgramInclude|string>|null  $includable
-     * @param  list<ProgramInclude|string>|null  $includeWaiting
+     * @param  ProgramIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<ProgramInclude|string>|null  $includable  Every include this caller may be given for this program, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<ProgramInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,

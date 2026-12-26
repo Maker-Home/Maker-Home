@@ -6,6 +6,7 @@ namespace App\Http\Requests\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
  * be called is the operation's to answer.
  */
 #[Example(['url' => 'https://listener.example.org/hooks', 'hooks' => ['person.created', 'membership.lapsed']])]
+#[Describes('The outside https URL every delivery is sent to.', field: 'url')]
+#[Describes('The hooks it chooses, each once.', field: 'hooks')]
 final class AddWebhookSubscriptionRequest extends ApiRequest
 {
     /** @return array<string, list<mixed>> */

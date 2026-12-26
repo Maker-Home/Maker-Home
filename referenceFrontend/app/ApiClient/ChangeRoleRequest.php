@@ -14,6 +14,7 @@ final readonly class ChangeRoleRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string|Omitted  $name  What people call the role.
      * @param  list<string>|Omitted  $permissions  The permissions the role holds, the whole list, each for every record. A permission that is built in, which only a relationship or good standing gives, is refused. A role that holds the global admin permission lists beside it only the two marks of a frontend's key.
      * @param  list<string>|Omitted  $needsCertifications  The ids of the certifications the role needs, set whole: a holding of the role counts only while each counts for its holder. A role that carries the global admin permission keeps working past a lapse. A certification deleted or never made is refused.
      */

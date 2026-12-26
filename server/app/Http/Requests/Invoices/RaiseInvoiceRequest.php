@@ -28,6 +28,7 @@ use Illuminate\Validation\Rule;
 #[Describes('The day it is due, in the organization\'s time zone. Left out, it is due today.', field: 'dueOn')]
 #[Example(['personId' => 'Kq7m8sHd', 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1500, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'])]
 #[JudgedAsPath('personId', aboutPerson: true)]
+#[Describes('The amount of the line before tax.', field: 'lines.*.amount')]
 final class RaiseInvoiceRequest extends ApiRequest
 {
     /** The types of line an admin raises by hand. */

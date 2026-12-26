@@ -32,6 +32,9 @@ use App\Support\Refusal;
 #[Describes('The short version, which a chat message carries, to one person or to a destination; only a notification with a channel that carries it takes one.', field: 'shortVersion')]
 #[Describes('The message transport that reaches the destination.', field: 'destinations.*.pluginId')]
 #[Describes('The transport\'s own name or id for the destination.', field: 'destinations.*.destination')]
+#[Describes('The body an email is made from.', field: 'longVersion.body')]
+#[Describes('The body a chat message is made from.', field: 'shortVersion.body')]
+#[Describes('The destinations its short version is posted to, sent whole, at most ten: each a place at a message transport.', field: 'destinations')]
 final class ChangeNotificationRequest extends ApiRequest
 {
     use ReadsWording;

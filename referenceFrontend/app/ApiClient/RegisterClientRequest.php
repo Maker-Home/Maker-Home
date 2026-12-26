@@ -12,7 +12,8 @@ final readonly class RegisterClientRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<string>  $redirectUris
+     * @param  string  $name  What the client is called.
+     * @param  list<string>  $redirectUris  The exact addresses the sign-in pages may send a person back to.
      */
     public function __construct(
         public string $name,

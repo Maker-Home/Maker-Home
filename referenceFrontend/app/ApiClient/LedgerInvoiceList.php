@@ -12,7 +12,7 @@ final readonly class LedgerInvoiceList
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<LedgerInvoice>  $items
+     * @param  list<LedgerInvoice>  $items  The rows of this page, in the list's order.
      * @param  string|null  $nextCursor  The cursor for the next page. Null on the last page.
      * @param  string|null  $previousCursor  The cursor for the page before. Null on the first page.
      * @param  int|null  $totalSize  How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time.

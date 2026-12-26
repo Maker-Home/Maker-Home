@@ -30,6 +30,16 @@ use Illuminate\Validation\Rule;
 #[Describes(self::DATE_OF_BIRTH_WORDS, field: 'dateOfBirth', checkedBeyondRules: true)]
 #[Describes(self::STATED_AGE_WORDS, field: 'statedAge')]
 #[Describes(self::GRAVATAR_WORDS, field: 'useGravatar')]
+#[Describes('Their phone number; null removes it.', field: 'phone')]
+#[Describes('Their postal address, sent whole; null removes it.', field: 'postalAddress')]
+#[Describes('Who to call for them in an emergency, sent whole; null removes it.', field: 'emergencyContact')]
+#[Describes('One to three lines.', field: 'postalAddress.lines')]
+#[Describes('The city or town.', field: 'postalAddress.city')]
+#[Describes('The state, county or province.', field: 'postalAddress.region')]
+#[Describes('The postal code.', field: 'postalAddress.postalCode')]
+#[Describes('The contact\'s name.', field: 'emergencyContact.name')]
+#[Describes('Their phone number.', field: 'emergencyContact.phone')]
+#[Describes('What this contact is to the person, in their own words.', field: 'emergencyContact.relationship')]
 final class ChangePersonRequest extends ApiRequest
 {
     use PersonFields;

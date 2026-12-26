@@ -14,7 +14,8 @@ final readonly class ChangeTaskListRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<string>|Omitted  $roleIds
+     * @param  list<string>|Omitted  $roleIds  The roles it is given to, sent whole.
+     * @param  TaskListPostingInput|Omitted  $posting  Whether and where it posts to an admin channel.
      */
     public function __construct(
         public array|Omitted $roleIds = Omitted::Field,

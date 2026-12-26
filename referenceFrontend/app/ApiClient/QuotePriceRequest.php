@@ -14,6 +14,7 @@ final readonly class QuotePriceRequest
      *
      * @param  InvoiceLineType|Omitted  $type  The type of the one thing whose price is asked. Sent with no items, and never with them.
      * @param  string|Omitted  $thingId  The id of the thing, such as a plan the public can buy, for a type priced by what it is. A type whose amount is the payer's, such as a donation, takes amount instead.
+     * @param  MoneyInput|Omitted  $amount  The amount the giver chooses, for a donation whose amount is chosen.
      * @param  list<QuotePriceRequestItems>|Omitted  $items  Several things priced together as one invoice is, 1 to 25, in the order they are billed: an amount off is shared across the lines it applies to. Sent in place of type, thingId and amount.
      * @param  string|Omitted  $pricingLevelId  The pricing level of the one thing, a seat at a session or its materials, as for an item.
      * @param  string|Omitted  $code  A discount code the payer typed, in any case. A code that cannot be used is refused, whatever the reason, and counted as a wrong guess against the caller's address.

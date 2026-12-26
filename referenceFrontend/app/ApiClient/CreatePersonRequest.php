@@ -14,6 +14,10 @@ final readonly class CreatePersonRequest
      *
      * @param  string  $legalName  The name as the person's government ID shows it, used on agreements, invoices and receipts. One line.
      * @param  string|Omitted  $displayName  The name other people see. Left out, it is a copy of the legal name.
+     * @param  string|null|Omitted  $email  The email address for the person's messages. Left out for none.
+     * @param  string|null|Omitted  $phone  Their phone number. Left out for none.
+     * @param  PostalAddressInput|null|Omitted  $postalAddress  Their postal address. Left out for none.
+     * @param  EmergencyContactInput|null|Omitted  $emergencyContact  Who to call for them in an emergency. Left out for none.
      * @param  string|null|Omitted  $dateOfBirth  The day the person was born: a day no later than today.
      * @param  StatedAge|null|Omitted  $statedAge  The age saved where no date of birth is known: `adult`, 18 or older, or `under18`; null removes it. It decides whether a parent or guardian signs an agreement with the person. Changed only by a caller who holds members.dateOfBirth.edit for the person, never on their own record (ownRecord), and refused while the import source is in charge of the person's details. Refused dateOfBirthOnRecord where a date of birth is on record, from which the age is worked out. Left out, none is saved. Refused dateOfBirthOnRecord beside a date of birth.
      * @param  bool|Omitted  $useGravatar  Whether the person's Gravatar is looked up and shown where they gave no photo. Off removes what was kept at the next lookup run, and the picture stops being given at once; on again looks it up anew. Left out, it is on.

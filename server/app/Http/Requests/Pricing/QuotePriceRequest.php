@@ -42,6 +42,8 @@ use Illuminate\Validation\Validator;
 #[IdTypedBy('items.*.thingId', 'items.*.type')]
 #[PartOf('pricingLevelId', 'thingId')]
 #[PartOf('items.*.pricingLevelId', 'items.*.thingId')]
+#[Describes('The amount the giver chooses, for a donation whose amount is chosen.', field: 'amount')]
+#[Describes('The amount the giver chooses, for a donation whose amount is chosen.', field: 'items.*.amount')]
 final class QuotePriceRequest extends ApiRequest
 {
     /** The most things, and the most lines, one quote prices together. */

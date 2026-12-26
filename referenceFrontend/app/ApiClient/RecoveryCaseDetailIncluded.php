@@ -13,6 +13,9 @@ final readonly class RecoveryCaseDetailIncluded
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  MessageRecordList|null  $messages  The messages sent about the case, newest first, 25 to a page, as listRecoveryCaseMessages lists them.
+     * @param  RecoveryCaseNoteList|null  $notes  The notes admins wrote on the case, newest first, 25 to a page, as listRecoveryCaseNotes lists them.
      */
     public function __construct(
         public ?MessageRecordList $messages,
