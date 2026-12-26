@@ -403,3 +403,60 @@ func TestAHookPortTheServerRefusesIsShownAsAFaultUntilItIsTaken(t *testing.T) {
 		t.Fatalf("the fault stayed once the port was taken: %v", b.machine.Faults())
 	}
 }
+
+func TestTheReaderHoldsOnTheUnlocksAnswerAloneAndAsksAtEveryReadWhileItHolds(t *testing.T) {
+	b, _ := unlockedBench(t, time.Minute)
+	if b.checker.unlockCalls != 1 {
+		t.Fatalf("the state read that told it led to %d asks, not one", b.checker.unlockCalls)
+	}
+	b.after(15 * time.Second)
+	if b.checker.unlockCalls != 2 || !b.latch.on {
+		t.Fatalf("after one more read: asks %d, latch on %v", b.checker.unlockCalls, b.latch.on)
+	}
+	b.checker.unlockLocked = true
+	b.after(15 * time.Second)
+	b.locked(t, "an ask that answers locked, though the state read says unlocked")
+}
+
+func TestAStateReadThatSaysUnlockedHoldsNothingWhereTheAskAnswersLocked(t *testing.T) {
+	b := newBench(t)
+	b.checker.unlockedUntil = b.now.Add(time.Minute)
+	b.checker.unlockLocked = true
+	b.start()
+	b.locked(t, "the state read alone")
+	if b.checker.unlockCalls != 1 {
+		t.Fatalf("asks %d", b.checker.unlockCalls)
+	}
+}
+
+func TestAnAskThatFailsIsTriedOnceMoreBeforeTheReaderLocks(t *testing.T) {
+	b, logged := unlockedBench(t, time.Minute)
+	b.checker.unlockErrs = []error{errors.New("no answer")}
+	b.after(15 * time.Second)
+	if !b.latch.on || b.checker.unlockCalls != 3 {
+		t.Fatalf("one failure, then an answer: latch on %v, asks %d", b.latch.on, b.checker.unlockCalls)
+	}
+	b.checker.unlockErrs = []error{errors.New("no answer"), errors.New("no answer")}
+	b.after(15 * time.Second)
+	b.locked(t, "two failures in a row")
+	if b.checker.unlockCalls != 5 || !strings.Contains(logged.String(), "the unlock was not answered") || !strings.Contains(logged.String(), "why=noAnswer") {
+		t.Fatalf("asks %d, logged %s", b.checker.unlockCalls, logged)
+	}
+}
+
+func TestNoAskIsMadeWhereTheStateReadSaysLockedOrTheKeyMayNotCheck(t *testing.T) {
+	b := newBench(t)
+	b.start()
+	b.after(time.Minute)
+	if b.checker.unlockCalls != 0 {
+		t.Fatalf("a locked place led to %d asks", b.checker.unlockCalls)
+	}
+	m := newBench(t)
+	m.checker.unlockedUntil = m.now.Add(time.Minute)
+	m.checker.mayNot = true
+	m.start()
+	m.locked(t, "a key that may not make the check")
+	if m.checker.unlockCalls != 0 {
+		t.Fatalf("a key that may not check asked %d times", m.checker.unlockCalls)
+	}
+}

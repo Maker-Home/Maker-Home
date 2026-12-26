@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -160,5 +161,41 @@ func TestTheStandInOrdersAReleaseInTheStateReadAndServesOnlyThatOne(t *testing.T
 	}
 	if answered := releaseRead(s, program, ""); answered.Code != http.StatusNotFound {
 		t.Fatalf("a program with the order ended: %d", answered.Code)
+	}
+}
+
+// unlockAsked is the stand-in's answer to an unlock with a body, as it sends it.
+func unlockAsked(s *Server, body string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodPost, paths.Check, strings.NewReader(body))
+	request.Header.Set("MH-Integration-Key", "benchKey")
+	answered := httptest.NewRecorder()
+	s.Handler().ServeHTTP(answered, request)
+	return answered
+}
+
+func TestTheStandInAnswersAnUnlockAsTheStateReadSaysAndTakesNothingElseWithIt(t *testing.T) {
+	s := New(Options{})
+	if err := s.Play("doorUnlocked"); err != nil {
+		t.Fatal(err)
+	}
+	var asked map[string]any
+	answered := unlockAsked(s, `{"action":"unlock"}`)
+	if err := json.Unmarshal(answered.Body.Bytes(), &asked); err != nil || answered.Code != http.StatusOK {
+		t.Fatalf("%d %s: %v", answered.Code, answered.Body, err)
+	}
+	hardware, _ := stateRead(t, s)["hardware"].(map[string]any)
+	if asked["allowed"] != true || asked["unlockedUntil"] == nil || asked["unlockedUntil"] != hardware["unlockedUntil"] || s.UnlockAsks() != 1 || s.Checks() != 0 {
+		t.Fatalf("unlocked: asked %v, the state read says %v, asks %d", asked, hardware["unlockedUntil"], s.UnlockAsks())
+	}
+	if err := s.Play("frontDoor"); err != nil {
+		t.Fatal(err)
+	}
+	asked = nil
+	_ = json.Unmarshal(unlockAsked(s, `{"action":"unlock"}`).Body.Bytes(), &asked)
+	if asked["allowed"] != false || asked["unlockedUntil"] != nil {
+		t.Fatalf("locked: asked %v", asked)
+	}
+	if refused := unlockAsked(s, `{"action":"unlock","credential":"c-1"}`); refused.Code != http.StatusBadRequest {
+		t.Fatalf("an unlock with a credential is answered %d", refused.Code)
 	}
 }

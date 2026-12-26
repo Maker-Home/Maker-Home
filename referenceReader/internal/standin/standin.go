@@ -144,8 +144,10 @@ type Server struct {
 	// play is the scene playing, and script its answers and its session.
 	play   Scene
 	script *script
-	// checks counts the access checks it has been sent.
+	// checks counts the access checks it has been sent for a credential, and unlockAsks those that ask
+	// whether the place is kept unlocked.
 	checks      int
+	unlockAsks  int
 	lastVersion string
 	readers     map[string]*heard
 
@@ -234,11 +236,19 @@ func (s *Server) Playing() Scene {
 	return s.play.copied()
 }
 
-// Checks is how many access checks the stand-in has been sent.
+// Checks is how many access checks the stand-in has been sent for a credential.
 func (s *Server) Checks() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.checks
+}
+
+// UnlockAsks is how many access checks the stand-in has been sent that ask whether the place is kept
+// unlocked.
+func (s *Server) UnlockAsks() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.unlockAsks
 }
 
 // OpenSession is the id of the session open in the scene playing, and empty for none.
@@ -347,6 +357,13 @@ type answer struct {
 	Seconds   int    `json:"seconds"`
 }
 
+// unlockReply is the answer to an unlock: the check's flat answer and unlockedUntil, the moment the place
+// stops being kept unlocked, null where it is locked.
+type unlockReply struct {
+	answer
+	UnlockedUntil *string `json:"unlockedUntil"`
+}
+
 // callerRefusals are the server's refusals of a caller that the stand-in can give.
 var callerRefusals = map[string]int{
 	"permissionMissing": http.StatusForbidden,
@@ -383,9 +400,13 @@ func refuseCaller(w http.ResponseWriter, code string, fields map[string]string) 
 }
 
 func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
-	credential, fields := readCheck(w, r)
+	credential, unlock, fields := readCheck(w, r)
 	if fields != nil {
 		refuseCaller(w, "invalidArgument", fields)
+		return
+	}
+	if unlock {
+		s.unlock(w, r, version)
 		return
 	}
 	s.mu.Lock()
@@ -460,12 +481,12 @@ func hold(w http.ResponseWriter, r *http.Request) {
 }
 
 // readCheck reads the check's body as the server does: one object with credential, of 1 to 512
-// characters, and action, which is start, and nothing else. Where it is not so, it answers the fields
-// at fault.
-func readCheck(w http.ResponseWriter, r *http.Request) (string, map[string]string) {
+// characters, and action, which is start, and nothing else; or action unlock alone. Where it is not so,
+// it answers the fields at fault. It says whether the check is an unlock.
+func readCheck(w http.ResponseWriter, r *http.Request) (string, bool, map[string]string) {
 	var sent map[string]json.RawMessage
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&sent); err != nil {
-		return "", map[string]string{"": "the body is not one JSON object"}
+		return "", false, map[string]string{"": "the body is not one JSON object"}
 	}
 	fields := map[string]string{}
 	for name := range sent {
@@ -474,16 +495,58 @@ func readCheck(w http.ResponseWriter, r *http.Request) (string, map[string]strin
 		}
 	}
 	var credential, action string
-	if json.Unmarshal(sent["credential"], &credential) != nil || credential == "" || utf8.RuneCountInString(credential) > 512 {
+	if json.Unmarshal(sent["action"], &action) != nil || (action != "start" && action != "unlock") {
+		fields["action"] = "start or unlock"
+	}
+	if action == "unlock" {
+		if _, given := sent["credential"]; given {
+			fields["action"] = "an unlock sends nothing else"
+		}
+	} else if json.Unmarshal(sent["credential"], &credential) != nil || credential == "" || utf8.RuneCountInString(credential) > 512 {
 		fields["credential"] = "text of 1 to 512 characters"
 	}
-	if json.Unmarshal(sent["action"], &action) != nil || action != "start" {
-		fields["action"] = "start, the one value"
-	}
 	if len(fields) > 0 {
-		return "", fields
+		return "", false, fields
 	}
-	return credential, nil
+	return credential, action == "unlock", nil
+}
+
+// unlock answers an unlock as the server does: allowed with the moment the place stops being kept
+// unlocked where it is, and locked otherwise, the same as the state read says it. A key that may not
+// make the check is refused as at a check, and a silent scene holds the call.
+func (s *Server) unlock(w http.ResponseWriter, r *http.Request, version string) {
+	play := s.Playing()
+	if play.Silent {
+		hold(w, r)
+		return
+	}
+	if refusesChecks(r, play) {
+		refuseCaller(w, "permissionMissing", nil)
+		return
+	}
+	s.mu.Lock()
+	s.unlockAsks++
+	until := s.unlockedNow(play)
+	s.mu.Unlock()
+	given := unlockReply{}
+	if !until.IsZero() {
+		moment := until.UTC().Format(time.RFC3339)
+		given = unlockReply{answer: answer{Allowed: true}, UnlockedUntil: &moment}
+	}
+	s.o.Log.Info("unlock asked", "allowed", given.Allowed, "readerVersion", version)
+	reply(w, given)
+}
+
+// unlockedNow is the moment the place stops being kept unlocked, by the scene or an admin's unlock that
+// has not ended, and zero where it is locked.
+func (s *Server) unlockedNow(play Scene) time.Time {
+	switch {
+	case play.UnlockedFor > 0:
+		return s.o.Now().Add(play.UnlockedFor)
+	case s.unlockedUntil.After(s.o.Now()):
+		return s.unlockedUntil
+	}
+	return time.Time{}
 }
 
 // refusesChecks says whether the key may not make the check: the key notReader, or every key while
@@ -591,11 +654,8 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 		shown["expectedEverySeconds"] = every
 	}
 	shown["unlockedUntil"] = nil
-	switch {
-	case play.UnlockedFor > 0:
-		shown["unlockedUntil"] = s.o.Now().Add(play.UnlockedFor).UTC().Format(time.RFC3339)
-	case s.unlockedUntil.After(s.o.Now()):
-		shown["unlockedUntil"] = s.unlockedUntil.UTC().Format(time.RFC3339)
+	if until := s.unlockedNow(play); !until.IsZero() {
+		shown["unlockedUntil"] = until.UTC().Format(time.RFC3339)
 	}
 	state["hardware"] = s.hardwareRecord(version, shown)
 	state["expectedEverySeconds"] = nil

@@ -61,6 +61,27 @@ type fakeChecker struct {
 	unreadable    bool
 	// atTool says the state read places the reader at a tool.
 	atTool bool
+	// unlockCalls counts the unlock asks, unlockErrs is what the next asks answer, one each, and
+	// unlockLocked makes the ask answer locked whatever the state read says. An ask otherwise answers
+	// the state read's moment, as the server does.
+	unlockCalls  int
+	unlockErrs   []error
+	unlockLocked bool
+}
+
+func (c *fakeChecker) Unlock(context.Context) (time.Time, bool, error) {
+	c.unlockCalls++
+	if len(c.unlockErrs) > 0 {
+		err := c.unlockErrs[0]
+		c.unlockErrs = c.unlockErrs[1:]
+		if err != nil {
+			return time.Time{}, false, err
+		}
+	}
+	if c.unlockLocked {
+		return time.Time{}, false, nil
+	}
+	return c.unlockedUntil, c.unreadable, nil
 }
 
 // endSent is one end of a session the server took.

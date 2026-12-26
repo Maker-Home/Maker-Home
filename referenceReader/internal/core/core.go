@@ -60,6 +60,9 @@ type Checker interface {
 	// answers ErrEndNotTaken where the server will never take that end.
 	End(ctx context.Context, sessionID, reason string, endedAt time.Time) error
 	State(ctx context.Context) (Guarded, error)
+	// Unlock asks by the access check whether the reader's place is kept unlocked now, and until when:
+	// zero for locked, and zero with unreadable set where the server sent a value that is not a moment.
+	Unlock(ctx context.Context) (until time.Time, unreadable bool, err error)
 	// Report tells the server the reader's health: every fault it has now, and none when it is well, and
 	// the port it takes hooks on. It answers ErrHookAddressRefused where the server took it only without
 	// the port.

@@ -29,6 +29,9 @@ func TestTheDoorUnlockedSceneHoldsTheLatchOnAndLeavingItLocks(t *testing.T) {
 	if shown := r.unlockedNow(); shown.Line1 != "Unlocked" || shown.Line2 != "No scan needed" {
 		t.Fatalf("shown %+v", shown)
 	}
+	if r.stand.UnlockAsks() == 0 || r.stand.Checks() != 0 {
+		t.Fatalf("the latch is on with %d unlock asks and %d checks: it holds on the unlock's answer alone", r.stand.UnlockAsks(), r.stand.Checks())
+	}
 	if err := r.stand.Play("frontDoor"); err != nil {
 		t.Fatal(err)
 	}

@@ -92,6 +92,38 @@ type checkRequest struct {
 	Action     string `json:"action"`
 }
 
+// unlockRequest is the body of an unlock: the action alone, with no credential and no place.
+type unlockRequest struct {
+	Action string `json:"action"`
+}
+
+// unlockAnswer is what the reader reads of the answer to an unlock: whether its place is kept unlocked,
+// and until when.
+type unlockAnswer struct {
+	Allowed       bool            `json:"allowed"`
+	UnlockedUntil json.RawMessage `json:"unlockedUntil"`
+}
+
+// Unlock asks by the access check whether the place the reader is located at is kept unlocked now, for
+// a session or by an admin's unlock (ACC-8, EVT-39, HW-16), and answers until when: zero for locked, and
+// zero and unreadable where the moment is not one. The server writes the access record's entry, so the
+// reader holds its latch on this answer alone.
+func (c *Client) Unlock(ctx context.Context) (time.Time, bool, error) {
+	body, err := json.Marshal(unlockRequest{Action: "unlock"})
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("writing the unlock: %w", err)
+	}
+	var answer unlockAnswer
+	if err := c.call(ctx, http.MethodPost, paths.Check, body, &answer); err != nil {
+		return time.Time{}, false, err
+	}
+	if !answer.Allowed {
+		return time.Time{}, false, nil
+	}
+	until, unreadable := momentOf(answer.UnlockedUntil)
+	return until, unreadable, nil
+}
+
 // checkAnswer is ACC-8's flat answer, as the server's first slice gives it, with one optional field it
 // does not send yet: layout, the name of the layout that shows it. To confirm with the server.
 type checkAnswer struct {

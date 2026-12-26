@@ -7,11 +7,14 @@ import (
 )
 
 // The door or the tool kept unlocked by itself, for a session or by an admin's unlock. The server's state
-// read is the only thing that unlocks, as its answer to a check is the only thing that opens: an answered
-// read whose UnlockedUntil is ahead of the reader's own clock holds the latch on until the first of that
-// moment, a read that says otherwise (a moment that is zero or past, or out of service), and one
-// heartbeat and CallTimeout after the last answered read. A state read or a check that fails locks at
-// once. No hook moves any of it: only an answered read does. At a tool the machine is then on
+// read tells the reader its place is unlocked, and writes nothing. The reader then asks by the access
+// check's unlock, whose answer is the only thing that unlocks, as the answer to a check is the only thing
+// that opens, and whose entry in the access record proves the server told this reader to hold. An answered
+// ask whose moment is ahead of the reader's own clock holds the latch on until the first of that moment,
+// a state read or an ask that says otherwise (a moment that is zero or past, or out of service), and one
+// heartbeat and CallTimeout after the last answered ask. While it holds, every state read asks again, at
+// least every unlockedPace. An ask that fails is tried once more, then locks; a state read that fails
+// locks at once. No hook moves any of it: only an answered ask does. At a tool the machine is then on
 // with nobody signed in, and a scan there is still sent and answered, and a session it opens runs to its
 // own end. It is held apart from what a check opens: the latch is on while either holds, so a check's or
 // a session's end never locks a place kept unlocked, and the unlock's end never cuts a check's or a
@@ -23,8 +26,8 @@ import (
 const unlockedPace = 15 * time.Second
 
 // Why an unlock ends, as the log says it: its moment passed by the reader's own clock, or that clock
-// went back past the read that said it; a read that gave no moment ahead; a read that says out of
-// service; no answer to a call, of any kind; and the latch switched off for the reader's own cause,
+// went back past the ask that said it; a state read or an ask that gave no moment ahead; a read that says
+// out of service; no answer to a call, of any kind; and the latch switched off for the reader's own cause,
 // such as a stop or a latch that did not switch.
 const (
 	UnlockUntil        = "until"
@@ -40,28 +43,65 @@ var unlockedStatus = plugins.Status{State: plugins.Unlocked, Reason: "unlocked",
 // unlocked says whether the door is kept unlocked now.
 func (m *Machine) unlocked() bool { return !m.unlockEnds.IsZero() }
 
-// unlockDeadline is when the unlock ends where no state read has answered since the last that said
-// it: one heartbeat and CallTimeout after it.
+// unlockDeadline is when the unlock ends where no ask has answered since the last that said it: one
+// heartbeat and CallTimeout after it.
 func (m *Machine) unlockDeadline() time.Time { return m.unlockHeard.Add(m.pace() + m.o.CallTimeout) }
 
-// heardUnlock acts on what an answered state read says of the door or the tool: unlocked until a moment
-// ahead of the reader's own clock, where the reader is in service, and locked otherwise. The moment is
-// turned into a time left by the reader's own clock, so a clock set later does not move it.
-func (m *Machine) heardUnlock(now time.Time, guarded Guarded) {
-	if guarded.UnlockedUnreadable && !m.unreadableSaid {
-		m.o.Log.Error("the server sent an unlockedUntil that is not a moment, so the door stays locked")
-	}
-	m.unreadableSaid = guarded.UnlockedUnreadable
-	until := guarded.UnlockedUntil
-	place := "door"
-	if guarded.AtTool {
-		place = "tool"
-	}
+// unlockTries is how many times an ask is sent before the reader locks for want of an answer: once, and
+// once more. A POST is not sent again by Go's transport by itself, and the server writes its entry once
+// however often the same ask comes.
+const unlockTries = 2
+
+// stateSaysUnlock acts on what an answered state read says of the door or the tool: where the reader is
+// in service, may make the check, and is told a moment ahead of its own clock, it asks by the unlock and
+// holds on that answer alone; otherwise it locks.
+func (m *Machine) stateSaysUnlock(now time.Time, guarded Guarded) {
+	m.unreadable(guarded.UnlockedUnreadable)
 	switch {
 	case !m.inService:
 		m.endUnlock(UnlockOutOfService)
 		return
-	case until.IsZero() || !until.After(now):
+	case !m.mayCheck, guarded.UnlockedUntil.IsZero(), !guarded.UnlockedUntil.After(now):
+		m.endUnlock(UnlockNotSaid)
+		return
+	}
+	var until time.Time
+	var unreadable bool
+	var err error
+	for range unlockTries {
+		ctx, cancel := m.callContext()
+		until, unreadable, err = m.checker.Unlock(ctx)
+		cancel()
+		if err == nil {
+			break
+		}
+	}
+	if err != nil {
+		m.o.Log.Error("the unlock was not answered, so the door stays locked", "error", err)
+		m.endUnlock(UnlockNoAnswer)
+		return
+	}
+	m.unreadable(unreadable)
+	m.heardUnlock(now, until, guarded.AtTool)
+}
+
+// unreadable logs once that the server sent an unlockedUntil that is not a moment, until one is read again.
+func (m *Machine) unreadable(sent bool) {
+	if sent && !m.unreadableSaid {
+		m.o.Log.Error("the server sent an unlockedUntil that is not a moment, so the door stays locked")
+	}
+	m.unreadableSaid = sent
+}
+
+// heardUnlock acts on an answered ask: unlocked until a moment ahead of the reader's own clock, and
+// locked otherwise. The moment is turned into a time left by the reader's own clock, so a clock set later
+// does not move it.
+func (m *Machine) heardUnlock(now, until time.Time, atTool bool) {
+	place := "door"
+	if atTool {
+		place = "tool"
+	}
+	if until.IsZero() || !until.After(now) {
 		m.endUnlock(UnlockNotSaid)
 		return
 	}
@@ -81,7 +121,7 @@ func (m *Machine) heardUnlock(now time.Time, guarded Guarded) {
 }
 
 // expireUnlock locks the door when its moment has passed by the reader's own clock, when that clock
-// has gone back past the read that said it, or when no state read has answered by the deadline.
+// has gone back past the ask that said it, or when no ask has answered by the deadline.
 func (m *Machine) expireUnlock(now time.Time) {
 	if !m.unlocked() {
 		return

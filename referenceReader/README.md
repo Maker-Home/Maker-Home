@@ -70,7 +70,7 @@ For the stand-in, `signRelease` signs releases with a key of your own. [HW-15](.
 
 ## Hearing from the server, and telling it
 
-The reader asks the server for its state about once a minute. When something changes, the server also posts a small signed message to the reader on port 8437 (`hookPort`; 0 turns it off), and the reader asks for its state straight away, so Unlock reaches the relay in about two seconds. The reader tells the server about its faults: a latch that didn't switch, an output that failed, an input that isn't answering, an update refused. [HW-7](../docs/requirements/access.md) says what the server does.
+The reader asks the server for its state about once a minute. When something changes, the server also posts a small signed message to the reader on port 8437 (`hookPort`; 0 turns it off), and the reader asks for its state straight away. When the state says the door is kept unlocked, the reader asks the access check whether to hold it, holds the relay on that answer alone and asks again every 15 seconds, so Unlock reaches the relay in about two seconds and the server keeps one line of it in the access record. The reader tells the server about its faults: a latch that didn't switch, an output that failed, an input that isn't answering, an update refused. [HW-7](../docs/requirements/access.md) says what the server does.
 
 ## On the bench
 

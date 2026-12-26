@@ -1012,3 +1012,37 @@ func TestTheReportNamesTheHookPortAndARefusedOneIsSentAgainWithoutItAndOfferedAf
 		}
 	}
 }
+
+func TestTheUnlockSendsTheActionAloneAndReadsUntilWhen(t *testing.T) {
+	var raw []byte
+	var path, method string
+	reply := `{"allowed":true,"reason":"","line1":"","line2":"","sessionId":"","seconds":0,"missingAgreements":[],"unlockedUntil":"2030-01-02T03:04:05Z"}`
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		path, method = r.URL.Path, r.Method
+		raw, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte(reply))
+	})
+	until, unreadable, err := client.Unlock(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != `{"action":"unlock"}` || path != "/api/v1/access/check" || method != http.MethodPost {
+		t.Fatalf("sent %s %s %s", method, path, raw)
+	}
+	if !until.Equal(time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)) || unreadable {
+		t.Fatalf("until %v, unreadable %v", until, unreadable)
+	}
+	for _, locked := range []string{
+		`{"allowed":false,"reason":"","line1":"","line2":"","sessionId":"","seconds":0,"missingAgreements":[],"unlockedUntil":null}`,
+		`{"allowed":false,"unlockedUntil":"2030-01-02T03:04:05Z"}`,
+	} {
+		reply = locked
+		if until, _, err := client.Unlock(context.Background()); err != nil || !until.IsZero() {
+			t.Fatalf("%s: until %v, error %v", locked, until, err)
+		}
+	}
+	reply = `{"allowed":true,"unlockedUntil":"soon"}`
+	if until, unreadable, err := client.Unlock(context.Background()); err != nil || !until.IsZero() || !unreadable {
+		t.Fatalf("a moment that is none: until %v, unreadable %v, error %v", until, unreadable, err)
+	}
+}

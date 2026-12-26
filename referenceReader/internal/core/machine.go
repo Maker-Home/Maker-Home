@@ -236,7 +236,7 @@ type Machine struct {
 
 	// unlockEnds is when the door the server keeps unlocked by itself locks again by the reader's own
 	// clock, and zero while it is not unlocked. unlockSaid is the server's moment it was worked out
-	// from, and unlockHeard the answered state read that last said it. unreadableSaid is set once an
+	// from, and unlockHeard the answered unlock ask that last said it. unreadableSaid is set once an
 	// unlockedUntil that could not be read has been logged, until one is read again. Nothing of it is
 	// kept on disk, so a restart is locked until its first read.
 	unlockEnds     time.Time
@@ -702,7 +702,7 @@ func (m *Machine) heartbeat(now time.Time) {
 		m.o.Log.Info("the server names a session the reader does not hold, as after a restart, so the reader ends it", "session", guarded.Session)
 		m.endAtServer(now, sessionEnd{id: guarded.Session, reason: EndStopped, at: m.startedAt})
 	}
-	m.heardUnlock(now, guarded)
+	m.stateSaysUnlock(now, guarded)
 	m.nextHeartbeat = now.Add(m.pace())
 	if !m.mayCheck {
 		m.nextHeartbeat = now.Add(min(m.o.KeyCheck, m.pace()))
