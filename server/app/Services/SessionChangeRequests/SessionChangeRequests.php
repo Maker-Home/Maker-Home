@@ -323,7 +323,7 @@ final readonly class SessionChangeRequests
         $start = $request->starts_at ?? throw new \LogicException('A move asks a start.');
         $end = $request->ends_at ?? throw new \LogicException('A move asks an end.');
 
-        return new SessionSchedule($start->toDateTimeImmutable(), $end->toDateTimeImmutable(), $areas === [] ? null : $areas, $areas === [] ? null : new SessionPlaceInput(SessionPlaceType::Area), $reason ?? $request->reason);
+        return new SessionSchedule($start->toDateTimeImmutable(), $end->toDateTimeImmutable(), $areas === [] ? null : $areas, $areas === [] ? null : new SessionPlaceInput(SessionPlaceType::Area), $reason ?? $request->reason, byMove: true);
     }
 
     /**
@@ -402,13 +402,13 @@ final readonly class SessionChangeRequests
         $length = $this->repository->rulesOf($session)->program->lengthSeconds;
         $end = $times->endsAt ?? ($length === null ? null : $times->startsAt->modify("+{$length} seconds"));
         if ($times->areas !== []) {
-            return new SessionSchedule($times->startsAt, $end, $times->areas, new SessionPlaceInput(SessionPlaceType::Area), $reason);
+            return new SessionSchedule($times->startsAt, $end, $times->areas, new SessionPlaceInput(SessionPlaceType::Area), $reason, byMove: true);
         }
         if (SessionRepository::storedPlace($session) === null) {
             return StandardRefusals::invalidArgument(['areas' => 'Name the areas: the class has no place yet.'], 'A move of a class with no place names its areas.');
         }
 
-        return new SessionSchedule($times->startsAt, $end, null, null, $reason);
+        return new SessionSchedule($times->startsAt, $end, null, null, $reason, byMove: true);
     }
 
     /**

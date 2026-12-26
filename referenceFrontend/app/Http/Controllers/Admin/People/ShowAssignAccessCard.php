@@ -10,10 +10,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -24,8 +22,7 @@ use Illuminate\Http\Response;
  * and a name. The number is never drawn into the form, not even after a refusal. Assign reads nothing of
  * the person, since it draws nothing of them. Replace reads the person's cards (listAccessCards, to the
  * end of its pages) for the name of the one it replaces, and a card that is not among their current ones
- * is drawn as not found. The form carries an idempotency key, the one it last sent where that sending's
- * outcome is not known, so a second press assigns one card (API-4).
+ * is drawn as not found. The form carries no idempotency key, which the operation does not take (API-4).
  */
 final readonly class ShowAssignAccessCard
 {
@@ -46,23 +43,20 @@ final readonly class ShowAssignAccessCard
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
-     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(
         private CurrentPerson $whoIsCalling,
         private ApiPool $pool,
         private AdminResponses $pages,
         private Factory $views,
-        private IdempotencyKeys $keys,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with what the form's last sending left.
      * @param  ?string  $accessCardId  The id of the card it replaces, from the path; null for none.
      */
-    public function __invoke(Request $request, string $personId, ?string $accessCardId = null): Response
+    public function __invoke(string $personId, ?string $accessCardId = null): Response
     {
         $this->whoIsCalling->token();
         $replaced = null;
@@ -76,7 +70,6 @@ final readonly class ShowAssignAccessCard
         return new Response($this->views->make('admin.people.assignAccessCard', [
             'personId' => $personId,
             'replaced' => $replaced,
-            'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }
 

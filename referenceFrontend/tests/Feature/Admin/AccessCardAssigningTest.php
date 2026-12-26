@@ -116,7 +116,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $sent = $this->api->callsTo('POST', self::PERSON.'/accessCards');
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Blue fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
-        $this->assertSame(str_repeat('c', 32), $sent[0]['headers']['Idempotency-Key'] ?? null, 'It goes with the key the form carries.');
+        $this->assertArrayNotHasKey('Idempotency-Key', $sent[0]['headers'], 'It goes with no key, even where one is sent.');
         $this->assertStringContainsString('Blue fob', InPlace::part($after, 'personAccessCards'));
         $this->assertStringNotContainsString('data-testid="done"', $after);
         $this->assertNumberKeptNowhere(self::NUMBER, $after);

@@ -12899,17 +12899,12 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  AssignAccessCardRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function assignAccessCard(string $personId, #[\SensitiveParameter] AssignAccessCardRequest $body, ?string $idempotencyKey = null): AccessCard|Refusal
+    public function assignAccessCard(string $personId, #[\SensitiveParameter] AssignAccessCardRequest $body): AccessCard|Refusal
     {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/accessCards', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

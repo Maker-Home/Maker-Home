@@ -172,7 +172,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertMoment($opens->addMinutes(30), $this->untilAt($reader), 'A private event unlocks.');
 
         $moved = $opens->addDays(2);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($private, new SessionSchedule($moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($private, new SessionSchedule($moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved', byMove: true)));
         $this->assertNull($this->untilAt($reader), 'The old time no longer holds.');
         $this->travelTo($moved);
         $this->assertMoment($moved->addMinutes(30), $this->untilAt($reader), 'The new time does.');
@@ -413,7 +413,7 @@ final class DoorUnlockTest extends AreasTestCase
         $start = $opens->addMinutes(15);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($session, new SessionSchedule(null, null, [
             new BookedAreaInput($room, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
-        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in the room for its second hour.')));
+        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in the room for its second hour.', byMove: true)));
 
         $this->travelTo($opens);
         $this->assertMoment($opens->addMinutes(30), $this->untilAt($atBuilding), 'The building, above every area named, unlocks at the event\'s window.');

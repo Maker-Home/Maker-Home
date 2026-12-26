@@ -77,7 +77,7 @@ final class MoveSessionRequest extends ApiRequest
      */
     public function schedule(): SessionSchedule
     {
-        return SessionFields::schedule($this);
+        return SessionFields::schedule($this, byMove: true);
     }
 
     /**

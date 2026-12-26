@@ -73,6 +73,20 @@ final class AccessCardSecretsTest extends AccessCardsTestCase
         $this->assertContains('encryptedNumber', $fields, 'And the encrypted number.');
     }
 
+    public function test_an_assignment_sent_with_an_idempotency_key_keeps_no_answer(): void
+    {
+        $admin = $this->cardAdmin();
+        $person = $this->people->person();
+        $number = $this->newNumber().$this->newNumber();
+
+        $first = $this->callOperation('POST', $this->cardsOf($person), ['number' => $number], [...$admin['headers'], 'Idempotency-Key' => 'assign-'.$number])->assertStatus(201);
+        $again = $this->callOperation('POST', $this->cardsOf($person), ['number' => $number], [...$admin['headers'], 'Idempotency-Key' => 'assign-'.$number])->assertStatus(201);
+
+        $this->assertSame(0, DB::table('idempotency_keys')->where('operation_id', 'assignAccessCard')->count(), 'No answer is kept, so no fingerprint of the number is.');
+        $this->assertSame($first->json('id'), $again->json('id'), 'A repeat answers the card as it stands.');
+        $this->assertSame(1, $this->stored(AccessCard::class)->where('person_id', $person->id)->count());
+    }
+
     public function test_a_number_refused_is_in_no_log_line_and_no_table(): void
     {
         $admin = $this->cardAdmin();

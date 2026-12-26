@@ -136,7 +136,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         // The class books the shop, the outside door, for its second hour alone (EVT-25).
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($session['event'], new SessionSchedule(null, null, [
             new BookedAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
-        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in the shop for its second hour.')));
+        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in the shop for its second hour.', byMove: true)));
 
         $this->travelTo($start->addMinutes(10));
         $this->assertTrue($this->scan($this->badgeOf($teacher), $atShop['key'])->json('allowed'), 'The instructor is let in before the part\'s window opens.');

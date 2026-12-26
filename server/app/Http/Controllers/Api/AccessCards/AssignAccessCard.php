@@ -20,8 +20,9 @@ use App\Support\Refusal;
  * unassigns no other unless it names the one it replaces, which is unassigned in the same step. A card
  * assigned to someone else is refused in words that do not say to whom, and a child on a plan who has never
  * signed in is given none. The person is told on every channel they have, and the caller is kept as the
- * person who assigned it, or the integration key that did (API-22). It keeps an idempotency key, so a
- * repeat is answered with the first result and the person is told once (API-4).
+ * person who assigned it, or the integration key that did (API-22). It takes no idempotency key, since the
+ * store of kept answers fingerprints a body with a plain hash and a card's number is short: a repeat for the
+ * same person answers the card as it stands, and the person is told once (API-4).
  */
 final readonly class AssignAccessCard
 {

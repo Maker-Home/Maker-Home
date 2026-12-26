@@ -729,7 +729,7 @@ final readonly class SessionImport
             }
         }
         if (! self::sameSchedule($session, $wanted)) {
-            $moved = $this->repository->schedule($session, new SessionSchedule($wanted['startsAt'], $wanted['endsAt'], [], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: $wanted['place']), self::MOVE_REASON), true);
+            $moved = $this->repository->schedule($session, new SessionSchedule($wanted['startsAt'], $wanted['endsAt'], [], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: $wanted['place']), self::MOVE_REASON, byMove: true), true);
             if ($moved instanceof Refusal) {
                 return $moved;
             }

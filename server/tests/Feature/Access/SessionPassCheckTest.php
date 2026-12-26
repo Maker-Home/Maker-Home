@@ -310,7 +310,7 @@ final class SessionPassCheckTest extends AreasTestCase
         [$canceledSession, , $canceledText] = $this->classWithPass($access, $start);
 
         $moved = $start->addDays(2);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($session, new SessionSchedule($moved->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($session, new SessionSchedule($moved->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved', byMove: true)));
         $this->app->make(RegistrationFixture::class)->canceled($second, $this->personOf($second));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->cancel($canceledSession, 'Called off'));
 
@@ -337,7 +337,7 @@ final class SessionPassCheckTest extends AreasTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($session, new SessionSchedule(null, null, [
             new BookedAreaInput($classroom, $start->toDateTimeImmutable(), $start->addHour()->toDateTimeImmutable()),
             new BookedAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
-        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in two areas.')));
+        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in two areas.', byMove: true)));
 
         $this->travelTo($start);
         $this->assertTrue($this->scan($text, $atClassroom['key'])->json('allowed'), 'The classroom in its hour.');

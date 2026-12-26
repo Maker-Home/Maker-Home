@@ -85,7 +85,7 @@ final readonly class RetireUseMoves
                 $area->startsAt,
                 $area->endsAt,
             ), $booked[$session->id] ?? []);
-            $moved = $this->sessions->schedule($session, new SessionSchedule(null, null, $areas, $place, $reason), $allowDoubleBooking);
+            $moved = $this->sessions->schedule($session, new SessionSchedule(null, null, $areas, $place, $reason, byMove: true), $allowDoubleBooking);
             if ($moved instanceof Refusal) {
                 return $moved;
             }

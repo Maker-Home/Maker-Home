@@ -268,7 +268,7 @@ final readonly class RouteWalk
      * What is wrong with which operations keep idempotency (API-4): a POST that makes a record, by its reason for no
      * tag or by its 201, keeps idempotency, unless it is first-party, whose operations take no key; and an operation
      * whose answer carries a value marked `#[\SensitiveParameter]`, a secret shown once, keeps none, since a kept
-     * answer would hold a working secret to give again.
+     * answer would hold a working secret to give again. An operation of {@see self::withoutIdempotencyKey()} keeps none.
      *
      * @param  OperationDeclarations  $operations  Reads each operation.
      * @param  list<Route>  $routes  The routes.
@@ -290,8 +290,12 @@ final readonly class RouteWalk
             if ($secret !== null && $declared->takesIdempotencyKey) {
                 $findings[] = "{$declared->operationId}: keeps idempotency, and its answer {$secret} carries a value marked SensitiveParameter, a secret shown once, which a kept answer would hold";
             }
+            $excepted = array_key_exists($declared->operationId, self::withoutIdempotencyKey());
+            if ($excepted && $declared->takesIdempotencyKey) {
+                $findings[] = "{$declared->operationId}: keeps idempotency, though it is on the list of operations that take no key";
+            }
             $makesRecord = $declared->noIfMatch === NoIfMatch::MakesRecord || $declared->responseStatus === 201;
-            if ($declared->method === 'POST' && $makesRecord && ! $declared->firstParty && $secret === null && ! $declared->takesIdempotencyKey) {
+            if ($declared->method === 'POST' && $makesRecord && ! $declared->firstParty && $secret === null && ! $excepted && ! $declared->takesIdempotencyKey) {
                 $findings[] = "{$declared->operationId}: makes a record and does not keep idempotency, so a second press makes a second one";
             }
         }
@@ -1158,6 +1162,19 @@ final readonly class RouteWalk
             'listItems programId' => 'Which Store items a program lists is no secret: the program\'s read answers them to every reader of it (EVT-45), and the filter is no protection and is not meant as one (SVC-13).',
             'readItemNeighbors programId' => 'The same as the list\'s: which Store items a program lists is no secret, and an item\'s place is read among the items the list gives the caller alone (EVT-45, ADM-1).',
             'listPaymentPlugins use' => 'It names the column of the payment settings a checkout asks, which the public list answers to anyone for each column, and filters on no field of a row (PAY-4).',
+        ];
+    }
+
+    /**
+     * The POSTs that make a record and take no idempotency key, each with its reason (API-4). An operation added
+     * here is a review point.
+     *
+     * @return array<string, string> The operation's id to its reason.
+     */
+    public static function withoutIdempotencyKey(): array
+    {
+        return [
+            'assignAccessCard' => 'The store of kept answers fingerprints a body with a plain hash, and a card\'s number is short enough to be found from it by hashing every number there could be, though card numbers are otherwise held only under a keyed hash.',
         ];
     }
 

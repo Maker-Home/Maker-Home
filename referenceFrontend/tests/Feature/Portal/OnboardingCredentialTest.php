@@ -142,9 +142,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         $name = $document->querySelector('[data-testid="cardName"]');
         $this->assertNotNull($name);
         $this->assertFalse($name->hasAttribute('required'));
-        $key = $document->querySelector('input[name="idempotencyKey"]');
-        $this->assertNotNull($key, 'The form carries a key, so a second press assigns one card.');
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $key->getAttribute('value') ?? '');
+        $this->assertNull($document->querySelector('input[name="idempotencyKey"]'), 'The form carries no key, which the operation does not take.');
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON), 'The form reads nothing of the person.');
     }
 
@@ -161,7 +159,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         $sent = $this->api->callsTo('POST', self::CARDS);
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Green fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
-        $this->assertSame(str_repeat('c', 32), $sent[0]['headers']['Idempotency-Key'] ?? null, 'It goes with the key the form carries.');
+        $this->assertArrayNotHasKey('Idempotency-Key', $sent[0]['headers'], 'It goes with no key, even where one is sent.');
         $this->scriptPage([self::card('green', 'Green fob', $this->today('11:50'), ['assignedBy' => ['id' => $this->personId, 'etag' => '"r581ab69309ab161e684abe047d45f8de"', 'name' => 'Sample Member']])]);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="stepCredentialLine">Card assigned at 11:50 by Sample Member</span>', InPlace::part($html, ShowOnboardingPerson::STEPS));

@@ -132,7 +132,7 @@ final class ChangeSessionRequest extends ApiRequest
      */
     public function schedule(): SessionSchedule
     {
-        return SessionFields::schedule($this, false);
+        return SessionFields::schedule($this, byMove: false);
     }
 
     /**

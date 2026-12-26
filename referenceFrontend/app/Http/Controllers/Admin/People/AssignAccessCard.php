@@ -10,7 +10,6 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\SecretFields;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -25,8 +24,8 @@ use Illuminate\Http\Request;
  * already. The number is a member's secret ({@see SecretFields::CARD_NAMES}): it is never flashed back
  * into the form, and the dev bar masks it in the call. A name left empty is not sent, and the server
  * calls the card Card. The operation asks a recent reauthentication, so the first answer may draw the
- * dialog that confirms it is you, whose one answer sends the form again. It goes with the idempotency key
- * the form carries, so a second press assigns one card (API-4). A refusal goes back to the
+ * dialog that confirms it is you, whose one answer sends the form again. It goes with no idempotency
+ * key, which the operation does not take, and a second press assigns one card, since the server answers a repeat for the same person with the card as it stands (API-4). A refusal goes back to the
  * form in the server's words; assigned, the browser goes to the Access section of the person's page, whose Access cards card
  * a modal's save redraws in place.
  */
@@ -51,7 +50,7 @@ final readonly class AssignAccessCard
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `cardNumber`, `name` and the idempotency key.
+     * @param  Request  $request  The form, with `cardNumber` and `name`.
      * @param  ?string  $accessCardId  The id of the card it replaces, from the path; null for none.
      */
     public function __invoke(Request $request, string $personId, ?string $accessCardId = null): RedirectResponse
@@ -61,7 +60,7 @@ final readonly class AssignAccessCard
             FormInput::text($request, self::NUMBER),
             $name ?? Omitted::Field,
             $accessCardId ?? Omitted::Field,
-        ), FormInput::filled($request, IdempotencyKeys::FIELD));
+        ));
         if ($assigned instanceof Refusal) {
             $form = $accessCardId === null
                 ? $this->urls->route('admin.people.accessCards.new', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)])

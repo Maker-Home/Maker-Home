@@ -106,7 +106,7 @@ final class ConcurrentAreaRetire
             $session = $sessions->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
             fwrite(STDOUT, "ready\n");
             fflush(STDOUT);
-            $done = $sessions->schedule($session, new SessionSchedule(null, null, [new BookedAreaInput($toId)], new SessionPlaceInput(SessionPlaceType::Area), 'Moved.'));
+            $done = $sessions->schedule($session, new SessionSchedule(null, null, [new BookedAreaInput($toId)], new SessionPlaceInput(SessionPlaceType::Area), 'Moved.', byMove: true));
         } elseif ($act === 'setSessionAccess') {
             $sessions = $app->make(SessionRepository::class);
             $session = $sessions->find($recordId) ?? throw new \RuntimeException('The event is not on file.');

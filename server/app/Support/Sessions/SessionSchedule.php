@@ -25,7 +25,7 @@ final readonly class SessionSchedule
         public ?array $areas,
         public ?SessionPlaceInput $place,
         public ?string $reason,
-        public bool $byMove = true,
+        public bool $byMove,
     ) {}
 
     /**
@@ -37,7 +37,7 @@ final readonly class SessionSchedule
      */
     public static function whole(SessionTimesInput $times, SessionPlaceInput $place, ?string $reason): self
     {
-        return new self($times->startsAt, $times->endsAt, $times->areas, $place, $reason);
+        return new self($times->startsAt, $times->endsAt, $times->areas, $place, $reason, byMove: true);
     }
 
     /**
@@ -71,7 +71,7 @@ final readonly class SessionSchedule
             $this->areas === null ? null : array_map(static fn (BookedAreaInput $area): BookedAreaInput => $area->moved($move), $this->areas),
             $this->place,
             $this->reason,
-            $this->byMove,
+            byMove: $this->byMove,
         );
     }
 }

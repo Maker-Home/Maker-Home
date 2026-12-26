@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -18,8 +17,7 @@ use Illuminate\Http\Response;
  * It takes the card's number, held to the desk reader or typed, in the one field every form that assigns
  * a card draws, and a name, which may be left empty. It reads nothing of the person, since it draws
  * nothing of them, and the server says whether the caller may assign a card to them when the form is
- * sent ({@see AssignCard}). The form carries an idempotency key, the one it last sent where that sending's
- * outcome is not known, so a second press assigns one card (API-4).
+ * sent ({@see AssignCard}). The form carries no idempotency key, which the operation does not take (API-4).
  */
 final readonly class ShowAssignCard
 {
@@ -29,19 +27,16 @@ final readonly class ShowAssignCard
     /**
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
-     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(
         private UrlGenerator $urls,
         private Factory $views,
-        private IdempotencyKeys $keys,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, whose address says where the person's page was opened from, with
-     *                            what the form's last sending left.
+     * @param  Request  $request  The request, whose address says where the person's page was opened from.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
@@ -50,7 +45,6 @@ final readonly class ShowAssignCard
             'title' => self::TITLE,
             'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'action' => $this->urls->route('portal.onboarding.accessCards.store', ['personId' => $personId, ...OnboardingFrom::query($request)]),
-            'idempotencyKey' => $this->keys->forForm($request, AssignCard::FORM),
         ])->render());
     }
 }

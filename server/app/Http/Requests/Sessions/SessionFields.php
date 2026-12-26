@@ -358,7 +358,7 @@ final class SessionFields
      * @param  ApiRequest  $request  The request, validated.
      * @param  bool  $byMove  Whether they are sent by a move, which a published session takes; false for a change.
      */
-    public static function schedule(ApiRequest $request, bool $byMove = true): SessionSchedule
+    public static function schedule(ApiRequest $request, bool $byMove): SessionSchedule
     {
         $start = $request->validated('startsAt');
         $end = $request->validated('endsAt');
@@ -371,7 +371,7 @@ final class SessionFields
             is_array($areas) ? self::areas($areas) : null,
             self::place($request),
             is_string($reason) ? $reason : null,
-            $byMove,
+            byMove: $byMove,
         );
     }
 
