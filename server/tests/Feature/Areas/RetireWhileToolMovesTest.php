@@ -107,7 +107,7 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $session = $this->app->make(SessionFixture::class)->event('Session '.$this->ids->next()->value, [$this->app->make(CategoryFixture::class)->category()], SessionFixture::areaById($shop), $start->toDateTimeImmutable(), ['registration' => SessionRegistration::None]);
         $body = ['startsAt' => $start->addHour()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $start->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $shop]], 'place' => ['type' => 'area'], 'reason' => 'An hour later.'];
         $retire = ['POST', '/api/v1/areas/'.$shop.'/retire', ['moveTo' => $moveTo]];
-        $save = ['PATCH', '/api/v1/sessions/'.$session->public_id];
+        $save = ['POST', '/api/v1/sessions/'.$session->public_id.'/move'];
         $retireHeaders = $this->withTagOfWritten($retire[0], $retire[1], $retire[2], $admin['headers']);
         $saveHeaders = $this->withTagOfWritten($save[0], $save[1], $body, $admin['headers']);
         // The test holds the area's row, so the retiring waits for it first, then the save, which has taken

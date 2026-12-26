@@ -26,7 +26,8 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
  * The writes of roles take their record's tag, a role's change and retirement the role's and a change of a role given
- * to a person the person's, and a holding's stamp of use leaves the person's tag (API-26, PRM-4, PRM-8).
+ * to a person the role grant's, as its row of the list gives it, and a holding's stamp of use leaves the person's tag
+ * (API-26, PRM-4, PRM-8).
  *
  * Out of the default run: `mh test phpunit integration --group slow`.
  */
@@ -38,7 +39,7 @@ final class RoleTagsTest extends KeyActsTestCase
     /** @var ?array<string, string> The headers of the other system admin, who changes a record meanwhile. */
     private ?array $other = null;
 
-    /** @var array<string, string> The path of each given role, by the read of its person. */
+    /** @var array<string, string> The read of the person each given role is given to, by the role grant's path. */
     private array $given = [];
 
     /**
@@ -77,9 +78,10 @@ final class RoleTagsTest extends KeyActsTestCase
     public function test_a_given_role_used_leaves_its_persons_tag(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $read = ($this->writes()['changeRoleGrant']['record'])();
+        $given = ($this->writes()['changeRoleGrant']['record'])();
+        $read = $this->given[$given];
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->json('etag');
-        $grant = (int) DB::table('role_grants')->where('public_id', basename($this->given[$read]))->value('id');
+        $grant = (int) DB::table('role_grants')->where('public_id', basename($given))->value('id');
         $person = PublicId::fromText(basename($read));
         $this->assertInstanceOf(PublicId::class, $person);
 
@@ -92,7 +94,7 @@ final class RoleTagsTest extends KeyActsTestCase
     /**
      * Each guarded write of roles, on a record of its own.
      *
-     * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed, answersOther?: bool}>
+     * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed, row?: string}>
      */
     private function writes(): array
     {
@@ -111,17 +113,17 @@ final class RoleTagsTest extends KeyActsTestCase
                     $person = $this->people->person();
                     $grant = $this->app->make(RoleGrantService::class)->grantRole($person, $this->role(), null, ActedBy::system());
                     $this->assertInstanceOf(RoleGrant::class, $grant);
-                    $read = '/api/v1/people/'.$person->public_id;
-                    $this->given[$read] = $read.'/roleGrants/'.$grant->public_id;
+                    $read = '/api/v1/people/'.$person->public_id.'/roleGrants/'.$grant->public_id;
+                    $this->given[$read] = '/api/v1/people/'.$person->public_id;
 
                     return $read;
                 },
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $this->given[$read], ['endsAt' => now()->addDays(3)->toIso8601String()], $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['endsAt' => now()->addDays(3)->toIso8601String()], $headers),
                 'meanwhile' => function (string $read) use ($other): void {
-                    $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);
+                    $this->callOperation('PATCH', $read, ['endsAt' => now()->addDays(9)->toIso8601String()], $this->withRowTagOfEveryPage('/api/v1/roleGrants', basename($read), $other))->assertStatus(200);
                 },
-                'stored' => fn (string $read): array => (array) DB::table('role_grants')->where('public_id', basename($this->given[$read]))->first(),
-                'answersOther' => true,
+                'stored' => fn (string $read): array => (array) DB::table('role_grants')->where('public_id', basename($read))->first(),
+                'row' => '/api/v1/roleGrants',
             ],
         ];
     }

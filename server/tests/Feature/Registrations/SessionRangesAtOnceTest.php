@@ -65,10 +65,10 @@ final class SessionRangesAtOnceTest extends RegistrationsTestCase
     public function test_a_move_of_a_run_and_a_move_of_one_of_its_events_at_once_each_end_whole(): void
     {
         [$run, $place] = $this->classRun(3);
-        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionMove, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $calls = [];
         foreach ([[$run[0], 'allSessions', 1], [$run[2], 'thisSession', 2]] as $index => [$session, $range, $hours]) {
-            $path = '/api/v1/sessions/'.$session->public_id;
+            $path = '/api/v1/sessions/'.$session->public_id.'/move';
             $body = [
                 'startsAt' => $session->starts_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'),
                 'endsAt' => $session->ends_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'),
@@ -76,7 +76,7 @@ final class SessionRangesAtOnceTest extends RegistrationsTestCase
                 'reason' => 'The room is being painted.',
                 'range' => $range,
             ];
-            $calls[] = ['path' => $path, 'method' => 'PATCH', 'body' => $body, 'headers' => $this->withTagOfWritten('PATCH', $path, $body, $as), 'address' => '2001:db8:54:ff::'.dechex($index + 1)];
+            $calls[] = ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => '2001:db8:54:ff::'.dechex($index + 1)];
         }
 
         $statuses = $this->atOnce($calls);

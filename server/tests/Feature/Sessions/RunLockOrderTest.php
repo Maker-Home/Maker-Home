@@ -160,7 +160,7 @@ final class RunLockOrderTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $stored = $this->stored(Session::class)->whereKey($session->id)->sole();
-        $path = '/api/v1/sessions/'.$session->public_id;
+        $path = '/api/v1/sessions/'.$session->public_id.'/move';
         $body = [
             'startsAt' => self::iso($stored->starts_at->addHours($hours)), 'endsAt' => self::iso($stored->ends_at->addHours($hours)),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
@@ -168,7 +168,7 @@ final class RunLockOrderTest extends SessionsTestCase
             'range' => 'allSessions',
         ];
 
-        return ['path' => $path, 'method' => 'PATCH', 'body' => $body, 'headers' => $this->withTagOfWritten('PATCH', $path, $body, $as), 'address' => $url];
+        return ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => $url];
     }
 
     /**
