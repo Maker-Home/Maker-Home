@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Imports;
 
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  *
  * Answered only to a caller who may view imports.
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'mayStartRuns' => true, 'mayLinkRecords' => true, 'mayUnlinkRecords' => true, 'maySettleGoneRecords' => true, 'mayRefreshPeople' => true, 'waitingForAPerson' => 2])]
 final readonly class ImportRunsSection
 {
     /**

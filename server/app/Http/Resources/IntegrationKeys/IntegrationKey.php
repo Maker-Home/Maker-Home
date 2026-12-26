@@ -10,6 +10,7 @@ use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Http\Resources\Reference;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\IntegrationKeys\KeyHealthDetails;
 use App\Support\IntegrationKeys\KeyStatus;
@@ -24,6 +25,7 @@ use App\Support\PublicId;
  * API-13), so a key that passes on sign-ins and has outlived its maker is seen for what it is. What the
  * program that last called with it said of itself is shown as it was stated.
  */
+#[Example(['id' => 'Bs5kD8tL', 'publicId' => 'Hn6bT2sW', 'name' => 'Front door reader', 'permissions' => ['access.access.check'], 'expiresAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'lastUsedAt' => '2030-05-04T18:29:50Z', 'heartbeatIntervalSeconds' => 60, 'quiet' => false, 'revokedAt' => null, 'state' => 'working', 'type' => 'general', 'grantedPermissions' => ['access.access.check'], 'outlivesMaker' => false, 'firstParty' => false, 'clientId' => null, 'clientName' => 'makerhome-reader', 'clientVersion' => '1.6.2'])]
 final readonly class IntegrationKey
 {
     /**

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Feedback;
 
+use App\Support\Contract\Example;
+
 /**
  * The browser a feedback report was sent from, as the page said (ADM-19). Each field is null
  * where the page said nothing of it.
  */
+#[Example(['userAgent' => 'Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0', 'language' => 'en-US', 'timeZone' => 'America/New_York', 'pixelRatio' => 2, 'online' => true, 'touch' => false])]
 final readonly class FeedbackClient
 {
     /**

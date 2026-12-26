@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Search;
 
+use App\Support\Contract\Example;
 use App\Support\Search\MarkedText as Marked;
 
 /**
@@ -11,6 +12,7 @@ use App\Support\Search\MarkedText as Marked;
  * holds it, never the engine's copy, and the places where it holds the words that matched. A client draws
  * each piece escaped.
  */
+#[Example(['text' => 'Sam Member'])]
 final readonly class MarkedText
 {
     /**

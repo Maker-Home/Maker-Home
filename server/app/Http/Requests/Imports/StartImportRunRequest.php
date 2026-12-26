@@ -7,6 +7,7 @@ namespace App\Http\Requests\Imports;
 use App\Enums\Imports\ImportRunType;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use Illuminate\Validation\Rule;
 
@@ -14,6 +15,7 @@ use Illuminate\Validation\Rule;
  * The input of starting an import run: the import source, whether the run is a dry run, which it is unless
  * the caller says otherwise, and its type, a full run unless the caller says otherwise (MIG-3, MIG-6).
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'dryRun' => true, 'type' => 'full'])]
 #[Describes('The import source to read.', field: 'pluginId')]
 #[Describes('A dry run writes nothing. It is the default (MIG-3).', field: 'dryRun')]
 #[Describes('A full run reads the whole source and compares; an incremental run brings what changed since the newest finished run (MIG-6). Full unless given.', field: 'type')]

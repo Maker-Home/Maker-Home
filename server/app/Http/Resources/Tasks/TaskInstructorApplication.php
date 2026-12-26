@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tasks;
 
+use App\Support\Contract\Example;
 use App\Support\Tasks\InstructorApplicationDetails;
 
 /**
  * What an instructor application is for, as the API gives it on a task of the list of instructor
  * applications (EVT-41): the program's name.
  */
+#[Example(['programName' => 'CNC router basics'])]
 final readonly class TaskInstructorApplication
 {
     /**

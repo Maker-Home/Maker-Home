@@ -7,6 +7,7 @@ namespace App\Http\Requests\Hooks;
 use App\Enums\Catalogue\HookName;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
  * The input of changing an outgoing webhook subscription (INT-8): only the fields sent are changed, and
  * at least one is sent.
  */
+#[Example(['url' => 'https://hooks.example.org/makerhome', 'hooks' => ['person.created']])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 final class ChangeWebhookSubscriptionRequest extends ApiRequest

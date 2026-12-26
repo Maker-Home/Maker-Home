@@ -6,6 +6,7 @@ namespace App\Http\Resources\Imports;
 
 use App\Enums\Imports\ImportLinkEnd;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\PublicId;
 
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * A record an import run could not place, or a difference it listed beside one placed, as the API gives
  * it (MIG-3).
  */
+#[Example(['type' => 'person', 'sourceReference' => 'SRC-55102', 'reason' => 'No person here has this email address.', 'personId' => null, 'settled' => false, 'linkable' => false, 'gone' => false, 'linkEnd' => null])]
 final readonly class UnplacedRecord
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hardware;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Contract\References;
  * was made, and who made it. While it holds the door stays open, or the machine stays switched on, for
  * anyone, and nobody who uses it is recorded.
  */
+#[Example(['endsAt' => '2030-05-04T22:00:00Z', 'startedAt' => '2030-05-04T18:00:00Z'])]
 final readonly class HardwareUnlock
 {
     /**

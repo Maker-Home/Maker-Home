@@ -6,6 +6,7 @@ namespace App\Http\Resources\System;
 
 use App\Enums\MigrationState;
 use App\Enums\MigrationStepsState;
+use App\Support\Contract\Example;
 use App\Support\Database\MigrationEntry;
 use App\Support\Database\MigrationStepStatus;
 
@@ -13,6 +14,7 @@ use App\Support\Database\MigrationStepStatus;
  * A database migration, as the API gives it (ADM-17, OPS-11): applied or waiting, the
  * upgrade that applied it and when, whether the code holds its file, and its deferred steps.
  */
+#[Example(['name' => '2030_05_01_100001_add_unit_locations', 'state' => 'applied', 'upgrade' => 38, 'inCode' => true, 'appliedAt' => '2030-05-01T06:00:00Z', 'stepsState' => 'succeeded'])]
 final readonly class Migration
 {
     /**

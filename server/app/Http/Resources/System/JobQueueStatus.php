@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * How the job queue is doing, as the API gives it (OPS-4, `docs/reference/architecture.md`).
  */
+#[Example(['waitingCount' => 3, 'failedCount' => 0, 'oldestWaitingSince' => null, 'stuck' => false])]
 final readonly class JobQueueStatus
 {
     /**

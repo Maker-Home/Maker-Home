@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 use App\Enums\MigrationStepsState;
+use App\Support\Contract\Example;
 use App\Support\Database\MigrationStepsStatus;
 
 /**
  * Where the database's migrations stand, as the API gives it (ADM-17, OPS-11).
  */
+#[Example(['upToDate' => true, 'appliedCount' => 412, 'waitingCount' => 0, 'waiting' => [], 'lastUpgrade' => 38, 'stepsRunning' => [], 'stepsFailed' => [], 'stepsWaiting' => [], 'freeDiskBytes' => 52613349376, 'diskMarginBytes' => 2147483648])]
 final readonly class DatabaseStatus
 {
     /**

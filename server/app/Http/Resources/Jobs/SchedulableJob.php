@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Resources\Jobs;
 
 use App\Contracts\Scheduling\SchedulableJob as SchedulableJobContract;
+use App\Support\Contract\Example;
 
 /**
  * A job that declares itself schedulable, as the API gives it (OPS-12).
  */
+#[Example(['job' => 'sendRenewalReminders', 'description' => 'Reminds the payers whose cards expire before their next renewal.'])]
 final readonly class SchedulableJob
 {
     /**

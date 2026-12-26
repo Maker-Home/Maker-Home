@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Audit;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * The record an audit entry is about (AUD-1, OPS-11).
  */
+#[Example(['type' => 'person', 'id' => 'Bs5kD8tL', 'name' => 'Sam Member'])]
 final readonly class AuditRecord
 {
     /**

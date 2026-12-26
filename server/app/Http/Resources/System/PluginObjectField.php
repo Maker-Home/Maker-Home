@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * A field of a typed object of the plugin interfaces (INT-19).
  */
+#[Example(['name' => 'amount', 'type' => 'int', 'summary' => 'The amount, in minor units.', 'required' => true])]
 final readonly class PluginObjectField
 {
     /**

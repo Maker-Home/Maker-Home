@@ -8,6 +8,7 @@ use App\Enums\Integrations\Capability;
 use App\Services\Integrations\PluginFolders;
 use App\Services\System\PluginInterfaces;
 use App\Support\Contract\AtMost;
+use App\Support\Contract\Example;
 use App\Support\Integrations\PluginManifest;
 
 /**
@@ -17,6 +18,7 @@ use App\Support\Integrations\PluginManifest;
  * a manifest may name and what adding a plugin looks like (INT-19 calls it the specification). The set is small and
  * fixed by the code, so it is one record, read whole. It names no plugin that is installed.
  */
+#[Example(['allowedServices' => ['App\\Contracts\\Plugins\\PluginClock'], 'steps' => ['Copy the fake plugin of the capability to a folder of its own.', 'Write the manifest.', 'Pass the conformance suite.']])]
 final readonly class PluginInterfaceSpecification
 {
     /**

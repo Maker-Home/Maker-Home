@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * A method of a plugin interface (INT-19): its signature, its doc comment, the typed objects it
  * takes and answers, the refusals it may answer and the ability it needs.
  */
+#[Example(['name' => 'charge', 'signature' => '(PaymentChargeRequest $request): PaymentCharge|Refusal', 'summary' => 'Charges a saved method.', 'takes' => ['PaymentChargeRequest'], 'answers' => ['PaymentCharge'], 'refusals' => ['declined'], 'ability' => null])]
 final readonly class PluginMethod
 {
     /**

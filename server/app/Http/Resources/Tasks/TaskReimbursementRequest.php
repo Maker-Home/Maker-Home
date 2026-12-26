@@ -7,6 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Tasks\ReimbursementRequestDetails;
 
@@ -15,6 +16,7 @@ use App\Support\Tasks\ReimbursementRequestDetails;
  * QUE-3): one that waits, or one approved paid out and owed, with its session where it names one, the
  * amount and what it was for.
  */
+#[Example(['description' => 'A shared locker in the wood shop.', 'state' => 'waiting'])]
 final readonly class TaskReimbursementRequest
 {
     /**

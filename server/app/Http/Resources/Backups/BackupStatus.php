@@ -6,12 +6,14 @@ namespace App\Http\Resources\Backups;
 
 use App\Support\Backups\BackupState;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 
 /**
  * The state of the backups, as the API gives it (OPS-36): the last good backup, the last
  * backup of the stored files that holds every file whole, the last tested restore, and whether the backup
  * is stale.
  */
+#[Example(['stale' => false])]
 final readonly class BackupStatus
 {
     /**

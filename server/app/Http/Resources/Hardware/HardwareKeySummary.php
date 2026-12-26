@@ -6,12 +6,14 @@ namespace App\Http\Resources\Hardware;
 
 use App\Http\Resources\IntegrationKeys\KeyAllowedNetworks;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * Enough of a piece of hardware's key to name it and find it among the integration keys (API-22,
  * HW-3): never its text, which is shown once, when it is made or replaced.
  */
+#[Example(['id' => 'Bs5kD8tL', 'publicId' => 'Hn6bT2sW', 'name' => 'Front door reader'])]
 final readonly class HardwareKeySummary
 {
     /**

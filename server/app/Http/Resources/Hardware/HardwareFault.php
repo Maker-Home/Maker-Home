@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hardware;
 
+use App\Support\Contract\Example;
 use App\Support\Hardware\ReportedFault;
 
 /**
  * One fault a piece of hardware reported about one of its parts (HW-15, HW-7), as it sent
  * it: text the hardware chose, to be shown as text and never as markup.
  */
+#[Example(['code' => 'scannerOffline', 'part' => 'frontScanner', 'text' => 'The front scanner stopped answering.'])]
 final readonly class HardwareFault
 {
     /**

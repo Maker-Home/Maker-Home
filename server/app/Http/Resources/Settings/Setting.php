@@ -7,12 +7,14 @@ namespace App\Http\Resources\Settings;
 use App\Enums\Integrations\ListedCapability;
 use App\Enums\SettingGroup;
 use App\Enums\SettingType;
+use App\Support\Contract\Example;
 use App\Support\Settings\SettingView;
 
 /**
  * One system setting, as the API gives it (OPS-16, SEC-4). A secret's value is never in
  * an answer: the answer says only whether it is set.
  */
+#[Example(['key' => 'organizationName', 'group' => 'sysSettings', 'secret' => false, 'hasValue' => true, 'type' => 'text', 'keyed' => false, 'pluginCapability' => null, 'transportSetting' => null, 'itemType' => null, 'value' => 'Sample Workshop', 'updatedAt' => '2030-03-02T19:40:00Z', 'default' => ''])]
 final readonly class Setting
 {
     /**

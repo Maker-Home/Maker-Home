@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Audit;
 
 use App\Enums\AddressVoucher;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * Where the request behind an audit entry came from (AUD-1, SEC-54): three facts.
  */
+#[Example(['statedAddress' => '192.0.2.44', 'connectionAddress' => '192.0.2.10', 'vouchedBy' => 'frontendKey', 'vouchingIntegrationKeyId' => 'Fy7nG3wR'])]
 final readonly class AuditOrigin
 {
     /**

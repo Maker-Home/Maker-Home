@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Payments;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * An import source on the payment settings page (PAY-10, ADM-18): the payment plugin its
  * payments are refunded through, and each payment plugin that could be chosen.
  */
+#[Example(['name' => 'Sample import', 'pluginId' => 'Pm3xR7cV'])]
 final readonly class PaymentsSettingsSource
 {
     /**

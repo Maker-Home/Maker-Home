@@ -7,6 +7,7 @@ namespace App\Http\Resources\Roles;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Permissions\GrantedWithin;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * last used. The records it is given on, where it is not given everywhere, are the answer's limits, as for
  * a role held with a limit.
  */
+#[Example(['certificationId' => 'Jx4pS9mC', 'name' => 'CNC router', 'within' => 'everywhere', 'countsUntil' => '2031-01-14', 'lastUsedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class PermissionCertification
 {
     /**

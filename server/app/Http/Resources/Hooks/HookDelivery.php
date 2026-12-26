@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hooks;
 
 use App\Enums\Catalogue\HookName;
+use App\Support\Contract\Example;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -20,6 +21,7 @@ use Carbon\Exceptions\InvalidFormatException;
  * receiver reads the details through the API with its own key, under that key's permissions. The facts a
  * hook holds are for the server's own listeners alone.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'person.created', 'version' => 1, 'happenedAt' => '2030-05-04T18:30:00Z', 'ids' => ['personId' => 'Kq7m8sHd'], 'changedFields' => []])]
 final readonly class HookDelivery
 {
     /** The fields of a body, and the only ones: a kept body that holds another, a fact among them, is never sent. */

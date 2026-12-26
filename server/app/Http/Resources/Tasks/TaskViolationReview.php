@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\Violations\ViolationThreshold;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Tasks\ViolationReviewDetails;
 
@@ -13,6 +14,7 @@ use App\Support\Tasks\ViolationReviewDetails;
  * What a task of Violations to review is about (VIO-5): the person's points now, the threshold
  * reached, and the type and the moment of their newest counting violation, which is the task's record.
  */
+#[Example(['points' => 6, 'threshold' => 'suspend', 'occurredAt' => '2030-05-04T18:30:00Z'])]
 final readonly class TaskViolationReview
 {
     /**

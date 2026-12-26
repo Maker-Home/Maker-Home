@@ -8,6 +8,7 @@ use App\Enums\Imports\ImportLineType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
@@ -15,6 +16,7 @@ use Illuminate\Validation\Rule;
  * for the record, as the run listed them, and for a membership the day it ends on, where it is to end
  * (MIG-3).
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'type' => 'people', 'sourceReference' => 'SRC-55102'])]
 #[Describes('The import source.', field: 'pluginId')]
 #[Describes('The type of record, as the run\'s line names it.', field: 'type')]
 #[Describes('The source\'s own id for the record, as the run listed it.', field: 'sourceReference')]

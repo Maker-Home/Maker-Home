@@ -6,6 +6,7 @@ namespace App\Http\Resources\Plugins;
 
 use App\Contracts\Capabilities\SettingChoice;
 use App\Enums\Integrations\PluginSettingType;
+use App\Support\Contract\Example;
 use App\Support\Integrations\ManifestSetting;
 use App\Support\Integrations\PluginSettingView;
 
@@ -14,6 +15,7 @@ use App\Support\Integrations\PluginSettingView;
  * what it is, as the manifest says, so a screen can draw the field from them; a secret's value is always
  * null.
  */
+#[Example(['key' => 'fromName', 'type' => 'text', 'description' => 'The name receipts are sent from.', 'secret' => false, 'hasValue' => true, 'value' => 'Sample Workshop', 'changeable' => true, 'list' => null])]
 final readonly class PluginSetting
 {
     /**

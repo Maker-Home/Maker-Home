@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Search;
 
 use App\Enums\Catalogue\SearchGroup;
+use App\Support\Contract\Example;
 use App\Support\Search\SearchGroupCount;
 
 /**
  * How one group's search copy stands, as the API gives it (ADM-13, ADM-15).
  */
+#[Example(['group' => 'people', 'records' => 1042, 'documents' => 1042])]
 final readonly class SearchGroupState
 {
     /**

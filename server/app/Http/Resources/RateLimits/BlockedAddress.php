@@ -6,12 +6,14 @@ namespace App\Http\Resources\RateLimits;
 
 use App\Http\Resources\Reference;
 use App\Models\RateLimits\BlockedAddress as BlockedAddressRecord;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
  * A blocked address or range, as the API gives it (SEC-7).
  */
+#[Example(['id' => 'Bs5kD8tL', 'range' => '198.51.100.0/24', 'reason' => 'Many failed sign-ins in one night.', 'blockedByPersonId' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'endsAt' => '2030-05-11T18:30:00Z'])]
 final readonly class BlockedAddress
 {
     /**

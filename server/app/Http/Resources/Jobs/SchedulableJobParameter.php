@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Jobs;
 
 use App\Enums\Scheduling\JobParameterType;
+use App\Support\Contract\Example;
 use App\Support\Scheduling\JobParameter;
 
 /**
  * One parameter a schedulable job declares, as the API gives it (OPS-12).
  */
+#[Example(['name' => 'daysAhead', 'type' => 'number', 'required' => false])]
 final readonly class SchedulableJobParameter
 {
     /**

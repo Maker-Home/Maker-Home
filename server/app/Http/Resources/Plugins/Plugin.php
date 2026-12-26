@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Plugins;
 
 use App\Enums\Integrations\ListedCapability;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * so two callers are given two pages. A plugin whose files are missing is answered with its id and the name its
  * record keeps alone: no capability and no section, and `filesMissing`.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Sample Pay', 'capability' => 'paymentInterface', 'filesMissing' => false])]
 final readonly class Plugin
 {
     /**

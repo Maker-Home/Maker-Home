@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Search;
 
+use App\Support\Contract\Example;
 use App\Support\Search\SearchResult as Line;
 
 /**
@@ -11,6 +12,7 @@ use App\Support\Search\SearchResult as Line;
  * owns it, drawn from the record as that operation would give it to the caller. A record the caller may
  * not be given makes no line.
  */
+#[Example(['id' => 'Kq7m8sHd', 'past' => false])]
 final readonly class SearchResult
 {
     /**

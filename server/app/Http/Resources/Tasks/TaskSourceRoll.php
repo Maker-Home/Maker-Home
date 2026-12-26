@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\BillingSwitch\SourceRollJudgedBy;
 use App\Enums\BillingSwitch\SourceRollWanted;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Tasks\SourceRollDetails;
 
@@ -16,6 +17,7 @@ use App\Support\Tasks\SourceRollDetails;
  * person's record is paid through, the last day the membership is paid for here, whose records at the
  * source the person is judged by, and what the hourly write of the roll last did for the person.
  */
+#[Example(['membershipId' => 'Jx4pS9mC', 'wanted' => 'inForce', 'sourcePaidThrough' => '2030-04-14', 'paidThroughHere' => '2030-06-14', 'judgedBy' => 'person'])]
 final readonly class TaskSourceRoll
 {
     /**

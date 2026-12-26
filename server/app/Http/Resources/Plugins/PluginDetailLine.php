@@ -6,11 +6,13 @@ namespace App\Http\Resources\Plugins;
 
 use App\Contracts\Capabilities\PluginDetail;
 use App\Enums\Integrations\DetailTone;
+use App\Support\Contract\Example;
 
 /**
  * One line about a plugin on its page (INT-6): a plain label and a value, the moment it is
  * about where it is about one, and a tone where one helps. It never carries a secret.
  */
+#[Example(['label' => 'Last payment', 'value' => 'Took a payment of $45.00', 'at' => '2030-05-04T18:30:00Z', 'tone' => null])]
 final readonly class PluginDetailLine
 {
     /**

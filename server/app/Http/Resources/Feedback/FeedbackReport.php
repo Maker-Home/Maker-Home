@@ -7,6 +7,7 @@ namespace App\Http\Resources\Feedback;
 use App\Enums\Feedback\FeedbackState;
 use App\Enums\Feedback\FeedbackType;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * such and never the basis of a decision. Every text in it was written by the sender's page: a client shows
  * it as text and never as markup, and makes an address a link only where it is one of its own pages.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'bug', 'state' => 'new', 'message' => 'The Save button does nothing on the plan page.', 'receivedAt' => '2030-05-04T18:30:00Z', 'release' => '0f3a9c2b7d4e5f6071829a3b4c5d6e7f8a9b0c1d', 'url' => 'https://frontend.example.org/admin/plans/Bs5kD8tL', 'title' => 'Individual', 'referrer' => null, 'widgetVersion' => '1.4.0', 'openedAt' => '2030-05-04T18:28:00Z', 'sentAt' => '2030-05-04T18:30:00Z', 'pageRelease' => null, 'closedAt' => null])]
 final readonly class FeedbackReport
 {
     /**

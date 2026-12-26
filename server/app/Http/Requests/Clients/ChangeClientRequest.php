@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Clients;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\SignIn\RedirectUri;
 
@@ -12,6 +13,7 @@ use App\Support\SignIn\RedirectUri;
  * The input of changing a client (API-14): a new name, new return addresses, or both,
  * each address one {@see RedirectUri} allows.
  */
+#[Example(['name' => 'Member app', 'redirectUris' => ['https://app.example.org/signedIn']])]
 #[MinimumFields(1)]
 final class ChangeClientRequest extends ApiRequest
 {

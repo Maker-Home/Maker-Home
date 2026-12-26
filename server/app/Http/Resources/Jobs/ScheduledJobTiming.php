@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Resources\Jobs;
 
 use App\Enums\Scheduling\ScheduleFrequency;
+use App\Support\Contract\Example;
 
 /**
  * When a built-in job runs, as it is declared in code (OPS-12).
  */
+#[Example(['frequency' => 'daily', 'time' => '03:00', 'dayOfWeek' => null, 'timeZone' => 'America/New_York'])]
 final readonly class ScheduledJobTiming
 {
     /**

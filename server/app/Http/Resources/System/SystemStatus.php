@@ -6,6 +6,7 @@ namespace App\Http\Resources\System;
 
 use App\Enums\Catalogue\Permission;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\ShownWith;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\Contract\ShownWith;
  * the code's version, the database's migrations, the scheduler, the job queue and the plugins. It holds
  * no path, folder, host, connection string or secret.
  */
+#[Example(['version' => '0f3a9c2b7d4e5f6071829a3b4c5d6e7f8a9b0c1d'])]
 final readonly class SystemStatus
 {
     /**

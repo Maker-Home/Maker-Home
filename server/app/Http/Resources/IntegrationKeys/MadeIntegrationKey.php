@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\IntegrationKeys;
 
+use App\Support\Contract\Example;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\SecondFactorPages\QrCodeSvg;
 
@@ -13,6 +14,7 @@ use App\Support\SecondFactorPages\QrCodeSvg;
  * server's certificate is self-signed, its fingerprint, to hold up to a device, which pins that certificate,
  * and, for a key sent to its hardware, whether the hardware took it (HW-4). It is the same for every key.
  */
+#[Example(['key' => 'mh_ik_Hn6bT2sW_3f9a1c2b7d4e5f6071829a3b4c5d6e7f', 'serverUrl' => 'https://server.example.org', 'serverCertificateFingerprint' => null, 'qrCode' => '<svg viewBox="0 0 37 37"><path d="M0 0h7v7H0z"/></svg>'])]
 final readonly class MadeIntegrationKey
 {
     /** What the QR code is, for a person who cannot see it. */

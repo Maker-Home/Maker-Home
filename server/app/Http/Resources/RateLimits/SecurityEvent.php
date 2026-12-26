@@ -7,6 +7,7 @@ namespace App\Http\Resources\RateLimits;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\RateLimits\SecurityEventFold;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\RateLimits\SecurityEventFold;
  * was refused, against what, how often, and from when to when, so the address or the caller can be
  * blocked once the source has paused.
  */
+#[Example(['id' => 'Hn6bT2sW', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '203.0.113.7', 'count' => 57, 'firstCountedAt' => '2030-05-04T02:10:00Z', 'lastCountedAt' => '2030-05-04T02:40:00Z'])]
 final readonly class SecurityEvent
 {
     /**

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Search;
 
+use App\Support\Contract\Example;
 use App\Support\Search\SearchMark;
 
 /**
  * One place to mark in a text of a search's line (ADM-13), counted in characters.
  */
+#[Example(['start' => 0, 'length' => 3])]
 final readonly class TextMark
 {
     /**

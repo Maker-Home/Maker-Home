@@ -8,6 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Contract\StringFormat;
 use App\Models\Hooks\WebhookSubscription as WebhookSubscriptionRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * it stays out of the record's tag. Every delivery on it carries a hook's ids and the names of the fields that
  * changed, and never a fact of the hook.
  */
+#[Example(['id' => 'Bs5kD8tL', 'url' => 'https://hooks.example.org/makerhome', 'hooks' => ['person.created'], 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z', 'lastDeliveredAt' => '2030-05-04T18:30:02Z'])]
 final readonly class WebhookSubscription
 {
     /**

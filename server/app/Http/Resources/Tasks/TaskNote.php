@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskNoteView;
@@ -14,6 +15,7 @@ use App\Support\Tasks\TaskNoteView;
  * A note on a task, as the API gives it (QUE-2, SEC-10): who wrote it, where the
  * caller is given a mention of them (SEC-10), when, and what.
  */
+#[Example(['id' => 'Bs5kD8tL', 'at' => '2030-05-04T18:30:00Z', 'text' => 'Called the guardian; they will come in on Saturday.'])]
 final readonly class TaskNote
 {
     /**

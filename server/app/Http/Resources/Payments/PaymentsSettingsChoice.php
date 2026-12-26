@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Payments;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A payment plugin that an import source's payments could be refunded through (PAY-10,
  * ADM-18), with whether it can be chosen and why not.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Sample Pay', 'available' => true, 'reason' => null])]
 final readonly class PaymentsSettingsChoice
 {
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\Catalogue\TaskListKey;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TasksSummary;
@@ -14,6 +15,7 @@ use App\Support\Tasks\TasksSummary;
  * A task list, as a manager reads it (QUE-1, QUE-3, QUE-4): its key, how many of its tasks the
  * caller is given now and when the oldest of those began, the roles it is given to and where it posts.
  */
+#[Example(['key' => 'guardianMissing', 'count' => 3, 'oldestSince' => '2030-04-28T15:00:00Z', 'resolvable' => false, 'roleIds' => ['Lt4wQ9zN']])]
 final readonly class TaskList
 {
     /**

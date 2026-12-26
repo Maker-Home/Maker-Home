@@ -6,6 +6,7 @@ namespace App\Http\Resources\Audit;
 
 use App\Enums\ActorType;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\Contract\References;
  * reference, its id with its name as the record stands when the trail is read (API-4). A person or key the entry
  * names that is not on file is still given, with its id's text as its name, so the id is never lost.
  */
+#[Example(['type' => 'person', 'cause' => null])]
 final readonly class AuditActor
 {
     /**

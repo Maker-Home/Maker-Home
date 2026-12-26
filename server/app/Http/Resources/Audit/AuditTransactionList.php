@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Audit;
 
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
  * One page of the audit trail's transactions, newest first (AUD-7, API-5).
  */
+#[Example(['recordsNotFollowed' => 0])]
 final readonly class AuditTransactionList
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Audit;
 
 use App\Enums\System\LogLevel;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\RequestIds;
@@ -14,6 +15,7 @@ use Carbon\CarbonImmutable;
  * One line of the stored log, as the API gives it (LOG-1, LOG-4). It never holds a
  * secret (LOG-3).
  */
+#[Example(['id' => 'Bs5kD8tL', 'at' => '2030-05-04T18:30:00Z', 'level' => 'error', 'message' => 'The payment company did not answer in time.', 'requestId' => 'Kq7m8sHd', 'context' => ['pluginId' => 'Pm3xR7cV'], 'fingerprint' => 'a1b2c3d4e5f60718'])]
 final readonly class LogEntry
 {
     /**

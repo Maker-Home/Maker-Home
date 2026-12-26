@@ -9,6 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetailsShown;
@@ -30,6 +31,7 @@ use App\Support\Tasks\TaskState;
  * caller who may see what is limited, a plugin's fault's plugin to one who may see plugins, and whether a
  * line of the log is the backup watch's to one who may see backups.
  */
+#[Example(['id' => 'Bs5kD8tL', 'taskListKey' => 'guardianMissing', 'since' => '2030-05-04T18:30:00Z', 'assignedAt' => null, 'pluginId' => null, 'staleBackup' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'fingerprint' => null])]
 final readonly class Task
 {
     /**

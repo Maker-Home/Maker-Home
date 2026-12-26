@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * What waits on an admin among the plugins, as the API gives it (INT-12, INT-15): counts
  * alone, as `mh plugins waiting` counts them.
  */
+#[Example(['waitingCount' => 0, 'settingsWaitingCount' => 0])]
 final readonly class PluginsStatus
 {
     /**

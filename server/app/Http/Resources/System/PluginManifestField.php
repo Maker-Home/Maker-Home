@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * A field of a plugin's `manifest.json` (INT-2, INT-19), as the server reads it.
  */
+#[Example(['name' => 'capability', 'summary' => 'The capability the plugin implements.', 'required' => true])]
 final readonly class PluginManifestField
 {
     /**

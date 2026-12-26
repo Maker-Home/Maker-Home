@@ -6,6 +6,7 @@ namespace App\Http\Resources\Hooks;
 
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * done with, which the answer says, since such a call cannot be replayed. A call whose kept body cannot be
  * read with the keys the server holds now is answered too, and says so where it is read.
  */
+#[Example(['id' => 'Bs5kD8tL', 'pluginId' => 'Pm3xR7cV', 'receivedAt' => '2030-05-04T18:30:00Z', 'state' => 'processed', 'attempts' => 1, 'lastError' => null, 'bodyClearedAt' => null, 'proven' => true, 'mayRefuse' => false, 'body' => '{"type":"payment.succeeded","id":"evt_sample_8812"}', 'keptUnreadable' => false])]
 final readonly class IncomingWebhook
 {
     /**

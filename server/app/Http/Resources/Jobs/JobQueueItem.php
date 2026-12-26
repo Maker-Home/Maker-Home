@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Jobs;
 
 use App\Enums\JobQueue\JobQueueItemState;
+use App\Support\Contract\Example;
 use App\Support\JobQueue\QueueItem;
 use App\Support\PublicId;
 
 /**
  * One item of the job queue, as the API gives it (LOG-2).
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'deliverHook', 'state' => 'waiting', 'attempts' => 0, 'nextAttemptAt' => '2030-05-04T18:31:00Z', 'lastError' => null, 'requestId' => 'Kq7m8sHd', 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class JobQueueItem
 {
     /**

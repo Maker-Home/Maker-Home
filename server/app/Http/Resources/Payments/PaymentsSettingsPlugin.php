@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Payments;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A row of the payment settings' matrix (PAY-4, ADM-18): a payment plugin that is on, with
  * whether it fits and its yes or no in each of the three columns.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Sample Pay', 'fits' => true, 'unfitReason' => null])]
 final readonly class PaymentsSettingsPlugin
 {
     /**

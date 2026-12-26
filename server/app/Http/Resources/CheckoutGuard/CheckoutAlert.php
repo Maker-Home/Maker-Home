@@ -7,12 +7,14 @@ namespace App\Http\Resources\CheckoutGuard;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Enums\CheckoutGuard\CheckoutGuardThreshold;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * One count of the checkout guard at a number (SEC-12): every public form together at the
  * pause's number or past it, which paused public checkout; or one source at its own number, which refuses that source alone.
  */
+#[Example(['source' => 'address', 'subject' => '203.0.113.7', 'starts' => 4, 'attempts' => 9, 'declines' => 7, 'threshold' => 'ownNumber', 'firstAt' => '2030-05-04T02:10:00Z', 'lastAt' => '2030-05-04T02:40:00Z'])]
 final readonly class CheckoutAlert
 {
     /**

@@ -7,12 +7,14 @@ namespace App\Http\Resources\Roles;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\Permissions\Role as RoleRecord;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A role, as the API gives it (PRM-3, PRM-7): a named set of permissions given to an admin,
  * with the certifications it needs.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Shop steward', 'permissions' => ['access.tool.view', 'access.tool.edit'], 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class Role
 {
     /**

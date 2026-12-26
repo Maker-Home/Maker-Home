@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\Registrations\RefundNotMadeCause;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Tasks\RefundNotMadeDetails;
 
@@ -16,6 +17,7 @@ use App\Support\Tasks\RefundNotMadeDetails;
  * on with what is owed on it, which a refund from the task names so that no live registration's money goes back. The task is given only to a
  * caller who may see the payer's money.
  */
+#[Example(['registrationIds' => ['Pm3xR7cV'], 'cause' => 'refundFailed'])]
 final readonly class TaskRefundNotMade
 {
     /**

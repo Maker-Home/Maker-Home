@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hooks;
 
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
@@ -11,6 +12,7 @@ use App\Support\Contract\MayBeLeftOut;
  * is filtered to by plugin wait for a sender that could not be asked in its tries, and since when: such a
  * call is never refused for that, and waits to be asked again.
  */
+#[Example(['waitingForSender' => 0, 'waitingForSenderSince' => null])]
 final readonly class IncomingWebhookList
 {
     /**

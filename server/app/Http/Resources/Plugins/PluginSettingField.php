@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Plugins;
 
 use App\Enums\Integrations\PluginSettingType;
+use App\Support\Contract\Example;
 use App\Support\Integrations\ManifestSetting;
 
 /**
  * One field each entry of a map of picks holds (INT-17), as the manifest declares it.
  */
+#[Example(['key' => 'channel', 'type' => 'choice', 'description' => 'The channel it posts to.', 'list' => 'channels'])]
 final readonly class PluginSettingField
 {
     /**

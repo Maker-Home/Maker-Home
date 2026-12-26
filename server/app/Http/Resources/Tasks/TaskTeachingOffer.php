@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tasks;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Tasks\TeachingOfferDetails;
 
@@ -12,6 +13,7 @@ use App\Support\Tasks\TeachingOfferDetails;
  * (EVT-18): the program's name, the session and its day for an offer for a session, and how many
  * starts an offer for a program gives. It tells no number of the demand and nobody who asked.
  */
+#[Example(['programName' => 'CNC router basics', 'sessionId' => 'Fy7nG3wR', 'sessionStartsAt' => '2030-05-18T18:00:00Z', 'startCount' => null])]
 final readonly class TaskTeachingOffer
 {
     /**

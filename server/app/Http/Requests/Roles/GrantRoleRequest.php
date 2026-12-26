@@ -7,6 +7,7 @@ namespace App\Http\Requests\Roles;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\NamedInput;
 
@@ -15,6 +16,7 @@ use App\Support\Contract\NamedInput;
  * itself, where it is given for a time, and the one record it is limited to, where it is. Whether the
  * role exists, and whether it can be limited so, are the operation's to answer.
  */
+#[Example(['roleId' => 'Lt4wQ9zN'])]
 #[Describes('When the role ends by itself, where it is given for a time: a moment later than now.', field: 'endsAt', checkedBeyondRules: true)]
 #[NamedInput('limit', 'roleGrantLimitInput')]
 #[Describes('The one record the holding is limited to: the permissions of the role that may be limited to its type are given on that record alone, and nothing else of the role. Left out or null, the holding has no limit.', field: 'limit')]

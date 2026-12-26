@@ -11,6 +11,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * certification gives has no roles. The person is named by {@see personId()} and not by a
  * field.
  */
+#[Example(['permission' => 'access.tool.use', 'grantedInGoodStanding' => false])]
 final readonly class PersonPermission implements PersonRecordResource
 {
     /**

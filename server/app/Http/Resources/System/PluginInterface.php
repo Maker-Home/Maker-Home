@@ -6,12 +6,14 @@ namespace App\Http\Resources\System;
 
 use App\Enums\Integrations\PluginInterfaceRole;
 use App\Enums\Integrations\ServerPart;
+use App\Support\Contract\Example;
 
 /**
  * One of the server's plugin interfaces (INT-19): its version, the part of the server that
  * calls it, its doc comment, its methods, its optional abilities, how a plugin says it implements it, and the
  * fake and the conformance suite a plugin starts from.
  */
+#[Example(['id' => 'paymentInterface', 'name' => 'PaymentInterface', 'className' => 'App\\Contracts\\Plugins\\PaymentInterface', 'file' => 'server/app/Contracts/Plugins/PaymentInterface.php', 'role' => 'capability', 'version' => '3', 'part' => 'payments', 'summary' => 'What a payment plugin does: charge, refund and save a method.', 'references' => ['PAY-1'], 'declaredBy' => null, 'fake' => null, 'conformance' => null])]
 final readonly class PluginInterface
 {
     /**

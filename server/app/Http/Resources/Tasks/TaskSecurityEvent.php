@@ -7,6 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Support\Contract\Example;
 use App\Support\Tasks\SecurityEventDetails;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\Tasks\SecurityEventDetails;
  * events it holds, and what they were counted against, which is given only to a caller who may see what
  * is limited.
  */
+#[Example(['type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'count' => 57, 'subject' => '203.0.113.7'])]
 final readonly class TaskSecurityEvent
 {
     /**

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Backups;
 
 use App\Support\Backups\BackupRunRecord;
+use App\Support\Contract\Example;
 
 /**
  * A last good backup, of the database or of the stored files, as the API gives it
  * (OPS-36): when it was made, its size, and where it went.
  */
+#[Example(['finishedAt' => '2030-05-04T07:12:00Z', 'sizeBytes' => 734003200, 'destination' => 'Sample backups', 'location' => 'backups/2030/05/04/database.age'])]
 final readonly class LastGoodBackup
 {
     /**

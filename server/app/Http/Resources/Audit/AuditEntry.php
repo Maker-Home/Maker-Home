@@ -15,6 +15,7 @@ use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\RecordNames;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -22,6 +23,7 @@ use App\Support\Refusal;
  * One entry of the audit trail, as the API gives it (AUD-1 to AUD-5, AUD-9). Entries are
  * only ever added (AUD-6).
  */
+#[Example(['id' => 'Bs5kD8tL', 'at' => '2030-05-04T18:30:00Z', 'type' => 'change', 'operationId' => 'changePerson', 'requestId' => 'Kq7m8sHd', 'transactionId' => 'Hn6bT2sW'])]
 final readonly class AuditEntry
 {
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Tasks\TaskResolutionDetails;
 
@@ -13,6 +14,7 @@ use App\Support\Tasks\TaskResolutionDetails;
  * The last resolution of a task that came back after it, as the API gives it (QUE-2): who
  * resolved it, a person or an integration key, and when.
  */
+#[Example(['at' => '2030-05-04T18:30:00Z'])]
 final readonly class TaskResolution
 {
     /**

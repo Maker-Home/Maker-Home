@@ -7,6 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskListInPath;
@@ -18,6 +19,7 @@ use App\Support\Tasks\TasksSummary;
  * roles it is given to and where it posts, as readTaskList gives them, so a page of every task list's settings reads
  * the list once.
  */
+#[Example(['key' => 'guardianMissing', 'count' => 3, 'oldestSince' => '2030-04-28T15:00:00Z', 'resolvable' => false, 'yours' => false, 'roleIds' => ['Lt4wQ9zN']])]
 final readonly class TaskListSummary
 {
     /**

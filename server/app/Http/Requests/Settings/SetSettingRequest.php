@@ -6,6 +6,7 @@ namespace App\Http\Requests\Settings;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Settings\AnyValue;
 use App\Support\Settings\SettingValues;
 
@@ -20,6 +21,7 @@ use App\Support\Settings\SettingValues;
  * refused by the store as of no setting's type. `secret` is a JSON true or false and nothing else, so a
  * value meant to be secret is never stored in the clear because the flag came as 1 or "1".
  */
+#[Example(['value' => 'Sample Workshop'])]
 #[Describes('The value. Its shape belongs to the setting, and the server checks it against that setting\'s own definition.', field: 'value')]
 #[Describes('True to store the value encrypted. A setting once encrypted stays encrypted on every later change, until it is put back to its default (clearSetting).', field: 'secret')]
 final class SetSettingRequest extends ApiRequest

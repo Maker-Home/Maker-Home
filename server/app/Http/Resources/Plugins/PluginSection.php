@@ -8,12 +8,14 @@ use App\Enums\Integrations\PluginSectionType;
 use App\Http\Resources\Imports\ImportRunsSection;
 use App\Http\Resources\Messages\DestinationsSection;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 
 /**
  * One section of a plugin's page (INT-6): its type, and the one field of that type
  * filled, the others null. A screen draws the sections in the order given and draws nothing else; a type
  * it does not know it passes over.
  */
+#[Example(['type' => 'settings'])]
 final readonly class PluginSection
 {
     /**

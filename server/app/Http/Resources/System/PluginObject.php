@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 use App\Enums\Integrations\PluginObjectType;
+use App\Support\Contract\Example;
 
 /**
  * A typed object of the plugin interfaces (INT-19): a request a method takes, a result it
  * answers, or a value one of those holds, with its fields, its constants and the named constructors that
  * make it. An enum's cases are its constants.
  */
+#[Example(['name' => 'PaymentChargeRequest', 'className' => 'App\\Contracts\\Plugins\\Payments\\PaymentChargeRequest', 'summary' => 'What a charge asks of the payment company.', 'type' => 'request'])]
 final readonly class PluginObject
 {
     /**

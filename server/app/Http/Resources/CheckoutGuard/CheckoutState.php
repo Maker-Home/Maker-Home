@@ -9,11 +9,13 @@ use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Http\Resources\Challenges\Challenge;
 use App\Support\CheckoutGuard\CheckoutCondition;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 
 /**
  * How public checkout stands now (SEC-12, SEC-15), with the challenge a caller who is nobody
  * answers before a checkout while a challenge plugin is on.
  */
+#[Example(['state' => 'open', 'pausedAt' => null, 'pauseCause' => null])]
 final readonly class CheckoutState
 {
     /**

@@ -10,6 +10,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Imports\UndoneLinks;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  *
  * The fields are the person's account's, which only a caller who may see the account reads.
  */
+#[Example(['personId' => 'Lt4wQ9zN', 'sourceReferences' => ['SRC-55102'], 'membershipIds' => [], 'householdId' => null, 'leftHouseholdId' => null])]
 final readonly class UndoneImportLinks implements PersonRecordResource
 {
     /**

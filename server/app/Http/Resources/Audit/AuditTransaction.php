@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Audit;
 
+use App\Support\Contract\Example;
+
 /**
  * One transaction of the audit trail, as the API gives it (AUD-1, AUD-7): every entry one
  * commit wrote, so one act that changed several records is read as one. Who acted, through what and from
  * where are its first entry's, which every entry of one commit shares.
  */
+#[Example(['id' => 'Hn6bT2sW', 'at' => '2030-05-04T18:30:00Z', 'operationId' => 'changePerson', 'requestId' => 'Kq7m8sHd', 'entryCount' => 2, 'entriesTruncated' => false])]
 final readonly class AuditTransaction
 {
     /**

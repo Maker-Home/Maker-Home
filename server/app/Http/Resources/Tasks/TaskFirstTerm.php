@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -16,6 +17,7 @@ use App\Support\Tasks\FirstTermDetails;
  * QUE-3): its plan, the program its holder has not completed, and the day its first term started at
  * the limit on the first term's start.
  */
+#[Example(['membershipId' => 'Jx4pS9mC', 'startedOn' => '2030-05-01'])]
 final readonly class TaskFirstTerm
 {
     /**

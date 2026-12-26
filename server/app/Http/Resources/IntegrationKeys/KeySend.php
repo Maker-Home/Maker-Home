@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\IntegrationKeys;
 
 use App\Enums\Hardware\KeySendFailure;
+use App\Support\Contract\Example;
 
 /**
  * Whether the piece of hardware a key was sent to took it (HW-4): taken, or why not, with the
  * words a person reads, which say what to do. The key is kept either way.
  */
+#[Example(['taken' => true, 'reason' => null, 'message' => null])]
 final readonly class KeySend
 {
     /**

@@ -6,10 +6,12 @@ namespace App\Http\Resources\RateLimits;
 
 use App\Enums\Catalogue\CountedBy;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 
 /**
  * One source or target that is over a limit now (SEC-7).
  */
+#[Example(['rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '203.0.113.7', 'limitedSince' => '2030-05-04T18:30:00Z', 'waitSeconds' => 42])]
 final readonly class RateLimitHit
 {
     /**

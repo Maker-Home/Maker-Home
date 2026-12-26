@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Feedback;
 
+use App\Support\Contract\Example;
 use App\Support\Feedback\FeedbackMoment;
 
 /**
  * A request the page made before a feedback report was sent, as the page said (ADM-19).
  */
+#[Example(['url' => 'https://frontend.example.org/admin/people', 'httpStatus' => 200, 'durationMs' => 184, 'at' => '2030-05-04T18:30:00Z', 'page' => null])]
 final readonly class FeedbackNetworkRequest
 {
     /**

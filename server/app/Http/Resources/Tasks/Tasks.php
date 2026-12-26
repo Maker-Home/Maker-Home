@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tasks;
 
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
  * One page of a task list's tasks (QUE-2, API-5).
  */
+#[Example(['nextCursor' => null, 'previousCursor' => null])]
 final readonly class Tasks
 {
     /**

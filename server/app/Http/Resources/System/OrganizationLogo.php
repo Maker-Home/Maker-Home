@@ -7,6 +7,7 @@ namespace App\Http\Resources\System;
 use App\Enums\Files\StoredFileType;
 use App\Models\Files\StoredFile;
 use App\Models\System\OrganizationLogo as OrganizationLogoRecord;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * own operation, as a file, by anyone, and its bytes never change under its id: a logo set in place of
  * another has another id.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'png', 'sizeBytes' => 24311, 'width' => 512, 'height' => 512])]
 final readonly class OrganizationLogo
 {
     /**

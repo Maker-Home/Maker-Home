@@ -6,6 +6,7 @@ namespace App\Http\Resources\Jobs;
 
 use App\Enums\Scheduling\ScheduledJobRunState;
 use App\Enums\Scheduling\SchedulerRunStatus;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
@@ -13,6 +14,7 @@ use Carbon\CarbonImmutable;
  * One run of a scheduled job, as the API gives it (OPS-12). A run that was skipped reads as
  * failed: it did not do its work.
  */
+#[Example(['id' => 'Bs5kD8tL', 'job' => 'sendRenewalReminders', 'scheduledJobId' => 'Pm3xR7cV', 'state' => 'succeeded', 'processId' => 48213, 'host' => 'app-1', 'startedAt' => '2030-05-04T18:30:00Z', 'endedAt' => '2030-05-04T08:00:12Z'])]
 final readonly class ScheduledJobRun
 {
     /**

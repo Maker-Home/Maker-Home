@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * A public constant of a typed object of the plugin interfaces, such as a longest length, or a case of an
  * enum (INT-19).
  */
+#[Example(['name' => 'MOST_LINES', 'value' => '50', 'summary' => 'The most lines a charge carries.'])]
 final readonly class PluginObjectConstant
 {
     /**

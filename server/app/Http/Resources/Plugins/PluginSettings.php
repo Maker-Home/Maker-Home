@@ -9,6 +9,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Integrations\PluginState;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PluginSettingView;
@@ -18,6 +19,7 @@ use App\Support\Integrations\PluginSettingView;
  * and whether it fits, as its manifest describes it, with its settings and no secret. A plugin that does not fit is used for nothing, in any state. Answered only to a caller who may
  * view plugins.
  */
+#[Example(['interfaceVersion' => '3', 'accessRuleVersion' => null, 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null, 'abilities' => ['savesMethods'], 'leastAuthority' => 'Charges and refunds; read-only on customers.', 'incomingWebhookUrl' => 'https://server.example.org/api/v1/incomingWebhooks/Pm3xR7cV', 'listensTo' => ['person.created'], 'recentFaultCount' => 0, 'connected' => null])]
 final readonly class PluginSettings
 {
     /**

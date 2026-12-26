@@ -6,6 +6,7 @@ namespace App\Http\Requests\Plugins;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NotARecord;
 use App\Support\Integrations\PickSettingValue;
 use App\Support\Integrations\PlainSettingValue;
@@ -15,6 +16,7 @@ use App\Support\Integrations\PlainSettingValue;
  * value, an object for a pick or a map of picks (INT-17), or null. The keys are the plugin's: which ones it takes, and of which type, is checked against
  * its manifest by the operation.
  */
+#[Example(['settings' => ['fromName' => 'Sample Workshop']])]
 #[NotARecord('settings', 'The keys are the plugin\'s own settings, which its manifest declares: one named like an id field, such as a payment company\'s clientId, holds a value of the outside system and names no record here.')]
 #[Describes('The settings to change, by key. Only keys the plugin\'s manifest declares are accepted. A secret is stored encrypted and never shown again.', field: 'settings')]
 #[Describes('The settings of type choice or choiceMap to change, by key, each an object or null to clear it. A choice is `{id, name}`, as listPluginSettingChoices gives it. A choice map is an object by the entry keys its setting gives, each an object of its fields, each a choice, true or false, or null for none.', field: 'picks')]

@@ -6,12 +6,14 @@ namespace App\Http\Resources\SignIn;
 
 use App\Enums\Contract\StringFormat;
 use App\Models\SignIn\Client as ClientRecord;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
  * A registered client, as the API gives it (API-14): never its secret.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Member app', 'redirectUris' => ['https://app.example.org/signedIn'], 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class Client
 {
     /**

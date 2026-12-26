@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * An optional ability of a plugin interface (INT-4, INT-19): what a plugin that declares it can
  * do, and the PHP interface it then implements where the ability adds calls.
  */
+#[Example(['key' => 'savesMethods', 'summary' => 'Saves a payer\'s method to be charged later.', 'interface' => null])]
 final readonly class PluginInterfaceAbility
 {
     /**

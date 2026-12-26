@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hardware;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * log, by its id. It is made with the piece's key and removed when that key is revoked; no admin changes
  * it.
  */
+#[Example(['id' => 'Bs5kD8tL', 'url' => 'http://front-door.example.org:8080/hook', 'lastDeliveredAt' => '2030-05-04T18:20:00Z'])]
 final readonly class HardwareWebhookSubscription
 {
     /**

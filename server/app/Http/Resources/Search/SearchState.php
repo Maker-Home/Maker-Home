@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Search;
 
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Search\SearchGroupCount;
 use App\Support\Search\SearchStateView;
 
@@ -12,6 +13,7 @@ use App\Support\Search\SearchStateView;
  * How search stands, as the API gives it (ADM-13, ADM-15). It holds nothing of the copy
  * itself (ADM-14).
  */
+#[Example(['setUp' => true, 'working' => true, 'rebuilding' => false])]
 final readonly class SearchState
 {
     /**

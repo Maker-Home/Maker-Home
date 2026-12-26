@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Feedback;
 
+use App\Support\Contract\Example;
 use App\Support\Feedback\FeedbackMoment;
 
 /**
  * A page a recording went through before a feedback report was sent, as the page said (ADM-19).
  */
+#[Example(['url' => 'https://frontend.example.org/admin/people', 'title' => 'People', 'at' => '2030-05-04T18:30:00Z'])]
 final readonly class FeedbackPage
 {
     /**

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\IntegrationKeys;
 
 use App\Enums\IntegrationKeys\UnusualKeyUse;
+use App\Support\Contract\Example;
 
 /**
  * One unusual use of an integration key (SEC-28, PRM-12): what was counted, where or on
  * which day, and when, as the security event about the key recorded it.
  */
+#[Example(['type' => 'newAddress', 'address' => '203.0.113.7', 'day' => null, 'at' => '2030-05-04T18:30:00Z'])]
 final readonly class KeyUnusualUse
 {
     /**

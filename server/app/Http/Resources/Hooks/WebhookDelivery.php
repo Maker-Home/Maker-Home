@@ -6,6 +6,7 @@ namespace App\Http\Resources\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Hooks\WebhookDeliveryState;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Hooks\WebhookDeliveryRecord;
 use App\Support\PublicId;
@@ -15,6 +16,7 @@ use App\Support\Refusal;
  * One delivery of a hook to an outgoing webhook's address, with its retries (INT-8): what was sent where
  * one delivery is read, and without it in a list.
  */
+#[Example(['id' => 'Bs5kD8tL', 'webhookSubscriptionId' => 'Pm3xR7cV', 'hookId' => 'Lt4wQ9zN', 'hookName' => 'person.created', 'state' => 'delivered', 'attempts' => 1, 'lastAttemptAt' => '2030-05-04T18:30:02Z', 'nextAttemptAt' => null, 'lastStatus' => 200])]
 final readonly class WebhookDelivery
 {
     /**

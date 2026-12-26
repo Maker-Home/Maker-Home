@@ -7,6 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\InstructorPay\PersonEarningState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Tasks\PersonEarningDetails;
 
@@ -14,6 +15,7 @@ use App\Support\Tasks\PersonEarningDetails;
  * What a line of earnings is, as the API gives it on a task of the list of instructor pay
  * (INS-5, INS-6): its session, its amount and its status.
  */
+#[Example(['state' => 'waiting'])]
 final readonly class TaskPersonEarning
 {
     /**

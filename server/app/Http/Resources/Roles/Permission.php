@@ -8,12 +8,14 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission as PermissionKey;
 use App\Enums\Catalogue\Relationship;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
  * One row of the catalogue of permissions, as the API gives it (PRM-1, PRM-14, PRM-15): the row
  * `x-catalogues.permissions` carries for the key. A field that does not apply is left out.
  */
+#[Example(['key' => 'access.tool.view', 'area' => 'access', 'group' => 'tools', 'resource' => 'tool', 'action' => 'view', 'words' => 'View tools', 'meaning' => 'See the tools, where they are and who may use them.', 'row' => 'Tools', 'column' => 'view'])]
 final readonly class Permission
 {
     /**

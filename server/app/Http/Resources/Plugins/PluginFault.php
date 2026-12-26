@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Plugins;
 
 use App\Enums\Integrations\PluginFaultType;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
@@ -12,6 +13,7 @@ use Carbon\CarbonImmutable;
  * One time a plugin threw, timed out or answered nonsense, caught at the boundary of its contract, as
  * the API gives it (INT-11).
  */
+#[Example(['id' => 'Bs5kD8tL', 'at' => '2030-05-04T18:30:00Z', 'type' => 'timedOut', 'action' => 'paymentInterface.charge', 'summary' => 'It did not answer within 10 seconds.', 'requestId' => 'Pm3xR7cV'])]
 final readonly class PluginFault
 {
     /**

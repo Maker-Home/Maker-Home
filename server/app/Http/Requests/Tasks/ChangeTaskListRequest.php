@@ -12,6 +12,7 @@ use App\Services\Tasks\TaskListSettings;
 use App\Support\Api\InputIdNames;
 use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Notifications\TransportDestination;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rule;
  * The input of changing a task list (QUE-3, QUE-4): the roles it is given to, whole, and
  * where it posts, whole. Only what is sent is changed, and something must be.
  */
+#[Example(['roleIds' => ['Lt4wQ9zN']])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('posting', 'taskListPostingInput')]

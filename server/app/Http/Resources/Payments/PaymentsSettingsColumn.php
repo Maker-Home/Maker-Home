@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Payments;
 
+use App\Support\Contract\Example;
+
 /**
  * One payment plugin's yes or no in one column of the payment settings (PAY-4, ADM-18), and
  * why a yes cannot be given it where it cannot.
  */
+#[Example(['allowed' => true, 'reason' => null])]
 final readonly class PaymentsSettingsColumn
 {
     /**

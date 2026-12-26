@@ -6,12 +6,14 @@ namespace App\Http\Resources\IntegrationKeys;
 
 use App\Enums\Catalogue\HardwareType;
 use App\Models\Hardware\Hardware;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * The piece of hardware an integration key is tied to, as the key's answer names it (HW-3,
  * API-22): its id, its name and its type.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Front door reader', 'type' => 'reader'])]
 final readonly class KeyHardware
 {
     /**

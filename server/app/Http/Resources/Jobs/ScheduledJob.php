@@ -8,6 +8,7 @@ use App\Enums\Scheduling\Schedule;
 use App\Http\Resources\Reference;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * A scheduled job, as the API gives it (OPS-12, AUD-4): a built-in job named by its key,
  * with when it runs as it is declared in code, or a row a person scheduled, with the schedule chosen.
  */
+#[Example(['id' => 'Bs5kD8tL', 'job' => 'sendRenewalReminders', 'builtIn' => false, 'schedule' => 'daily', 'runAt' => null, 'parameters' => ['daysAhead' => 14], 'scheduledByPersonId' => 'Fy7nG3wR', 'lastRunAt' => '2030-05-04T18:30:00Z', 'lastSuccessAt' => '2030-05-04T08:00:00Z'])]
 final readonly class ScheduledJob
 {
     /**

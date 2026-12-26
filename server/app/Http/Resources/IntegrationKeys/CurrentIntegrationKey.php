@@ -7,6 +7,7 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
+use App\Support\Contract\Example;
 use App\Support\IntegrationKeys\KeyStatus;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\IntegrationKeys\KeyStatus;
  * to show while it waits. The same for every key. It names no person, not the key's maker, none
  * of its addresses and nothing of another key.
  */
+#[Example(['name' => 'Front door reader', 'grantedPermissions' => ['access.access.check'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null])]
 final readonly class CurrentIntegrationKey
 {
     /**

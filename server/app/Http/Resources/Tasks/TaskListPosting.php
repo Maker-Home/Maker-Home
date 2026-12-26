@@ -6,11 +6,13 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\Tasks\PostingMode;
 use App\Http\Resources\Messages\TransportDestination;
+use App\Support\Contract\Example;
 use App\Support\Tasks\TaskListPosting as Posting;
 
 /**
  * Whether and where a task list posts to an admin channel, as the API gives it (QUE-4).
  */
+#[Example(['mode' => 'none'])]
 final readonly class TaskListPosting
 {
     /**

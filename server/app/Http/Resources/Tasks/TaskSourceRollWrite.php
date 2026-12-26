@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\BillingSwitch\SourceRollWriteOutcome;
+use App\Support\Contract\Example;
 use App\Support\Tasks\SourceRollWriteDetails;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Tasks\SourceRollWriteDetails;
  * writing is off, refused by the source, or left for the membership role, with what it was to show, the
  * last day paid it carried, why, and when.
  */
+#[Example(['outcome' => 'written', 'wanted' => 'inForce', 'paidThrough' => '2030-06-14', 'detail' => null, 'at' => '2030-05-04T18:30:00Z'])]
 final readonly class TaskSourceRollWrite
 {
     /**

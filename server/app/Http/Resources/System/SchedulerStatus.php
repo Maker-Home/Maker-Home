@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * How the scheduler is doing, as the API gives it (OPS-4, OPS-12).
  */
+#[Example(['lastRunStartedAt' => '2030-05-04T18:30:00Z', 'stopped' => false, 'failedRunCount' => 0])]
 final readonly class SchedulerStatus
 {
     /**

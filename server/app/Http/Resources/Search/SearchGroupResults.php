@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Search;
 
 use App\Enums\Catalogue\SearchGroup;
+use App\Support\Contract\Example;
 use App\Support\Search\SearchGroupPage;
 
 /**
  * A group of a search with its first results (ADM-13).
  */
+#[Example(['group' => 'people'])]
 final readonly class SearchGroupResults
 {
     /**

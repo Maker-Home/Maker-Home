@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hardware;
 
+use App\Support\Contract\Example;
 use App\Support\Hardware\Screen;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Hardware\Screen;
  * layout with no values and no address is nothing set, and the hardware shows its own words. The server knows no layout and reads
  * no value; the words are the organization's, never a person's and never a credential.
  */
+#[Example(['layout' => 'welcome', 'values' => ['headline' => 'Welcome to the shop'], 'url' => null])]
 final readonly class HardwareScreen
 {
     /**

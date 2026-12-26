@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Imports;
 
 use App\Models\Imports\ImportLink;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A link from a source's record of a person to the person here, as the API gives it (MIG-3).
  */
+#[Example(['id' => 'Bs5kD8tL', 'pluginId' => 'Pm3xR7cV', 'sourceReference' => 'SRC-55102', 'personId' => 'Lt4wQ9zN'])]
 final readonly class ImportedRecordLink
 {
     /**

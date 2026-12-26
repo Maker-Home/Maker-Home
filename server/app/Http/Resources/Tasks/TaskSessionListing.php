@@ -6,6 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\SessionListings\SessionListingDue;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Tasks\SessionListingDetails;
 
@@ -13,6 +14,7 @@ use App\Support\Tasks\SessionListingDetails;
  * What a listing to post by hand is, as the API gives it on a task of the list of listings to post
  * (EVT-38): its session, its place and what is due there.
  */
+#[Example(['due' => 'post'])]
 final readonly class TaskSessionListing
 {
     /**

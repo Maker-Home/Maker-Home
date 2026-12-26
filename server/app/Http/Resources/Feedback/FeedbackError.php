@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Feedback;
 
 use App\Enums\Feedback\FeedbackErrorType;
+use App\Support\Contract\Example;
 use App\Support\Feedback\FeedbackMoment;
 
 /**
  * An error the page had before a feedback report was sent, as the page said (ADM-19).
  */
+#[Example(['type' => 'exception', 'message' => 'Cannot read properties of null (reading \'value\')', 'source' => 'https://frontend.example.org/assets/app.js', 'line' => 120, 'column' => 14, 'stack' => null, 'at' => '2030-05-04T18:30:00Z', 'count' => 1, 'page' => null])]
 final readonly class FeedbackError
 {
     /**

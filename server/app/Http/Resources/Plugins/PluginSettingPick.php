@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Plugins;
 
+use App\Support\Contract\Example;
+
 /**
  * What one field of an entry of a map of picks is set to (INT-17): a pick, or yes or no.
  */
+#[Example(['field' => 'channel', 'on' => null])]
 final readonly class PluginSettingPick
 {
     /**

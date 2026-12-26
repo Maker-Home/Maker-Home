@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Roles;
 
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
@@ -11,6 +12,7 @@ use App\Support\Contract\MayBeLeftOut;
  * a relationship, a member in good standing or any signed-in person, by its name; or a pair of relationships that
  * must hold at once, one to each path parameter's record, with the words a screen shows for it.
  */
+#[Example(['name' => 'own'])]
 final readonly class BuiltInPermissionHolder
 {
     /**

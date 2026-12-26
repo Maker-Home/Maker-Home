@@ -7,11 +7,13 @@ namespace App\Http\Requests\ImportLinks;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 
 /**
  * The input of linking a source's record to a person by hand: the import source and the source's own id for
  * the record (MIG-3).
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'sourceReference' => 'SRC-55102'])]
 #[Describes('The import source.', field: 'pluginId')]
 #[Describes('The source\'s own id for the record, as the run listed it.', field: 'sourceReference')]
 final class LinkImportedRecordRequest extends ApiRequest

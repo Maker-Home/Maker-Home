@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Feedback;
 
+use App\Support\Contract\Example;
+
 /**
  * A width and a height in pixels, as the page that sent a feedback report gave them (ADM-19).
  */
+#[Example(['width' => 1440, 'height' => 900])]
 final readonly class FeedbackSize
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Tasks;
 
 use App\Enums\Accounting\AccountingRecordType;
+use App\Support\Contract\Example;
 use App\Support\Tasks\AccountingPostingDetails;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\Tasks\AccountingPostingDetails;
  * QUE-3): the record's type and id, the two that listAccountingPostings takes as `recordType` and `recordId`,
  * so the posting log is listed on that one posting.
  */
+#[Example(['recordType' => 'payment', 'recordId' => 'Fy7nG3wR'])]
 final readonly class TaskAccountingPosting
 {
     /**

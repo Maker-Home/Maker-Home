@@ -7,12 +7,14 @@ namespace App\Http\Resources\Audit;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * Through which credential, and with what scopes, an audited change was made (AUD-1, API-18):
  * a personal token's scopes say what its person chose for it.
  */
+#[Example(['type' => 'token', 'scopes' => ['everything']])]
 final readonly class AuditCredential
 {
     /**

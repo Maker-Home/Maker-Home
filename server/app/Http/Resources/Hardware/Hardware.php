@@ -13,6 +13,7 @@ use App\Http\Resources\Reference;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Hardware\HardwareDetails;
 use App\Support\Hardware\HealthReport;
@@ -28,6 +29,7 @@ use App\Support\PublicId;
  * fault of its update; and so is each fault it last reported of its parts, with what it said it showed. Its settings are every name its
  * type states (HW-17), a secret's text given only to the piece's own key on its own read.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Front door reader', 'createdAt' => '2030-01-15T14:05:00Z', 'type' => 'legacyReader', 'credentialTypes' => ['accessCard'], 'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => '2030-05-04T18:29:50Z', 'faultsReportedAt' => null, 'unlockedUntil' => null, 'cannotUnlockReason' => null, 'settings' => ['lockPin' => 7]])]
 final readonly class Hardware
 {
     /**
