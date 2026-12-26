@@ -147,24 +147,24 @@ final class ContractGeneratorTest extends TestCase
             'examples' => [['title' => 'A sketch', 'type' => 'draft', 'shared' => true]],
             'properties' => [
                 'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100, 'description' => 'What the sketch is called.'],
-                'note' => ['type' => ['string', 'null'], 'maxLength' => 500, 'minLength' => 1],
+                'note' => ['type' => ['string', 'null'], 'maxLength' => 500, 'minLength' => 1, 'description' => 'What its drawer notes.'],
                 'type' => ['$ref' => '#/components/schemas/sketchType'],
-                'labels' => ['type' => 'array', 'uniqueItems' => true, 'items' => ['type' => 'string', 'minLength' => 1], 'maxItems' => 5],
-                'place' => ['$ref' => '#/components/schemas/sketchPlaceInput'],
-                'dueOn' => ['type' => 'string', 'format' => 'date', 'minLength' => 1],
-                'link' => ['type' => 'string', 'format' => 'uri', 'minLength' => 1],
-                'contact' => ['type' => 'string', 'format' => 'email', 'minLength' => 1],
-                'code' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$', 'minLength' => 1],
-                'weights' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
-                'shared' => ['type' => 'boolean', 'default' => false],
-                'ratio' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                'labels' => ['type' => 'array', 'uniqueItems' => true, 'items' => ['type' => 'string', 'minLength' => 1], 'maxItems' => 5, 'description' => 'Its labels.'],
+                'place' => ['$ref' => '#/components/schemas/sketchPlaceInput', 'description' => 'Where it is drawn.'],
+                'dueOn' => ['type' => 'string', 'format' => 'date', 'minLength' => 1, 'description' => 'The day it is due.'],
+                'link' => ['type' => 'string', 'format' => 'uri', 'minLength' => 1, 'description' => 'Where it is shown.'],
+                'contact' => ['type' => 'string', 'format' => 'email', 'minLength' => 1, 'description' => 'Where its drawer is written to.'],
+                'code' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$', 'minLength' => 1, 'description' => 'Its code of three capitals.'],
+                'weights' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer'], 'description' => 'How much each part counts.'],
+                'shared' => ['type' => 'boolean', 'default' => false, 'description' => 'Whether others see it.'],
+                'ratio' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1, 'description' => 'Its width over its height.'],
                 'level' => ['type' => 'string', 'enum' => ['low', 'high'], 'description' => 'How hard it is to draw: `low` or `high`.'],
-                'extras' => ['type' => 'object', 'x-freeForm' => true, 'additionalProperties' => true],
+                'extras' => ['type' => 'object', 'x-freeForm' => true, 'additionalProperties' => true, 'description' => 'What its drawer adds, as they write it.'],
             ],
         ], $this->contract()['components']['schemas']['makeSketchRequest']);
         $this->assertSame(['type' => 'object', 'additionalProperties' => false, 'required' => ['room'], 'properties' => [
             'room' => ['type' => 'string', 'maxLength' => 40, 'minLength' => 1, 'description' => 'The room it is drawn in.'],
-            'row' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 99],
+            'row' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 99, 'description' => 'The row it is drawn in.'],
         ]], $this->contract()['components']['schemas']['sketchPlaceInput'], 'A named input is written once, as its rules say, with what is said of a field inside it.');
     }
 
@@ -185,12 +185,32 @@ final class ContractGeneratorTest extends TestCase
     public function test_a_resource_class_is_a_schema_of_its_typed_properties_and_a_page_a_list_of_it(): void
     {
         $schemas = $this->contract()['components']['schemas'];
+        $sketch = [
+            'id' => 'Sk3tch01',
+            'etag' => ComposedExamples::TAG,
+            'title' => 'A sketch',
+            'note' => null,
+            'type' => 'draft',
+            'createdAt' => '2030-01-15T18:00:00Z',
+            'dueOn' => '2030-02-01',
+            'tags' => [['etag' => ComposedExamples::TAG, 'label' => 'Pencil', 'weight' => 2]],
+            'labels' => ['wood shop'],
+            'owner' => ['id' => 'Kq7m8sHd', 'etag' => ComposedExamples::TAG, 'name' => 'Example Person'],
+            'views' => 12,
+            'ratio' => 1.5,
+            'shared' => true,
+            'parentId' => null,
+            'counts' => ['wood shop' => 3],
+            'extras' => ['finish' => 'matte'],
+            'setting' => 'thin',
+        ];
 
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
             'required' => ['id', 'etag', 'title', 'note', 'type', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
             'description' => 'A sketch as an answer: a field of every type an answer can carry.',
+            'examples' => [$sketch],
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The sketch\'s id.'],
                 'etag' => ['type' => 'string', 'description' => 'The record\'s version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.'],
@@ -224,6 +244,7 @@ final class ContractGeneratorTest extends TestCase
                 'totalSize' => ['type' => 'integer', 'minimum' => 0, 'description' => 'How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time.'],
                 'totalSizeIsMore' => ['type' => 'boolean', 'description' => 'Whether the count stopped at 10,000 and the list holds more. Given with totalSize.'],
             ],
+            'examples' => [['items' => [array_replace($sketch, ['etag' => ComposedExamples::ROW_TAG])], 'nextCursor' => null, 'previousCursor' => null]],
         ], $schemas['sketchResourceList']);
     }
 

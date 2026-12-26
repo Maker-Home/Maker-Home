@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Contract\Samples;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
 
 /**
@@ -14,6 +16,13 @@ use App\Support\Contract\SecretInput;
 #[SecretInput('password')]
 #[SecretInput('code')]
 #[SecretInput('answer.response')]
+#[Describes('Where the person is written to.', field: 'address')]
+#[Describes('The password typed.', field: 'password')]
+#[Describes('The code of a second step; null where none was asked.', field: 'code')]
+#[Describes('The answer to a question asked at sign-in.', field: 'answer')]
+#[Describes('What was answered.', field: 'answer.response')]
+#[Describes('The type of question answered.', field: 'answer.type')]
+#[Example(['address' => 'sample@example.org', 'password' => 'sample-password', 'code' => null])]
 final class SignInSketchRequest extends ApiRequest
 {
     /**

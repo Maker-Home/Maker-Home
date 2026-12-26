@@ -37,8 +37,10 @@ use Illuminate\Routing\Router;
  * and what each list's filters and orders ask of a caller on its query fields from what its form request
  * declares ({@see ListFilterSchemas}); each write's `x-ifMatch` names the read that gives the tag it takes
  * ({@see TagReads}); and each record's example is composed from the examples its classes declare
- * ({@see ComposedExamples}). Only a contract of some routes, made so on purpose, carries just
- * the webhooks of the tags its operations carry and none of the catalogues of the permissions.
+ * ({@see ComposedExamples}). It stops, too, at a JSON body taken or a record answered with no example, and
+ * at a property that says nothing of what it holds ({@see UndocumentedSchemas}). Only a contract of some
+ * routes, made so on purpose, carries just the webhooks of the tags its operations carry and none of the
+ * catalogues of the permissions.
  */
 final readonly class ContractGenerator
 {
@@ -229,11 +231,19 @@ final readonly class ContractGenerator
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];
         }
+        $schemas = [];
+        try {
+            $schemas = $this->examples->written($registry);
+            $operations = [...array_column($described, 'operation'), ...array_column($webhooks, 'post')];
+            $problems = [...$problems, ...UndocumentedSchemas::withoutExample($operations, $schemas), ...UndocumentedSchemas::undescribed($schemas)];
+        } catch (ContractError $error) {
+            $problems = [...$problems, ...$error->problems];
+        }
         if ($problems !== []) {
             throw new ContractError($problems);
         }
 
-        return $this->document($catalogues, $described, $frame, $registry, $tagOrder, $webhooks);
+        return $this->document($catalogues, $described, $frame, $tagOrder, $webhooks, $schemas);
     }
 
     /**
@@ -337,12 +347,12 @@ final readonly class ContractGenerator
      * @param  array<string, mixed>  $catalogues  The root block `x-catalogues`.
      * @param  list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>  $described  The operations.
      * @param  ContractFrame  $frame  What is not an operation.
-     * @param  SchemaRegistry  $registry  The named schemas.
      * @param  array<string, int>  $tagOrder  Each tag's place.
      * @param  array<string, array<string, mixed>>  $webhooks  The `webhooks` block, by name; none leaves it out.
+     * @param  array<string, array<string, mixed>>  $schemas  The named schemas, with their examples composed.
      * @return array<string, mixed>
      */
-    private function document(array $catalogues, array $described, ContractFrame $frame, SchemaRegistry $registry, array $tagOrder, array $webhooks): array
+    private function document(array $catalogues, array $described, ContractFrame $frame, array $tagOrder, array $webhooks, array $schemas): array
     {
         $paths = [];
         $placeOfPath = [];
@@ -408,7 +418,7 @@ final readonly class ContractGenerator
                 'parameters' => $parameters,
                 'headers' => $headers,
                 'responses' => $responses,
-                'schemas' => $this->examples->written($registry),
+                'schemas' => $schemas,
             ],
         ];
     }

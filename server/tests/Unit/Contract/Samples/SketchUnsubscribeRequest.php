@@ -14,6 +14,7 @@ use App\Support\Contract\InQuery;
  */
 #[InQuery('secret')]
 #[Describes('The secret of the link the message carried.', field: 'secret')]
+#[Describes('What the mail application asks: always `One-Click`.', field: 'List-Unsubscribe')]
 final class SketchUnsubscribeRequest extends FormBodyRequest
 {
     /**

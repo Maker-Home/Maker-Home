@@ -30,6 +30,7 @@ use Tests\Unit\Contract\Samples\Bad\ReturnsUntypedList;
 use Tests\Unit\Contract\Samples\Bad\TakesUuid;
 use Tests\Unit\Contract\Samples\Bad\Undocumented;
 use Tests\Unit\Contract\Samples\HalfDocumentedType;
+use Tests\Unit\Contract\Samples\People\MakeUnsampled;
 use Tests\Unit\Contract\Samples\People\ReadSketch;
 use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
@@ -122,6 +123,15 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
             ['oneSentence (DELETE /api/v1/badHeaders): its controller '.OneSentence::class.'\'s doc comment is one sentence; what follows it is the operation\'s description (API-9)'],
             $this->problemsOf('delete', '/badHeaders', OneSentence::class),
         );
+    }
+
+    public function test_a_body_and_a_record_with_no_example_and_a_property_with_no_words_stop_it(): void
+    {
+        $this->assertSame([
+            'makeUnsampledRequest, taken by makeUnsampled, has no example',
+            'unsampled, answered by makeUnsampled, has no example',
+            "unsampled.note: the property says nothing of what it holds, in its own description or its type's",
+        ], $this->problemsOf('post', '/unsampled', MakeUnsampled::class));
     }
 
     public function test_a_value_whose_case_says_nothing_of_what_it_means_stops_it(): void

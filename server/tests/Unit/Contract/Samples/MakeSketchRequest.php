@@ -25,6 +25,18 @@ use Illuminate\Validation\Rule;
 #[InputDefault('shared', false)]
 #[Describes('The room it is drawn in.', field: 'place.room')]
 #[Describes('How hard it is to draw: `low` or `high`.', field: 'level')]
+#[Describes('What its drawer notes.', field: 'note')]
+#[Describes('Its labels.', field: 'labels')]
+#[Describes('Where it is drawn.', field: 'place')]
+#[Describes('The row it is drawn in.', field: 'place.row')]
+#[Describes('The day it is due.', field: 'dueOn')]
+#[Describes('Where it is shown.', field: 'link')]
+#[Describes('Where its drawer is written to.', field: 'contact')]
+#[Describes('Its code of three capitals.', field: 'code')]
+#[Describes('How much each part counts.', field: 'weights')]
+#[Describes('Whether others see it.', field: 'shared')]
+#[Describes('Its width over its height.', field: 'ratio')]
+#[Describes('What its drawer adds, as they write it.', field: 'extras')]
 #[Example(['title' => 'A sketch', 'type' => 'draft', 'shared' => true])]
 final class MakeSketchRequest extends ApiRequest
 {
