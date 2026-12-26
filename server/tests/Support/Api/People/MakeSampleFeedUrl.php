@@ -8,6 +8,8 @@ use App\Http\Resources\CalendarFeeds\CalendarFeedUrl;
 
 /**
  * An operation whose answer carries a secret that works on its own, for the route walk's own test.
+ *
+ * It exists only for the tests.
  */
 final readonly class MakeSampleFeedUrl
 {

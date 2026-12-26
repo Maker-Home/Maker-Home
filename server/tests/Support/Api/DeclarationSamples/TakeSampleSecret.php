@@ -6,6 +6,8 @@ namespace Tests\Support\Api\DeclarationSamples;
 
 /**
  * Take a sample secret, from a folder that is not first-party, for the route walk's own test.
+ *
+ * It exists only for the tests.
  */
 final readonly class TakeSampleSecret
 {

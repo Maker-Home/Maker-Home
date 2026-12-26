@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
  * A first-party operation that takes the key alone and answers what the parts that read the first-party
  * step's request attributes by name find on its call: the address a passkey is checked for, and the
  * device a sign-in is shown as.
+ *
+ * It exists only for the tests.
  */
 final readonly class ReadersSample
 {

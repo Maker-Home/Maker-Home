@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 
 /**
  * A first-party operation that takes the key alone and keeps its own transactions.
+ *
+ * It exists only for the tests.
  */
 final readonly class PassOnOwnTransactionsSample
 {

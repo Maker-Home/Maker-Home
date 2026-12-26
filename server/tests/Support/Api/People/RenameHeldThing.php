@@ -9,6 +9,8 @@ use App\Support\Refusal;
 /**
  * Rename the thing a record of the path holds, an operation that exists only in the tests: the rename of
  * {@see RenameThing}, given the thing out of a record that is not a model.
+ *
+ * It exists only for the tests.
  */
 final readonly class RenameHeldThing
 {

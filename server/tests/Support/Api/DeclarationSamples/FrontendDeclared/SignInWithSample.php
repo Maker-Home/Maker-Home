@@ -9,6 +9,8 @@ use Tests\Support\Api\People\SampleStatus;
 
 /**
  * Sign in with a sample secret: a first-party frontend's key alone passes on what was typed.
+ *
+ * It exists only for the tests.
  */
 final readonly class SignInWithSample
 {

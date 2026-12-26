@@ -10,6 +10,8 @@ use Tests\Support\Api\People\SampleStatus;
 /**
  * The aimed failure sample: answers as its script says, after its input, an account it is aimed at, is
  * checked.
+ *
+ * It exists only for the tests.
  */
 final readonly class RespondAimed
 {

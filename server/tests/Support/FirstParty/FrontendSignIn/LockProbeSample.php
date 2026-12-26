@@ -12,6 +12,8 @@ use Tests\Support\FirstParty\LockProbe;
  * A first-party operation that takes the key alone and, while it runs, tries to take the lock on the
  * browser's session the handle it was called with names, as a second call on that handle would; it
  * keeps a value in the session, so the session is written after it.
+ *
+ * It exists only for the tests.
  */
 final readonly class LockProbeSample
 {

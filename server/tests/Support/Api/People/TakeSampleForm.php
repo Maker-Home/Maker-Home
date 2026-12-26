@@ -6,6 +6,8 @@ namespace Tests\Support\Api\People;
 
 /**
  * Take a sample one-click answer: a form body, and the link's secret in the query.
+ *
+ * It exists only for the tests.
  */
 final readonly class TakeSampleForm
 {

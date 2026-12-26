@@ -8,6 +8,8 @@ use Tests\Support\Api\SampleRecord;
 
 /**
  * Remove a sample: an answer with no body.
+ *
+ * It exists only for the tests.
  */
 final readonly class RemoveSample
 {

@@ -12,6 +12,8 @@ use App\Support\Refusal;
 
 /**
  * Read a person's newest sample picture, as the file itself.
+ *
+ * It exists only for the tests.
  */
 final readonly class ReadSamplePicture
 {

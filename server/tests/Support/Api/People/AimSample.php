@@ -9,6 +9,8 @@ use Tests\Support\Api\SampleRepository;
 
 /**
  * A call aimed at a sample, which only counts that it ran.
+ *
+ * It exists only for the tests.
  */
 final readonly class AimSample
 {

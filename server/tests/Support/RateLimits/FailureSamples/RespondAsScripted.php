@@ -11,6 +11,8 @@ use Tests\Support\Api\People\SampleStatus;
 /**
  * The failure sample: answers as its script says, after its input is checked, marking its answer as a
  * failure where the script says to.
+ *
+ * It exists only for the tests.
  */
 final readonly class RespondAsScripted
 {

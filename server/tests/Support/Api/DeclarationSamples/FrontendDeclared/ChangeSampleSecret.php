@@ -8,6 +8,8 @@ use Tests\Support\Api\DeclarationSamples\SampleSecretRequest;
 
 /**
  * Change a sample secret: a first-party frontend's key beside the person's token.
+ *
+ * It exists only for the tests.
  */
 final readonly class ChangeSampleSecret
 {

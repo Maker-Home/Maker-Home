@@ -9,6 +9,8 @@ use App\Models\People\Person;
 /**
  * Read a person a link's token may reach: a stand-in for an operation of a link's scope that names its
  * subject in the path.
+ *
+ * It exists only for the tests.
  */
 final readonly class ReadLinkSubject
 {

@@ -8,6 +8,8 @@ use App\Support\Api\Page;
 
 /**
  * List the samples.
+ *
+ * It exists only for the tests.
  */
 final readonly class ListSamples
 {

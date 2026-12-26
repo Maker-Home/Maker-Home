@@ -9,6 +9,8 @@ use App\Enums\Catalogue\Permission;
 /**
  * A sample operation whose own code names two permissions: one by its case and one written as a key, for the
  * check that a controller names only what its route declares.
+ *
+ * It exists only for the tests.
  */
 final readonly class ReadToolHours
 {

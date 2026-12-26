@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 /**
  * A first-party operation that takes the key alone, answers, and leaves nothing in the browser's
  * session: for the tests that the step keeps no session such a call opened.
+ *
+ * It exists only for the tests.
  */
 final readonly class LeaveNothingSample
 {

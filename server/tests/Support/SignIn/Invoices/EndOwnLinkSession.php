@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 /**
  * End the session of the token in use: a public stand-in that writes a record through the audit path,
  * so a test reads whom an entry names when a link's token acts.
+ *
+ * It exists only for the tests.
  */
 final readonly class EndOwnLinkSession
 {

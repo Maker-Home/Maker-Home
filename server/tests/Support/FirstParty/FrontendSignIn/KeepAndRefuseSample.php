@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
  * A first-party operation that takes the key alone, keeps a value in the browser's session and then
  * refuses `signInNeeded`: for the tests that the step keeps no session a call that failed opened, and
  * keeps what a call on a known browser left whatever it answered.
+ *
+ * It exists only for the tests.
  */
 final readonly class KeepAndRefuseSample
 {
