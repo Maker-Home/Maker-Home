@@ -46,8 +46,8 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         $this->assertSame(0, $this->holdings($added, $program) + $this->holdings($admin, $program), 'Nobody is added.');
 
         $this->grantWithin($teacher, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Program, $program->public_id));
-        $this->add($program, $added, $asTeacher)->assertStatus(200);
-        $this->add($program, $this->people->withSignIn(), $asAdmin)->assertStatus(200);
+        $this->add($program, $added, $asTeacher)->assertCreated();
+        $this->add($program, $this->people->withSignIn(), $asAdmin)->assertCreated();
         $this->assertSame(1, $this->holdings($added, $program));
     }
 

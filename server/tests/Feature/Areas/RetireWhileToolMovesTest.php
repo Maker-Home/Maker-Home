@@ -106,9 +106,9 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $start = CarbonImmutable::now()->utc()->addDays(3)->startOfMinute();
         $session = $this->app->make(SessionFixture::class)->event('Session '.$this->ids->next()->value, [$this->app->make(CategoryFixture::class)->category()], SessionFixture::areaById($shop), $start->toDateTimeImmutable(), ['registration' => SessionRegistration::None]);
         $body = ['startsAt' => $start->addHour()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $start->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $shop]], 'place' => ['type' => 'area'], 'reason' => 'An hour later.'];
-        $retire = ['DELETE', '/api/v1/areas/'.$shop.'?moveTo='.$moveTo];
+        $retire = ['POST', '/api/v1/areas/'.$shop.'/retire', ['moveTo' => $moveTo]];
         $save = ['PATCH', '/api/v1/sessions/'.$session->public_id];
-        $retireHeaders = $this->withTagOfWritten($retire[0], $retire[1], null, $admin['headers']);
+        $retireHeaders = $this->withTagOfWritten($retire[0], $retire[1], $retire[2], $admin['headers']);
         $saveHeaders = $this->withTagOfWritten($save[0], $save[1], $body, $admin['headers']);
         // The test holds the area's row, so the retiring waits for it first, then the save, which has taken
         // the session's row by its version check, waits behind it.
@@ -116,7 +116,7 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $gatekeeper->beginTransaction();
         $gatekeeper->prepare('SELECT id FROM areas WHERE public_id = ? FOR UPDATE')->execute([$shop]);
 
-        $retiring = $this->startRequest($retire[0], $retire[1], $retireHeaders, null);
+        $retiring = $this->startRequest($retire[0], $retire[1], $retireHeaders, $retire[2]);
         $this->assertSame("ready\n", fgets($retiring[1][1]));
         $this->waitUntilWaiting($gatekeeper, $retiring[1][1], 1);
         $saving = $this->startRequest($save[0], $save[1], $saveHeaders, $body);

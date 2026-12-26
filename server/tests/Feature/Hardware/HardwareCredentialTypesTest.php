@@ -103,7 +103,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_a_steward_sets_what_hardware_in_their_area_reads_and_hardware_outside_it_is_refused(): void
     {
-        [, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
+        [, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit]);
         $own = $this->area($admin);
         $other = $this->area($admin);
         $inside = (string) $this->add($admin, ['location' => ['type' => 'area', 'id' => $own]])->json('id');

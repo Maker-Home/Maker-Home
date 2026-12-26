@@ -64,7 +64,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_an_areas_edit_draws_age_rules_then_hours_each_saying_it_holds_inside_and_the_cards_have_no_press(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('saturday', '08:00', '22:00')]));
 
         $form = $this->get('/admin/areas/'.self::wood());
@@ -85,7 +85,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_the_old_forms_and_their_routes_are_gone(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
 
         foreach (['admin.areas.hours.edit', 'admin.areas.hours.set', 'admin.areas.ageLines.edit', 'admin.areas.ageLines.set', 'admin.tools.ageLines.edit', 'admin.tools.ageLines.set'] as $route) {
             $this->assertFalse(Route::has($route), $route.' is gone.');
@@ -127,7 +127,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_form_sent_as_it_was_drawn_calls_nothing_and_rows_in_another_order_are_no_change(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'withGuardian', 'alone']) + self::hours([self::period('monday', '09:00', '17:00'), self::period('friday', '18:00', '24:00')]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
 
@@ -142,7 +142,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_group_posted_without_what_it_was_drawn_with_is_not_sent_never_read_as_cleared(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['notAtAll', 'alone', 'alone']) + self::hours([self::period('monday', '09:00', '17:00')]));
         $this->api->respond('PATCH', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::TAG_ONE] + self::area());
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
@@ -157,7 +157,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_hours_changed_alone_ask_the_reauthentication_before_anything_saves_and_are_sent_whole_with_the_tag_drawn(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         // The area asks an ID check of its own, so the form carries its requirements as the browser sends them.
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['type' => 'identityCheck', 'document' => null, 'from' => null]]]);
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
@@ -194,7 +194,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_save_of_every_group_goes_age_rules_then_hours_then_the_area_each_with_the_tag_the_call_before_answered_and_redraws_the_page_in_place(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
         $saved = ['etag' => self::TAG_TWO] + self::area('Woodworking') + self::lines(['notAtAll', 'alone', 'alone']) + self::hours([self::period('sunday', '12:00', '18:00')]);
@@ -218,7 +218,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_save_of_all_four_groups_goes_age_rules_hours_requirements_then_the_area_each_with_the_tag_the_call_before_answered(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $own = ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Track saw'], 'required' => false, 'area' => null];
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['requirements' => [], 'certifications' => [$own]]);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
@@ -240,7 +240,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_requirements_refused_after_the_hours_saved_say_so_keep_the_rows_typed_and_draw_the_fault_on_its_row(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['etag' => '"r444acec1a3a57f4bfd95d86ae9535b26"', 'requirements' => [], 'certifications' => []]);
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['etag' => '"r444acec1a3a57f4bfd95d86ae9535b26"', 'requirements' => [], 'certifications' => []]);
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::TAG_ONE] + self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('sunday', '12:00', '18:00')]) + ['etag' => '"r444acec1a3a57f4bfd95d86ae9535b26"', 'requirements' => [], 'certifications' => []]);
@@ -265,7 +265,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_hours_refused_after_the_age_rules_saved_draw_the_form_from_the_area_as_it_stands_with_the_hours_typed_and_the_refusal_beside_its_row(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::TAG_ONE] + self::area() + self::lines(['notAtAll', 'alone', 'alone']) + self::hours([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
@@ -310,7 +310,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_save_over_another_change_is_drawn_again_with_the_hours_typed_the_tag_sent_and_the_hours_as_they_now_stand(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::NEWER] + self::area() + self::lines(['notAtAll', 'alone', 'alone']) + self::hours([self::period('tuesday', '10:00', '12:00')]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
@@ -329,7 +329,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_refused_band_is_drawn_beside_its_row_in_the_servers_words_with_what_was_chosen_kept_on_its_own_band(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $this->api->respond('PUT', '/api/v1/areas/'.self::wood().'/ageLines', 422, A::refusal('ageBandUnknown', 'The age groups changed. Look again before you save.', ['ageLines.1.fromAge' => 'No age group starts at 16 now.']));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
@@ -391,7 +391,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_with_script_off_add_hours_saves_nothing_and_draws_the_rows_typed_and_one_more(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
 
@@ -424,7 +424,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_steward_whose_list_lacks_the_area_above_saves_their_own_area_as_drawn_and_nothing_is_sent(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->fallback('GET', '/api/v1/areas/'.self::wood(), 200, ['hardware' => []] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'building') + self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', parent: 'building')]));
 
@@ -473,7 +473,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_every_hours_row_removed_sends_no_hours_which_is_every_hour(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('monday', '09:00', '17:00')]));
         $this->api->respond('PUT', '/api/v1/areas/'.self::wood().'/hours', 200, ['etag' => self::TAG_ONE] + self::area() + self::hours([]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
@@ -487,7 +487,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_after_a_refusal_the_frontend_made_a_second_press_whose_first_call_is_the_hours_goes_with_the_first_tag(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $this->api->respond('GET', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::NEWER] + self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('tuesday', '10:00', '12:00')]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
@@ -505,7 +505,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_age_rules_and_hours_changed_together_ask_one_dialog_and_each_goes_once_after_it(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         // The area asks an ID check of its own, so the form carries its requirements as the browser sends them.
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['type' => 'identityCheck', 'document' => null, 'from' => null]]]);
         $this->api->respond('PUT', '/api/v1/areas/'.self::wood().'/hours', 200, ['etag' => self::TAG_TWO] + self::area() + self::hours([self::period('monday', '09:00', '17:00')]));
@@ -523,10 +523,10 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
     public function test_a_dialog_cancelled_sends_nothing(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
         $this->api->respond('PUT', '/api/v1/areas/'.self::wood().'/hours', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
 
         $this->from('/admin/areas/'.self::wood())->patch('/admin/areas/'.self::wood(), [...$form, 'name' => 'Renamed', 'hours' => [0 => self::period('monday', '09:00', '17:00')]])

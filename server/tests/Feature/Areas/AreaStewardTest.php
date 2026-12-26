@@ -88,7 +88,7 @@ final class AreaStewardTest extends AreasTestCase
         foreach ([(string) $added->json('id') => 'hardware', $toolId => 'tools'] as $id => $path) {
             $this->callOperationFromRead('DELETE', '/api/v1/'.$path.'/'.$id, headers: $admin['headers'])->assertStatus(200);
         }
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$deeper, headers: $steward['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$deeper.'/retire', [], headers: $steward['headers'])->assertStatus(200);
     }
 
     public function test_a_steward_moves_hardware_within_their_area_and_never_out_of_it(): void

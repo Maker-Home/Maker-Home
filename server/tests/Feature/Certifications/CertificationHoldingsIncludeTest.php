@@ -17,8 +17,8 @@ final class CertificationHoldingsIncludeTest extends CertificationsTestCase
         $keeper = $this->keeper();
         $certificationId = $this->certification($keeper['headers']);
         $this->certification($keeper['headers']);
-        $this->grant($keeper['headers'], $this->people->person(), $certificationId)->assertStatus(200);
-        $this->grant($keeper['headers'], $this->people->person(), $certificationId)->assertStatus(200);
+        $this->grant($keeper['headers'], $this->people->person(), $certificationId)->assertCreated();
+        $this->grant($keeper['headers'], $this->people->person(), $certificationId)->assertCreated();
         $reader = $this->callers->admin();
         $this->grantPermissions($reader['person'], [Permission::CertificationsCertificationView]);
 

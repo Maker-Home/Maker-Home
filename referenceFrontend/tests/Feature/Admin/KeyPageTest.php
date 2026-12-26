@@ -212,7 +212,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $drawn = self::fieldsOf((string) $this->get($page)->assertOk()->getContent());
         $this->api->respond('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER] + A::integrationKey('door', 'Door reader'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from(url($page))->patch($page, ['ranges' => '203.0.113.7'] + $drawn)->assertRedirect(url($page));
@@ -291,7 +291,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(self::MANAGES);
         $this->api->respond('POST', '/api/v1/integrationKeys', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'serverCertificateFingerprint' => null, 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
 

@@ -21,7 +21,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyWithdrawSessionRequestTest extends SessionRequestsTestCase
 {
     /** What a key holds to close any request and read it. */
-    private const array CLOSES = [Permission::EventsSessionRequestView, Permission::EventsSessionRequestDelete, Permission::EventsSessionRequestEdit, Permission::MembersPersonView];
+    private const array CLOSES = [Permission::EventsSessionRequestView, Permission::EventsSessionRequestWithdraw, Permission::EventsSessionRequestEdit, Permission::MembersPersonView];
 
     public function test_a_key_closes_a_request_with_a_reason_its_person_is_told_and_the_request_names_the_key_once(): void
     {
@@ -65,7 +65,7 @@ final class KeyWithdrawSessionRequestTest extends SessionRequestsTestCase
      */
     private function withdraw(string $id, array $headers, ?string $reason = null): TestResponse
     {
-        return $this->callOperationFromRead('DELETE', '/api/v1/sessionRequests/'.$id.($reason === null ? '' : '?reason='.rawurlencode($reason)), headers: $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$id.'/withdraw', $reason === null ? [] : ['reason' => $reason], headers: $headers);
     }
 
     /**

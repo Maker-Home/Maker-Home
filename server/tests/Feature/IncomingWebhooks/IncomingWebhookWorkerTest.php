@@ -24,8 +24,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     public function test_two_calls_about_one_record_are_processed_in_the_order_they_arrived(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'first'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'second'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'first'])->assertOk();
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'second'])->assertOk();
 
         $this->assertSame(2, $this->workCalls($plugin->id));
 
@@ -41,8 +41,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $this->script->failProcessing($plugin->name(), 'first');
-        $this->signed($plugin, ['record' => 'r2', 'id' => 'first'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'r2', 'id' => 'second'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r2', 'id' => 'first'])->assertOk();
+        $this->signed($plugin, ['record' => 'r2', 'id' => 'second'])->assertOk();
 
         $this->workCalls($plugin->id);
 
@@ -65,8 +65,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $this->script->failProcessing($plugin->name(), 'held');
-        $this->signed($plugin, ['record' => 'held-record', 'id' => 'held'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'other-record', 'id' => 'free'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'held-record', 'id' => 'held'])->assertOk();
+        $this->signed($plugin, ['record' => 'other-record', 'id' => 'free'])->assertOk();
 
         $this->workCalls($plugin->id);
 
@@ -77,8 +77,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $this->freezeSecond();
-        $this->signed($plugin, ['record' => 'busy', 'id' => 'waits'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'quiet', 'id' => 'goes'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'busy', 'id' => 'waits'])->assertOk();
+        $this->signed($plugin, ['record' => 'quiet', 'id' => 'goes'])->assertOk();
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         config(['database.connections.otherWorker' => config('database.connections.'.config('database.default'))]);
         $otherWorker = DB::connection('otherWorker');
@@ -105,8 +105,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $address = '2001:db8:9:'.bin2hex(random_bytes(2)).'::5';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r3', 'id' => 'forged', 'unsigned' => true, 'genuine' => false]))->assertStatus(204);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r3', 'id' => 'genuine', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r3', 'id' => 'forged', 'unsigned' => true, 'genuine' => false]))->assertOk();
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r3', 'id' => 'genuine', 'unsigned' => true]))->assertOk();
 
         $this->workCalls($plugin->id);
 
@@ -127,9 +127,9 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $senderId = 'EvASKED'.bin2hex(random_bytes(4));
         $otherId = 'EvOTHER'.bin2hex(random_bytes(4));
         $event = (string) json_encode(['record' => 'r5', 'id' => 'first', 'unsigned' => true, 'senderId' => $senderId]);
-        $this->sendCall($plugin->id, $event)->assertStatus(204);
-        $this->sendCall($plugin->id, $event)->assertStatus(204);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r5', 'id' => 'other', 'unsigned' => true, 'senderId' => $otherId]))->assertStatus(204);
+        $this->sendCall($plugin->id, $event)->assertOk();
+        $this->sendCall($plugin->id, $event)->assertOk();
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r5', 'id' => 'other', 'unsigned' => true, 'senderId' => $otherId]))->assertOk();
 
         $this->workCalls($plugin->id);
 
@@ -143,8 +143,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $event = (string) json_encode(['record' => 'r10', 'id' => 'again', 'unsigned' => true, 'senderId' => 'EvTWICE'.bin2hex(random_bytes(4))]);
-        $this->sendCall($plugin->id, $event)->assertStatus(204);
-        $this->sendCall($plugin->id, $event)->assertStatus(204);
+        $this->sendCall($plugin->id, $event)->assertOk();
+        $this->sendCall($plugin->id, $event)->assertOk();
         $second = (int) DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->orderByDesc('id')->value('id');
         $writes = [];
         DB::listen(static function (QueryExecuted $query) use ($second, &$writes): void {
@@ -164,7 +164,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     public function test_a_call_proven_by_asking_back_that_names_no_sender_s_id_is_its_plugin_s_fault_and_waits_unworked(): void
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r9', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r9', 'unsigned' => true]))->assertOk();
 
         $this->workCalls($plugin->id);
 

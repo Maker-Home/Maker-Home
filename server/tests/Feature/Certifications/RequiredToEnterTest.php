@@ -37,7 +37,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
         $this->requireOnArea($as, $top, [[$atTop, true], [$unmarked, false]]);
         $this->requireOnArea($as, $inner, [[$inside, true]]);
         $this->requireOnArea($as, $retired, [[$onRetired, true]]);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$retired.'/retire', [], headers: $as)->assertStatus(200);
 
         $this->alone([$top, $inner, $retired], function () use ($as, $atTop, $inside, $unmarked, $onRetired): void {
             $this->assertSame([$atTop], $this->certifications($as, true), 'Only the mark of an area with none above it counts.');

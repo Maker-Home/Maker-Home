@@ -187,7 +187,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $path = '/api/v1/refundOrders/'.A::id('order').'/confirm';
         $this->api->respond('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('POST', $path, 202, M::refundOrder('order', ['state' => 'ordered']));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $confirm = '/admin/refund-orders/'.A::id('order').'/confirmation';
         $this->call('POST', $confirm, ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('d', 32)], [], [], ['HTTP_REFERER' => self::ORDER_FROM_TASK_LIST])->assertRedirect(self::ORDER_FROM_TASK_LIST);

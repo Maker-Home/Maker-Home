@@ -191,7 +191,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, self::begun());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, self::begun());
         $this->api->respond('POST', self::ANSWERS, 204);
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
@@ -209,7 +209,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->respond('POST', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->respond('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, self::begun());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, self::begun());
         $this->api->respond('POST', self::ANSWERS, 204);
 
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect(self::PAGE);
@@ -227,7 +227,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('POST', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, self::begun());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, self::begun());
         $this->api->respond('POST', self::ANSWERS, 204);
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
@@ -467,7 +467,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->respond('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->always('POST', '/api/v1/frontendReauthentications', 200, self::begun($ways, $passwordInUse, $passkeyOptions, $elsewhere, $expiresIn));
+        $this->api->always('POST', '/api/v1/frontendReauthentications', 201, self::begun($ways, $passwordInUse, $passkeyOptions, $elsewhere, $expiresIn));
     }
 
     /**

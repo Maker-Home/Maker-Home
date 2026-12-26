@@ -13,7 +13,7 @@ final class ListIncomingWebhooksTest extends IncomingWebhooksTestCase
     public function test_every_call_of_a_plugin_is_listed_the_newest_first_without_its_body(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'kept'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'kept'])->assertOk();
         $this->sendCall($plugin->id, '{"record":"r1","id":"forged"}', [ScriptedPlugin::SIGNATURE => 'wrong'])->assertStatus(401);
         [, $as] = $this->person([Permission::SystemIncomingWebhookView]);
 

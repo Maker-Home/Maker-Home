@@ -500,7 +500,7 @@ abstract class ApiTestCase extends TestCase
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
             // A range of a file is answered 206, by an operation that declares it answers one.
             $ranged = $status === 206 && class_exists($declaration->controller) && (new \ReflectionClass($declaration->controller))->getAttributes(RespondsWithFileRange::class) !== [];
-            $this->assertSame($ranged ? 206 : ($declaration->responseStatus ?? ($content === '' ? 204 : 200)), $status, 'The answer has the status the operation declares.');
+            $this->assertSame($ranged ? 206 : ($declaration->responseStatus ?? ($content === '' && ! $response->baseResponse instanceof OpaqueResponse ? 204 : 200)), $status, 'The answer has the status the operation declares.');
             // A text document is the text its operation declares, which the check of the contract above holds it to.
             $text = str_starts_with((string) $response->headers->get('Content-Type'), 'text/');
             if ($content !== '' && ! $text && ! $response->baseResponse instanceof OpaqueResponse && ! $response->baseResponse instanceof StreamedResponse) {

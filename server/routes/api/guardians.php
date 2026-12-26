@@ -20,6 +20,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // An operation about the person its path names that answers no record of them (SEC-10).
@@ -35,5 +36,6 @@ Route::post('/people/{personId}/guardians', [AddGuardian::class, '__invoke'])->m
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),
     KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::SetMember),
+    SetResponseStatus::using(201),
 ]);
 Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(CheckPermission::byPath(addressesPerson: [])), RequireIfMatch::none(NoIfMatch::SetMember)]);

@@ -11,12 +11,12 @@ use Tests\ApiTestCase;
 
 /**
  * Tying a chat account names the plugin in the body and takes an `Idempotency-Key`: a repeat with the same key ties
- * once, the same key with another account is refused, and tying the account already tied answers the person as they
- * stand (API-4).
+ * once, the same key with another account is refused, and tying the account already tied answers the account as it
+ * stands (API-4).
  */
 final class TieChatAccountAgainTest extends NotificationsTestCase
 {
-    public function test_a_repeat_with_one_key_ties_once_and_tying_the_same_account_again_answers_the_person_as_they_stand(): void
+    public function test_a_repeat_with_one_key_ties_once_and_tying_the_same_account_again_answers_the_account_as_it_stands(): void
     {
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
@@ -26,13 +26,13 @@ final class TieChatAccountAgainTest extends NotificationsTestCase
         $key = ['Idempotency-Key' => 'tie-'.bin2hex(random_bytes(6))];
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
-        $first = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0006SAMPLE'], [...$as, ...$key])->assertStatus(200);
-        $again = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0006SAMPLE'], [...$as, ...$key])->assertStatus(200);
+        $first = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0006SAMPLE'], [...$as, ...$key])->assertCreated();
+        $again = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0006SAMPLE'], [...$as, ...$key])->assertCreated();
         $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0007SAMPLE'], [...$as, ...$key])->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
-        $later = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0006SAMPLE'], [...$as, 'Idempotency-Key' => 'tie-'.bin2hex(random_bytes(6))])->assertStatus(200);
+        $later = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0006SAMPLE'], [...$as, 'Idempotency-Key' => 'tie-'.bin2hex(random_bytes(6))])->assertCreated();
 
         $this->assertSame($first->json(), $again->json());
-        $this->assertSame(ApiTestCase::withoutTags((array) $first->json('contactPoints')), ApiTestCase::withoutTags((array) $later->json('contactPoints')));
+        $this->assertSame(ApiTestCase::withoutTags((array) $first->json()), ApiTestCase::withoutTags((array) $later->json()));
         $this->assertSame(['U0006SAMPLE'], (new ChatAccount)->newQuery()->where('person_id', $person->id)->pluck('account')->all());
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'chatAccount')->count() - $entries, 'Tied once: the repeat writes nothing.');
     }

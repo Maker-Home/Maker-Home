@@ -22,8 +22,8 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
         $this->script->failProcessing($plugin->name(), 'neverWorks');
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'neverWorks'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'held'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'neverWorks'])->assertOk();
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'held'])->assertOk();
         $this->workCalls($plugin->id);
         $this->assertSame(['failed', 'waiting'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
         $failed = $this->idOf($this->rows($plugin)[0]);
@@ -50,7 +50,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->script->failProcessing($plugin->name(), 'large');
         $data = ['record' => 'r4', 'id' => 'large', 'padding' => str_repeat('x', self::LARGE_PADDING)];
-        $this->signed($plugin, $data)->assertStatus(204);
+        $this->signed($plugin, $data)->assertOk();
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookView]);
@@ -73,7 +73,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->script->failProcessing($plugin->name(), 'old');
         $this->travel(-($keepDays + 10))->days();
-        $this->signed($plugin, ['record' => 'r5', 'id' => 'old'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r5', 'id' => 'old'])->assertOk();
         $this->workCalls($plugin->id);
         $this->travelBack();
         $id = $this->idOf($this->rows($plugin)[0]);
@@ -97,7 +97,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
-        $this->signed($plugin, ['record' => 'r6', 'id' => 'stranded'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r6', 'id' => 'stranded'])->assertOk();
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         $fields = (array) json_decode((string) file_get_contents($manifest), true);
         file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '99']));
@@ -116,7 +116,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_only_a_failed_call_is_given_up(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r2', 'id' => 'waiting'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r2', 'id' => 'waiting'])->assertOk();
         $waiting = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->authorize($adminId, $waiting);

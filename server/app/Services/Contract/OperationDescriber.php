@@ -574,12 +574,13 @@ final readonly class OperationDescriber
         }
         $responses = [$status => $success];
         if ($opaque) {
-            $schema = ['schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => WebhookResponse::MAX_LENGTH, 'pattern' => WebhookResponse::PATTERN]];
-            $responses[200] = [
-                'description' => 'The plugin\'s own answer to a call it proved, for its outside system to read, as plain text or as a short XML document; a call that is not proven is never answered so.',
+            // One status of success, which its sender reads as received: the plugin's short text, or an empty body.
+            $schema = ['schema' => ['type' => 'string', 'maxLength' => WebhookResponse::MAX_LENGTH, 'pattern' => '^[\x20-\x7E]{0,'.WebhookResponse::MAX_LENGTH.'}$']];
+            $responses = [200 => [
+                'description' => 'The plugin\'s own answer to a call it proved, for its outside system to read, as plain text or as a short XML document, or an empty body where it gave none; a call that is not proven is never answered with the plugin\'s words.',
                 'headers' => $headers,
                 'content' => ['text/plain' => $schema, 'text/xml' => $schema],
-            ];
+            ]];
         }
 
         $groups = [];

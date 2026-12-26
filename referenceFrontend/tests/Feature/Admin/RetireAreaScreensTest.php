@@ -22,7 +22,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 {
     public function test_the_dialog_names_what_moves_offers_the_areas_that_may_take_it_and_sends_move_to_in_place(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
         $id = A::id('wood');
         $page = 'http://localhost/admin/areas/'.$id;
         $wood = PlaceScreensTest::area('wood', 'Wood shop', parent: 'main');
@@ -61,9 +61,9 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->assertSame(['manageable' => 'true'], array_intersect_key($this->api->callsTo('GET', '/api/v1/areas')[1]['query'], ['manageable' => true]));
         $dialog->assertSee('Each reader keeps working. From then on it lets people in by what the area you choose requires.');
 
-        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
+        $this->api->respond('POST', '/api/v1/areas/'.$id.'/retire', 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
         $this->call('DELETE', $page, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $this->assertSame(['moveTo' => A::id('annex')], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
+        $this->assertSame(['moveTo' => A::id('annex')], $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/retire')[0]['body']);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
         $this->assertStringContainsString('data-testid="placeHeadStatus">Deleted</span>', $parts['placeHead']);
@@ -73,11 +73,11 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 
     public function test_a_refusal_is_drawn_in_the_dialog_in_the_apis_words(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
         $id = A::id('wood');
         $wood = PlaceScreensTest::area('wood', 'Wood shop');
         $this->scriptDialog($id, $wood);
-        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 422, A::refusal('parentNotAllowed', 'The areas inside can\'t move to that area: they would be more than four levels deep. Choose an area with fewer levels above it.', ['moveTo' => 'Choose another area.']));
+        $this->api->respond('POST', '/api/v1/areas/'.$id.'/retire', 422, A::refusal('parentNotAllowed', 'The areas inside can\'t move to that area: they would be more than four levels deep. Choose an area with fewer levels above it.', ['moveTo' => 'Choose another area.']));
 
         $response = $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']]);
 
@@ -86,14 +86,14 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 
     public function test_a_double_booking_is_drawn_in_place_with_delete_it_anyway_which_sends_the_double_booking_allowed(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
         $id = A::id('wood');
         $wood = PlaceScreensTest::area('wood', 'Wood shop');
         $page = 'http://localhost/admin/areas/'.$id.'/delete';
         $this->scriptDialog($id, $wood);
         $words = 'Annex is held then by Open shop night, at the same time.';
-        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 409, A::refusal('areaClash', $words, ['startsAt' => $words]));
-        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
+        $this->api->respond('POST', '/api/v1/areas/'.$id.'/retire', 409, A::refusal('areaClash', $words, ['startsAt' => $words]));
+        $this->api->respond('POST', '/api/v1/areas/'.$id.'/retire', 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
         $form = [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => $wood['etag']];
 
         $response = $this->from($page)->delete('/admin/areas/'.$id, $form);
@@ -103,13 +103,13 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="'.PlaceAct::DOUBLE_BOOKING.'" value="1" data-testid="retireAnyway"/', (string) $dialog->getContent());
 
         $this->from($page)->delete('/admin/areas/'.$id, [...$form, PlaceAct::DOUBLE_BOOKING => '1'])->assertRedirect('/admin/areas/'.$id);
-        $sent = $this->api->callsTo('DELETE', '/api/v1/areas/'.$id);
-        $this->assertSame([['moveTo' => A::id('annex')], ['moveTo' => A::id('annex'), 'allowDoubleBooking' => 'true']], [$sent[0]['query'], $sent[1]['query']]);
+        $sent = $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/retire');
+        $this->assertSame([['moveTo' => A::id('annex')], ['moveTo' => A::id('annex'), 'allowDoubleBooking' => true]], [$sent[0]['body'], $sent[1]['body']]);
     }
 
     public function test_an_area_nothing_uses_is_asked_nothing_more_and_sends_no_move_to(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
         $id = A::id('shed');
         $shed = PlaceScreensTest::area('shed', 'Shed');
         $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + $shed);
@@ -119,28 +119,28 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
             ->assertDontSee('Move what is inside to')->assertDontSee('Age rules')->assertDontSee('data-testid="retireUnlocksOff"', false)->assertDontSee('data-testid="retireNotified"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'), 'No area is asked for.');
 
-        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $shed);
+        $this->api->respond('POST', '/api/v1/areas/'.$id.'/retire', 200, ['retiredAt' => PlaceScreensTest::moment()] + $shed);
         $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']])->assertRedirect('/admin/areas/'.$id);
-        $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/retire')[0]['body']);
     }
 
     public function test_a_retire_that_asks_a_reauthentication_goes_through_the_dialog_and_is_sent_again_with_move_to(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete']);
         $id = A::id('wood');
         $wood = PlaceScreensTest::area('wood', 'Wood shop');
         $this->scriptDialog($id, $wood);
         $form = ['fromDialog' => '1', 'moveTo' => A::id('annex'), 'etag' => $wood['etag']];
 
-        $this->sendThroughReauthentication('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood, '/admin/areas/'.$id.'/delete', 'DELETE', '/admin/areas/'.$id, $form, 'retireArea', ['areaId' => $id])
+        $this->sendThroughReauthentication('POST', '/api/v1/areas/'.$id.'/retire', 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood, '/admin/areas/'.$id.'/delete', 'DELETE', '/admin/areas/'.$id, $form, 'retireArea', ['areaId' => $id])
             ->assertRedirect('/admin/areas/'.$id);
-        $sent = $this->api->callsTo('DELETE', '/api/v1/areas/'.$id);
-        $this->assertSame([['moveTo' => A::id('annex')], ['moveTo' => A::id('annex')]], [$sent[0]['query'], $sent[1]['query']], 'Sent again with the area chosen.');
+        $sent = $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/retire');
+        $this->assertSame([['moveTo' => A::id('annex')], ['moveTo' => A::id('annex')]], [$sent[0]['body'], $sent[1]['body']], 'Sent again with the area chosen.');
     }
 
     public function test_the_areas_page_draws_no_delete_on_its_rows_and_asks_nothing_of_what_would_move(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('shed', 'Shed'), PlaceScreensTest::area('wood', 'Wood shop')]));
 
         $html = (string) $this->get('/admin/areas')->assertOk()->getContent();
@@ -165,21 +165,21 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 
     public function test_delete_is_drawn_disabled_saying_so_where_the_tools_inside_may_not_be_moved(): void
     {
-        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete'], true, false);
+        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete'], true, false);
 
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="You do not have permission to move the tools in it\\." data-testid="retirePlace">/', (string) $page->getContent());
     }
 
     public function test_delete_is_drawn_disabled_saying_so_where_the_hardware_inside_may_not_be_moved(): void
     {
-        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.view', 'access.hardwareRelease.view'], false, true);
+        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.view', 'access.hardwareRelease.view'], false, true);
 
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="You do not have permission to move the hardware in it\\." data-testid="retirePlace">/', (string) $page->getContent());
     }
 
     public function test_delete_opens_the_dialog_for_a_person_who_may_move_everything_inside(): void
     {
-        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete'], true, true);
+        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete'], true, true);
 
         $page->assertSee('href="http://localhost/admin/areas/'.A::id('wood').'/delete"', false);
     }

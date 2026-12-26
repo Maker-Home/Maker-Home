@@ -222,19 +222,6 @@
                 "row": "areas",
                 "column": "create"
             },
-            "access.area.delete": {
-                "area": "access",
-                "group": "areas",
-                "resource": "area",
-                "action": "delete",
-                "words": "Delete areas",
-                "meaning": "Delete areas",
-                "mayBeLimitedTo": [
-                    "area"
-                ],
-                "row": "areas",
-                "column": "delete"
-            },
             "access.area.edit": {
                 "area": "access",
                 "group": "areas",
@@ -247,6 +234,20 @@
                 ],
                 "row": "areas",
                 "column": "edit"
+            },
+            "access.area.retire": {
+                "area": "access",
+                "group": "areas",
+                "resource": "area",
+                "action": "retire",
+                "verb": "retire",
+                "words": "Retire an area",
+                "meaning": "Retire an area",
+                "mayBeLimitedTo": [
+                    "area"
+                ],
+                "row": "areas",
+                "tick": "retire"
             },
             "access.area.returnToService": {
                 "area": "access",
@@ -1869,19 +1870,6 @@
                 "row": "sessionPurchases",
                 "column": "view"
             },
-            "events.sessionRequest.delete": {
-                "area": "events",
-                "group": "sessionRequests",
-                "resource": "sessionRequest",
-                "action": "delete",
-                "words": "Withdraw a session request",
-                "meaning": "Withdraw a session request",
-                "mayBeLimitedTo": [
-                    "area"
-                ],
-                "row": "sessionRequests",
-                "column": "delete"
-            },
             "events.sessionRequest.edit": {
                 "area": "events",
                 "group": "sessionRequests",
@@ -1902,18 +1890,6 @@
                 "action": "create",
                 "words": "Ask for a session",
                 "meaning": "Ask for a session",
-                "builtIn": true,
-                "builtInFor": [
-                    "own"
-                ]
-            },
-            "events.sessionRequest.mine.delete": {
-                "area": "events",
-                "group": "sessionRequests",
-                "resource": "sessionRequest",
-                "action": "delete",
-                "words": "Withdraw a session request",
-                "meaning": "Withdraw a session request",
                 "builtIn": true,
                 "builtInFor": [
                     "own"
@@ -1943,6 +1919,19 @@
                     "own"
                 ]
             },
+            "events.sessionRequest.mine.withdraw": {
+                "area": "events",
+                "group": "sessionRequests",
+                "resource": "sessionRequest",
+                "action": "withdraw",
+                "verb": "withdraw",
+                "words": "Withdraw a session request",
+                "meaning": "Withdraw a session request",
+                "builtIn": true,
+                "builtInFor": [
+                    "own"
+                ]
+            },
             "events.sessionRequest.view": {
                 "area": "events",
                 "group": "sessionRequests",
@@ -1955,6 +1944,20 @@
                 ],
                 "row": "sessionRequests",
                 "column": "view"
+            },
+            "events.sessionRequest.withdraw": {
+                "area": "events",
+                "group": "sessionRequests",
+                "resource": "sessionRequest",
+                "action": "withdraw",
+                "verb": "withdraw",
+                "words": "Withdraw a session request",
+                "meaning": "Withdraw a session request",
+                "mayBeLimitedTo": [
+                    "area"
+                ],
+                "row": "sessionRequests",
+                "tick": "withdraw"
             },
             "events.sessionReview.mine.edit": {
                 "area": "events",
@@ -6974,7 +6977,15 @@
                 "area": "events",
                 "group": "sessionRequests",
                 "cells": [],
-                "ticks": []
+                "ticks": [
+                    {
+                        "name": "withdraw",
+                        "label": "Withdraw",
+                        "permissions": [
+                            "events.sessionRequest.withdraw"
+                        ]
+                    }
+                ]
             },
             {
                 "name": "teachingOffers",
@@ -7218,6 +7229,13 @@
                         "permissions": [
                             "access.area.takeOutOfService",
                             "access.area.returnToService"
+                        ]
+                    },
+                    {
+                        "name": "retire",
+                        "label": "Retire",
+                        "permissions": [
+                            "access.area.retire"
                         ]
                     }
                 ]
@@ -7925,6 +7943,10 @@
             {
                 "name": "withdraw",
                 "label": "Withdraw"
+            },
+            {
+                "name": "retire",
+                "label": "Retire"
             },
             {
                 "name": "review",
@@ -16783,7 +16805,7 @@
                     "guardians"
                 ],
                 "summary": "Put a guardian on a person's record",
-                "description": "An adult by a recorded date of birth tied to a person under 18 by their date of birth or the age saved on them. One guardian can have several children, and a child more than one guardian. Tying them again changes nothing. The guardian is named in the body and asked as the child in the path is: one the caller may not reach is refused as an id of none is.",
+                "description": "An adult by a recorded date of birth tied to a person under 18 by their date of birth or the age saved on them. One guardian can have several children, and a child more than one guardian. Tying them again changes nothing, and answers the guardian again. The guardian is named in the body and asked as the child in the path is: one the caller may not reach is refused as an id of none is. It answers the guardian as the child's record names them.",
                 "operationId": "addGuardian",
                 "x-permission": "members.guardian.create",
                 "x-rateLimitClass": "admin",
@@ -16830,14 +16852,24 @@
                     }
                 },
                 "responses": {
-                    "204": {
-                        "description": "Done. No content.",
+                    "201": {
+                        "description": "Made.",
                         "headers": {
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/guardian"
+                                }
                             }
                         }
                     },
@@ -37628,8 +37660,8 @@
                     }
                 },
                 "responses": {
-                    "200": {
-                        "description": "The answer.",
+                    "201": {
+                        "description": "Made.",
                         "headers": {
                             "MH-Browser-Session": {
                                 "$ref": "#/components/headers/browserSession"
@@ -68602,8 +68634,8 @@
                     }
                 },
                 "responses": {
-                    "200": {
-                        "description": "The answer.",
+                    "201": {
+                        "description": "Made.",
                         "headers": {
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
@@ -77806,8 +77838,8 @@
                     }
                 },
                 "responses": {
-                    "200": {
-                        "description": "The answer.",
+                    "201": {
+                        "description": "Made.",
                         "headers": {
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
@@ -82322,182 +82354,6 @@
                         "$ref": "#/components/responses/unavailable"
                     }
                 }
-            },
-            "delete": {
-                "tags": [
-                    "sessionRequests"
-                ],
-                "summary": "Withdraw a session request",
-                "description": "Its person withdraws it, and it ends as withdrawn; an admin who runs events closes it with a reason, and its person is told why. One ended already is answered as it stands.\n\nAn integration key given the permission closes any request as an admin does, with a reason its person is told, and the request records the key as who ended it. A key is refused as unavailable where the request cannot record it.",
-                "operationId": "withdrawSessionRequest",
-                "x-permission": "events.sessionRequest.delete",
-                "x-builtIn": {
-                    "for": [
-                        "own"
-                    ]
-                },
-                "x-rateLimitClass": "signedInMember",
-                "x-reauthentication": "none",
-                "x-scopes": [
-                    "everything",
-                    "eventsChange"
-                ],
-                "x-ifMatch": {
-                    "of": "sessionRequestId",
-                    "readOperationId": "listPersonSessionRequests"
-                },
-                "security": [
-                    {
-                        "personToken": []
-                    },
-                    {
-                        "personToken": [],
-                        "integrationKey": []
-                    },
-                    {
-                        "integrationKey": []
-                    }
-                ],
-                "parameters": [
-                    {
-                        "name": "If-Match",
-                        "in": "header",
-                        "required": true,
-                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
-                        "schema": {
-                            "type": "string",
-                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
-                        }
-                    },
-                    {
-                        "$ref": "#/components/parameters/callerAddress"
-                    },
-                    {
-                        "$ref": "#/components/parameters/callerKey"
-                    },
-                    {
-                        "name": "reason",
-                        "in": "query",
-                        "required": false,
-                        "description": "Why an admin closes another person's request, which that person is told. Needed from an admin, and refused from the person who asked.",
-                        "schema": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 500
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "The answer.",
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/sessionRequest"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/invalidArgument"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/noCredential"
-                    },
-                    "403": {
-                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
-                        "x-refusalCodes": [
-                            "permissionMissing",
-                            "scopeExcludes",
-                            "secondFactorNeeded",
-                            "addressBlocked",
-                            "addressNotAllowed"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/notFound"
-                    },
-                    "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
-                        "x-refusalCodes": [
-                            "changedSinceRead"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "413": {
-                        "$ref": "#/components/responses/requestTooLarge"
-                    },
-                    "428": {
-                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
-                        "x-refusalCodes": [
-                            "ifMatchNeeded"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/overLimit"
-                    },
-                    "500": {
-                        "$ref": "#/components/responses/unexpected"
-                    },
-                    "503": {
-                        "$ref": "#/components/responses/unavailable"
-                    }
-                }
             }
         },
         "/api/v1/sessionRequests/{sessionRequestId}/messages": {
@@ -82778,6 +82634,188 @@
                         "description": "Refused by a rule.",
                         "x-refusalCodes": [
                             "messagingClosed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/sessionRequests/{sessionRequestId}/withdraw": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/sessionRequestId"
+                }
+            ],
+            "post": {
+                "tags": [
+                    "sessionRequests"
+                ],
+                "summary": "Withdraw a session request",
+                "description": "Its person withdraws it, and it ends as withdrawn; an admin who runs events closes it with a reason, and its person is told why. One ended already is answered as it stands.\n\nAn integration key given the permission closes any request as an admin does, with a reason its person is told, and the request records the key as who ended it. A key is refused as unavailable where the request cannot record it.",
+                "operationId": "withdrawSessionRequest",
+                "x-permission": "events.sessionRequest.withdraw",
+                "x-builtIn": {
+                    "for": [
+                        "own"
+                    ]
+                },
+                "x-rateLimitClass": "signedInMember",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "eventsChange"
+                ],
+                "x-ifMatch": {
+                    "of": "sessionRequestId",
+                    "readOperationId": "listPersonSessionRequests"
+                },
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/withdrawSessionRequestRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/sessionRequest"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -93295,8 +93333,8 @@
                     }
                 },
                 "responses": {
-                    "200": {
-                        "description": "The answer.",
+                    "201": {
+                        "description": "Made.",
                         "headers": {
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
@@ -100675,232 +100713,6 @@
                         "$ref": "#/components/responses/unavailable"
                     }
                 }
-            },
-            "delete": {
-                "tags": [
-                    "areas"
-                ],
-                "summary": "Retire an area",
-                "description": "It is kept, since the access record and past sessions name it, read and listed, and takes no change.\n\nWhere anything uses it, the call names the area that takes it, and in the same act the areas, tools and hardware inside it move there, its coming sessions are held there, the access of coming sessions and of programs opens it in its place, its certifications belong to that area, and it takes the retired area's stricter age lines, each as a move made by hand. A coming session moved to a time that area is held is answered `areaClash`, and saved when the call says to save it anyway. That area is asked for as well as the one retired, so an area's steward moves things only within their own area. Nobody moves through retiring what they could not move by itself: each type of thing that moves asks what moving one of it by hand asks, its permission for each record and for the area that takes them, and its reauthentication, so a retiring that moves hardware or a certification asks a recent reauthentication and one that moves neither asks none. An area retired already is answered as it is, and nothing moves.",
-                "operationId": "retireArea",
-                "x-permission": "access.area.delete",
-                "x-rateLimitClass": "admin",
-                "x-reauthentication": "none",
-                "x-scopes": [
-                    "everything",
-                    "accessChange"
-                ],
-                "x-ifMatch": {
-                    "of": "areaId",
-                    "readOperationId": "readArea"
-                },
-                "security": [
-                    {
-                        "personToken": []
-                    },
-                    {
-                        "personToken": [],
-                        "integrationKey": []
-                    },
-                    {
-                        "integrationKey": []
-                    }
-                ],
-                "parameters": [
-                    {
-                        "name": "If-Match",
-                        "in": "header",
-                        "required": true,
-                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
-                        "schema": {
-                            "type": "string",
-                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
-                        }
-                    },
-                    {
-                        "$ref": "#/components/parameters/callerAddress"
-                    },
-                    {
-                        "$ref": "#/components/parameters/callerKey"
-                    },
-                    {
-                        "name": "moveTo",
-                        "in": "query",
-                        "required": false,
-                        "description": "The area that takes what uses this one, by its id, which the caller must manage too: the areas, the tools and the hardware inside it, the coming sessions held in it, the coming sessions and the programs whose access opens it, and the certifications that belong to it. Needed where any of these is there; never the area itself or an area inside it. The age lines alone never need it.",
-                        "schema": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z0-9]{8}$",
-                            "minLength": 1
-                        }
-                    },
-                    {
-                        "name": "allowDoubleBooking",
-                        "in": "query",
-                        "required": false,
-                        "description": "`true` to move a coming session to the area that takes it although it is at a time another session holds that area: the double booking stands. Left out or `false`, that is answered with areaClash and nothing moves.",
-                        "schema": {
-                            "type": "boolean"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "The answer.",
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/accessArea"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/invalidArgument"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/noCredential"
-                    },
-                    "403": {
-                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
-                        "x-refusalCodes": [
-                            "permissionMissing",
-                            "scopeExcludes",
-                            "secondFactorNeeded",
-                            "addressBlocked",
-                            "addressNotAllowed",
-                            "reauthenticationNeeded"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/notFound"
-                    },
-                    "409": {
-                        "description": "Conflict.",
-                        "x-refusalCodes": [
-                            "areaClash"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
-                        "x-refusalCodes": [
-                            "changedSinceRead"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "413": {
-                        "$ref": "#/components/responses/requestTooLarge"
-                    },
-                    "422": {
-                        "description": "Refused by a rule.",
-                        "x-refusalCodes": [
-                            "stillInUse",
-                            "unknownReference",
-                            "parentNotAllowed",
-                            "locationFull"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "428": {
-                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
-                        "x-refusalCodes": [
-                            "ifMatchNeeded"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/overLimit"
-                    },
-                    "500": {
-                        "$ref": "#/components/responses/unexpected"
-                    },
-                    "503": {
-                        "$ref": "#/components/responses/unavailable"
-                    }
-                }
             }
         },
         "/api/v1/areas/{areaId}/ageLines": {
@@ -101632,6 +101444,229 @@
                 }
             }
         },
+        "/api/v1/areas/{areaId}/retire": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/areaId"
+                }
+            ],
+            "post": {
+                "tags": [
+                    "areas"
+                ],
+                "summary": "Retire an area",
+                "description": "It is kept, since the access record and past sessions name it, read and listed, and takes no change.\n\nWhere anything uses it, the call names the area that takes it, and in the same act the areas, tools and hardware inside it move there, its coming sessions are held there, the access of coming sessions and of programs opens it in its place, its certifications belong to that area, and it takes the retired area's stricter age lines, each as a move made by hand. A coming session moved to a time that area is held is answered `areaClash`, and saved when the call says to save it anyway. That area is asked for as well as the one retired, so an area's steward moves things only within their own area. Nobody moves through retiring what they could not move by itself: each type of thing that moves asks what moving one of it by hand asks, its permission for each record and for the area that takes them, and its reauthentication, so a retiring that moves hardware or a certification asks a recent reauthentication and one that moves neither asks none. An area retired already is answered as it is, and nothing moves.",
+                "operationId": "retireArea",
+                "x-permission": "access.area.retire",
+                "x-rateLimitClass": "admin",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "accessChange"
+                ],
+                "x-ifMatch": {
+                    "of": "areaId",
+                    "readOperationId": "readArea"
+                },
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/retireAreaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/accessArea"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed",
+                            "reauthenticationNeeded"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "areaClash"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
+                        "x-refusalCodes": [
+                            "changedSinceRead"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "422": {
+                        "description": "Refused by a rule.",
+                        "x-refusalCodes": [
+                            "stillInUse",
+                            "unknownReference",
+                            "parentNotAllowed",
+                            "locationFull"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
+                        "x-refusalCodes": [
+                            "ifMatchNeeded"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
         "/api/v1/areas/{areaId}/retirementPreview": {
             "parameters": [
                 {
@@ -101645,7 +101680,7 @@
                 "summary": "Read what retiring an area would move",
                 "description": "Whether an area to take it must be named, and for each type of record that would move how many, naming those the caller may read. A retired area moves nothing. Nothing is written.",
                 "operationId": "previewAreaRetirement",
-                "x-permission": "access.area.delete",
+                "x-permission": "access.area.retire",
                 "x-rateLimitClass": "admin",
                 "x-reauthentication": "none",
                 "x-scopes": [
@@ -105249,7 +105284,7 @@
                     "chatAccounts"
                 ],
                 "summary": "Tie a person to their account at a chat transport by hand, where the transport found none by matching their email address",
-                "description": "It takes the place of any account tied at that transport before, and clears a mark that the account was untied from them by hand. An account another person holds is refused, without saying who, and so is a transport that is off after it was on. The plugin the body names is the message transport, asked as a record of the path is; one that does not carry chat is not found. It answers the person as reading them does.",
+                "description": "It takes the place of any account tied at that transport before, and clears a mark that the account was untied from them by hand. An account another person holds is refused, without saying who, and so is a transport that is off after it was on. The plugin the body names is the message transport, asked as a record of the path is; one that does not carry chat is not found. It answers the account tied, as the transport holds it now: a match the call was not let replace stands, so its account can differ from the one sent. Tying the account tied already answers it again, and changes nothing.",
                 "operationId": "tieChatAccount",
                 "x-permission": "messages.chatAccount.create",
                 "x-rateLimitClass": "admin",
@@ -105260,8 +105295,7 @@
                 ],
                 "x-namesPerson": [],
                 "x-ifMatch": {
-                    "of": "personId",
-                    "readOperationId": "readPerson"
+                    "none": "setMember"
                 },
                 "security": [
                     {
@@ -105278,16 +105312,6 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/idempotencyKey"
-                    },
-                    {
-                        "name": "If-Match",
-                        "in": "header",
-                        "required": true,
-                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
-                        "schema": {
-                            "type": "string",
-                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
-                        }
                     },
                     {
                         "$ref": "#/components/parameters/callerAddress"
@@ -105307,23 +105331,20 @@
                     }
                 },
                 "responses": {
-                    "200": {
-                        "description": "The answer.",
+                    "201": {
+                        "description": "Made.",
                         "headers": {
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/person"
+                                    "$ref": "#/components/schemas/chatAccount"
                                 }
                             }
                         }
@@ -105385,27 +105406,6 @@
                             }
                         }
                     },
-                    "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
-                        "x-refusalCodes": [
-                            "changedSinceRead"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
                     "413": {
                         "$ref": "#/components/responses/requestTooLarge"
                     },
@@ -105414,27 +105414,6 @@
                         "x-refusalCodes": [
                             "chatTransportOff",
                             "unknownReference"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "428": {
-                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
-                        "x-refusalCodes": [
-                            "ifMatchNeeded"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -124512,7 +124491,7 @@
                     "hooks"
                 ],
                 "summary": "Take a call from a plugin's outside system",
-                "description": "The one address it calls, which only a plugin that receives calls, fits and is not off has. The plugin proves the call; the server stores it, answers at once, and processes it from the webhook queue.\n\nThe call is public: it carries no credential of this API, only the plugin's own proof, and the body's shape belongs to the plugin, so the contract does not describe it. The answer has no body, but for a proven call whose plugin declares that it answers so and gave a short text for its sender to read, such as the answer to an address check, sent as plain text, or a short XML document where its sender reads one, a few printable characters at most. A proven call is stored whatever its address's count, since a sender's address is shared by all its customers; one that arrived before under the sender's own id for it, a sender's retry or a call played again, is answered as taken and is neither stored nor worked again. A call that cannot be proven is refused with `noCredential` and counted as a refused credential is, a failure of the incoming notification class against the caller's address; one from an address past the class's failure number in the minute is answered `overLimit` with `Retry-After`, and no row is stored for it. A plugin with no address is refused with `notFound`, and a call that cannot be told now with `unavailable`.",
+                "description": "The one address it calls, which only a plugin that receives calls, fits and is not off has. The plugin proves the call; the server stores it, answers at once, and processes it from the webhook queue.\n\nThe call is public: it carries no credential of this API, only the plugin's own proof, and the body's shape belongs to the plugin, so the contract does not describe it. The answer is 200 with no body, but for a proven call whose plugin declares that it answers so and gave a short text for its sender to read, such as the answer to an address check, sent as plain text, or a short XML document where its sender reads one, a few printable characters at most. A proven call is stored whatever its address's count, since a sender's address is shared by all its customers; one that arrived before under the sender's own id for it, a sender's retry or a call played again, is answered as taken and is neither stored nor worked again. A call that cannot be proven is refused with `noCredential` and counted as a refused credential is, a failure of the incoming notification class against the caller's address; one from an address past the class's failure number in the minute is answered `overLimit` with `Retry-After`, and no row is stored for it. A plugin with no address is refused with `notFound`, and a call that cannot be told now with `unavailable`.",
                 "operationId": "receiveIncomingWebhook",
                 "x-permission": "public",
                 "x-rateLimitClass": "incomingNotification",
@@ -124539,7 +124518,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "The plugin's own answer to a call it proved, for its outside system to read, as plain text or as a short XML document; a call that is not proven is never answered so.",
+                        "description": "The plugin's own answer to a call it proved, for its outside system to read, as plain text or as a short XML document, or an empty body where it gave none; a call that is not proven is never answered with the plugin's words.",
                         "headers": {
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
@@ -124549,26 +124528,16 @@
                             "text/plain": {
                                 "schema": {
                                     "type": "string",
-                                    "minLength": 1,
                                     "maxLength": 512,
-                                    "pattern": "^[\\x20-\\x7E]{1,512}$"
+                                    "pattern": "^[\\x20-\\x7E]{0,512}$"
                                 }
                             },
                             "text/xml": {
                                 "schema": {
                                     "type": "string",
-                                    "minLength": 1,
                                     "maxLength": 512,
-                                    "pattern": "^[\\x20-\\x7E]{1,512}$"
+                                    "pattern": "^[\\x20-\\x7E]{0,512}$"
                                 }
-                            }
-                        }
-                    },
-                    "204": {
-                        "description": "Done. No content.",
-                        "headers": {
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
                             }
                         }
                     },
@@ -144289,6 +144258,26 @@
                     "text"
                 ],
                 "description": "What a message travels on, as a notification names it: email to a person, a direct message at a chat transport, a post to a destination at a chat transport, or a text to a person's phone. The portal and the reader's display are channels the design names that have no transport here yet; each is one more case when it has. A text goes only to a number its owner confirmed and consented to texts at, and only for the notices MSG-9 names.\n\n- `email`: Email to a person.\n- `chatDirectMessage`: A direct message at a chat transport.\n- `chatChannel`: A post to a destination at a chat transport.\n- `text`: A text message to a person's phone, for the few notices that may use one (MSG-9)."
+            },
+            "chatAccount": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "plugin",
+                    "account"
+                ],
+                "description": "A person's account at a chat transport, tied to them: the transport, and the account's own id there.",
+                "properties": {
+                    "plugin": {
+                        "$ref": "#/components/schemas/reference",
+                        "description": "The message transport it is tied at, the body's `pluginId` of `tieChatAccount`.",
+                        "x-references": "plugin"
+                    },
+                    "account": {
+                        "type": "string",
+                        "description": "The transport's own id for the account."
+                    }
+                }
             },
             "chatChannel": {
                 "type": "object",
@@ -175093,6 +175082,22 @@
                     }
                 }
             },
+            "retireAreaRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "moveTo": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{8}$",
+                        "minLength": 1,
+                        "description": "The area that takes what uses this one, by its id, which the caller must manage too: the areas, the tools and the hardware inside it, the coming sessions held in it, the coming sessions and the programs whose access opens it, and the certifications that belong to it. Needed where any of these is there; never the area itself or an area inside it. The age lines alone never need it."
+                    },
+                    "allowDoubleBooking": {
+                        "type": "boolean",
+                        "description": "`true` to move a coming session to the area that takes it although it is at a time another session holds that area: the double booking stands. Left out or `false`, that is answered with areaClash and nothing moves."
+                    }
+                }
+            },
             "retiredProfileField": {
                 "type": "object",
                 "additionalProperties": false,
@@ -187045,6 +187050,18 @@
                     "line": {
                         "$ref": "#/components/schemas/ageLine",
                         "description": "What a person of the band may do."
+                    }
+                }
+            },
+            "withdrawSessionRequestRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "Why an admin closes another person's request, which that person is told. Needed from an admin, and refused from the person who asked."
                     }
                 }
             },

@@ -168,6 +168,7 @@ Route::post('/programs/{programId}/instructors', [AddProgramInstructor::class, '
     DeclareRefusals::using(RefusalCode::RequirementsNotMet, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable, RefusalCode::NotAClass),
     KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::SetMember),
+    SetResponseStatus::using(201),
 ]);
 // An instructor marks themselves active or not active for a program they teach, while their second factor
 // is live, and an admin who manages events marks anyone on the list (CERT-11): the relationship

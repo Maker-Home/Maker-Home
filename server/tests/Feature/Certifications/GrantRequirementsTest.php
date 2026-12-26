@@ -77,8 +77,8 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $this->sign($agreement, $person);
         $this->check($person, $admin['person']);
         $this->app->make(AccessCardFixture::class)->assign($person);
-        $this->grant($admin['headers'], $person, $card)->assertStatus(200)->assertJsonPath('certification.id', $card);
-        $this->grant($admin['headers'], $person, $either)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $card)->assertCreated()->assertJsonPath('certification.id', $card);
+        $this->grant($admin['headers'], $person, $either)->assertCreated();
     }
 
     public function test_a_marking_area_adds_its_list_and_every_list_above_each_requirement_once_and_one_attached_without_the_mark_adds_nothing(): void
@@ -101,7 +101,7 @@ final class GrantRequirementsTest extends CertificationsTestCase
             'The nearest area first, then the area above, then its own; the agreement both list is named once.',
         );
         $this->assertNothingHeld($person);
-        $this->grant($admin['headers'], $person, $attached)->assertStatus(200)->assertJsonPath('certification.id', $attached);
+        $this->grant($admin['headers'], $person, $attached)->assertCreated()->assertJsonPath('certification.id', $attached);
     }
 
     public function test_with_the_id_check_on_an_area_alone_a_grant_is_refused_naming_it_and_granted_once_it_is_checked(): void
@@ -118,7 +118,7 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $this->assertSame("You can't grant {$this->nameOf($marked)} until this person has: an ID check.", $refused->json('error.message'));
         $this->assertNothingHeld($person);
         $this->check($person, $admin['person']);
-        $this->grant($admin['headers'], $person, $marked)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $marked)->assertCreated();
     }
 
     public function test_a_retired_marking_area_gives_nothing(): void
@@ -130,9 +130,9 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $person = $this->people->person();
         $this->grant($admin['headers'], $person, $marked)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$area.'?moveTo='.$this->area($admin['headers']), headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$area.'/retire', ['moveTo' => $this->area($admin['headers'])], headers: $admin['headers'])->assertStatus(200);
 
-        $this->grant($admin['headers'], $person, $marked)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $marked)->assertCreated();
     }
 
     public function test_a_requirement_added_changes_nothing_for_a_holder_a_renewal_asks_nothing_and_a_grant_after_a_lapse_is_judged(): void
@@ -140,21 +140,21 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']]);
-        $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $first = $this->grant($admin['headers'], $person, $id)->assertCreated();
 
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['requirements' => [['type' => 'identityCheck']]], $admin['headers'])->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$first->json('id'), headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'current')->assertJsonPath('revocation', null);
         $this->travel(25)->days();
         $admin = $this->keeper();
-        $this->grant($admin['headers'], $person, $id)->assertStatus(200)->assertJsonPath('id', $first->json('id'))->assertJsonPath('lastGrant.periodStartsOn', $this->day(5));
+        $this->grant($admin['headers'], $person, $id)->assertCreated()->assertJsonPath('id', $first->json('id'))->assertJsonPath('lastGrant.periodStartsOn', $this->day(5));
         $this->travel(60)->days();
         $admin = $this->keeper();
         $grants = $this->stored(CertificationGrant::class)->where('certification_holding_id', $this->stored(CertificationHolding::class)->where('public_id', $first->json('id'))->sole()->id)->count();
         $this->grant($admin['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
         $this->assertSame($grants, $this->stored(CertificationGrant::class)->where('certification_holding_id', $this->stored(CertificationHolding::class)->where('public_id', $first->json('id'))->sole()->id)->count(), 'Nothing is written.');
         $this->check($person, $admin['person']);
-        $this->grant($admin['headers'], $person, $id)->assertStatus(200)->assertJsonPath('lastGrant.periodStartsOn', $this->day());
+        $this->grant($admin['headers'], $person, $id)->assertCreated()->assertJsonPath('lastGrant.periodStartsOn', $this->day());
     }
 
     public function test_a_grant_after_a_revocation_is_judged(): void
@@ -162,7 +162,7 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers']);
-        $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $first = $this->grant($admin['headers'], $person, $id)->assertCreated();
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['requirements' => [['type' => 'identityCheck']]], $admin['headers'])->assertStatus(200);
 
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$first->json('id').'/revoke', ['reason' => 'Ran the saw without its guard.'], $admin['headers'])->assertStatus(200);
@@ -170,7 +170,7 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $this->grant($admin['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'No new holding is started.');
         $this->check($person, $admin['person']);
-        $this->grant($admin['headers'], $person, $id)->assertStatus(200)->assertJsonPath('state', 'current');
+        $this->grant($admin['headers'], $person, $id)->assertCreated()->assertJsonPath('state', 'current');
     }
 
     public function test_a_card_unassigned_before_the_grant_does_not_meet_it_and_a_check_of_an_address_alone_is_no_id_check(): void

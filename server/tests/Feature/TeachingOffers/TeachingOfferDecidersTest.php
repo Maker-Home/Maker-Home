@@ -20,7 +20,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     {
         [$id, $teacher, $as, $other] = $this->twoOffers();
         [$admin, $asAdmin] = $this->sessionsAdmin();
-        [, $asEditor] = $this->signedIn([Permission::EventsSessionRequestDelete, Permission::EventsSessionRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [, $asEditor] = $this->signedIn([Permission::EventsSessionRequestWithdraw, Permission::EventsSessionRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $body = ['startsAt' => $this->starts()[0]];
 
         $this->accept($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -38,7 +38,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     {
         [$id, , $as, $other] = $this->twoOffers();
         [$admin, $asAdmin] = $this->sessionsAdmin();
-        [, $asEditor] = $this->signedIn([Permission::EventsSessionRequestDelete, Permission::EventsSessionRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [, $asEditor] = $this->signedIn([Permission::EventsSessionRequestWithdraw, Permission::EventsSessionRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $body = ['reason' => 'Another instructor is teaching it.'];
 
         $this->decline($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

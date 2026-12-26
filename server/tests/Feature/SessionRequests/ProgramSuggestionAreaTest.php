@@ -83,10 +83,10 @@ final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
         $this->assertSame([$inside], array_column($listed, 'id'));
         $tagged = [...$asSteward, 'If-Match' => (string) $listed[0]['etag']];
         $this->assertSame([], (array) $this->callOperation('GET', '/api/v1/sessionRequests', headers: $asOtherSteward)->assertStatus(200)->json('items'));
-        $this->callOperationFromRead('DELETE', '/api/v1/sessionRequests/'.$elsewhere.'?reason=Not+ours', headers: $asSteward)->assertStatus(403);
-        $this->callOperationFromRead('DELETE', '/api/v1/sessionRequests/'.$inside.'?reason=Not+ours', headers: $asOtherSteward)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$elsewhere.'/withdraw', ['reason' => 'Not ours'], headers: $asSteward)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$inside.'/withdraw', ['reason' => 'Not ours'], headers: $asOtherSteward)->assertStatus(403);
         $this->callOperation('PATCH', '/api/v1/sessionRequests/'.$inside, ['areaId' => $other->public_id], $tagged)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('DELETE', '/api/v1/sessionRequests/'.$inside.'?reason='.rawurlencode('We have no room for it.'), headers: $tagged)->assertStatus(200)->assertJsonPath('status', 'closed');
+        $this->callOperation('POST', '/api/v1/sessionRequests/'.$inside.'/withdraw', ['reason' => 'We have no room for it.'], headers: $tagged)->assertStatus(200)->assertJsonPath('status', 'closed');
 
         $this->assertSame(1, $this->sendNotices());
         $this->assertSame([['program' => 'Dovetails', 'reason' => 'We have no room for it.']], self::withoutTags($this->noticesTo(SessionRequestNotices::CLOSED, $person)));
@@ -209,7 +209,7 @@ final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
     private function steward(Area $area): array
     {
         [$steward, $headers] = $this->signedIn([Permission::MembersPersonView]);
-        $this->grantPermissions($steward, [Permission::EventsSessionRequestView, Permission::EventsSessionRequestEdit, Permission::EventsSessionRequestDelete], new GrantLimit(HoldingLimitType::Area, $area->public_id));
+        $this->grantPermissions($steward, [Permission::EventsSessionRequestView, Permission::EventsSessionRequestEdit, Permission::EventsSessionRequestWithdraw], new GrantLimit(HoldingLimitType::Area, $area->public_id));
 
         return [$steward, $headers];
     }

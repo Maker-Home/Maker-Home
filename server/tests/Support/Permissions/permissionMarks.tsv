@@ -7,7 +7,7 @@ access.accessCard.mine.view
 access.accessCard.view	program
 access.accessRecord.view	area
 access.area.create	area
-access.area.delete	area
+access.area.retire	area
 access.area.edit	area
 access.area.returnToService	area
 access.area.takeOutOfService	area
@@ -53,10 +53,10 @@ events.checkInTablet.mine.create
 events.checkInTablet.mine.delete	
 events.checkInTablet.mine.view	
 events.checkInTablet.view	
-events.sessionRequest.delete	area
+events.sessionRequest.withdraw	area
 events.sessionRequest.edit	area
 events.sessionRequest.mine.create	
-events.sessionRequest.mine.delete	
+events.sessionRequest.mine.withdraw	
 events.sessionRequest.mine.edit	
 events.sessionRequest.mine.view	
 events.sessionRequest.view	area

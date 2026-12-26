@@ -225,7 +225,7 @@
    "row": "checkIn",
    "column": "view"
   },
-  "events.sessionRequest.delete": {
+  "events.sessionRequest.withdraw": {
    "area": "events",
    "group": "sessionRequests",
    "resource": "sessionRequest",
@@ -1836,7 +1836,7 @@
   "events.checkInTablet.create",
   "events.checkInTablet.delete",
   "events.checkInTablet.view",
-  "events.sessionRequest.delete",
+  "events.sessionRequest.withdraw",
   "events.sessionRequest.edit",
   "events.sessionRequest.view",
   "events.closure.create",

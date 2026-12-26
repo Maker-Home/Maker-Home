@@ -47,7 +47,7 @@ final class NothingSecretKeptTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->respond('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->always('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->always('POST', '/api/v1/frontendReauthentications', 201, [
             'id' => 'ZqZqZq01',
             'etag' => '"r2ccfab08fd76679a5c751554069fdbbb"', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),

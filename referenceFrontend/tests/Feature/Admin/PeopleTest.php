@@ -230,7 +230,7 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonCreate, PermissionKey::MembersPersonEdit, PermissionKey::MembersGuardianCreate);
         $this->api->respond('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER, ['displayName' => 'Young Sample']), 'possibleDuplicates' => []]);
         $this->api->respond('PUT', self::PEOPLE.'/'.self::OTHER.'/photo', 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL]));
-        $this->api->respond('POST', self::PEOPLE.'/'.self::OTHER.'/guardians', 204);
+        $this->api->respond('POST', self::PEOPLE.'/'.self::OTHER.'/guardians', 201, ['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Found Adult']);
 
         $this->from('/admin/people/new')->post('/admin/people', ['legalName' => 'Young Sample', 'dateOfBirth' => self::on('-12 years'), 'guardianPersonId' => self::ME, 'idempotencyKey' => str_repeat('ef', 16),
             'photo' => UploadedFile::fake()->createWithContent('photo.png', "\x89PNG\r\n\x1a\nportrait")])
@@ -612,7 +612,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => [['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'Grown Up', 'email' => 'grown@example.org', 'phone' => '+15555550142']]]));
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::ME, ['displayName' => 'Found Adult', 'email' => 'found@example.org']), self::person(self::OTHER, ['displayName' => 'Young Sample'])], 'moreFound'));
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person('FoundFou', ['displayName' => 'Found Adult'])]));
-        $this->api->respond('POST', $path.'/guardians', 204);
+        $this->api->respond('POST', $path.'/guardians', 201, ['id' => 'FoundFou', 'etag' => '"r98e0e3f7f77697bd3ec1f87589a04586"', 'name' => 'Found Adult']);
         $this->api->respond('POST', $path.'/guardians', 422, self::refusal('guardianNotAdult', 'A guardian is an adult on record.'));
         $this->api->respond('DELETE', $path.'/guardians/'.self::THIRD, 204);
 
@@ -649,7 +649,7 @@ final class PeopleTest extends AdminTestCase
         $page = url('/admin/people/'.self::OTHER);
         $this->answerOtherSections(self::OTHER);
         $this->api->respond('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => []]));
-        $this->api->respond('POST', $path.'/guardians', 204);
+        $this->api->respond('POST', $path.'/guardians', 201, ['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Found Adult']);
         $this->api->respond('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => [['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Found Adult']]]));
 
         $opener = $this->get('/admin/people/'.self::OTHER)->assertOk();
@@ -734,7 +734,7 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonMergeWithSignIn);
         $merges = self::PEOPLE.'/'.self::OTHER.'/mergeWithSignIn';
         $this->api->respond('POST', $merges, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"rd79695bc44c69469de4dc7163338d8d2"', 'action' => 'Merge two records.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'ZqZqZq01', 'etag' => '"rd79695bc44c69469de4dc7163338d8d2"', 'action' => 'Merge two records.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', $merges, 200, self::person(self::OTHER));
 
@@ -789,7 +789,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->respond('POST', $path.'/guardians', 422, self::refusal('guardianNotAdult', 'A guardian is an adult on record.'));
         $this->api->respond('GET', $path, 200, self::person(self::OTHER));
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::ME, ['displayName' => 'Found Adult'])]));
-        $this->api->respond('POST', $path.'/guardians', 204);
+        $this->api->respond('POST', $path.'/guardians', 201, ['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Found Adult']);
 
         $this->call('POST', $page.'/guardians/'.self::THIRD.'/removal', [], [], [], InPlace::pressed(ShowPerson::GUARDIANS, 'http://localhost'.$page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.$page);

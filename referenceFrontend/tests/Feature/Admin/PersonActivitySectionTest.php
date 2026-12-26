@@ -273,7 +273,7 @@ final class PersonActivitySectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->always('GET', self::ACTIVITY, 200, [...self::activity([self::line('membership', 'suspended', [])], null, ['scan', 'membership']), 'waitingOnReauthentication' => ['scan']]);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ContractAnswers::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ContractAnswers::begunReauthentication());
 
         $html = (string) $this->get(self::PAGE.'?registrationsCursor=two')->assertOk()->getContent();
 

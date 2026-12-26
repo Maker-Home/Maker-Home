@@ -383,6 +383,7 @@ Route::post('/sessions/{sessionId}/checkInTablets', [PointCheckInTablet::class, 
     DeclareRefusals::using(RefusalCode::TakenByAnother, RefusalCode::SessionCanceled, RefusalCode::SessionEnded),
     KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::SetMember),
+    SetResponseStatus::using(201),
 ]);
 // A tablet that does not reach this class is answered the same, and nothing is written.
 Route::delete('/sessions/{sessionId}/checkInTablets/{hardwareId}', [RemoveSessionCheckInTablet::class, '__invoke'])->middleware([

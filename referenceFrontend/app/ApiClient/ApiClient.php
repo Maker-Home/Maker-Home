@@ -852,7 +852,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addGuardian(string $personId, AddGuardianRequest $body, ?string $idempotencyKey = null): true|Refusal
+    public function addGuardian(string $personId, AddGuardianRequest $body, ?string $idempotencyKey = null): Guardian|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
@@ -863,7 +863,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return true;
+        return Guardian::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -10761,33 +10761,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Withdraw a session request.
-     *
-     * `DELETE /api/v1/sessionRequests/{sessionRequestId}`, permission events.sessionRequest.delete.
-     *
-     * @param  string  $sessionRequestId  The session request's id.
-     * @param  string|null  $reason  Why an admin closes another person's request, which that person is told. Needed from an admin, and refused from the person who asked.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function withdrawSessionRequest(string $sessionRequestId, string $ifMatch, ?string $reason = null): SessionRequest|Refusal
-    {
-        $query = [];
-        if ($reason !== null) {
-            $query['reason'] = $reason;
-        }
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/sessionRequests/{sessionRequestId}', ['{sessionRequestId}' => rawurlencode((string) $sessionRequestId)]), $query, null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return SessionRequest::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List the messages about a program suggestion, the newest first.
      *
      * `GET /api/v1/sessionRequests/{sessionRequestId}/messages`, permission events.sessionRequest.view.
@@ -10840,6 +10813,29 @@ final readonly class ApiClient
         }
 
         return SessionRequestMessage::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw a session request.
+     *
+     * `POST /api/v1/sessionRequests/{sessionRequestId}/withdraw`, permission events.sessionRequest.withdraw.
+     *
+     * @param  string  $sessionRequestId  The session request's id.
+     * @param  WithdrawSessionRequestRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawSessionRequest(string $sessionRequestId, WithdrawSessionRequestRequest $body, string $ifMatch): SessionRequest|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/sessionRequests/{sessionRequestId}/withdraw', ['{sessionRequestId}' => rawurlencode((string) $sessionRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SessionRequest::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -13832,37 +13828,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Retire an area.
-     *
-     * `DELETE /api/v1/areas/{areaId}`, permission access.area.delete.
-     *
-     * @param  string  $areaId  The area's id.
-     * @param  string|null  $moveTo  The area that takes what uses this one, by its id, which the caller must manage too: the areas, the tools and the hardware inside it, the coming sessions held in it, the coming sessions and the programs whose access opens it, and the certifications that belong to it. Needed where any of these is there; never the area itself or an area inside it. The age lines alone never need it.
-     * @param  bool|null  $allowDoubleBooking  `true` to move a coming session to the area that takes it although it is at a time another session holds that area: the double booking stands. Left out or `false`, that is answered with areaClash and nothing moves.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function retireArea(string $areaId, string $ifMatch, ?string $moveTo = null, ?bool $allowDoubleBooking = null): AccessArea|Refusal
-    {
-        $query = [];
-        if ($moveTo !== null) {
-            $query['moveTo'] = $moveTo;
-        }
-        if ($allowDoubleBooking !== null) {
-            $query['allowDoubleBooking'] = $allowDoubleBooking ? 'true' : 'false';
-        }
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), $query, null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AccessArea::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Set an area's age lines.
      *
      * `PUT /api/v1/areas/{areaId}/ageLines`, permission access.area.edit.
@@ -13968,9 +13933,32 @@ final readonly class ApiClient
     }
 
     /**
+     * Retire an area.
+     *
+     * `POST /api/v1/areas/{areaId}/retire`, permission access.area.retire.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  RetireAreaRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireArea(string $areaId, RetireAreaRequest $body, string $ifMatch): AccessArea|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/areas/{areaId}/retire', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read what retiring an area would move.
      *
-     * `GET /api/v1/areas/{areaId}/retirementPreview`, permission access.area.delete.
+     * `GET /api/v1/areas/{areaId}/retirementPreview`, permission access.area.retire.
      *
      * @param  string  $areaId  The area's id.
      *
@@ -14617,23 +14605,21 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  TieChatAccountRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function tieChatAccount(string $personId, TieChatAccountRequest $body, string $ifMatch, ?string $idempotencyKey = null): Person|Refusal
+    public function tieChatAccount(string $personId, TieChatAccountRequest $body, ?string $idempotencyKey = null): ChatAccount|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/chatAccounts', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->object()));
+        return ChatAccount::fromArray(Decode::asObject($response->object()));
     }
 
     /**

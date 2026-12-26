@@ -101,7 +101,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('POST', $path.'/planChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAga', 'etag' => '"ra6dd72309f2bb865c3b205547aa52973"', 'action' => 'Change plan.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'AgainAga', 'etag' => '"ra6dd72309f2bb865c3b205547aa52973"', 'action' => 'Change plan.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/AgainAga/answers', 204);
         $this->api->respond('POST', $path.'/planChanges', 202, self::change('pending'));
         $send = ['idempotencyKey' => str_repeat('ef', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'shownTotal' => '800 USD'];

@@ -95,7 +95,7 @@ abstract class FrontendReauthenticationTestCase extends FirstPartyTestCase
     protected function begin(array &$browser, string $operationId = 'registerClient', array $pathParameters = []): TestResponse
     {
         $begun = $this->dialog($browser, '/frontendReauthentications', ['operationId' => $operationId, 'pathParameters' => (object) $pathParameters]);
-        $begun->assertStatus(200);
+        $begun->assertCreated();
 
         return $begun;
     }

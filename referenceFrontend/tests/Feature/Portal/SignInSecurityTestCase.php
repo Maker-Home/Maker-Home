@@ -75,7 +75,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
      */
     protected function scriptReauthentication(array $ways = ['authenticatorCode', 'recoveryCode'], array $fields = []): void
     {
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, self::begunReauthentication($this->reauthenticationId, $ways, $fields));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, self::begunReauthentication($this->reauthenticationId, $ways, $fields));
     }
 
     /**

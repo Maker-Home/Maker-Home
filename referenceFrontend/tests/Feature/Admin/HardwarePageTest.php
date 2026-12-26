@@ -550,7 +550,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $opened = self::page().'?'.http_build_query(['from' => '/admin/places/'.A::id('area')]);
         $fields = self::fieldsOf((string) $this->get($opened)->assertOk()->getContent());
         $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->from($opened)->patch('/admin/hardware/'.$id, ['credentialTypes' => ['accessCard']] + $fields)->assertRedirect($opened);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
@@ -564,7 +564,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
         $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $this->from(self::page())->patch(self::page(), ['name' => 'Gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect(self::page());
         $dialog = session(Reauthentications::DIALOG_KEY);

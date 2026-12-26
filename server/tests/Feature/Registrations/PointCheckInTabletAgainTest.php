@@ -22,10 +22,10 @@ final class PointCheckInTabletAgainTest extends CheckInTabletTestCase
         $as = [...$at['teacher'], 'Idempotency-Key' => 'point-'.bin2hex(random_bytes(6))];
         $before = $this->entries($tablet->public_id);
 
-        $first = $this->callOperationFromRead('POST', $path, ['hardwareId' => $tablet->public_id], $as)->assertStatus(200);
-        $again = $this->callOperationFromRead('POST', $path, ['hardwareId' => $tablet->public_id], $as)->assertStatus(200);
+        $first = $this->callOperationFromRead('POST', $path, ['hardwareId' => $tablet->public_id], $as)->assertCreated();
+        $again = $this->callOperationFromRead('POST', $path, ['hardwareId' => $tablet->public_id], $as)->assertCreated();
         $this->callOperationFromRead('POST', $path, ['hardwareId' => $other->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
-        $later = $this->callOperationFromRead('POST', $path, ['hardwareId' => $tablet->public_id], [...$at['teacher'], 'Idempotency-Key' => 'point-'.bin2hex(random_bytes(6))])->assertStatus(200);
+        $later = $this->callOperationFromRead('POST', $path, ['hardwareId' => $tablet->public_id], [...$at['teacher'], 'Idempotency-Key' => 'point-'.bin2hex(random_bytes(6))])->assertCreated();
 
         $this->assertSame($first->json(), $again->json());
         $this->assertSame($first->json(), $later->json());

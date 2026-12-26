@@ -132,9 +132,9 @@ final readonly class TypeSchemas
         // A refusal, or a refusal answered with headers of its own (`Retry-After`), is not the answer's body.
         $names = array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class && $name !== RefusalResponse::class));
         if (in_array(OpaqueResponse::class, $names, true)) {
-            // A plugin's own answer, or none: the one answer that is either.
-            if (array_diff($names, [OpaqueResponse::class, 'null']) !== [] || ! in_array('null', $names, true)) {
-                throw new ContractError(["{$where} answers a plugin's body, and so answers it or none and nothing else"]);
+            // A plugin's own answer, empty where it gave none.
+            if ($names !== [OpaqueResponse::class]) {
+                throw new ContractError(["{$where} answers a plugin's body, and so answers it, empty or not, and nothing else"]);
             }
 
             return ['schema' => null, 'opaque' => true];

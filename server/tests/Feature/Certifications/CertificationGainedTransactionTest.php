@@ -19,7 +19,7 @@ final class CertificationGainedTransactionTest extends CertificationsTestCase
         $keeper = $this->keeper();
         $this->grantPermissions($keeper['person'], [Permission::SystemAuditEntryView]);
         $person = $this->people->person();
-        $holdingId = (string) $this->grant($keeper['headers'], $person, $this->certification($keeper['headers']))->assertStatus(200)->json('id');
+        $holdingId = (string) $this->grant($keeper['headers'], $person, $this->certification($keeper['headers']))->assertCreated()->json('id');
         $grantId = (string) DB::table('audit_entries')->where('record_type', 'certificationGrant')
             ->whereRaw('changes @> ?::jsonb', [json_encode([['field' => 'certificationHoldingId', 'after' => $holdingId]], JSON_THROW_ON_ERROR)])->value('record_public_id');
 

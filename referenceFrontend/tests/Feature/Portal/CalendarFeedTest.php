@@ -89,7 +89,7 @@ final class CalendarFeedTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetUrl', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $this->from('/portal/registrations')->post('/portal/registrations/calendar-feed-url')->assertRedirect('/portal/registrations');
         $page = $this->get('/portal/registrations');

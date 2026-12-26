@@ -37,7 +37,7 @@ final class AreaRequirementsOfChainsTest extends AreasTestCase
         $this->set($admin['headers'], $room, [$this->agreed($roomRules)]);
         $this->set($admin['headers'], $otherTop, [$this->agreed($otherSite), ['type' => 'identityCheck']]);
         $this->set($admin['headers'], $retiredTop, [$this->agreed($retiredSite)]);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retiredTop.'?moveTo='.$otherTop, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$retiredTop.'/retire', ['moveTo' => $otherTop], headers: $admin['headers'])->assertStatus(200);
         $chains = [$this->chainOf($bench), $this->chainOf($shop), $this->chainOf($room), new AreaChain([])];
         $service = $this->app->make(AreaRequirements::class);
 

@@ -25,7 +25,7 @@ final class BuiltInRows
         'events.checkInTablet.mine.delete' => 'instructor',
         'events.checkInTablet.mine.view' => 'instructor',
         'events.sessionRequest.mine.create' => 'own',
-        'events.sessionRequest.mine.delete' => 'own',
+        'events.sessionRequest.mine.withdraw' => 'own',
         'events.sessionRequest.mine.edit' => 'own',
         'events.sessionRequest.mine.view' => 'own',
         'events.sessionScheduling.mine.view' => 'own',

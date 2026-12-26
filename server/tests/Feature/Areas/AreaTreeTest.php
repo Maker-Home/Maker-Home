@@ -41,7 +41,7 @@ final class AreaTreeTest extends AreasTestCase
     {
         $admin = $this->manager();
         $retired = $this->area($admin['headers']);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$retired.'/retire', [], headers: $admin['headers'])->assertStatus(200);
         $areaId = $this->area($admin['headers']);
 
         $this->callOperation('POST', '/api/v1/areas', ['name' => 'Room', 'parentId' => $retired], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');

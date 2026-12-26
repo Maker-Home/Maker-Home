@@ -29,7 +29,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
 
         $granted = $this->grant($admin['headers'], $person, $id);
 
-        $granted->assertStatus(200)->assertJsonPath('person.id', $person->public_id)->assertJsonPath('certification.id', $id)->assertJsonPath('state', 'current')
+        $granted->assertCreated()->assertJsonPath('person.id', $person->public_id)->assertJsonPath('certification.id', $id)->assertJsonPath('state', 'current')
             ->assertJsonPath('validFrom', $this->day())->assertJsonPath('validUntil', $this->day(364))->assertJsonPath('renewableFrom', $this->day(335))->assertJsonPath('renewableUntil', $this->day(424))
             ->assertJsonPath('lastGrant.method', 'hand')->assertJsonPath('lastGrant.grantedBy.id', $admin['person']->public_id)->assertJsonPath('lastGrant.note', 'Checked one to one at the machine.')
             ->assertJsonPath('lastGrant.periodStartsOn', $this->day())->assertJsonPath('revocation', null);
@@ -54,7 +54,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']]);
-        $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $first = $this->grant($admin['headers'], $person, $id)->assertCreated();
         $this->grant($admin['headers'], $person, $id)->assertStatus(409)->assertJsonPath('error.code', 'certificationHeld')
             ->assertJsonPath('error.message', 'This person holds this certification already. It can be granted again once its renewal opens.');
         $this->travel(25)->days();
@@ -62,7 +62,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
 
         $renewed = $this->grant($admin['headers'], $person, $id);
 
-        $renewed->assertStatus(200)->assertJsonPath('id', $first->json('id'))->assertJsonPath('state', 'current')->assertJsonPath('validFrom', $this->day(5))->assertJsonPath('validUntil', $this->day(34))
+        $renewed->assertCreated()->assertJsonPath('id', $first->json('id'))->assertJsonPath('state', 'current')->assertJsonPath('validFrom', $this->day(5))->assertJsonPath('validUntil', $this->day(34))
             ->assertJsonPath('lastGrant.periodStartsOn', $this->day(5));
         $this->assertSame(true, $this->announced(HookName::CertificationGranted)[1]['renewal']);
         $grants = $this->callOperation('GET', '/api/v1/certificationHoldings/'.$first->json('id').'/grants', headers: $admin['headers'])->assertStatus(200);
@@ -75,7 +75,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']]);
-        $holding = (string) $this->grant($admin['headers'], $person, $id)->assertStatus(200)->json('id');
+        $holding = (string) $this->grant($admin['headers'], $person, $id)->assertCreated()->json('id');
         // The reader is a keeper of their own, so no grant on the page is the caller's.
         $as = $this->keeper()['headers'];
         $page = function () use ($holding, &$as): mixed {
@@ -85,7 +85,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $one = $this->statementCount($page);
         foreach (range(1, 3) as $more) {
             $this->travel(28)->days();
-            $this->grant($this->keeper()['headers'], $person, $id)->assertStatus(200);
+            $this->grant($this->keeper()['headers'], $person, $id)->assertCreated();
         }
         $as = $this->keeper()['headers'];
 
@@ -98,7 +98,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $person = $this->people->person();
         foreach (range(1, 4) as $more) {
             $keeper = $this->keeper();
-            $this->grant($keeper['headers'], $person, $this->certification($keeper['headers']))->assertStatus(200);
+            $this->grant($keeper['headers'], $person, $this->certification($keeper['headers']))->assertCreated();
         }
         $reader = $this->keeper();
         $this->grantPermissions($reader['person'], [Permission::MembersActivityView]);
@@ -115,17 +115,17 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $late = $this->people->person();
         $lapsed = $this->people->person();
         $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']]);
-        $this->grant($admin['headers'], $late, $id)->assertStatus(200);
-        $this->grant($admin['headers'], $lapsed, $id)->assertStatus(200);
+        $this->grant($admin['headers'], $late, $id)->assertCreated();
+        $this->grant($admin['headers'], $lapsed, $id)->assertCreated();
         $this->travel(35)->days();
         $admin = $this->keeper();
         $this->callOperation('GET', $this->holdingsOf($late), headers: $admin['headers'])->assertStatus(200)->assertJsonPath('items.0.state', 'expired');
-        $this->grant($admin['headers'], $late, $id)->assertStatus(200)->assertJsonPath('validFrom', $this->day(-5))->assertJsonPath('state', 'current');
+        $this->grant($admin['headers'], $late, $id)->assertCreated()->assertJsonPath('validFrom', $this->day(-5))->assertJsonPath('state', 'current');
         $this->travel(6)->days();
         $admin = $this->keeper();
         $this->callOperation('GET', $this->holdingsOf($lapsed), headers: $admin['headers'])->assertStatus(200)->assertJsonPath('items.0.state', 'lapsed');
 
-        $this->grant($admin['headers'], $lapsed, $id)->assertStatus(200)->assertJsonPath('validFrom', $this->day())->assertJsonPath('validUntil', $this->day(29));
+        $this->grant($admin['headers'], $lapsed, $id)->assertCreated()->assertJsonPath('validFrom', $this->day())->assertJsonPath('validUntil', $this->day(29));
 
         $this->assertSame(false, $this->announced(HookName::CertificationGranted)[3]['renewal'], 'A grant after a lapse is no renewal.');
     }
@@ -140,11 +140,11 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $deleted = $this->certification($admin['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin['headers'])->assertStatus(200);
 
-        $this->grant($admin['headers'], $person, $byClass)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $byClass)->assertCreated();
         $this->grant($admin['headers'], $person, $deleted)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->grant($admin['headers'], $person, $forever)->assertStatus(200)->assertJsonPath('validUntil', null)->assertJsonPath('renewableUntil', null);
+        $this->grant($admin['headers'], $person, $forever)->assertCreated()->assertJsonPath('validUntil', null)->assertJsonPath('renewableUntil', null);
         $this->grant($admin['headers'], $person, $forever)->assertStatus(409)->assertJsonPath('error.message', 'This person holds this certification already, and it does not expire.');
-        $this->grant($admin['headers'], $person, $byProgram)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $byProgram)->assertCreated();
         $this->travel(17)->days();
         $admin = $this->keeper();
         $this->grant($admin['headers'], $person, $byProgram)->assertStatus(422)->assertJsonPath('error.code', 'renewalMethodNotAllowed');
@@ -157,7 +157,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers'], ['validityDays' => 365]);
-        $holdingId = (string) $this->grant($admin['headers'], $person, $id)->assertStatus(200)->json('id');
+        $holdingId = (string) $this->grant($admin['headers'], $person, $id)->assertCreated()->json('id');
         $path = '/api/v1/certificationHoldings/'.$holdingId.'/revoke';
 
         $revoked = $this->callOperationFromRead('POST', $path, ['reason' => 'Ran the saw without its guard.'], $admin['headers']);
@@ -167,7 +167,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $again = $this->callOperationFromRead('POST', $path, ['reason' => 'A second reason.'], $admin['headers'])->assertStatus(200);
         $this->assertSame([$revoked->json('revocation')], [$again->json('revocation')], 'A holding revoked already is answered as it is.');
         $this->assertCount(1, $this->announced(HookName::CertificationRevoked));
-        $next = $this->grant($admin['headers'], $person, $id)->assertStatus(200)->assertJsonPath('state', 'current');
+        $next = $this->grant($admin['headers'], $person, $id)->assertCreated()->assertJsonPath('state', 'current');
         $this->assertNotSame($holdingId, $next->json('id'));
         $listed = $this->callOperation('GET', $this->holdingsOf($person), headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$next->json('id'), $holdingId], $this->ids($listed), 'The newest holding of a certification comes first.');
@@ -188,7 +188,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $first = $this->callOperation('POST', $this->holdingsOf($person), $body, $headers);
         $second = $this->callOperation('POST', $this->holdingsOf($person), $body, $headers);
 
-        $this->assertSame([200, $first->getContent()], [$second->getStatusCode(), $second->getContent()]);
+        $this->assertSame([201, $first->getContent()], [$second->getStatusCode(), $second->getContent()]);
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->assertCount(1, $this->announced(HookName::CertificationGranted));
     }

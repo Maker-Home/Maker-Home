@@ -606,7 +606,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     public function test_delete_in_place_through_the_dialog_is_carried_out_once_and_a_refusal_after_it_is_said_as_the_notice(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $page = $this->retireThroughTheDialog($this->piece('front', 'Front door'), 200, $this->piece('front', 'Front door', 'retired'));

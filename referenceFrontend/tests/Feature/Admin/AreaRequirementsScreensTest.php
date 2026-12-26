@@ -23,7 +23,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     private const string NEWER = '"r0c1d2e3f405162738495a6b7c8d9e0f1"';
 
     /** The permissions of a person who manages areas. */
-    private const array MANAGER = ['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit'];
+    private const array MANAGER = ['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit'];
 
     public function test_the_group_draws_the_areas_own_rows_offering_an_agreement_and_the_id_check_and_those_from_above_as_text(): void
     {

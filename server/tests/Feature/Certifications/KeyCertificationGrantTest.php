@@ -31,8 +31,8 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $made = KeysAlone::make($this->app, $this->people, self::GRANTING);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->grant($headers, $person, $id)->assertStatus(200);
-        $second = $this->grant($headers, $person, $id)->assertStatus(200);
+        $first = $this->grant($headers, $person, $id)->assertCreated();
+        $second = $this->grant($headers, $person, $id)->assertCreated();
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $holdingId = (string) $first->json('id');
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holdingId.'/revoke', ['reason' => 'Ran the saw without its guard.'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('state', 'revoked');

@@ -43,7 +43,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $oldTool = $this->tool($admin['headers'], $shop);
         $reader = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $reader['id'], 'area', $shop)->assertStatus(200);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$oldRoom, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$oldRoom.'/retire', [], headers: $admin['headers'])->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$oldTool, headers: $admin['headers'])->assertStatus(200);
         $keyBefore = $this->stored(IntegrationKey::class)->whereNull('revoked_at')->where('hardware_id', $this->stored(Hardware::class)->where('public_id', $reader['id'])->value('id'))->firstOrFail();
 
@@ -89,7 +89,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $bench = $this->area($admin['headers'], $room);
         $tool = $this->tool($admin['headers'], $shop);
         $retired = $this->area($admin['headers']);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$retired.'/retire', [], headers: $admin['headers'])->assertStatus(200);
 
         foreach (['none' => $this->ids->next()->value, 'retired' => $retired, 'itself' => $shop, 'inside' => $room, 'inside that' => $bench] as $case => $moveTo) {
             $refused = $this->retire($admin['headers'], $shop, $moveTo)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -160,7 +160,7 @@ final class RetireAreaMovesTest extends AreasTestCase
     public function test_a_repeat_answers_the_retired_area_and_moves_nothing_and_a_viewer_retires_nothing(): void
     {
         $admin = $this->manager();
-        $viewer = $this->admin(self::everyPermissionOf([Area::Access], [Permission::AccessAreaDelete]));
+        $viewer = $this->admin(self::everyPermissionOf([Area::Access], [Permission::AccessAreaRetire]));
         $target = $this->area($admin['headers']);
         $other = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
@@ -181,7 +181,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $maker = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => ['access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.view'],
+            'permissions' => ['access.area.create', 'access.area.retire', 'access.area.edit', 'access.area.view'],
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $maker['headers'])->assertStatus(201);
         $key = $this->withKey((string) $made->json('key'));
@@ -230,7 +230,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => ['access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.view'],
+            'permissions' => ['access.area.create', 'access.area.retire', 'access.area.edit', 'access.area.view'],
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $this->admin(self::everyPermissionOf([Area::System, Area::Access]))['headers'])->assertStatus(201);
         $ours = [$first, $second, $outside];
@@ -254,7 +254,7 @@ final class RetireAreaMovesTest extends AreasTestCase
      */
     private function retire(array $as, string $areaId, ?string $moveTo = null): TestResponse
     {
-        return $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId.($moveTo === null ? '' : '?moveTo='.rawurlencode($moveTo)), headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/areas/'.$areaId.'/retire', $moveTo === null ? [] : ['moveTo' => $moveTo], headers: $as);
     }
 
     /**

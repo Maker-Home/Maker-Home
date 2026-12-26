@@ -170,7 +170,7 @@ final class ToolListReportTest extends ReportsTestCase
      */
     private function manager(): array
     {
-        [, $headers] = $this->signedIn([Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessAreaReturnToService, Permission::AccessAreaTakeOutOfService, Permission::AccessToolReturnToService, Permission::AccessToolTakeOutOfService]);
+        [, $headers] = $this->signedIn([Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit, Permission::AccessAreaReturnToService, Permission::AccessAreaTakeOutOfService, Permission::AccessToolReturnToService, Permission::AccessToolTakeOutOfService]);
 
         return $headers;
     }

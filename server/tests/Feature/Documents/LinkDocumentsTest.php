@@ -102,7 +102,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_link_named_as_a_requirement_of_a_certification_or_of_an_area_is_unknown(): void
     {
-        [, $as] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::CertificationsCertificationView]);
+        [, $as] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit, Permission::CertificationsCertificationView]);
         $link = $this->link();
         $area = $this->newArea();
 

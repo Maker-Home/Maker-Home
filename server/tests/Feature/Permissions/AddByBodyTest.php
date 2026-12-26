@@ -30,10 +30,10 @@ final class AddByBodyTest extends RegistrationsTestCase
         $key = ['Idempotency-Key' => 'guardian-'.bin2hex(random_bytes(6))];
         $entries = $this->entries('addGuardian');
 
-        $this->callOperation('POST', $path, ['guardianPersonId' => $guardian->public_id], [...$as, ...$key])->assertStatus(204);
-        $this->callOperation('POST', $path, ['guardianPersonId' => $guardian->public_id], [...$as, ...$key])->assertStatus(204);
+        $this->callOperation('POST', $path, ['guardianPersonId' => $guardian->public_id], [...$as, ...$key])->assertCreated();
+        $this->callOperation('POST', $path, ['guardianPersonId' => $guardian->public_id], [...$as, ...$key])->assertCreated();
         $this->callOperation('POST', $path, ['guardianPersonId' => $this->people->person(41)->public_id], [...$as, ...$key])->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
-        $this->callOperation('POST', $path, ['guardianPersonId' => $guardian->public_id], [...$as, 'Idempotency-Key' => 'guardian-'.bin2hex(random_bytes(6))])->assertStatus(204);
+        $this->callOperation('POST', $path, ['guardianPersonId' => $guardian->public_id], [...$as, 'Idempotency-Key' => 'guardian-'.bin2hex(random_bytes(6))])->assertCreated();
 
         $this->assertSame([$guardian->id], array_map(static fn (Person $one): int => $one->id, $this->app->make(GuardianshipRepository::class)->getGuardians($minor)));
         $this->assertSame(1, $this->entries('addGuardian') - $entries, 'Written once: the repeat and the second add write nothing.');
@@ -47,9 +47,9 @@ final class AddByBodyTest extends RegistrationsTestCase
         $path = '/api/v1/programs/'.$program->public_id.'/instructors';
         $key = ['Idempotency-Key' => 'instructor-'.bin2hex(random_bytes(6))];
 
-        $first = $this->callOperationFromRead('POST', $path, ['personId' => $person->public_id], [...$as, ...$key])->assertStatus(200);
-        $again = $this->callOperationFromRead('POST', $path, ['personId' => $person->public_id], [...$as, ...$key])->assertStatus(200);
-        $later = $this->callOperationFromRead('POST', $path, ['personId' => $person->public_id], [...$as, 'Idempotency-Key' => 'instructor-'.bin2hex(random_bytes(6))])->assertStatus(200);
+        $first = $this->callOperationFromRead('POST', $path, ['personId' => $person->public_id], [...$as, ...$key])->assertCreated();
+        $again = $this->callOperationFromRead('POST', $path, ['personId' => $person->public_id], [...$as, ...$key])->assertCreated();
+        $later = $this->callOperationFromRead('POST', $path, ['personId' => $person->public_id], [...$as, 'Idempotency-Key' => 'instructor-'.bin2hex(random_bytes(6))])->assertCreated();
 
         $this->assertSame($first->json(), $again->json());
         $this->assertSame(self::withoutTags((array) $first->json()), self::withoutTags((array) $later->json()));

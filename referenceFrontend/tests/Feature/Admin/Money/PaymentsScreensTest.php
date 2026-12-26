@@ -347,7 +347,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/refundOrders/'.A::id('order').'/confirm';
         $this->api->respond('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $this->from('/admin/refund-orders/'.A::id('order'))->post('/admin/refund-orders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('/admin/refund-orders/'.A::id('order'));

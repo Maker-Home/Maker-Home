@@ -180,7 +180,7 @@ abstract class SystemScreenTestCase extends TestCase
     protected function reauthenticationNeededFor(string $method, string $path): void
     {
         $this->refuse($method, $path, 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
-        $this->respond('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->respond('POST', '/api/v1/frontendReauthentications', 201, [
             'id' => 'Proo0001',
             'etag' => '"racf35e76ee9da46fcc7d550ed624c2c5"',
             'action' => 'Change a setting.',

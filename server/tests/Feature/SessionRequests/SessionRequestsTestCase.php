@@ -118,7 +118,7 @@ abstract class SessionRequestsTestCase extends SessionsTestCase
      */
     protected function sessionsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsSessionRequestView, Permission::EventsSessionRequestDelete, Permission::EventsSessionRequestEdit, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        return $this->signedIn([Permission::EventsSessionRequestView, Permission::EventsSessionRequestWithdraw, Permission::EventsSessionRequestEdit, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
     }
 
     /**

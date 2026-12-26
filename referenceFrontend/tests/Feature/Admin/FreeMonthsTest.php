@@ -30,7 +30,7 @@ final class FreeMonthsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('POST', $path.'/freeMonthGrants', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Give free months.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'ZqZqZq01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Give free months.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', $path.'/freeMonthGrants', 201, self::grant(['months' => 2]));
 

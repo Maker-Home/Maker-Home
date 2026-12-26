@@ -672,7 +672,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->api->respond($method, $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond($method, $path, $status, $success);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
     }
 

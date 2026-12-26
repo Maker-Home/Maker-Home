@@ -54,7 +54,7 @@ final class ProgramLimitStudentsTest extends StudentsTestCase
             $this->assertSame(201, $this->recordCheck($person, $as)->getStatusCode(), $who);
             $this->assertCount(1, (array) $this->callOperation('GET', $this->path($person, 'identityChecks'), headers: $as)->assertStatus(200)->json('items'), $who);
             $granted = $this->grant($person, $orientation, $as);
-            $this->assertSame(200, $granted->getStatusCode(), $who.': '.$granted->getContent());
+            $this->assertSame(201, $granted->getStatusCode(), $who.': '.$granted->getContent());
         }
         $this->recordCheck($completed, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $this->path($completed, 'identityChecks'), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

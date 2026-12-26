@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
  * answers at once, and processes it from the webhook queue.
  *
  * The call is public: it carries no credential of this API, only the plugin's own proof, and the body's
- * shape belongs to the plugin, so the contract does not describe it. The answer has no body, but for a
+ * shape belongs to the plugin, so the contract does not describe it. The answer is 200 with no body, but for a
  * proven call whose plugin declares that it answers so and gave a short text for its sender to read, such
  * as the answer to an address check, sent as plain text, or a short XML document where its sender reads
  * one, a few printable characters at most ({@see WebhookResponse::MAX_LENGTH}). A proven call is stored
@@ -43,19 +43,19 @@ final readonly class ReceiveIncomingWebhook
     /**
      * Take it.
      *
-     * @return OpaqueResponse|RefusalResponse|Refusal|null Null when it is stored; the plugin's answer when
-     *                                                     it gave one for a proven call; a refusal with code `notFound` for a
-     *                                                     plugin with no address, `noCredential` for a call that is not
-     *                                                     proven, `unavailable` when it cannot be told now; the answer
-     *                                                     `overLimit`, with `Retry-After`, for an address past the
-     *                                                     class's failure number in the minute.
+     * @return OpaqueResponse|RefusalResponse|Refusal An empty answer when it is stored; the plugin's answer when
+     *                                                it gave one for a proven call; a refusal with code `notFound` for a
+     *                                                plugin with no address, `noCredential` for a call that is not
+     *                                                proven, `unavailable` when it cannot be told now; the answer
+     *                                                `overLimit`, with `Retry-After`, for an address past the
+     *                                                class's failure number in the minute.
      */
-    public function __invoke(ReceiveIncomingWebhookRequest $request, InstalledPlugin $pluginId): OpaqueResponse|RefusalResponse|Refusal|null
+    public function __invoke(ReceiveIncomingWebhookRequest $request, InstalledPlugin $pluginId): OpaqueResponse|RefusalResponse|Refusal
     {
         $received = $this->door->receive($pluginId, $request->call($this->clock), AddressDetails::of($request)->callerAddress());
 
         return match (true) {
-            $received === true => null,
+            $received === true => new OpaqueResponse(null),
             $received instanceof WebhookResponse => new OpaqueResponse($received),
             default => $received,
         };

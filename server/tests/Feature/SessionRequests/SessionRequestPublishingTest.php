@@ -43,7 +43,7 @@ final class SessionRequestPublishingTest extends SessionRequestsTestCase
         $two = (string) $this->ask($second, ['programId' => $program->id], $asSecond)->json('id');
         $elsewhere = (string) $this->ask($first, ['programId' => $another->id], $asFirst)->json('id');
         $withdrawn = (string) $this->ask($second, ['programId' => $another->id], $asSecond)->json('id');
-        $this->callOperationFromRead('DELETE', '/api/v1/sessionRequests/'.$withdrawn, headers: $asSecond)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessionRequests/'.$withdrawn.'/withdraw', [], headers: $asSecond)->assertStatus(200);
         $session = $this->classOf($program);
         $listener = $this->app->make(TellSessionRequestsOfPublishedSession::class);
         $hook = $this->sessionHook(HookName::SessionPublished, $session);

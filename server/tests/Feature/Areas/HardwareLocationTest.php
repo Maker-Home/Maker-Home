@@ -59,7 +59,7 @@ final class HardwareLocationTest extends AreasTestCase
         $this->assertSame([$pieceId], $this->ids($this->callOperation('GET', '/api/v1/hardware?areaId='.$second, headers: $admin['headers'])));
         $this->locate($admin['headers'], $pieceId, 'area', $first)->assertStatus(200)->assertJsonPath('area.id', $first);
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$pieceId.'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('area', null);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$first, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$first.'/retire', [], headers: $admin['headers'])->assertStatus(200);
     }
 
     public function test_moving_asks_a_recent_reauthentication_and_a_retired_place_or_piece_is_refused(): void
@@ -88,7 +88,7 @@ final class HardwareLocationTest extends AreasTestCase
         $admin = $this->manager();
         $areaId = $this->area($admin['headers']);
         $reader = $this->addReader($admin['headers']);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$areaId.'/retire', [], headers: $admin['headers'])->assertStatus(200);
         $retired = $this->stored(AreaRecord::class)->where('public_id', $areaId)->firstOrFail();
         $piece = $this->stored(Hardware::class)->where('public_id', $reader['id'])->firstOrFail();
 

@@ -462,7 +462,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $found = $this->get('/admin/programs/'.A::id('members').'/instructors/new?search=avery')->assertOk();
         $found->assertSee('Avery Example')->assertSee('action="http://localhost/admin/programs/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
 
-        $this->api->respond('POST', $this->programPath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
+        $this->api->respond('POST', $this->programPath('members').'/instructors', 201, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
         $this->api->respond('POST', $this->programPath('members').'/instructors', 422, A::refusal('renewalMethodNotAllowed', 'This certification is not renewed by a new grant.'));
         $this->put('/admin/programs/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/programs/'.A::id('members'));
         $this->assertSame([['personId' => A::id('avery')]], array_column($this->api->callsTo('POST', $this->programPath('members').'/instructors'), 'body'));
@@ -493,7 +493,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $page = 'http://localhost/admin/programs/'.A::id('members');
         $this->api->fallback('GET', $this->programPath('members'), 200, self::program('members'));
         $this->api->respond('GET', $this->programPath('members').'/instructors', 200, A::list([]));
-        $this->api->respond('POST', $this->programPath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
+        $this->api->respond('POST', $this->programPath('members').'/instructors', 201, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
         $this->api->respond('GET', $this->programPath('members').'/instructors', 200, self::instructors());
 
         $opener = $this->get($page)->assertOk();

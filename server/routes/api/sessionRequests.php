@@ -69,7 +69,7 @@ Route::patch('/sessionRequests/{sessionRequestId}', [ChangeSessionRequest::class
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SessionScheduled, RefusalCode::AlreadyRequested),
     RequireIfMatch::of('sessionRequestId'),
 ]);
-Route::delete('/sessionRequests/{sessionRequestId}', [WithdrawSessionRequest::class, '__invoke'])->middleware([
+Route::post('/sessionRequests/{sessionRequestId}/withdraw', [WithdrawSessionRequest::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

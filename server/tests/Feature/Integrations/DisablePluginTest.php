@@ -62,7 +62,7 @@ final class DisablePluginTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'state-secret']);
         $body = (string) json_encode(['record' => 'r1', 'id' => 'stranded']);
-        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'state-secret')])->assertStatus(204);
+        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'state-secret')])->assertOk();
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         $fields = (array) json_decode((string) file_get_contents($manifest), true);
         file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '99']));
@@ -129,7 +129,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
         $body = (string) json_encode(['record' => 'r1', 'id' => 'c1']);
-        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'state-secret')])->assertStatus(204);
+        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'state-secret')])->assertOk();
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->authorize($adminId, $plugin->id);
 

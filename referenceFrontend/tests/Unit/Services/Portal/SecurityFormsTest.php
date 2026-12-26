@@ -49,7 +49,7 @@ final class SecurityFormsTest extends TestCase
 
     public function test_the_reauthentication_is_begun_for_the_operation_and_the_person(): void
     {
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => self::REAUTHENTICATION_ID, 'etag' => '"r6c9585590a79e5d96b1b59fed8982388"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['recoveryCode'], 'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => self::REAUTHENTICATION_ID, 'etag' => '"r6c9585590a79e5d96b1b59fed8982388"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['recoveryCode'], 'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
 
         $reauthentication = $this->forms()->begin('setOwnPassword', self::PERSON_ID);
 

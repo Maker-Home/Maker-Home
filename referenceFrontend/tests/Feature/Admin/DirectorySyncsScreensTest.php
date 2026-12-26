@@ -233,11 +233,11 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::CHAT, 200, [...A::list([self::chat('general-talk', 'talk')]), 'unreachable' => []]);
         $this->scriptChoices();
         $this->api->respond('POST', self::CHANNELS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('made', 'talk', ['set' => 'goodStandingOrGrace', 'record' => null]));
         $this->api->respond('POST', self::CHANNELS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0TALK'], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY];
         $new = url('/admin/directory-syncs/new');
 

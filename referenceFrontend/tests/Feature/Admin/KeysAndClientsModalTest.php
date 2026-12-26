@@ -91,7 +91,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->respond('POST', '/api/v1/clients', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->respond('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::CLIENT_SECRET]);
 

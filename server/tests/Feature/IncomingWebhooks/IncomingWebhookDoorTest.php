@@ -57,7 +57,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $card = '424242-first-six-of-'.$this->ids->next()->value;
 
-        $this->signed($plugin, ['record' => 'r', 'id' => 'kept', 'notKept' => $card])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r', 'id' => 'kept', 'notKept' => $card])->assertOk();
 
         $row = $this->rows($plugin)[0];
         $this->assertSame((string) json_encode(['record' => 'r', 'id' => 'kept']), $this->keptBody($row), 'What the receiver keeps of the call is stored in place of its body.');
@@ -143,8 +143,8 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $after = $this->signed($plugin, ['record' => 'contended', 'id' => 'third']);
 
         $blocked->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-        $other->assertStatus(204);
-        $after->assertStatus(204);
+        $other->assertOk();
+        $after->assertOk();
         $this->assertSame([$this->recordKey('free'), $this->recordKey('contended')], array_map(static fn (\stdClass $row): ?string => $row->record_key, $this->rows($plugin)), 'A call that cannot take its record\'s arrival lock is not stored.');
     }
 
@@ -184,7 +184,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->assertInstanceOf(Refusal::class, $change);
         $this->assertSame(RefusalCode::Unavailable, $change->code);
         $this->assertSame(PluginState::InUse, $this->plugin($plugin->name())->state, 'The change of state waited for the lock and made nothing.');
-        $after->assertStatus(204);
+        $after->assertOk();
         $this->assertSame([$this->recordKey('held')], array_map(static fn (\stdClass $row): ?string => $row->record_key, $this->rows($plugin)), 'The call that met the lock is not stored; the one after it is.');
     }
 
@@ -193,7 +193,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver(['webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION, 'headers' => ['x-test-type'], 'resendDays' => 1]]);
         $body = (string) json_encode(['record' => 'r', 'id' => 'type']);
 
-        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET), 'X-Test-Type' => 'refund', 'X-Not-Kept' => 'no'])->assertStatus(204);
+        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET), 'X-Test-Type' => 'refund', 'X-Not-Kept' => 'no'])->assertOk();
         $this->workCalls($plugin->id);
 
         $row = $this->rows($plugin)[0];
@@ -205,11 +205,11 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $this->script->failProcessing($plugin->name(), 'fails');
-        $this->signed($plugin, ['record' => 'done', 'id' => 'done'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'held', 'id' => 'fails'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'done', 'id' => 'done'])->assertOk();
+        $this->signed($plugin, ['record' => 'held', 'id' => 'fails'])->assertOk();
         $this->sendCall($plugin->id, '{"record":"x"}', [ScriptedPlugin::SIGNATURE => 'forged'])->assertStatus(401);
         $this->workCalls($plugin->id);
-        $this->signed($plugin, ['record' => 'later', 'id' => 'waits'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'later', 'id' => 'waits'])->assertOk();
         $this->assertSame(['processed', 'failed', 'refused', 'waiting'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
 
         $this->travel(IncomingWebhookSettings::DEFAULT_KEEP_DAYS - 1)->days();
@@ -229,7 +229,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $call = ['record' => 'replayed', 'id' => 'once', 'senderId' => 'evt-'.$this->ids->next()->value, 'payer' => 'payer-of-the-replayed-call'];
-        $this->signed($plugin, $call)->assertStatus(204);
+        $this->signed($plugin, $call)->assertOk();
         $this->workCalls($plugin->id);
 
         $this->travel(IncomingWebhookSettings::DEFAULT_KEEP_DAYS + 1)->days();
@@ -241,7 +241,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->assertCount(1, $cleared, 'The row of a call that names its sender\'s id outlives the days a call is kept.');
         $this->assertSame([null, null, $call['senderId']], [$cleared[0]->kept_body, $cleared[0]->headers, $cleared[0]->sender_call_id]);
         $this->assertNotNull($cleared[0]->body_cleared_at, 'A cleared call says so.');
-        $again->assertStatus(204);
+        $again->assertOk();
         $this->assertCount(1, $this->rows($plugin), 'The same call posted after the purge is taken as arrived before and not stored again.');
         $this->assertSame(['once'], $this->script->processed[$plugin->name()], 'Nor is it worked again.');
         $row = $this->app->make(IncomingWebhookRows::class)->find((string) $cleared[0]->public_id);
@@ -259,7 +259,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver(['webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION, 'resendDays' => 200]]);
         $senderId = 'evt-'.$this->ids->next()->value;
-        $this->signed($plugin, ['record' => 'resent-late', 'id' => 'late', 'senderId' => $senderId])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'resent-late', 'id' => 'late', 'senderId' => $senderId])->assertOk();
         $this->workCalls($plugin->id);
         $settings = new StaticSettings([IncomingWebhookSettings::KEEP_DAYS => IncomingWebhookSettings::DEFAULT_KEEP_DAYS, IncomingWebhookSettings::SENDER_ID_KEEP_DAYS => 1]);
 

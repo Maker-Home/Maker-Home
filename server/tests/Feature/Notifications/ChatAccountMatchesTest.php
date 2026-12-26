@@ -287,9 +287,9 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->signInAddressChanged($person);
 
         $this->assertSame([], $this->tiesOf($person));
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertStatus(200);
+        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertCreated();
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertStatus(200);
+        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertCreated();
         $this->app->make(ChatAccountService::class)->untieMatch($person, (int) $chat->recordId);
         $this->assertSame([[$chat->recordId, $account, LinkedBy::Hand]], $this->tiesOf($person), 'A tie by hand is no match to untie.');
         $this->assertSame(0, (new UnlinkedChatAccount)->newQuery()->where('person_id', $person->id)->count(), 'A tie by hand clears the mark.');

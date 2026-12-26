@@ -73,7 +73,7 @@ final class InPlaceAnswerTest extends AdminTestCase
     {
         $this->mayAssign();
         $this->api->respond('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"r1b39d99700bffa2cd4ff94c428a8ff30"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'ZqZqZq01', 'etag' => '"r1b39d99700bffa2cd4ff94c428a8ff30"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
 
         $asked = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE);
 

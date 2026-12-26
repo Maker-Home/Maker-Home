@@ -81,7 +81,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
         $this->signedInAdmin();
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->respond('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, [
             'id' => self::REAUTHENTICATION,
             'etag' => '"r6395393e688c3408835d7aea380ff8ac"', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
@@ -103,7 +103,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
             'etag' => '"r25df69435d161f30ef04a98dc15bfcae"',
             'signInAddress' => self::ADDRESS, 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null,
         ]);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, [
             'id' => self::PASSWORD_REAUTHENTICATION,
             'etag' => '"r8564bdd2f43a2fa1920271c74d54a438"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['authenticatorCode', 'recoveryCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),

@@ -127,7 +127,7 @@ final class PermissionDeclarationsTest extends TestCase
 
         $key = $this->app->make(RoutePermission::class)->keyOf('GET', 'api/v1/areas/{areaId}/retirementPreview', 'App\\Http\\Controllers\\Api\\Areas\\PreviewAreaRetirement', PermissionRoute::of(CheckPermission::preview('retireArea')));
 
-        $this->assertSame(Permission::AccessAreaDelete->value, $key, 'A preview is found among the application\'s own routes.');
+        $this->assertSame(Permission::AccessAreaRetire->value, $key, 'A preview is found among the application\'s own routes.');
     }
 
     public function test_the_contract_carries_the_key_whom_it_is_built_in_for_and_what_it_also_asks_and_nothing_where_a_route_declares_none(): void

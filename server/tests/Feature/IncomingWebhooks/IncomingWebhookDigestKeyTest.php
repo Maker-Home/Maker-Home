@@ -33,7 +33,7 @@ final class IncomingWebhookDigestKeyTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $token = 'card_'.$this->ids->next()->value;
         $this->script->failProcessing($plugin->name(), 'before');
-        $this->signed($plugin, ['record' => $token, 'id' => 'before'])->assertStatus(204);
+        $this->signed($plugin, ['record' => $token, 'id' => 'before'])->assertOk();
         $this->workCalls($plugin->id);
         $this->assertSame('failed', $this->rows($plugin)[0]->state);
         $random = $this->app->make(RandomSource::class);

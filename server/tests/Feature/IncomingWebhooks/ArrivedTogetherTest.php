@@ -29,7 +29,7 @@ final class ArrivedTogetherTest extends IncomingWebhooksTestCase
         $headers = [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)];
 
         DB::beginTransaction();
-        $this->sendCall($plugin->id, $body, $headers)->assertStatus(204);
+        $this->sendCall($plugin->id, $body, $headers)->assertOk();
         $process = proc_open([PHP_BINARY, '-r', ConcurrentDoor::command(['pluginId' => $plugin->id->value, 'body' => $body, 'headers' => $headers, 'address' => '2001:db8:2:7::'.bin2hex(random_bytes(2)), 'folders' => $this->folders->root])], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $this->assertSame("ready\n", fgets($pipes[1]), 'The second arrival did not get ready.');
@@ -41,7 +41,7 @@ final class ArrivedTogetherTest extends IncomingWebhooksTestCase
         fclose($pipes[2]);
 
         $this->assertSame(0, proc_close($process), "The second arrival failed: {$errors}");
-        $this->assertSame('204', $status);
+        $this->assertSame('200', $status);
         $this->assertCount(1, $this->rows($plugin));
         $jobs = array_filter(DB::table('jobs')->pluck('payload')->all(), static function (string $payload) use ($plugin): bool {
             $decoded = json_decode($payload, true);

@@ -239,8 +239,8 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->signInAsMember(permissions: self::ONBOARDS);
         $key = str_repeat('a', 32);
         $this->scriptReads([]);
-        $this->api->respond('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
-        $this->api->respond('POST', self::GRANTS, 200, $this->holding('tools', 'Hand tools', 'current'));
+        $this->api->respond('POST', self::GRANTS, 201, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->respond('POST', self::GRANTS, 201, $this->holding('tools', 'Hand tools', 'current'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Toured with the shop lead.', 'idempotencyKey' => $key], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding');
@@ -260,7 +260,7 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([]);
-        $this->api->respond('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->respond('POST', self::GRANTS, 201, $this->holding('orientation', 'Orientation', 'current'));
         $this->api->respond('POST', self::GRANTS, 409, A::refusal('certificationHeld', 'Sam already holds Hand tools.'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
@@ -320,7 +320,7 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([]);
         $this->api->respond('POST', self::GRANTS, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $this->from(self::PAGE)->post(self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('c', 32)])
             ->assertRedirect(self::PAGE);
@@ -336,7 +336,7 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([$this->holding('tools', 'Hand tools', 'current')]);
-        $this->api->respond('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->respond('POST', self::GRANTS, 201, $this->holding('orientation', 'Orientation', 'current'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('laser'), A::id('tools'), A::id('orientation')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent();

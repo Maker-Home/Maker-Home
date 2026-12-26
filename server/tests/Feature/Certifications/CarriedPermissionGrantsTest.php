@@ -64,8 +64,8 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->grant($asHolder, $other, $steward)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->assertSame(0, $this->holdingsOf($friend, $steward), 'Nothing is granted.');
 
-        $this->grant($asRole, $friend, $steward)->assertStatus(200);
-        $this->grant($asAdmin, $this->people->person(), $steward)->assertStatus(200);
+        $this->grant($asRole, $friend, $steward)->assertCreated();
+        $this->grant($asAdmin, $this->people->person(), $steward)->assertCreated();
         $this->assertSame(1, $this->holdingsOf($friend, $steward));
     }
 
@@ -85,8 +85,8 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
 
         $this->grant($as['inside'], $this->people->person(), $steward)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->grant($as['beside'], $this->people->person(), $steward)->assertJsonPath('error.code', 'permissionNotHeld');
-        $this->grant($as['middle'], $this->people->person(), $steward)->assertStatus(200);
-        $this->grant($as['top'], $this->people->person(), $steward)->assertStatus(200);
+        $this->grant($as['middle'], $this->people->person(), $steward)->assertCreated();
+        $this->grant($as['top'], $this->people->person(), $steward)->assertCreated();
     }
 
     public function test_within_a_program_a_role_at_that_program_covers_it_and_one_at_another_program_does_not(): void
@@ -102,7 +102,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
 
         $this->grant($asNoRole, $this->people->person(), $instructors)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->grant($asElsewhere, $this->people->person(), $instructors)->assertJsonPath('error.code', 'permissionNotHeld');
-        $this->grant($asThere, $this->people->person(), $instructors)->assertStatus(200);
+        $this->grant($asThere, $this->people->person(), $instructors)->assertCreated();
     }
 
     public function test_nobody_grants_it_to_themselves_a_system_admin_included(): void
@@ -116,7 +116,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->grant($asRole, $role, $steward)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame(0, $this->holdingsOf($admin, $steward) + $this->holdingsOf($role, $steward));
-        $this->grant($asAdmin, $role, $steward)->assertStatus(200);
+        $this->grant($asAdmin, $role, $steward)->assertCreated();
     }
 
     public function test_a_key_grants_it_where_it_holds_what_it_carries_whatever_its_maker_holds_and_never_to_its_maker(): void
@@ -133,9 +133,9 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
 
         $this->grant(KeysAlone::headers($fewer), $this->people->person(), $steward)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->grant(KeysAlone::headers($byRole), $this->makerOf($byRole), $steward)->assertJsonPath('error.code', 'ownRecord');
-        $this->grant(KeysAlone::headers($byRole), $given, $steward)->assertStatus(200);
+        $this->grant(KeysAlone::headers($byRole), $given, $steward)->assertCreated();
         $this->assertSame(1, $this->holdingsOf($given, $steward));
-        $this->grant(KeysAlone::headers($byCertification), $this->people->person(), $steward)->assertStatus(200);
+        $this->grant(KeysAlone::headers($byCertification), $this->people->person(), $steward)->assertCreated();
     }
 
     public function test_a_key_whose_maker_lost_the_role_or_is_suspended_or_gone_still_grants_it_and_one_short_of_it_never_does(): void
@@ -156,8 +156,8 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
         }
 
-        $this->grant(KeysAlone::headers($leaving), $this->people->person(), $steward)->assertStatus(200);
-        $this->grant(KeysAlone::headers($suspended), $this->people->person(), $steward)->assertStatus(200);
+        $this->grant(KeysAlone::headers($leaving), $this->people->person(), $steward)->assertCreated();
+        $this->grant(KeysAlone::headers($suspended), $this->people->person(), $steward)->assertCreated();
         $this->grant(KeysAlone::headers($short), $this->people->person(), $steward)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->assertTrue($this->app->make(SuspensionRepository::class)->reinstate($this->makerOf($suspended), ActedBy::person($admin)));
 
@@ -169,7 +169,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
                 DB::table('integration_keys')->where('id', $gone->key->id)->update(['made_by_person' => $nobody]);
             });
 
-            $this->grant(KeysAlone::headers($gone), $person, $steward)->assertStatus(200);
+            $this->grant(KeysAlone::headers($gone), $person, $steward)->assertCreated();
             $this->assertSame(1, $this->holdingsOf($person, $steward));
         } finally {
             DB::rollBack();
@@ -185,7 +185,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
 
         $this->grant($this->callers->withPersonalToken($byCertification)['headers'], $this->people->person(), $steward)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->grant($this->callers->withPersonalToken($byRole)['headers'], $byRole, $steward)->assertJsonPath('error.code', 'ownRecord');
-        $this->grant($this->callers->withPersonalToken($byRole)['headers'], $this->people->person(), $steward)->assertStatus(200);
+        $this->grant($this->callers->withPersonalToken($byRole)['headers'], $this->people->person(), $steward)->assertCreated();
     }
 
     public function test_one_that_carries_permissions_and_gives_nothing_now_is_guarded_as_carrying_them_and_refused(): void
@@ -224,7 +224,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->grant(KeysAlone::headers($made), $this->makerOf($made), $steward)->assertJsonPath('error.code', 'ownRecord');
         $this->assertSame([1, 1], [$this->grantsOf($one, $steward), $this->grantsOf($this->makerOf($made), $steward)], 'Neither is renewed.');
 
-        $this->grant($asOne, $other, $steward)->assertStatus(200);
+        $this->grant($asOne, $other, $steward)->assertCreated();
         $this->assertSame(2, $this->grantsOf($other, $steward), 'A holder renews another.');
     }
 
@@ -253,8 +253,8 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         [$granter, $as] = $this->signedIn(self::GRANTING);
         $person = $this->people->person();
 
-        $this->grant($as, $person, $plain)->assertStatus(200);
-        $this->grant($as, $granter, $plain)->assertStatus(200);
+        $this->grant($as, $person, $plain)->assertCreated();
+        $this->grant($as, $granter, $plain)->assertCreated();
 
         $this->assertSame([1, 1], [$this->holdingsOf($person, $plain), $this->holdingsOf($granter, $plain)], 'Nor is granting it to oneself guarded.');
     }
@@ -272,9 +272,9 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $revocation->assertStatus(200)->assertJsonPath('state', 'revoked');
         $this->grant($as, $revoked, $steward)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->travel(self::VALIDITY_DAYS - self::RENEWAL_OPENS_DAYS + 2)->days();
-        $this->grant($as, $due, $steward)->assertStatus(200);
+        $this->grant($as, $due, $steward)->assertCreated();
         $this->travel(self::RENEWAL_OPENS_DAYS + 3)->days();
-        $this->grant($as, $expired, $steward)->assertStatus(200);
+        $this->grant($as, $expired, $steward)->assertCreated();
         $this->travel(self::RENEWABLE_DAYS + 3)->days();
         $this->grant($as, $lapsed, $steward)->assertJsonPath('error.code', 'permissionNotHeld');
 

@@ -121,4 +121,5 @@ Route::post('/people/{personId}/certificationHoldings', [GrantCertification::cla
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RequirementsNotMet, RefusalCode::CertificationHeld, RefusalCode::RenewalMethodNotAllowed, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
+    SetResponseStatus::using(201),
 ]);

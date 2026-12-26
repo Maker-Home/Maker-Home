@@ -58,7 +58,7 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
 
     public function test_the_certifications_report_gives_the_rows_the_list_gives_under_each_filter(): void
     {
-        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
+        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit]);
         $word = $this->word();
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Bench room '.$word], $keeper)->assertStatus(201)->json('id');
         $required = $this->certification($keeper, ['name' => "Alpha {$word}", 'areaId' => $area, 'validityDays' => 365]);
@@ -158,7 +158,7 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
 
     public function test_a_steward_of_one_area_and_a_member_may_not_run_them(): void
     {
-        [, $keeper] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
+        [, $keeper] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit]);
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Bench room '.$this->word()], $keeper)->assertStatus(201)->json('id');
         $steward = $this->steward($area);
         $holder = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();

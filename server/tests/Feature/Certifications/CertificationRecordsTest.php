@@ -41,7 +41,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers']);
-        $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $id)->assertCreated();
         $certification = $this->stored(Certification::class)->where('public_id', $id)->sole();
 
         $this->expectException(UniqueConstraintViolationException::class);
@@ -57,12 +57,12 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $only = $this->certification($admin['headers']);
         $kept = $this->people->person();
         $merged = $this->people->withSignIn();
-        $keptsOld = (string) $this->grant($admin['headers'], $kept, $short)->assertStatus(200)->json('id');
+        $keptsOld = (string) $this->grant($admin['headers'], $kept, $short)->assertCreated()->json('id');
         $this->travel(10)->days();
         // The person merged is an admin who granted their own holdings, so the grants name them too.
         $mergedAdmin = $this->keeper($merged);
-        $mergedsNew = (string) $this->grant($mergedAdmin['headers'], $merged, $short)->assertStatus(200)->json('id');
-        $mergedsOnly = (string) $this->grant($mergedAdmin['headers'], $merged, $only)->assertStatus(200)->json('id');
+        $mergedsNew = (string) $this->grant($mergedAdmin['headers'], $merged, $short)->assertCreated()->json('id');
+        $mergedsOnly = (string) $this->grant($mergedAdmin['headers'], $merged, $only)->assertCreated()->json('id');
         $this->assertSame(2, $this->stored(CertificationGrant::class)->where('granted_by_person_id', $merged->id)->count());
 
         $result = $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged);
@@ -84,10 +84,10 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 5, 'renewableDaysAfterExpiry' => 5]);
         $kept = $this->people->person();
         $merged = $this->people->person();
-        $older = (string) $this->grant($admin['headers'], $kept, $id)->assertStatus(200)->json('id');
+        $older = (string) $this->grant($admin['headers'], $kept, $id)->assertCreated()->json('id');
         $this->travel(10)->days();
         $admin = $this->keeper();
-        $this->grant($admin['headers'], $merged, $id)->assertStatus(200);
+        $this->grant($admin['headers'], $merged, $id)->assertCreated();
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonMerge, Permission::MembersPersonView]);
 
         $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merge', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, ['MH-Integration-Key' => $made->text->text()]))->assertStatus(200);
@@ -102,10 +102,10 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewalMethods' => ['grant']]);
-        $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $first = $this->grant($admin['headers'], $person, $id)->assertCreated();
         $this->travel(25)->days();
         $admin = $this->keeper();
-        $renewal = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $renewal = $this->grant($admin['headers'], $person, $id)->assertCreated();
         $this->travel(1)->days();
         $admin = $this->keeper();
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$first->json('id').'/revoke', ['reason' => 'Revoked for the activity.'], $admin['headers'])->assertStatus(200);
@@ -128,7 +128,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $person = $this->people->person();
         $ids = [$this->certification($admin['headers']), $this->certification($admin['headers'])];
         $this->travelTo(now()->startOfSecond()->addMicroseconds(250000));
-        $grants = array_map(fn (string $id): string => (string) $this->grant($admin['headers'], $person, $id)->assertStatus(200)->json('lastGrant.id'), $ids);
+        $grants = array_map(fn (string $id): string => (string) $this->grant($admin['headers'], $person, $id)->assertCreated()->json('lastGrant.id'), $ids);
         usort($grants, static fn (string $one, string $other): int => strcmp($other, $one));
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
 
@@ -146,8 +146,8 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $person = $this->people->person();
         $name = CertificationSamples::CERTIFICATIONS['laserCutter'][0].' '.$this->ids->next()->value;
         $id = $this->certification($admin['headers'], ['name' => $name, 'validityDays' => 180]);
-        $holding = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
-        $forever = $this->grant($admin['headers'], $person, $this->certification($admin['headers']))->assertStatus(200);
+        $holding = $this->grant($admin['headers'], $person, $id)->assertCreated();
+        $forever = $this->grant($admin['headers'], $person, $this->certification($admin['headers']))->assertCreated();
         $catalogue = $this->app->make(NotificationCatalogue::class);
         $receivers = $this->app->make(HolderOfCertificationHook::class);
 

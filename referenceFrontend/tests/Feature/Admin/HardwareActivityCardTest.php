@@ -108,7 +108,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
         $this->api->fallback('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/accessRecords', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 

@@ -230,7 +230,7 @@ final class ClosureScreensTest extends SessionsScreenTestCase
      */
     private function scriptReauthentication(): void
     {
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAga', 'etag' => '"rf91b3229d6a379be7ae68c9fc4d5ee32"', 'action' => 'Declare a closure.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'AgainAga', 'etag' => '"rf91b3229d6a379be7ae68c9fc4d5ee32"', 'action' => 'Declare a closure.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/AgainAga/answers', 204);
     }
 

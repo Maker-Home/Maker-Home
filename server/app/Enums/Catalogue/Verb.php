@@ -191,6 +191,8 @@ enum Verb: string
 
     case Withdraw = 'withdraw';
 
+    case Retire = 'retire';
+
     case Review = 'review';
 
     /**

@@ -69,7 +69,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_an_areas_form_has_no_session(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
 
         $this->get('/admin/areas/new')->assertOk()->assertDontSee('Time limit')->assertDontSee('name="sessionMode"', false);
@@ -133,7 +133,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
         $this->api->respond('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ToolSessions::PART);
 

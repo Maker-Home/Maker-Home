@@ -60,7 +60,7 @@ final class AreaRequirementListTest extends AreasTestCase
     {
         $admin = $this->manager();
         $id = $this->area($admin['headers']);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$id.'?moveTo='.$this->area($admin['headers']), headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$id.'/retire', ['moveTo' => $this->area($admin['headers'])], headers: $admin['headers'])->assertStatus(200);
 
         $this->set($admin['headers'], $id, [['type' => 'identityCheck']])
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -176,7 +176,7 @@ final class AreaRequirementListTest extends AreasTestCase
         $this->assertSame("You can't turn off signing while {$name} requires it. Take it off that area's requirements first.", $clear->message);
 
         $this->set($admin['headers'], $byRemoval, [])->assertStatus(200);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$byRetiring.'?moveTo='.$this->area($admin['headers']), headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$byRetiring.'/retire', ['moveTo' => $this->area($admin['headers'])], headers: $admin['headers'])->assertStatus(200);
 
         foreach ([$removed, $retiredWith] as $agreement) {
             $this->assertInstanceOf(Document::class, $documents->clearSigning($agreement, null));

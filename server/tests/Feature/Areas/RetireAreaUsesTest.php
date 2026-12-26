@@ -173,7 +173,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->assertSame($this->key($shop), $this->firstAreaKey($moved));
         $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
 
-        $this->retire($admin['headers'], $shop, $target, '&allowDoubleBooking=true')->assertStatus(200);
+        $this->retire($admin['headers'], $shop, $target, allowDoubleBooking: true)->assertStatus(200);
         $this->assertSame($this->key($target), $this->firstAreaKey($moved), 'Saved anyway, the double booking stands.');
         $this->assertSame($rowsBefore, $this->stored(AreaAgeLine::class)->where('area_id', $this->key($target))->orderBy('id')->get(['id', 'line', 'updated_at'])->toArray(), 'The taker is as strict: no line is written.');
     }
@@ -181,7 +181,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
     public function test_each_type_asks_the_permission_its_own_move_asks_and_nothing_moves_without_it(): void
     {
         $admin = $this->everything();
-        $access = ['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit'];
+        $access = ['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit'];
         $cases = [
             'events.session.edit' => [fn (string $area): Session => $this->event($area, $this->now->addDays(3)), $access],
             'events.program.edit' => [fn (string $area): Program => $this->programOpening([$area => null]), $access],
@@ -314,7 +314,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $certification = $this->certification($admin['headers'], ['areaId' => $shop]);
         $this->callOperationFromRead('PUT', '/api/v1/certifications/'.$certification.'/permissions', ['permissions' => [Permission::AccessAreaView->value, Permission::AccessToolView->value], 'within' => 'area'], $admin['headers'])->assertStatus(200);
         $holder = $this->callers->signedIn();
-        $this->grant($admin['headers'], $holder['person'], $certification)->assertStatus(200);
+        $this->grant($admin['headers'], $holder['person'], $certification)->assertCreated();
         $this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $holder['headers'])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/areas/'.$target, headers: $holder['headers'])->assertStatus(403);
 
@@ -494,12 +494,12 @@ final class RetireAreaUsesTest extends CertificationsTestCase
      * @param  array<string, string>  $as  The caller's headers.
      * @param  string  $areaId  The area.
      * @param  ?string  $moveTo  The area that takes what uses it; null for none.
-     * @param  string  $more  More of the query, from its ampersand.
+     * @param  bool  $allowDoubleBooking  Whether a double booking at the area that takes a session is saved.
      * @return TestResponse<Response>
      */
-    private function retire(array $as, string $areaId, ?string $moveTo = null, string $more = ''): TestResponse
+    private function retire(array $as, string $areaId, ?string $moveTo = null, bool $allowDoubleBooking = false): TestResponse
     {
-        return $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId.($moveTo === null ? '' : '?moveTo='.$moveTo.$more), headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/areas/'.$areaId.'/retire', [...($moveTo === null ? [] : ['moveTo' => $moveTo]), ...($allowDoubleBooking ? ['allowDoubleBooking' => true] : [])], headers: $as);
     }
 
     /**

@@ -193,7 +193,7 @@ abstract class IntegrationScreenTestCase extends TestCase
      */
     protected function reauthenticationAddressAnswered(): void
     {
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, [
             'id' => self::REAUTHENTICATION_ID,
             'etag' => '"r3f8b55518e0bd8f4ad1bf1e57d5de2fc"',
             'action' => 'Change a plugin.',

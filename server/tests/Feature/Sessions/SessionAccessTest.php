@@ -68,7 +68,7 @@ final class SessionAccessTest extends SessionsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        [, $this->builder] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit]);
+        [, $this->builder] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit]);
     }
 
     /**
@@ -160,7 +160,7 @@ final class SessionAccessTest extends SessionsTestCase
         $unseen = $this->area('Unseen');
         $unseenTool = $this->tool('Unseen tool', $unseen);
         $retired = $this->area('Retired');
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, null, $this->builder)->assertSuccessful();
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$retired.'/retire', [], $this->builder)->assertSuccessful();
         [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->seeOnly($admin, $seen);
         $path = '/api/v1/sessions/'.$session->public_id;

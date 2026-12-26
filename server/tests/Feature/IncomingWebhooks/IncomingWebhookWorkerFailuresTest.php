@@ -43,9 +43,9 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         $large = (string) json_encode(['record' => 'r1', 'id' => 'unreached', 'unsigned' => true, 'padding' => str_repeat('x', self::LARGE_PADDING)]);
-        $this->sendCall($plugin->id, $large)->assertStatus(204);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r1', 'id' => 'second', 'unsigned' => true]))->assertStatus(204);
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'genuine'])->assertStatus(204);
+        $this->sendCall($plugin->id, $large)->assertOk();
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r1', 'id' => 'second', 'unsigned' => true]))->assertOk();
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'genuine'])->assertOk();
 
         $this->assertSame(3, $this->workDueCalls($plugin), 'The door pushed a job for each call, and each is worked.');
         $this->assertSame([1, 1], [(int) $this->rows($plugin)[0]->ask_tries, (int) $this->rows($plugin)[0]->attempts], 'Only the first job asked: the jobs after it found the call not yet due and asked nothing.');
@@ -88,7 +88,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         foreach (['a', 'b'] as $record) {
-            $this->sendCall($plugin->id, (string) json_encode(['record' => $record, 'id' => $record, 'unsigned' => true]))->assertStatus(204);
+            $this->sendCall($plugin->id, (string) json_encode(['record' => $record, 'id' => $record, 'unsigned' => true]))->assertOk();
         }
 
         $this->askUntilTried($plugin, IncomingWebhookWorker::ASK_BACK_TRIES);
@@ -99,7 +99,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->askUntilTried($plugin, 6);
         $this->assertSame(['a', 'b'], $this->script->processed[$plugin->name()]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'c', 'id' => 'c', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'c', 'id' => 'c', 'unsigned' => true]))->assertOk();
         $this->askUntilTried($plugin, IncomingWebhookWorker::ASK_BACK_TRIES);
 
         $this->assertCount(2, $this->waitingErrors($log), 'Once no call waits so, the next outage raises its own error.');
@@ -111,7 +111,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         $large = (string) json_encode(['record' => 'r6', 'id' => 'outage', 'unsigned' => true, 'padding' => str_repeat('x', self::LARGE_PADDING)]);
-        $this->sendCall($plugin->id, $large)->assertStatus(204);
+        $this->sendCall($plugin->id, $large)->assertOk();
         $this->askUntilTried($plugin, IncomingWebhookWorker::ASK_BACK_TRIES);
         $row = $this->rows($plugin)[0];
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookView]);
@@ -140,7 +140,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $stale = new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class));
         $stale->found();
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r2', 'id' => 'new'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r2', 'id' => 'new'])->assertOk();
         $this->swap(PluginFolders::class, $stale);
         $this->app->forgetInstance(PluginRegistry::class);
 
@@ -162,7 +162,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     public function test_calls_wait_while_their_plugin_does_not_fit_and_go_on_once_it_fits_and_an_admin_gives_it_its_state(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r3', 'id' => 'waited'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r3', 'id' => 'waited'])->assertOk();
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         $fitting = (string) file_get_contents($manifest);
         file_put_contents($manifest, (string) json_encode([...(array) json_decode($fitting, true), 'contractVersion' => '99']));
@@ -184,7 +184,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         for ($call = 1; $call <= IncomingWebhookWorker::MAX_CALLS_PER_JOB + 1; $call++) {
-            $this->signed($plugin, ['record' => 'long', 'id' => "c{$call}"])->assertStatus(204);
+            $this->signed($plugin, ['record' => 'long', 'id' => "c{$call}"])->assertOk();
         }
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         $this->pushJob($plugin->id->value, 'long');
@@ -211,10 +211,10 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
-        $this->signed($plugin, ['record' => 'proven', 'id' => 'p'])->assertStatus(204);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'unproven', 'id' => 'u', 'unsigned' => true]))->assertStatus(204);
-        $this->signed($plugin, ['record' => 'untouched', 'id' => 't'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'another', 'id' => 'a'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'proven', 'id' => 'p'])->assertOk();
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'unproven', 'id' => 'u', 'unsigned' => true]))->assertOk();
+        $this->signed($plugin, ['record' => 'untouched', 'id' => 't'])->assertOk();
+        $this->signed($plugin, ['record' => 'another', 'id' => 'a'])->assertOk();
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         $rows = $this->app->make(IncomingWebhookRows::class);
         $began = [];
@@ -244,7 +244,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $this->freezeSecond();
-        $this->signed($plugin, ['record' => 'busy', 'id' => 'waits'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'busy', 'id' => 'waits'])->assertOk();
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         config(['database.connections.otherWorker' => config('database.connections.'.config('database.default'))]);
         $otherWorker = DB::connection('otherWorker');
@@ -264,8 +264,8 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $this->script->misbehave($plugin->name(), 'process', 'throw');
-        $this->signed($plugin, ['record' => 'r4', 'id' => 'throws'])->assertStatus(204);
-        $this->signed($plugin, ['record' => 'r4', 'id' => 'held'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r4', 'id' => 'throws'])->assertOk();
+        $this->signed($plugin, ['record' => 'r4', 'id' => 'held'])->assertOk();
 
         $this->workCalls($plugin->id);
 

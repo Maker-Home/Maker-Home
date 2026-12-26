@@ -307,7 +307,7 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
      */
     private function admin(): array
     {
-        return $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::MembersPlanView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessAreaView]);
+        return $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::MembersPlanView, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit, Permission::AccessAreaView]);
     }
 
     /**

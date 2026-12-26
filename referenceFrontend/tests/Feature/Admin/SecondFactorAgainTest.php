@@ -30,7 +30,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
         $this->api->respond('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE)->assertRedirect('/admin/roles/new');
@@ -68,7 +68,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
         $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE);
@@ -90,7 +90,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
@@ -180,7 +180,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication(['password']));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication(['password']));
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));

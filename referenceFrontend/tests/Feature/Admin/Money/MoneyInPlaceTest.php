@@ -66,7 +66,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $page = self::HERE.'/admin/payments/'.A::id('payment');
         $path = '/api/v1/payments/'.A::id('payment').'/releaseCredit';
         $this->api->respond('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000)]));
 
         $this->call('POST', $page.'/credit-release', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowPayment::ACTS, $page))

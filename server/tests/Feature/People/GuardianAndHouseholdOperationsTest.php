@@ -25,8 +25,8 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $add = '/api/v1/people/'.$minor->public_id.'/guardians';
         $guardianships = $this->app->make(GuardianshipRepository::class);
 
-        $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertStatus(204);
-        $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertStatus(204);
+        $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertCreated();
+        $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertCreated();
         $this->assertSame([$guardian->id], array_map(static fn (Person $one): int => $one->id, $guardianships->getGuardians($minor)));
 
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);

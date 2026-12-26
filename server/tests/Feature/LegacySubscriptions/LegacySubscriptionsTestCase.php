@@ -93,7 +93,7 @@ abstract class LegacySubscriptionsTestCase extends BillingTestCase
         $body = FakePaymentPlugin::subscriptionCallBody($callId ?? 'call-'.$this->ids->next()->value, $report);
         $server = $this->transformHeadersToServerVars(FakeWebhookReceiver::signatureHeaders(self::CALL_SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp()));
         $server['CONTENT_TYPE'] = 'application/json';
-        $this->call('POST', '/api/v1/plugins/'.$this->plugin->id->value.'/incomingWebhooks', [], [], [], $server, $body)->assertStatus(204);
+        $this->call('POST', '/api/v1/plugins/'.$this->plugin->id->value.'/incomingWebhooks', [], [], [], $server, $body)->assertOk();
         $this->workCalls();
     }
 

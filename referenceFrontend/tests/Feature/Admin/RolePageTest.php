@@ -160,7 +160,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
         $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         // The review is drawn at the page's own address, so that is the Referer its Save is sent with.
         $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.session.publish'], 'reviewed' => '1']))->assertRedirect(self::page());

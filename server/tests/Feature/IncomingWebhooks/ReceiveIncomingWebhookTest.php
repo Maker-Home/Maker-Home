@@ -43,7 +43,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
         $response = $this->signed($plugin, ['record' => 'subscription-1', 'id' => 'call-1']);
 
-        $response->assertStatus(204)->assertContent('');
+        $response->assertOk()->assertContent('');
         $rows = $this->rows($plugin);
         $this->assertCount(1, $rows);
         $this->assertSame(['waiting', true, $this->recordKey('subscription-1'), 0, null], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key, (int) $rows[0]->attempts, $rows[0]->last_error]);
@@ -59,7 +59,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $token = 'card_'.$this->ids->next()->value;
 
-        $this->signed($plugin, ['record' => $token, 'id' => 'about-a-card'])->assertStatus(204);
+        $this->signed($plugin, ['record' => $token, 'id' => 'about-a-card'])->assertOk();
 
         $row = $this->rows($plugin)[0];
         $this->assertSame($this->recordKey($token), $row->record_key);
@@ -86,12 +86,12 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $unnamedAgain = $this->signed($plugin, ['record' => 'subscription-9', 'id' => 'call-11']);
 
         foreach ([$first, $again, $another, $unnamed, $unnamedAgain] as $response) {
-            $response->assertStatus(204);
+            $response->assertOk();
         }
         $this->assertSame(['Ev0123ABCDEF', 'Ev0123ABCDEG', null, null], array_column($this->rows($plugin), 'sender_call_id'), 'The second arrival is not stored; a call whose sender names no id is stored each time, as before.');
         $this->assertCount(4, $this->jobsOf($plugin->id->value), 'Nothing is pushed for the second arrival.');
         $other = $this->receiver();
-        $this->signed($other, $call)->assertStatus(204);
+        $this->signed($other, $call)->assertOk();
         $this->assertCount(1, $this->rows($other), 'A sender\'s id is unique for its plugin only.');
     }
 
@@ -102,8 +102,8 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $call = ['record' => 'subscription-8', 'id' => 'call-8', 'senderId' => 'Ev0123PENDING'];
 
-        $this->signed($plugin, $call)->assertStatus(204);
-        $this->signed($plugin, $call)->assertStatus(204);
+        $this->signed($plugin, $call)->assertOk();
+        $this->signed($plugin, $call)->assertOk();
 
         $this->assertSame([null, null], array_column($this->rows($plugin), 'sender_call_id'), 'No id is written and none is looked for, so both arrivals are stored as before the column.');
         $this->assertCount(2, $this->jobsOf($plugin->id->value));
@@ -185,7 +185,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
             KeyOnlyCallerIdentifier::KEY_HEADER => 'mhk_not-a-key-of-this-api',
         ]);
 
-        $response->assertStatus(204);
+        $response->assertOk();
         $this->assertSame(['waiting', true], [$this->rows($plugin)[0]->state, (bool) $this->rows($plugin)[0]->proven]);
         $this->assertSame(0, DB::table('security_events')->where('subject', IpAddress::parse($address)?->countedAs())->count());
     }
@@ -225,7 +225,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $genuine = $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)]);
         $limited = $this->sendCall($plugin->id, '{"record":"counted"}');
 
-        $genuine->assertStatus(204);
+        $genuine->assertOk();
         $limited->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertSame('45', $limited->headers->get('Retry-After'), 'The wait is the seconds to the end of the minute.');
         $subject = IpAddress::parse($address)?->countedAs();
@@ -280,7 +280,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $signed = $this->signed($plugin, ['record' => 'subscription', 'id' => 'confirm', 'askBack' => true]);
         $unsigned = $this->sendCall($plugin->id, (string) json_encode(['record' => 'subscription', 'id' => 'bare', 'unsigned' => true]));
 
-        $signed->assertStatus(204);
+        $signed->assertOk();
         $unsigned->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $stored = array_values(array_filter($this->rows($plugin), static fn (\stdClass $row): bool => $row->state === 'waiting'));
         $this->assertSame([[$this->recordKey('subscription'), false]], array_map(static fn (\stdClass $row): array => [$row->record_key, (bool) $row->proven], $stored), 'The signed call waits to be asked back; the unsigned one leaves no row.');
@@ -293,7 +293,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $address = '2001:db8:2:'.bin2hex(random_bytes(2)).'::b';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         for ($call = 1; $call <= self::failures(); $call++) {
-            $this->sendCall($plugin->id, (string) json_encode(['record' => "r{$call}", 'id' => "c{$call}", 'unsigned' => true]))->assertStatus(204);
+            $this->sendCall($plugin->id, (string) json_encode(['record' => "r{$call}", 'id' => "c{$call}", 'unsigned' => true]))->assertOk();
         }
 
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'past', 'id' => 'past', 'unsigned' => true]))->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
@@ -301,7 +301,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
 
         $this->assertCount(self::failures(), $this->script->processed[$plugin->name()]);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'after', 'id' => 'after', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'after', 'id' => 'after', 'unsigned' => true]))->assertOk();
     }
 
     public function test_an_unsigned_call_to_be_asked_back_is_held_to_its_own_size_and_a_signed_one_to_the_door_s(): void
@@ -313,7 +313,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $signed = $this->signed($plugin, ['record' => 'big', 'id' => 's', 'askBack' => true, 'padding' => $padding]);
 
         $unsigned->assertStatus(413)->assertJsonPath('error.code', 'requestTooLarge');
-        $signed->assertStatus(204);
+        $signed->assertOk();
         $this->assertSame([[$this->recordKey('big'), false, 's']], array_map(fn (\stdClass $row): array => [$row->record_key, (bool) $row->proven, json_decode((string) $this->keptBody($row), true)['id'] ?? null], $this->rows($plugin)), 'Only the signed one is stored.');
     }
 
@@ -327,17 +327,17 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $settings->set(IncomingWebhookSettings::UNPROVEN_WAITING_MAX, 2);
         $this->swap(SettingsReader::class, $settings);
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'one', 'unsigned' => true]))->assertStatus(204);
-        $this->signed($plugin, ['record' => 'w', 'id' => 'two', 'askBack' => true])->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'one', 'unsigned' => true]))->assertOk();
+        $this->signed($plugin, ['record' => 'w', 'id' => 'two', 'askBack' => true])->assertOk();
 
         $third = $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'three', 'unsigned' => true]));
         $proven = $this->signed($plugin, ['record' => 'w', 'id' => 'proven']);
 
         $third->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-        $proven->assertStatus(204);
+        $proven->assertOk();
         $this->assertSame(['one', 'two', 'proven'], array_map(fn (\stdClass $row): ?string => json_decode((string) $this->keptBody($row), true)['id'] ?? null, $this->rows($plugin)), 'A proven call is stored whatever waits unproven.');
         $this->workCalls($plugin->id);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'three', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'three', 'unsigned' => true]))->assertOk();
     }
 
     public function test_a_plugin_that_is_off_receives_no_calls_or_does_not_fit_has_no_address(): void
@@ -369,7 +369,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $marker = 'payer-address-'.$this->ids->next()->value;
         $body = '{"record":"r3","id":"c3","payer":"'.$marker.'"}  ';
 
-        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)], 'text/plain')->assertStatus(204);
+        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)], 'text/plain')->assertOk();
         $this->workCalls($plugin->id);
 
         $rows = $this->rows($plugin);
@@ -398,7 +398,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
 
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r5', 'id' => 'c5', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r5', 'id' => 'c5', 'unsigned' => true]))->assertOk();
 
         $rows = $this->rows($plugin);
         $this->assertSame(['waiting', false, $this->recordKey('r5')], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key]);

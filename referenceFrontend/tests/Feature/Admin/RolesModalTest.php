@@ -114,7 +114,7 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
         $this->api->respond('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
 
@@ -183,7 +183,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $path = '/api/v1/people/'.$personId.'/roleGrants';
         $this->api->respond('POST', $path, 201, A::roleGrant('holding', 'sam', 'Sample Holder', 'front', 'Employee'));
         $this->api->respond('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
         $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);

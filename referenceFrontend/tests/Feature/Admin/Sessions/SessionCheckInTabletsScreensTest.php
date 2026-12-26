@@ -86,7 +86,7 @@ final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->fallback('POST', self::TABLETS, 200, self::tablet('free', 'Front door tablet', pointedHere: true));
+        $this->api->fallback('POST', self::TABLETS, 201, self::tablet('free', 'Front door tablet', pointedHere: true));
         $this->api->respond('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', pointedHere: true)], 'nextCursor' => null, 'previousCursor' => null]);
 
         $this->call('PUT', self::PAGE.'/check-in-tablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))

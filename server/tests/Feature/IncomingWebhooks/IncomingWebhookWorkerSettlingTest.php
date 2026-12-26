@@ -37,7 +37,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $body = (string) json_encode(['record' => 'r1', 'id' => 'genuine-notice', 'unsigned' => true]);
-        $this->sendCall($plugin->id, $body)->assertStatus(204);
+        $this->sendCall($plugin->id, $body)->assertOk();
         $address = (string) DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->value('caller_address');
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         $fields = (array) json_decode((string) file_get_contents($manifest), true);
@@ -59,7 +59,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'pushed', 'id' => 'p', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'pushed', 'id' => 'p', 'unsigned' => true]))->assertOk();
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         $failing = $this->createStub(Dispatcher::class);
         $failing->method('dispatch')->willThrowException(new \RuntimeException('The job queue could not take the job.'));
@@ -83,7 +83,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $keepDays = IncomingWebhookSettings::DEFAULT_KEEP_DAYS;
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r2', 'id' => 'forged-long-ago', 'unsigned' => true, 'genuine' => false]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r2', 'id' => 'forged-long-ago', 'unsigned' => true, 'genuine' => false]))->assertOk();
         $this->workDueCalls($plugin);
         $this->travel($keepDays + 10)->days();
         $this->script->misbehave($plugin->name(), 'askBack', 'none');
@@ -105,7 +105,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $rows = $this->app->make(IncomingWebhookRows::class, ['keyring' => $lost]);
         $call = (string) json_encode(['record' => 'r3', 'id' => 'unreadable']);
         $stored = $rows->store((int) $plugin->recordId, $this->recordKey('r3'), new IncomingWebhook($call, 'application/json', [], CarbonImmutable::now()->toDateTimeImmutable()), $call, true, [], 'test');
-        $this->signed($plugin, ['record' => 'r3', 'id' => 'held'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r3', 'id' => 'held'])->assertOk();
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView, Permission::SystemIncomingWebhookReplay]);
         $this->permissions->authorize($adminId, $stored->publicId);
 
@@ -127,7 +127,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r4', 'id' => 'worked', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r4', 'id' => 'worked', 'unsigned' => true]))->assertOk();
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         $throwing = $this->createStub(FailureLimit::class);
         $throwing->method('decrementUnproven')->willThrowException(new \RuntimeException('The count could not be taken back.'));
@@ -178,7 +178,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
 
         $this->assertSame('processed', $this->rows($plugin)[0]->state);
         $this->assertFalse((bool) DB::table('incoming_webhooks')->where('public_id', $retried)->value('counted'), 'Its mark is cleared all the same.');
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'last-below', 'id' => 'last-below', 'unsigned' => true]))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'last-below', 'id' => 'last-below', 'unsigned' => true]))->assertOk();
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'past', 'id' => 'past', 'unsigned' => true]))->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
@@ -207,7 +207,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $this->travelTo(now()->startOfHour()->addMinutes(10));
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
-        $this->sendCall($plugin->id, (string) json_encode($call))->assertStatus(204);
+        $this->sendCall($plugin->id, (string) json_encode($call))->assertOk();
         $this->workDueCalls($plugin);
         $this->assertSame(1, (int) $this->rows($plugin)[0]->ask_tries);
         $this->travel(IncomingWebhookWorker::ASK_BACK_DELAYS_SECONDS[0] + 1)->seconds();
@@ -225,7 +225,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
     private function sendUnsigned(InstalledPlugin $plugin, int $calls): void
     {
         for ($call = 1; $call <= $calls; $call++) {
-            $this->sendCall($plugin->id, (string) json_encode(['record' => "other{$call}", 'id' => "other{$call}", 'unsigned' => true]))->assertStatus(204);
+            $this->sendCall($plugin->id, (string) json_encode(['record' => "other{$call}", 'id' => "other{$call}", 'unsigned' => true]))->assertOk();
         }
     }
 

@@ -145,8 +145,8 @@ final class AgeLinesTest extends AreasTestCase
         $admin = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $area);
-        $blind = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
-        $reader = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.area.view'])['key']);
+        $blind = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.retire', 'access.area.edit'])['key']);
+        $reader = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.area.view'])['key']);
         $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $otherTag = (string) $this->withTagOf('/api/v1/areas/'.$this->area($admin['headers']), $admin['headers'])['If-Match'];
 
@@ -203,7 +203,7 @@ final class AgeLinesTest extends AreasTestCase
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$area, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$area.'/retire', [], headers: $admin['headers'])->assertStatus(200);
 
         $this->setLines($admin['headers'], 'tools/'.$tool, [['fromAge' => 0, 'line' => 'notAtAll']])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->setLines($admin['headers'], 'areas/'.$area, [['fromAge' => 0, 'line' => 'notAtAll']])->assertStatus(404)->assertJsonPath('error.code', 'notFound');

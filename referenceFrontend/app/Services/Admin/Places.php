@@ -21,6 +21,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\PermissionHolderList;
 use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
+use App\ApiClient\RetireAreaRequest;
 use App\ApiClient\SetAreaAgeLinesRequest;
 use App\ApiClient\SetAreaAgeLinesRequestAgeLines;
 use App\ApiClient\SetToolAgeLinesRequest;
@@ -296,7 +297,7 @@ final readonly class Places
      */
     public function retirePlace(HardwareLocationType $type, string $id, string $etag, ?string $moveTo = null, bool $allowDoubleBooking = false): PlaceShown|Refusal
     {
-        return self::getResult($type === HardwareLocationType::Tool ? $this->api->retireTool($id, $etag) : $this->api->retireArea($id, $etag, $moveTo, $allowDoubleBooking ? true : null));
+        return self::getResult($type === HardwareLocationType::Tool ? $this->api->retireTool($id, $etag) : $this->api->retireArea($id, new RetireAreaRequest($moveTo ?? Omitted::Field, $allowDoubleBooking ? true : Omitted::Field), $etag));
     }
 
     /**

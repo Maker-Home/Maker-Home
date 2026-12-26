@@ -245,7 +245,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->script(self::certification());
         $page = '/admin/certifications/'.self::id();
         $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
         $state = session(Reauthentications::DIALOG_KEY)['state'] ?? null;
@@ -545,7 +545,7 @@ final class CertificationPageTest extends AdminScreenTestCase
     {
         $this->api->respond($method, $apiPath, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond($method, $apiPath, $status, $success);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from($from)->call($formMethod, $action, $input)->assertRedirect($from);

@@ -5823,7 +5823,7 @@ final class ApiPool
     /**
      * Read what retiring an area would move.
      *
-     * `GET /api/v1/areas/{areaId}/retirementPreview`, permission access.area.delete.
+     * `GET /api/v1/areas/{areaId}/retirementPreview`, permission access.area.retire.
      *
      * @param  string  $areaId  The area's id.
      * @return PendingCall<AreaRetirementPreview>

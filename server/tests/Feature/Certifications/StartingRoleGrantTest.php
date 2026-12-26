@@ -34,7 +34,7 @@ final class StartingRoleGrantTest extends CertificationsTestCase
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->reauthentications->given = true;
 
-        $this->grant($holder['headers'], $person, $id)->assertStatus(200)->assertJsonPath('certification.id', $id)->assertJsonPath('lastGrant.grantedBy.id', $holder['person']->public_id);
+        $this->grant($holder['headers'], $person, $id)->assertCreated()->assertJsonPath('certification.id', $id)->assertJsonPath('lastGrant.grantedBy.id', $holder['person']->public_id);
     }
 
     public function test_a_membership_holder_is_refused_a_certification_whose_requirements_a_person_does_not_meet(): void
@@ -48,7 +48,7 @@ final class StartingRoleGrantTest extends CertificationsTestCase
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
         $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, ActedBy::person($keeper['person'])));
-        $this->grant($holder['headers'], $person, $id)->assertStatus(200);
+        $this->grant($holder['headers'], $person, $id)->assertCreated();
     }
 
     public function test_an_employee_holder_is_refused_the_grant(): void

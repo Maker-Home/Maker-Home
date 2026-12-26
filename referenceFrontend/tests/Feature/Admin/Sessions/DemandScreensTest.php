@@ -45,7 +45,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
 
     /** Every permission the pages ask for. */
     private const array EVERY = [PermissionKey::EventsDemandView, PermissionKey::EventsProgramView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit,
-        PermissionKey::EventsSessionRequestView, PermissionKey::EventsSessionRequestDelete, PermissionKey::EventsSessionRequestEdit, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferAccept, PermissionKey::EventsTeachingOfferDecline,
+        PermissionKey::EventsSessionRequestView, PermissionKey::EventsSessionRequestWithdraw, PermissionKey::EventsSessionRequestEdit, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferAccept, PermissionKey::EventsTeachingOfferDecline,
         PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationAccept, PermissionKey::EventsInstructorApplicationDecline];
 
     /**
@@ -693,12 +693,12 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_close_sends_the_reason_and_the_tab_says_so(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('DELETE', '/api/v1/sessionRequests/'.self::SUGGESTION, 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.self::SUGGESTION.'/withdraw', 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
 
         $this->from('/admin/demand/suggestions')->delete('/admin/demand/requests/'.self::SUGGESTION, ['etag' => self::ROW_TAG, 'reason' => 'We have no loom.', 'from' => 'suggestions'])
             ->assertRedirect('http://localhost/admin/demand/suggestions');
 
-        $this->assertSame(['reason' => 'We have no loom.'], $this->api->callsTo('DELETE', '/api/v1/sessionRequests/'.self::SUGGESTION)[0]['query']);
+        $this->assertSame(['reason' => 'We have no loom.'], $this->api->callsTo('POST', '/api/v1/sessionRequests/'.self::SUGGESTION.'/withdraw')[0]['body']);
         $this->api->respond('GET', '/api/v1/sessionRequests', 200, A::list([]));
         $this->get('/admin/demand/suggestions')->assertOk()->assertDontSee('data-testid="done"', false);
     }
@@ -706,7 +706,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     public function test_a_refused_close_is_shown_at_the_top_of_its_tab(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('DELETE', '/api/v1/sessionRequests/'.self::REQUEST, 404, self::refused('notFound', 'That request is not on record.'));
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.self::REQUEST.'/withdraw', 404, self::refused('notFound', 'That request is not on record.'));
 
         $people = 'http://localhost/admin/demand/requests?programId='.self::PROGRAM;
 
@@ -856,7 +856,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $suggestions = 'http://localhost/admin/demand/suggestions';
-        $this->api->respond('DELETE', '/api/v1/sessionRequests/'.self::SUGGESTION, 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.self::SUGGESTION.'/withdraw', 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
         $this->call('DELETE', 'http://localhost/admin/demand/requests/'.self::SUGGESTION, ['etag' => self::ROW_TAG, 'reason' => 'No loom.', 'from' => 'suggestions'], [], [], InPlace::pressed('sessionRequests', $suggestions))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $suggestions);
 

@@ -151,7 +151,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
 
         $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$area, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$area.'/retire', [], headers: $admin['headers'])->assertStatus(200);
 
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($this->stored(Certification::class)->where('public_id', $id)->value('retired_at'));
@@ -208,7 +208,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->assertSame([$id, $program], [$read->json('yours.missing.0.certifications.0.id'), $read->json('yours.missing.0.program.id')]);
         $this->assertStringStartsWith('You need the Engraver certification. Take ', (string) $read->json('yours.missing.0.message'));
 
-        $this->grant($admin['headers'], $member['person'], $id)->assertStatus(200);
+        $this->grant($admin['headers'], $member['person'], $id)->assertCreated();
         $allowed = $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $member['headers'])->assertStatus(200);
         $this->assertSame([true, [], []], [$allowed->json('yours.allowed'), $allowed->json('yours.reasons'), $allowed->json('yours.missing')]);
 
@@ -240,7 +240,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $refused = $scan();
         $this->assertSame([false, 'certificationMissing', 'Not certified', 'Door walk-through'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line1'), $refused->json('line2')], 'Refused, though they hold every role there is; its name and " needed" would not fit a line.');
 
-        $holding = (string) $this->grant($admin['headers'], $member, $orientation)->assertStatus(200)->json('id');
+        $holding = (string) $this->grant($admin['headers'], $member, $orientation)->assertCreated()->json('id');
         $this->travel(20)->seconds();
         $allowed = $scan();
         $this->assertSame([true, 'Go ahead'], [$allowed->json('allowed'), $allowed->json('line2')]);
@@ -277,7 +277,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->assertSame([false, 'certificationMissing', 'Walk-through needed', 'Walk-through'], $seen($scan($door)), 'The building\'s required one, by its own name.');
         $this->assertSame([false, 'certificationMissing', 'Walk-through needed', 'Walk-through'], $seen($scan($bench)), 'At the tool the building\'s required one comes first.');
 
-        $this->grant($admin['headers'], $member, $required)->assertStatus(200);
+        $this->grant($admin['headers'], $member, $required)->assertCreated();
         $this->assertTrue($scan($door)->json('allowed'));
         $this->assertSame([false, 'certificationMissing', 'Not certified', 'Lathe basics'], $seen($scan($bench)), 'A tool\'s own keeps its words.');
     }
@@ -309,11 +309,11 @@ final class CertificationRequirementsTest extends CertificationsTestCase
             return $this->callOperation('POST', '/api/v1/access/check', ['credential' => $phone->code($member->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1), 'action' => 'start'], $this->withKey($reader['key']))->assertStatus(200);
         };
 
-        $this->grant($admin['headers'], $member, $onOld)->assertStatus(200);
+        $this->grant($admin['headers'], $member, $onOld)->assertCreated();
         $refused = $scan();
         $this->assertSame([false, 'certificationMissing', 'Not certified', mb_substr($shopName, 0, 20)], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line1'), $refused->json('line2')], 'A retired tool\'s certification lets nobody in.');
         foreach ([$onRoom, $onTool] as $id) {
-            $holding = (string) $this->grant($admin['headers'], $member, $id)->assertStatus(200)->json('id');
+            $holding = (string) $this->grant($admin['headers'], $member, $id)->assertCreated()->json('id');
             $this->assertTrue($scan()->json('allowed'), 'One attached inside the shop lets its holder in.');
             $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holding.'/revoke', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
         }

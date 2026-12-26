@@ -104,12 +104,12 @@ final class ProgramActiveInstructorsTest extends ProgramsTestCase
         $program = $this->programs->forMembers();
         [, $admin] = $this->programAdmin();
         $added = $this->people->person();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $added->public_id], $admin)->assertStatus(200)->assertJsonPath('active', true);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $added->public_id], $admin)->assertCreated()->assertJsonPath('active', true);
         $certification = $this->certificationOf($program);
         $granted = $this->people->person();
         $imported = $this->people->person();
 
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$granted->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Taught it twice under supervision.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$granted->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Taught it twice under supervision.'], $admin)->assertCreated();
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($imported, $certification, CarbonImmutable::now()->format('Y-m-d')));
 
         foreach (['by add' => $added, 'by a grant' => $granted, 'by an import' => $imported] as $how => $person) {
@@ -128,11 +128,11 @@ final class ProgramActiveInstructorsTest extends ProgramsTestCase
         $this->travelTo(now()->addDays(7));
         [, $admin] = $this->programAdmin();
 
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$teacher->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Renewed.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$teacher->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Renewed.'], $admin)->assertCreated();
         $this->assertFalse($this->isActive($program, $teacher), 'A renewal leaves them as they stand.');
 
         $this->callOperationFromRead('DELETE', $this->pathOf($program, $teacher), headers: $admin)->assertStatus(204);
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $teacher->public_id], $admin)->assertStatus(200)->assertJsonPath('active', true);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $teacher->public_id], $admin)->assertCreated()->assertJsonPath('active', true);
         $this->assertTrue($this->isActive($program, $teacher));
         $this->travelBack();
     }
@@ -169,7 +169,7 @@ final class ProgramActiveInstructorsTest extends ProgramsTestCase
 
             $this->callOperation('GET', $this->listOf($program), headers: $admin)->assertStatus(200)->assertJsonPath('items.0.active', true);
             $added = $this->people->person();
-            $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $added->public_id], $admin)->assertStatus(200)->assertJsonPath('active', true);
+            $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $added->public_id], $admin)->assertCreated()->assertJsonPath('active', true);
             $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($this->people->person(), $this->certificationOf($program), CarbonImmutable::now()->format('Y-m-d')));
             $this->callOperationFromRead('DELETE', $this->pathOf($program, $added), headers: $admin)->assertStatus(204);
             $this->assertContains($teacher->id, $this->app->make(ProgramInstructorList::class)->listActiveInstructors($program->id), 'Everyone on the list is told.');

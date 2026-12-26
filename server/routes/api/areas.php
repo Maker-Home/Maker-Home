@@ -67,7 +67,7 @@ Route::get('/areas/{areaId}/neighbors', [ReadAreaNeighbors::class, '__invoke'])-
 Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed), RequireIfMatch::of('areaId')]);
 // reauthenticationNeeded: a retiring that moves hardware or a certification asks what locating hardware or
 // changing a certification asks (HW-5); areaClash: a coming event moved to a time the area that takes it is held (EVT-25).
-Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::StillInUse, RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed, RefusalCode::LocationFull, RefusalCode::AreaClash, RefusalCode::ReauthenticationNeeded), RequireIfMatch::of('areaId')]);
+Route::post('/areas/{areaId}/retire', [RetireArea::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::StillInUse, RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed, RefusalCode::LocationFull, RefusalCode::AreaClash, RefusalCode::ReauthenticationNeeded), RequireIfMatch::of('areaId')]);
 Route::get('/areas/{areaId}/retirementPreview', [PreviewAreaRetirement::class, '__invoke'])->middleware($manage(CheckPermission::preview('retireArea')));
 Route::post('/areas/{areaId}/takeOutOfService', [TakeAreaOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('areaId')]);
 Route::post('/areas/{areaId}/returnToService', [ReturnAreaToService::class, '__invoke'])->middleware([...$return, RequireIfMatch::of('areaId')]);

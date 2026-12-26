@@ -80,7 +80,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($member, $phone->publicKey(), 'Sample phone');
         $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
 
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$shop.'?moveTo='.$target, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$shop.'/retire', ['moveTo' => $target], headers: $admin['headers'])->assertStatus(200);
         $this->assertSame($target, $this->callOperation('GET', '/api/v1/hardware/'.$door['id'], headers: $admin['headers'])->json('location.id'));
 
         $this->travelTo($start);
@@ -107,7 +107,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         $badge = fn (): string => $phone->code($member->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1);
         $this->assertSame('ageLimit', $this->scan($badge(), $atTool['key'])->json('reason'));
 
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$shop.'?moveTo='.$target, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$shop.'/retire', ['moveTo' => $target], headers: $admin['headers'])->assertStatus(200);
         $this->travel(2)->seconds();
 
         $this->assertSame([$target, 'ageLimit'], [$this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), $this->scan($badge(), $atTool['key'])->json('reason')], 'The tool moved, and the line went with it.');
@@ -130,7 +130,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         $this->assertNotNull($this->current($roomDoor['key'])->json('hardware.unlockedUntil'), 'Before, the room\'s door is kept unlocked for the class.');
         $this->travelBack();
 
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$room.'?moveTo='.$building, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$room.'/retire', ['moveTo' => $building], headers: $admin['headers'])->assertStatus(200);
 
         $this->travelTo($start->subMinutes(15));
         $this->assertSame([null, null], [$this->current($frontDoor['key'])->json('hardware.unlockedUntil'), $this->current($roomDoor['key'])->json('hardware.unlockedUntil')], 'Neither the front door nor the room\'s reader, now at the building, is kept unlocked.');

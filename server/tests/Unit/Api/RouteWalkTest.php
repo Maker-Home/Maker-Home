@@ -267,6 +267,21 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('forgetSamplePerson: the id of a DELETE begins remove, retire, revoke, end, clear', $findings);
     }
 
+    public function test_the_walk_fails_a_post_to_a_collection_that_answers_neither_201_nor_202_and_a_delete_that_takes_a_field(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('readSampleStatus: a POST to the collection sampleRows answers 201 with the row it made, or 202', $findings);
+        $this->assertNotContains('readSampleStatus: a POST to the collection sampleRowsMade answers 201 with the row it made, or 202', $findings, 'A POST that answers 201 holds.');
+        $this->assertNotContains('readSampleStatus: a POST to the collection merge answers 201 with the row it made, or 202', $findings, 'A custom method ends on its verb, on no collection.');
+        $this->assertContains('aimSample: a DELETE takes nothing but its address, and its request declares the field code', $findings);
+        $this->assertContains('aimSample: a DELETE takes nothing but its address, and its request declares the field address', $findings);
+        $this->assertNotContains('takeSampleSecret: a DELETE takes nothing but its address, and its request declares the field password', $findings, 'A secret input is the one field a DELETE takes.');
+        $this->assertSame(['addMembershipPerson', 'receiveIncomingWebhook', 'signPurchaseAgreement', 'signSignatureRequestAgreement'], array_keys(RouteWalk::POSTS_LET_THROUGH), 'The POSTs to a collection let through, each with its reason.');
+    }
+
     public function test_the_walk_fails_a_read_that_answers_items_and_no_page_but_for_a_capped_lookup(): void
     {
         $walk = new RouteWalk($this->app);

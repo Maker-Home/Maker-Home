@@ -319,7 +319,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
         $other = $this->certification($admin['headers']);
         $person = $this->people->person();
-        $this->grant($admin['headers'], $person, $other)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $other)->assertCreated();
 
         $read = $this->read($admin['headers'], $person, [$id, $other])->assertStatus(200);
 

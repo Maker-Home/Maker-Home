@@ -23,7 +23,7 @@ final class PlacePageTest extends AdminScreenTestCase
 {
     /** Everything a person who runs tools and areas holds. */
     private const array MANAGER = ['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.tool.returnToService', 'access.tool.takeOutOfService',
-        'access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService'];
+        'access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService'];
 
     public function test_a_tools_page_stands_under_the_head_with_its_sections_and_more_by_its_mark_and_no_edit(): void
     {

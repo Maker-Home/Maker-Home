@@ -230,7 +230,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
      */
     private function keeper(): array
     {
-        [, $headers] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
+        [, $headers] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit]);
 
         return $headers;
     }
@@ -285,7 +285,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
      */
     private function grant(array $as, Person $person, string $certificationId): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certificationId, 'note' => 'Checked one to one at the machine.'], $as)->assertStatus(200);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certificationId, 'note' => 'Checked one to one at the machine.'], $as)->assertCreated();
     }
 
     /**

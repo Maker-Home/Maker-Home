@@ -98,6 +98,7 @@ enum Verb: string
     case Reopen = 'reopen';
     case Submit = 'submit';
     case Withdraw = 'withdraw';
+    case Retire = 'retire';
     case Review = 'review';
 
     /**
@@ -193,6 +194,7 @@ enum Verb: string
             self::Reopen => 'Reopen',
             self::Submit => 'Submit',
             self::Withdraw => 'Withdraw',
+            self::Retire => 'Retire',
             self::Review => 'Review',
         };
     }

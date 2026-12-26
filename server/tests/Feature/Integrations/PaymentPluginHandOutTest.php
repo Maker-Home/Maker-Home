@@ -505,8 +505,8 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $body = FakePaymentPlugin::chargeCallBody('event-reported', $charge);
         $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
 
-        $this->sendCall($plugin->id, $body, $headers)->assertStatus(204);
-        $this->sendCall($plugin->id, $body, $headers)->assertStatus(204);
+        $this->sendCall($plugin->id, $body, $headers)->assertOk();
+        $this->sendCall($plugin->id, $body, $headers)->assertOk();
         $this->workCalls($plugin->id);
 
         $this->assertCount(1, $reports->reports, 'The second arrival carries the same id of its sender, and is neither stored nor worked again.');
@@ -522,7 +522,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
         $this->provider->answersWrong['process'] = 'refusal';
 
-        $this->sendCall($plugin->id, $body, $headers)->assertStatus(204);
+        $this->sendCall($plugin->id, $body, $headers)->assertOk();
         $this->workCalls($plugin->id);
 
         $row = DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->sole();
@@ -537,7 +537,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $charge = new PaymentCharge('kept-charge-of-the-call', 'fake-ch-kept', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-kept', $charge);
 
-        $this->sendCall($plugin->id, $body, FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp()))->assertStatus(204);
+        $this->sendCall($plugin->id, $body, FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp()))->assertOk();
 
         $row = DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->sole();
         $kept = $this->app->make(Keyring::class)->decrypt(IncomingWebhookRows::purpose(), (string) $row->kept_body);
@@ -570,7 +570,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $body = FakePaymentPlugin::chargeCallBody('event-unreported', $charge);
         $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
 
-        $this->sendCall($plugin->id, $body, $headers)->assertStatus(204);
+        $this->sendCall($plugin->id, $body, $headers)->assertOk();
         $this->workCalls($plugin->id);
 
         $this->assertSame([IncomingWebhookState::Failed->value], DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->pluck('state')->all());

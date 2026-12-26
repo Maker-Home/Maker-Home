@@ -67,9 +67,9 @@ final class ReadIncomingWebhookNeighborsTest extends IncomingWebhooksTestCase
     {
         $viewer = $this->holding([Permission::SystemIncomingWebhookView])['headers'];
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'first'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'first'])->assertOk();
         $this->sendCall($plugin->id, '{"record":"r1","id":"forged"}', [ScriptedPlugin::SIGNATURE => 'wrong'])->assertStatus(401);
-        $this->signed($plugin, ['record' => 'r2', 'id' => 'last'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r2', 'id' => 'last'])->assertOk();
         $mine = 'pluginId='.$plugin->id->value;
         [$last, $refused, $first] = $this->assertStepsAsListed(self::LIST, [], $viewer, $mine, 'one plugin');
 

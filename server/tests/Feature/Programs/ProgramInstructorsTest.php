@@ -35,8 +35,8 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         $blake = $this->people->person(name: 'Blake Example');
 
         $this->callOperation('GET', $this->listOf($program), headers: $as)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $blake->public_id], $as)->assertStatus(200)->assertJsonPath('person.id', $blake->public_id)->assertJsonPath('person.name', 'Blake Example')->assertJsonPath('active', true);
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $avery->public_id], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $blake->public_id], $as)->assertCreated()->assertJsonPath('person.id', $blake->public_id)->assertJsonPath('person.name', 'Blake Example')->assertJsonPath('active', true);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $avery->public_id], $as)->assertCreated();
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->firstOrFail();
         $this->assertSame('Instructor: '.$program->name, $certification->name);
         $this->assertNull($certification->area_id);
@@ -45,7 +45,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
             ->assertJsonPath('items', [['person' => ['id' => $avery->public_id, 'name' => 'Avery Example'], 'active' => true], ['person' => ['id' => $blake->public_id, 'name' => 'Blake Example'], 'active' => true]]);
 
         $grants = $this->stored(CertificationGrant::class)->count();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $avery->public_id], $as)->assertStatus(200)->assertJsonPath('person.id', $avery->public_id);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $avery->public_id], $as)->assertCreated()->assertJsonPath('person.id', $avery->public_id);
         $this->assertSame($grants, $this->stored(CertificationGrant::class)->count(), 'One on the list already is answered as they stand.');
         $this->assertSame(1, $this->stored(Certification::class)->where('name', 'Instructor: '.$program->name)->count());
         $this->assertSame($admin->id, $this->stored(CertificationGrant::class)->orderByDesc('id')->value('granted_by_person_id'));
@@ -62,7 +62,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
     {
         [$admin, $as] = $this->programAdmin();
         $program = $this->programs->forMembers();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertCreated();
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->firstOrFail();
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requirements' => [['type' => 'identityCheck']]], $as)->assertStatus(200);
         $person = $this->people->person();
@@ -72,7 +72,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->actors->actAs(FakeActorContext::person());
         $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($admin));
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $person->public_id], $as)->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $person->public_id], $as)->assertCreated()->assertJsonPath('person.id', $person->public_id);
     }
 
     public function test_a_caller_who_manages_the_program_but_may_not_grant_is_refused_and_nothing_is_made(): void
@@ -85,7 +85,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         $this->assertNull($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'), 'No certification is made.');
 
         [, $admin] = $this->programAdmin();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $admin)->assertCreated();
         $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $person->public_id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $person->id)->exists());
     }
@@ -96,7 +96,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         $program = $this->programs->forMembers();
         $person = $this->people->person();
         [, $admin] = $this->programAdmin();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $person->public_id], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $person->public_id], $admin)->assertCreated();
 
         $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('DELETE', $this->pathOf($program, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -132,7 +132,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         [, $as] = $this->programAdmin();
         $program = $this->programs->forMembers();
         $other = $this->programs->forMembers();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertCreated();
         $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->value('public_id');
 
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
@@ -146,7 +146,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         [, $as] = $this->programAdmin();
         $program = $this->programs->forMembers();
         $other = $this->programs->forMembers();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertCreated();
         $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->value('public_id');
 
         foreach ([$program, $other] as $which) {
@@ -165,7 +165,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
         [, $as] = $this->programAdmin();
         $program = $this->programs->forMembers();
         $kept = $this->people->person();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $kept->public_id], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $kept->public_id], $as)->assertCreated();
         $this->callOperationFromRead('DELETE', '/api/v1/programs/'.$program->public_id, headers: $as)->assertSuccessful();
         $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->value('public_id');
         $newcomer = $this->people->person();
@@ -218,7 +218,7 @@ final class ProgramInstructorsTest extends ProgramsTestCase
     {
         [, $as] = $this->programAdmin();
         $program = $this->programs->forMembers();
-        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->listOf($program), ['personId' => $this->people->person()->public_id], $as)->assertCreated();
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->firstOrFail();
         [, $programViewer] = $this->signedIn([Permission::EventsProgramView]);
         $read = '/api/v1/programs/'.$program->public_id;

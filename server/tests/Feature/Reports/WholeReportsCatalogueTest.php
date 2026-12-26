@@ -23,7 +23,7 @@ final class WholeReportsCatalogueTest extends ReportsTestCase
 
     public function test_a_report_of_every_record_is_left_out_for_a_caller_who_holds_its_permission_for_some_records_alone(): void
     {
-        [, $keeper] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
+        [, $keeper] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit]);
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $keeper)->assertStatus(201)->json('id');
         $this->app->forgetInstance(CreateAreaRequest::class);
         $program = $this->app->make(ProgramFixture::class)->forMembers()->public_id;

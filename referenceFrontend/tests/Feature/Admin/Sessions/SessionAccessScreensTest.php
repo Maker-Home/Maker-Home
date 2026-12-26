@@ -442,7 +442,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')]));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');

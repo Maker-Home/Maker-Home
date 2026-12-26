@@ -43,7 +43,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $start = CarbonImmutable::now();
         $admin = $this->keeper();
         $person = $this->people->person();
-        $holding = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], self::FIGURES))->assertStatus(200);
+        $holding = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], self::FIGURES))->assertCreated();
         $holdingId = (string) $holding->json('id');
         $told = fn (): array => [count($this->announcedFor(HookName::CertificationExpiring, $holdingId)), count($this->announcedFor(HookName::CertificationExpired, $holdingId))];
 
@@ -74,7 +74,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
     {
         $start = CarbonImmutable::now();
         $admin = $this->keeper();
-        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], self::FIGURES))->assertStatus(200)->json('id');
+        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], self::FIGURES))->assertCreated()->json('id');
 
         $this->runOn($start, 50);
         $this->runOn($start, 55);
@@ -89,7 +89,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
     {
         $start = CarbonImmutable::now();
         $admin = $this->keeper();
-        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], ['validityDays' => 60, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 20]))->assertStatus(200)->json('id');
+        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], ['validityDays' => 60, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 20]))->assertCreated()->json('id');
 
         $this->runOn($start, 49);
         $this->assertSame([], $this->announcedFor(HookName::CertificationExpiring, $holdingId));
@@ -105,11 +105,11 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers'], [...self::FIGURES, 'renewalMethods' => ['grant']]);
-        $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
+        $first = $this->grant($admin['headers'], $person, $id)->assertCreated();
         $holdingId = (string) $first->json('id');
         $this->runOn($start, 30);
         $this->travelTo($start->addDays(31));
-        $renewal = $this->grant($this->keeper()['headers'], $person, $id)->assertStatus(200);
+        $renewal = $this->grant($this->keeper()['headers'], $person, $id)->assertCreated();
         $this->assertNotSame($first->json('lastGrant.id'), $renewal->json('lastGrant.id'));
 
         $this->runOn($start, 46);
@@ -126,9 +126,9 @@ final class CertificationExpiryTest extends CertificationsTestCase
     {
         $start = CarbonImmutable::now();
         $admin = $this->keeper();
-        $revoked = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], self::FIGURES))->assertStatus(200)->json('id');
+        $revoked = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], self::FIGURES))->assertCreated()->json('id');
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$revoked.'/revoke', ['reason' => 'Unsafe use.'], $admin['headers'])->assertStatus(200);
-        $forever = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers']))->assertStatus(200)->json('id');
+        $forever = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers']))->assertCreated()->json('id');
 
         foreach ([30, 46, 60] as $day) {
             $this->runOn($start, $day);
@@ -169,9 +169,9 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $withoutClass = $this->program();
         $class = $this->app->make(SessionFixture::class)->event('Class', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Online, onlineLink: 'https://meet.example.org/refresher'), $start->addDays(40)->setTime(14, 0)->toDateTimeImmutable(), ['programId' => $withClass]);
         $name = CertificationSamples::CERTIFICATIONS['laserCutter'][0].' '.$this->ids->next()->value;
-        $holding = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], [...self::FIGURES, 'name' => $name, 'refresherProgramId' => $withClass]))->assertStatus(200);
-        $noClass = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], [...self::FIGURES, 'refresherProgramId' => $withoutClass]))->assertStatus(200);
-        $noProgram = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], self::FIGURES))->assertStatus(200);
+        $holding = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], [...self::FIGURES, 'name' => $name, 'refresherProgramId' => $withClass]))->assertCreated();
+        $noClass = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], [...self::FIGURES, 'refresherProgramId' => $withoutClass]))->assertCreated();
+        $noProgram = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], self::FIGURES))->assertCreated();
         $catalogue = $this->app->make(NotificationCatalogue::class);
         $frontend = 'https://members.example.org';
         $receivers = $this->receivers($frontend);
@@ -212,11 +212,11 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $start = CarbonImmutable::now();
         $admin = $this->keeper();
         $id = $this->certification($admin['headers'], [...self::FIGURES, 'renewalMethods' => ['grant']]);
-        $renewed = $this->grant($admin['headers'], $this->people->person(), $id)->assertStatus(200);
-        $revoked = $this->grant($admin['headers'], $this->people->person(), $id)->assertStatus(200);
+        $renewed = $this->grant($admin['headers'], $this->people->person(), $id)->assertCreated();
+        $revoked = $this->grant($admin['headers'], $this->people->person(), $id)->assertCreated();
         $this->runOn($start, 30);
         $admin = $this->keeper();
-        $this->grant($admin['headers'], (string) $renewed->json('person.id'), $id)->assertStatus(200);
+        $this->grant($admin['headers'], (string) $renewed->json('person.id'), $id)->assertCreated();
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$revoked->json('id').'/revoke', ['reason' => 'Unsafe use.'], $admin['headers'])->assertStatus(200);
         $receivers = $this->app->make(HolderOfCertificationMoment::class);
         $expiring = $this->app->make(NotificationCatalogue::class)->find(CertificationNotices::EXPIRING);
@@ -236,8 +236,8 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $class = $this->app->make(SessionFixture::class)->event('Class', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Online, onlineLink: 'https://meet.example.org/refresher'), $start->addDays(5)->toDateTimeImmutable(), ['programId' => $program]);
         $person = $this->people->person();
 
-        $holding = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], ['refresherProgramId' => $program]))->assertStatus(200);
-        $plain = $this->grant($admin['headers'], $person, $this->certification($admin['headers']))->assertStatus(200);
+        $holding = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], ['refresherProgramId' => $program]))->assertCreated();
+        $plain = $this->grant($admin['headers'], $person, $this->certification($admin['headers']))->assertCreated();
 
         $this->assertSame($program, $holding->json('refresher.program.id'));
         $this->assertSame($class->public_id, $holding->json('refresher.nextSession.id'));
@@ -255,7 +255,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $this->assertContains(AnnounceCertificationMoments::class, $this->app->make(SchedulableJobs::class)->all());
         $start = CarbonImmutable::now();
         $admin = $this->keeper();
-        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], self::FIGURES))->assertStatus(200)->json('id');
+        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], self::FIGURES))->assertCreated()->json('id');
         $this->travelTo($start->addDays(30));
 
         $this->app->call([new AnnounceCertificationMoments, 'handle']);

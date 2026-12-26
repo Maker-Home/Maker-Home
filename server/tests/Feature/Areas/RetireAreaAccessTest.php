@@ -75,17 +75,17 @@ final class RetireAreaAccessTest extends CertificationsTestCase
 
             return $answer;
         };
-        $shopHolding = (string) $this->grant($admin['headers'], $member, $shopOrientation)->assertStatus(200)->json('id');
+        $shopHolding = (string) $this->grant($admin['headers'], $member, $shopOrientation)->assertCreated()->json('id');
         foreach ([$atRoom, $atTool] as $reader) {
             $this->assertTrue($scan($reader['key'])->json('allowed'), 'The shop\'s holder comes in before it is retired.');
         }
 
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$shop.'?moveTo='.$target, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$shop.'/retire', ['moveTo' => $target], headers: $admin['headers'])->assertStatus(200);
         foreach ([$atRoom, $atTool] as $reader) {
             $refused = $scan($reader['key']);
             $this->assertSame([false, 'certificationMissing', 'Annex walk-through'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line2')], 'What the area that took it requires now counts.');
         }
-        $this->grant($admin['headers'], $member, $targetOrientation)->assertStatus(200);
+        $this->grant($admin['headers'], $member, $targetOrientation)->assertCreated();
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$shopHolding.'/revoke', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
         foreach ([$atRoom, $atTool] as $reader) {
             $this->assertTrue($scan($reader['key'])->json('allowed'), 'What the retired area required no longer counts.');

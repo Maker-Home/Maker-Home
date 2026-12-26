@@ -47,8 +47,8 @@ final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
         $cardLikeRecord = (string) json_encode(['id' => 'evt_cardlike', 'type' => 'transaction.completed', 'data' => ['id' => '4242424242424242', 'type' => 'CHARGE']]);
         $tooLarge = '{"id":"evt_too_large","type":"transaction.completed","data":{"id":"txn_toolarge1","type":"CHARGE","amount":1e999}}';
 
-        $this->sendCall($plugin->id, $cardLikeRecord)->assertStatus(204);
-        $this->sendCall($plugin->id, $tooLarge)->assertStatus(204);
+        $this->sendCall($plugin->id, $cardLikeRecord)->assertOk();
+        $this->sendCall($plugin->id, $tooLarge)->assertOk();
 
         $rows = array_slice($this->rows($plugin), $before);
         $this->assertSame([['waiting', false, true], ['waiting', false, true]], array_map(static fn (\stdClass $row): array => [$row->state, (bool) $row->proven, (bool) $row->counted], $rows), 'Each is stored to be asked back, and counted against its address as it is stored.');

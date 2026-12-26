@@ -287,7 +287,7 @@ final class StorePageTest extends AdminScreenTestCase
 
         $this->api->respond('PUT', '/api/v1/items/'.$id.'/taxClass', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('PUT', '/api/v1/items/'.$id.'/taxClass', 200, ['etag' => self::TAG_ONE] + S::item('tote', 'Storage bin', ['taxClassKey' => 'supplies']));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from($opened)->patch($opened, ['name' => 'Big bin', 'taxClassKey' => 'supplies', 'advisedBy' => 'Our accountant'] + $fields)->assertRedirect($opened);

@@ -13,7 +13,7 @@ final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_a_stored_call_is_read_with_its_body(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'read-me'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'read-me'])->assertOk();
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView]);
         $this->permissions->authorize($adminId, $id);

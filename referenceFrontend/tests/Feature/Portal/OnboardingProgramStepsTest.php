@@ -317,7 +317,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     public function test_grant_from_a_program_grants_what_it_grants_and_goes_back_to_the_class_with_its_line(): void
     {
         $this->scriptPage();
-        $this->api->respond('POST', self::PERSON.'/certificationHoldings', 200, $this->holding());
+        $this->api->respond('POST', self::PERSON.'/certificationHoldings', 201, $this->holding());
         $from = '?program='.A::id('orientation').'&class='.A::id('tourClass');
 
         $this->get('/portal/onboarding/'.self::NEW_MEMBER.'/grant'.$from)->assertOk()

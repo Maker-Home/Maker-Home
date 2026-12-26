@@ -41,11 +41,11 @@ enum Permission: string
     /** Create areas. */
     case AccessAreaCreate = 'access.area.create';
 
-    /** Delete areas. */
-    case AccessAreaDelete = 'access.area.delete';
-
     /** Edit areas. */
     case AccessAreaEdit = 'access.area.edit';
+
+    /** Retire an area. */
+    case AccessAreaRetire = 'access.area.retire';
 
     /** Return an area to service. */
     case AccessAreaReturnToService = 'access.area.returnToService';
@@ -452,17 +452,11 @@ enum Permission: string
     /** View session purchases. */
     case EventsSessionPurchaseView = 'events.sessionPurchase.view';
 
-    /** Withdraw a session request. */
-    case EventsSessionRequestDelete = 'events.sessionRequest.delete';
-
     /** Edit session requests. */
     case EventsSessionRequestEdit = 'events.sessionRequest.edit';
 
     /** Ask for a session. */
     case EventsSessionRequestMineCreate = 'events.sessionRequest.mine.create';
-
-    /** Withdraw a session request. */
-    case EventsSessionRequestMineDelete = 'events.sessionRequest.mine.delete';
 
     /** Edit session requests. */
     case EventsSessionRequestMineEdit = 'events.sessionRequest.mine.edit';
@@ -470,8 +464,14 @@ enum Permission: string
     /** View session requests. */
     case EventsSessionRequestMineView = 'events.sessionRequest.mine.view';
 
+    /** Withdraw a session request. */
+    case EventsSessionRequestMineWithdraw = 'events.sessionRequest.mine.withdraw';
+
     /** View session requests. */
     case EventsSessionRequestView = 'events.sessionRequest.view';
+
+    /** Withdraw a session request. */
+    case EventsSessionRequestWithdraw = 'events.sessionRequest.withdraw';
 
     /** Withdraw permission to quote a review. */
     case EventsSessionReviewMineEdit = 'events.sessionReview.mine.edit';
@@ -1816,9 +1816,9 @@ enum Permission: string
             self::EventsSessionChangeRequestMineView => ['instructor'],
             self::EventsSessionLinkMineEdit => ['instructor'],
             self::EventsSessionRequestMineCreate => ['own'],
-            self::EventsSessionRequestMineDelete => ['own'],
             self::EventsSessionRequestMineEdit => ['own'],
             self::EventsSessionRequestMineView => ['own'],
+            self::EventsSessionRequestMineWithdraw => ['own'],
             self::EventsSessionReviewMineEdit => ['own'],
             self::EventsSessionReviewMineSubmit => ['own', 'scopeSubject'],
             self::EventsSessionReviewMineView => ['own', 'scopeSubject'],

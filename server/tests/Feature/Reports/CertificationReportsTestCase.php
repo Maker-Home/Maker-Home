@@ -64,7 +64,7 @@ abstract class CertificationReportsTestCase extends ReportsTestCase
      */
     protected function keeper(?Person $person = null): array
     {
-        [, $headers] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit], person: $person);
+        [, $headers] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit], person: $person);
 
         return $headers;
     }
@@ -165,7 +165,7 @@ abstract class CertificationReportsTestCase extends ReportsTestCase
      */
     protected function grant(array $as, Person $person, Certification $certification): string
     {
-        return (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Checked one to one at the machine.'], $as)->assertStatus(200)->json('id');
+        return (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certification->public_id, 'note' => 'Checked one to one at the machine.'], $as)->assertCreated()->json('id');
     }
 
     /**

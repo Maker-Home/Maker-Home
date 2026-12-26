@@ -33,7 +33,7 @@ final class PlaceTagsTest extends KeyActsTestCase
 
     /** What an admin who reads and keeps tools and areas holds. */
     private const array KEEPER = [
-        Permission::AccessToolView, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit, Permission::AccessAreaView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit,
+        Permission::AccessToolView, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit, Permission::AccessAreaView, Permission::AccessAreaCreate, Permission::AccessAreaRetire, Permission::AccessAreaEdit,
         Permission::AccessAreaReturnToService, Permission::AccessAreaTakeOutOfService, Permission::AccessToolReturnToService, Permission::AccessToolTakeOutOfService, Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate,
     ];
 

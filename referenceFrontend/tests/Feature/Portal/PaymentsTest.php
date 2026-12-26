@@ -518,7 +518,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->respond('POST', $this->person().'/paymentMethods/replace', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
 
         $this->from('/portal/payments')->post('/portal/payments/method-replacements', ['idempotencyKey' => str_repeat('ef', 16)])->assertRedirect('/portal/payments');
 

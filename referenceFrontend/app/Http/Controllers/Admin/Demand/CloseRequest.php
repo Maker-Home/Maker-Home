@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\ApiClient\WithdrawSessionRequestRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -54,7 +55,7 @@ final readonly class CloseRequest
         $reason = FormInput::text($request, 'reason');
         $closed = $reason === ''
             ? new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null, null))
-            : $this->api->withdrawSessionRequest($sessionRequestId, $etag, $reason);
+            : $this->api->withdrawSessionRequest($sessionRequestId, new WithdrawSessionRequestRequest($reason), $etag);
         if ($closed instanceof Refusal) {
             return $this->outcome->refused($request, $closed, 'withdrawSessionRequest', self::form($sessionRequestId), $backTo);
         }

@@ -103,7 +103,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
             ['type' => 'credential', 'document' => null, 'accepts' => 'accessCard'],
         ];
 
-        $granted = $this->grant($as, $person, $certification, self::OVERRIDE)->assertStatus(200)->assertJsonPath('state', 'current');
+        $granted = $this->grant($as, $person, $certification, self::OVERRIDE)->assertCreated()->assertJsonPath('state', 'current');
 
         $this->assertSame($unmet, self::withoutTags($granted->json('lastGrant.unmetRequirements')));
         $this->assertEquals($unmet, $this->grantOf($person, $certification)->unmet_requirements, 'Recorded as it stood, in the joined list\'s order: the column keeps each item\'s fields in an order of its own.');
@@ -120,7 +120,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $person = $this->people->person();
         $this->grant($as, $person, $certification)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
-        $granted = $this->grant($as, $person, $certification, self::OVERRIDE)->assertStatus(200);
+        $granted = $this->grant($as, $person, $certification, self::OVERRIDE)->assertCreated();
 
         $this->assertSame([['type' => 'identityCheck', 'document' => null, 'accepts' => null]], self::withoutTags($granted->json('lastGrant.unmetRequirements')));
         $this->assertEquals([['type' => 'identityCheck', 'document' => null, 'accepts' => null]], $this->grantOf($person, $certification)->unmet_requirements);
@@ -140,7 +140,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $refusedTo = $this->people->person();
 
         $this->grant($asElsewhere, $refusedTo, $certification, self::OVERRIDE)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
-        $this->grant($asThere, $granted = $this->people->person(), $certification, self::OVERRIDE)->assertStatus(200);
+        $this->grant($asThere, $granted = $this->people->person(), $certification, self::OVERRIDE)->assertCreated();
 
         $this->assertNothingHeld($refusedTo, $certification);
         $this->assertEquals([['type' => 'identityCheck', 'document' => null, 'accepts' => null]], $this->grantOf($granted, $certification)->unmet_requirements);
@@ -154,7 +154,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $refusedTo = $this->people->person();
 
         $this->grant(KeysAlone::headers($without), $refusedTo, $certification, self::OVERRIDE)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->grant(KeysAlone::headers($holds), $granted = $this->people->person(), $certification, self::OVERRIDE)->assertStatus(200)
+        $this->grant(KeysAlone::headers($holds), $granted = $this->people->person(), $certification, self::OVERRIDE)->assertCreated()
             ->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck');
 
         $this->assertNothingHeld($refusedTo, $certification);
@@ -170,7 +170,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $refusedTo = $this->people->person();
 
         $this->grant($certificationToken, $refusedTo, $certification, self::OVERRIDE)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
-        $this->grant($roleToken, $granted = $this->people->person(), $certification, self::OVERRIDE)->assertStatus(200);
+        $this->grant($roleToken, $granted = $this->people->person(), $certification, self::OVERRIDE)->assertCreated();
 
         $this->assertNothingHeld($refusedTo, $certification);
         $this->assertSame($byRole->id, $this->grantOf($granted, $certification)->granted_by_person_id);
@@ -196,8 +196,8 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $overridden = $this->people->person();
         $met = $this->people->person();
 
-        $this->grant($as, $overridden, $certification, self::OVERRIDE)->assertStatus(200)->assertJsonPath('lastGrant.unmetRequirements', null);
-        $this->grant($as, $met, $certification)->assertStatus(200)->assertJsonPath('lastGrant.unmetRequirements', null);
+        $this->grant($as, $overridden, $certification, self::OVERRIDE)->assertCreated()->assertJsonPath('lastGrant.unmetRequirements', null);
+        $this->grant($as, $met, $certification)->assertCreated()->assertJsonPath('lastGrant.unmetRequirements', null);
 
         $this->assertNull($this->grantOf($overridden, $certification)->unmet_requirements);
         $this->assertNull($this->grantOf($met, $certification)->unmet_requirements);
@@ -208,11 +208,11 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $certification = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)], validityDays: self::VALIDITY_DAYS);
         [$granter, $as] = $this->signedIn(self::GRANTING);
         $person = $this->people->person();
-        $this->grant($as, $person, $certification, self::OVERRIDE)->assertStatus(200)->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck');
+        $this->grant($as, $person, $certification, self::OVERRIDE)->assertCreated()->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck');
         $this->travel(self::VALIDITY_DAYS - self::RENEWAL_OPENS_DAYS + 1)->days();
         [, $as] = $this->signedIn([], $granter);
 
-        $renewed = $this->grant($as, $person, $certification, self::OVERRIDE)->assertStatus(200);
+        $renewed = $this->grant($as, $person, $certification, self::OVERRIDE)->assertCreated();
 
         $renewed->assertJsonPath('lastGrant.unmetRequirements', null);
         $this->assertSame(2, DB::table('certification_grants')->where('certification_holding_id', $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $certification->id)->sole()->id)->count());
@@ -225,13 +225,13 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         [$granter, $as] = $this->signedIn(self::GRANTING);
         $revoked = $this->people->person();
         $lapsed = $this->people->person();
-        $this->grant($as, $revoked, $certification, self::OVERRIDE)->assertStatus(200);
-        $this->grant($as, $lapsed, $certification, self::OVERRIDE)->assertStatus(200);
+        $this->grant($as, $revoked, $certification, self::OVERRIDE)->assertCreated();
+        $this->grant($as, $lapsed, $certification, self::OVERRIDE)->assertCreated();
         $first = $this->grantOf($revoked, $certification);
         $this->revoke($this->stored(CertificationHolding::class)->whereKey($first->certification_holding_id)->sole());
 
         $this->grant($as, $revoked, $certification)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
-        $again = $this->grant($as, $revoked, $certification, self::OVERRIDE)->assertStatus(200);
+        $again = $this->grant($as, $revoked, $certification, self::OVERRIDE)->assertCreated();
 
         $again->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck');
         $newest = $this->stored(CertificationGrant::class)->where('public_id', $again->json('lastGrant.id'))->sole();
@@ -242,7 +242,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $this->travel(self::VALIDITY_DAYS + self::RENEWABLE_DAYS + 1)->days();
         [, $as] = $this->signedIn([], $granter);
         $this->grant($as, $lapsed, $certification)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
-        $this->grant($as, $lapsed, $certification, self::OVERRIDE)->assertStatus(200)->assertJsonPath('state', 'current')->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck');
+        $this->grant($as, $lapsed, $certification, self::OVERRIDE)->assertCreated()->assertJsonPath('state', 'current')->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck');
 
         $this->assertSame(2, DB::table('certification_grants')->where('certification_holding_id', $this->stored(CertificationHolding::class)->where('person_id', $lapsed->id)->where('certification_id', $certification->id)->sole()->id)->count());
         $this->assertEquals([['type' => 'identityCheck', 'document' => null, 'accepts' => null]], $this->grantOf($lapsed, $certification)->unmet_requirements);
@@ -256,7 +256,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         [, $viewer] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView]);
         $holder = $this->callers->signedIn($minor)['headers'];
         $relative = $this->callers->signedIn($adult)['headers'];
-        $holdingId = (string) $this->grant($granter, $minor, $certification, self::OVERRIDE)->assertStatus(200)->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck')->json('id');
+        $holdingId = (string) $this->grant($granter, $minor, $certification, self::OVERRIDE)->assertCreated()->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck')->json('id');
 
         foreach (['holder' => [$holder, 'identityCheck'], 'granter' => [$granter, 'identityCheck'], 'household adult' => [$relative, null], 'viewer' => [$viewer, null]] as $who => [$as, $expected]) {
             $read = $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: $as)->assertStatus(200);

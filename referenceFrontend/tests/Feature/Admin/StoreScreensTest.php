@@ -861,7 +861,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $taken = ['recurringItem' => S::holding('holding', 'member', 'Sample Member', ['assignedWithoutCharge' => true, 'assignmentReason' => $reason]), 'charge' => null];
         $this->api->respond('POST', '/api/v1/recurringItems', 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
         $this->api->respond('POST', '/api/v1/recurringItems', 202, $taken);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['action' => $words] + A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['action' => $words] + A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->respond('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin')]));

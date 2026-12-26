@@ -282,7 +282,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $certified = $this->member($this->born(34), signs: false);
         $this->brought($uncertified);
         $this->brought($certified);
-        $this->grant($this->keeper['headers'], $certified, $certification)->assertStatus(200);
+        $this->grant($this->keeper['headers'], $certified, $certification)->assertCreated();
         $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, CarbonImmutable::parse($this->app->make(MembershipDays::class)->today())->addDays(7)->format('Y-m-d'));
         $reader = $this->readerAt('tool', $saw);
 
@@ -354,7 +354,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $young = $this->member($this->born(15), guardian: $guardian);
         $adult = $this->member($this->born(30));
         $this->signedAgreements->current($adult);
-        $this->grant($this->keeper['headers'], $young, $certification)->assertStatus(200);
+        $this->grant($this->keeper['headers'], $young, $certification)->assertCreated();
 
         $this->assertSame(['ageLimit', 'Not old enough', 'Ages 16 and up'], $this->lines($this->scan($this->badgeOf($young), $this->readerAt('tool', $saw))), 'The top area two levels up is stricter than the tool, and the certification held lifts nothing.');
         $this->assertSame(['ageLimit', 'Not old enough', 'Ask an admin'], $this->lines($this->scan($this->badgeOf($adult), $this->readerAt('tool', $loose))), 'A tool in no area with its own lines, which let no band in.');

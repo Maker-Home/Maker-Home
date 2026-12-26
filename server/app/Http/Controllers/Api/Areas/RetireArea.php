@@ -67,7 +67,7 @@ final readonly class RetireArea
         $moveTo = null;
         if ($request->moveTo() !== null && $areaId->retired_at === null) {
             $this->areas->lockTree();
-            $moveTo = $this->places->area($caller, Permission::AccessAreaDelete, $request->moveTo(), 'moveTo');
+            $moveTo = $this->places->area($caller, Permission::AccessAreaRetire, $request->moveTo(), 'moveTo');
             if ($moveTo instanceof Refusal) {
                 return $moveTo;
             }

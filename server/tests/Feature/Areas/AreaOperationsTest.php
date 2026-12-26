@@ -40,9 +40,9 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperation('POST', '/api/v1/areas', ['name' => ''], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/areas', ['name' => 'Room', 'parentId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
-        $retired = $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$shopId, headers: $admin['headers'])->assertStatus(200);
+        $retired = $this->callOperationFromRead('POST', '/api/v1/areas/'.$shopId.'/retire', [], headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($retired->json('retiredAt'));
-        $this->assertSame($retired->json('retiredAt'), $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$shopId, headers: $admin['headers'])->assertStatus(200)->json('retiredAt'), 'Retiring again answers as the first time.');
+        $this->assertSame($retired->json('retiredAt'), $this->callOperationFromRead('POST', '/api/v1/areas/'.$shopId.'/retire', [], headers: $admin['headers'])->assertStatus(200)->json('retiredAt'), 'Retiring again answers as the first time.');
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$shopId, ['name' => 'Again'], $admin['headers'])->assertStatus(404);
         $this->callOperationFromRead('POST', '/api/v1/areas/'.$shopId.'/takeOutOfService', ['reason' => 'Gone'], $admin['headers'])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/areas/'.$shopId, headers: $admin['headers'])->assertStatus(200);
@@ -55,7 +55,7 @@ final class AreaOperationsTest extends AreasTestCase
         $building = $this->area($admin['headers']);
         $kept = $this->area($admin['headers'], $building);
         $gone = $this->area($admin['headers'], $building);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$gone, headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$gone.'/retire', [], headers: $admin['headers'])->assertStatus(200);
 
         $this->assertSame([$kept], $this->ids($this->callOperation('GET', '/api/v1/areas?parentId='.$building, headers: $admin['headers'])), 'Left out, the list gives the areas not retired.');
         $this->assertSame([$kept], $this->ids($this->callOperation('GET', '/api/v1/areas?retired=false&parentId='.$building, headers: $admin['headers'])));
@@ -80,10 +80,12 @@ final class AreaOperationsTest extends AreasTestCase
             $areaId = $this->area($admin['headers']);
             $in = $make($areaId);
 
-            $refused = $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'stillInUse');
+            $refused = $this->callOperationFromRead('POST', '/api/v1/areas/'.$areaId.'/retire', [], headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'stillInUse');
             $this->assertRespondsAsDeclared($refused);
-            $this->callOperationFromRead('DELETE', $in, headers: $admin['headers'])->assertStatus(200);
-            $this->assertNotNull($this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId, headers: $admin['headers'])->assertStatus(200)->json('retiredAt'), $case);
+            // An area inside is retired by its own act; a tool and a piece of hardware are retired by a DELETE.
+            $retiresInside = str_starts_with($in, '/api/v1/areas/') ? ['POST', $in.'/retire', []] : ['DELETE', $in, null];
+            $this->callOperationFromRead($retiresInside[0], $retiresInside[1], $retiresInside[2], $admin['headers'])->assertStatus(200);
+            $this->assertNotNull($this->callOperationFromRead('POST', '/api/v1/areas/'.$areaId.'/retire', [], headers: $admin['headers'])->assertStatus(200)->json('retiredAt'), $case);
         }
     }
 

@@ -141,7 +141,7 @@ final class CertificationTagsTest extends KeyActsTestCase
     private function holding(array $as): string
     {
         $person = $this->people->person();
-        $granted = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $this->certification($as), 'note' => 'Showed the guard.'], $as)->assertStatus(200);
+        $granted = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $this->certification($as), 'note' => 'Showed the guard.'], $as)->assertCreated();
 
         return '/api/v1/certificationHoldings/'.$granted->json('id');
     }

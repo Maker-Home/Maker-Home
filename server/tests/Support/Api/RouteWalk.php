@@ -15,6 +15,7 @@ use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Purchases\PurchaseSecretRequest;
 use App\Http\Requests\TakesInclude;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\Person;
@@ -28,6 +29,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\TokenChoice;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\Filter;
+use App\Support\Contract\SecretInput;
 use App\Support\Permissions\GrantedPermissions;
 use App\Support\Permissions\RoutePermission;
 use Illuminate\Foundation\Application;
@@ -129,7 +131,7 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...$this->idempotencyFindings($operations, $routes), ...$this->noTagFindings($operations, $routes), ...$this->idFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->pageFindings($operations, $routes), ...$this->credentialFindings($operations, $routes), ...$this->idempotencyFindings($operations, $routes), ...$this->noTagFindings($operations, $routes), ...$this->idFindings($operations, $routes), ...$this->statusFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
             ...(new PermissionRuleWalk($operations))->findings($routes, $everyRoute)];
     }
 
@@ -309,16 +311,13 @@ final readonly class RouteWalk
     /** The first words a DELETE's id begins with, by what becomes of the record: gone, kept retired, a credential revoked, ended and kept, or a part cleared. */
     public const array DELETE_WORDS = ['remove', 'retire', 'revoke', 'end', 'clear'];
 
-    /** The ids the rule of ids lets through, each with its reason: a census that only shrinks. */
-    public const array IDS_LET_THROUGH = ['withdrawSessionRequest' => 'A DELETE that takes a reason: it becomes the custom method POST /sessionRequests/{sessionRequestId}/withdraw, whose id its verb begins.'];
-
     /** The methods whose ids the rule of ids holds. */
     public const array ID_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
     /**
      * What is wrong with operations' ids (the coding standards, **Names, answers and lists**): a PATCH's begins `change`, and a PUT's `set`, but for a PUT that
      * makes a record, by name; a DELETE's begins with one of {@see DELETE_WORDS}; a custom method's begins with the first word of its path's verb; and
-     * none begins with a barred word. The ids of {@see IDS_LET_THROUGH} are let through.
+     * none begins with a barred word.
      *
      * @param  OperationDeclarations  $operations  Reads each operation.
      * @param  list<Route>  $routes  The routes.
@@ -336,7 +335,7 @@ final readonly class RouteWalk
             } catch (\LogicException) {
                 continue;
             }
-            if (! in_array($declared->method, self::ID_METHODS, true) || isset(self::IDS_LET_THROUGH[$declared->operationId])) {
+            if (! in_array($declared->method, self::ID_METHODS, true)) {
                 continue;
             }
             $first = self::firstWord($declared->operationId);
@@ -356,6 +355,85 @@ final readonly class RouteWalk
         }
 
         return $findings;
+    }
+
+    /** The POSTs to a collection that answer neither 201 nor 202, each with its reason: a census that only shrinks. */
+    public const array POSTS_LET_THROUGH = [
+        'addMembershipPerson' => 'It gives a child a place on the plan, or sends an adult an invitation, and answers the membership: a person\'s place is no row of an invitation, so its row waits on the project lead\'s word.',
+        'receiveIncomingWebhook' => 'It answers the company that sent the call, which takes any success as received: 200, with the plugin\'s short text or an empty body.',
+        'signPurchaseAgreement' => 'It makes a signature and answers the purchase it is part of with 200. Seen and not decided (N6).',
+        'signSignatureRequestAgreement' => 'It makes a signature and answers the signature request with 200. Seen and not decided (N6).',
+    ];
+
+    /**
+     * What is wrong with what writes take and answer (the coding standards, **Names, answers and lists**): a POST that ends on a
+     * collection, no verb after it, answers 201 with the row it made or 202 for work begun, but for a first-party step of signing in
+     * and {@see POSTS_LET_THROUGH}; and a DELETE takes nothing but its address, so its form request declares no field but one marked
+     * {@see SecretInput}, or a purchase's secret, which is its credential (PAY-2).
+     *
+     * @param  OperationDeclarations  $operations  Reads each operation.
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function statusFindings(OperationDeclarations $operations, array $routes): array
+    {
+        $findings = [];
+        foreach ($routes as $route) {
+            if (! $operations->isOperation($route)) {
+                continue;
+            }
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            $segments = explode('/', $declared->path);
+            $last = (string) end($segments);
+            $toCollection = $declared->method === 'POST' && ! str_starts_with($last, '{') && Verb::tryFrom($last) === null;
+            if ($toCollection && ! $declared->firstParty && ! isset(self::POSTS_LET_THROUGH[$declared->operationId]) && ! in_array($declared->responseStatus, [201, 202], true)) {
+                $findings[] = "{$declared->operationId}: a POST to the collection {$last} answers 201 with the row it made, or 202";
+            }
+            if ($declared->method === 'DELETE') {
+                $invoke = new \ReflectionMethod($declared->controller, '__invoke');
+                $secrets = [...self::secretFields($invoke), ...(is_a((string) self::requestClass($invoke), PurchaseSecretRequest::class, true) ? ['secret'] : [])];
+                foreach (array_diff(self::requestFields($invoke), $secrets) as $field) {
+                    $findings[] = "{$declared->operationId}: a DELETE takes nothing but its address, and its request declares the field {$field}";
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The fields a controller's form request marks {@see SecretInput}.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     * @return list<string>
+     */
+    private static function secretFields(\ReflectionMethod $invoke): array
+    {
+        $request = self::requestClass($invoke);
+
+        return $request === null ? [] : array_map(static fn (\ReflectionAttribute $attribute): string => $attribute->newInstance()->field, (new \ReflectionClass($request))->getAttributes(SecretInput::class));
+    }
+
+    /**
+     * The form request a controller takes, if it takes one.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     * @return ?class-string<ApiRequest>
+     */
+    private static function requestClass(\ReflectionMethod $invoke): ?string
+    {
+        foreach ($invoke->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if ($type instanceof \ReflectionNamedType && is_a($type->getName(), ApiRequest::class, true)) {
+                return $type->getName();
+            }
+        }
+
+        return null;
     }
 
     /**

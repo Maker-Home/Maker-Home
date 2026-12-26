@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Classes;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\ApiClient\WithdrawSessionRequestRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
@@ -60,7 +61,7 @@ final readonly class WithdrawSessionRequest
         if ($etag === null) {
             return $this->outcome->untagged($request, 'withdrawSessionRequest', self::FORM, $back);
         }
-        $withdrawn = $this->api->withdrawSessionRequest($sessionRequestId, $etag);
+        $withdrawn = $this->api->withdrawSessionRequest($sessionRequestId, new WithdrawSessionRequestRequest, $etag);
         if ($withdrawn instanceof Refusal) {
             return $this->outcome->refused($request, $withdrawn, 'withdrawSessionRequest', self::FORM, $back);
         }

@@ -15,7 +15,8 @@
  * list answered by an operation not named for a list, which takes none of the page's fields; and,
  * open to a personal token, an operation whose answer carries a secret and one that acts on the caller's own
  * sign-in; and the record's version tag declared on a GET, twice, outside its forms, and beside keeping its
- * own transactions; and an id that begins with a barred word.
+ * own transactions; and an id that begins with a barred word; a POST to a collection that answers neither 201 nor 202, and a
+ * DELETE that declares a field that is no secret input.
  */
 
 declare(strict_types=1);
@@ -33,6 +34,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Api\DeclarationSamples\AimTargets;
@@ -40,6 +42,7 @@ use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ChangeSampleSecret;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ReadSampleSignIn;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
 use Tests\Support\Api\DeclarationSamples\TakeSampleSecret;
+use Tests\Support\Api\People\AimSample;
 use Tests\Support\Api\People\ForgetSamplePerson;
 use Tests\Support\Api\People\ListSampleFeedUrls;
 use Tests\Support\Api\People\ListSamples;
@@ -180,3 +183,8 @@ Route::get('/sampleMatches', ReadSampleMatches::class)->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
+// A POST to a collection that answers neither 201 nor 202, beside one that answers 201; a DELETE that declares fields, beside one whose one field is a secret input.
+Route::post('/sampleRows', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::SetMember)]);
+Route::post('/sampleRowsMade', ReadSampleStatus::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::SetMember), SetResponseStatus::using(201)]);
+Route::delete('/samples/{sampleId}', AimSample::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::SetMember)]);
+Route::delete('/sampleSecrets/{sampleId}', TakeSampleSecret::class)->middleware([...$keyAlone, RequireIfMatch::none(NoIfMatch::SetMember)]);

@@ -20,9 +20,9 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
         $theirs = $this->certification($admin['headers'], ['areaId' => $this->area($admin['headers'])]);
         $person = $this->people->person();
         $steward = $this->limited(HoldingLimitType::Area, $shop);
-        $outside = (string) $this->grant($admin['headers'], $person, $theirs)->assertStatus(200)->json('id');
+        $outside = (string) $this->grant($admin['headers'], $person, $theirs)->assertCreated()->json('id');
 
-        $inside = (string) $this->grant($steward['headers'], $person, $ours)->assertStatus(200)->assertJsonPath('lastGrant.grantedBy.id', $steward['person']->public_id)->json('id');
+        $inside = (string) $this->grant($steward['headers'], $person, $ours)->assertCreated()->assertJsonPath('lastGrant.grantedBy.id', $steward['person']->public_id)->json('id');
         $this->grant($steward['headers'], $person, $theirs)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['certificationId']]]);
         $this->assertSame([$inside], $this->ids($this->callOperation('GET', $this->holdingsOf($person), headers: $steward['headers'])));
         $this->assertSame([$inside], $this->ids($this->callOperation('GET', '/api/v1/certificationHoldings?limit=200', headers: $steward['headers'])));
@@ -40,8 +40,8 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
         $admin = $this->keeper();
         $shop = $this->area($admin['headers']);
         $id = $this->certification($admin['headers'], ['areaId' => $shop]);
-        $this->grant($admin['headers'], $this->people->person(name: 'Avery Example'), $id)->assertStatus(200);
-        $this->grant($admin['headers'], $this->people->person(name: 'Blake Example'), $id)->assertStatus(200);
+        $this->grant($admin['headers'], $this->people->person(name: 'Avery Example'), $id)->assertCreated();
+        $this->grant($admin['headers'], $this->people->person(name: 'Blake Example'), $id)->assertCreated();
         $naming = $this->limited(HoldingLimitType::Area, $shop);
         $blind = $this->limited(HoldingLimitType::Area, $shop, seesPeople: false);
         $list = '/api/v1/certificationHoldings?limit=1&certificationId='.$id;
@@ -61,10 +61,10 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
         $instructor = $this->limited(HoldingLimitType::Program, $program, [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
         $person = $this->people->person();
 
-        $this->grant($instructor['headers'], $person, $granted)->assertStatus(200);
-        $this->grant($instructor['headers'], $person, $refreshed)->assertStatus(200);
+        $this->grant($instructor['headers'], $person, $granted)->assertCreated();
+        $this->grant($instructor['headers'], $person, $refreshed)->assertCreated();
         $this->grant($instructor['headers'], $person, $other)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $revoke = (string) $this->grant($admin['headers'], $person, $other)->assertStatus(200)->json('id');
+        $revoke = (string) $this->grant($admin['headers'], $person, $other)->assertCreated()->json('id');
 
         // The person is no student of a program they are listed on, so a holding of theirs is not the role's to read,
         // in the list of their holdings as by its id (PRM-5; RowsAuthorizationTest holds a student's).
@@ -81,7 +81,7 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
         $relative = $this->callers->signedIn($adult);
         $stranger = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken($minor);
-        $holdingId = (string) $this->grant($admin['headers'], $minor, $id)->assertStatus(200)->json('id');
+        $holdingId = (string) $this->grant($admin['headers'], $minor, $id)->assertCreated()->json('id');
 
         foreach ([$holder, $relative, $personal] as $who) {
             $this->assertSame([$holdingId], $this->ids($this->callOperation('GET', $this->holdingsOf($minor), headers: $who['headers'])));
@@ -111,14 +111,14 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
             $elapsed = 45 - $daysBefore;
             $admin = $this->keeper();
             $people[$name] = $this->people->person();
-            $this->grant($admin['headers'], $people[$name], $id)->assertStatus(200);
+            $this->grant($admin['headers'], $people[$name], $id)->assertCreated();
         }
         $this->travel(45 - $elapsed)->days();
         $admin = $this->keeper();
-        $this->grant($admin['headers'], $people['early'], $id)->assertStatus(200)->assertJsonPath('state', 'current');
+        $this->grant($admin['headers'], $people['early'], $id)->assertCreated()->assertJsonPath('state', 'current');
         $revoked = $this->ids($this->callOperation('GET', $this->holdingsOf($people['revoked']), headers: $admin['headers']))[0];
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$revoked.'/revoke', ['reason' => 'Revoked for the list.'], $admin['headers'])->assertStatus(200);
-        $this->grant($admin['headers'], $people['current'], $forever)->assertStatus(200);
+        $this->grant($admin['headers'], $people['current'], $forever)->assertCreated();
         $expected = ['lapsed' => 'lapsed', 'expired' => 'expired', 'due' => 'dueForRenewal', 'early' => 'current', 'current' => 'current', 'revoked' => 'revoked'];
 
         $listed = [];

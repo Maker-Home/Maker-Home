@@ -7,7 +7,6 @@ namespace App\Http\Requests\Areas;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
-use App\Support\Contract\QueryBoolean;
 
 /**
  * The input of retiring an area (ACC-29, EVT-25): the area that takes what uses it, where
@@ -27,7 +26,7 @@ final class RetireAreaRequest extends ApiRequest
     {
         return [
             'moveTo' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
-            'allowDoubleBooking' => ['sometimes', new QueryBoolean],
+            'allowDoubleBooking' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -46,8 +45,6 @@ final class RetireAreaRequest extends ApiRequest
      */
     public function allowDoubleBooking(): bool
     {
-        $value = $this->validated('allowDoubleBooking');
-
-        return $value === true || $value === 'true';
+        return $this->validated('allowDoubleBooking') === true;
     }
 }

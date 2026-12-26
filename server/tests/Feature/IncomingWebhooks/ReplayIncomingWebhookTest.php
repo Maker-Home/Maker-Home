@@ -30,7 +30,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_a_processed_call_replayed_waits_again_and_processing_it_again_has_no_further_effect(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r1', 'id' => 'again'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r1', 'id' => 'again'])->assertOk();
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
@@ -66,7 +66,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_a_replay_that_meets_a_purge_since_its_call_was_read_leaves_the_call_as_the_purge_left_it(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'raced', 'id' => 'raced', 'senderId' => 'evt-'.$this->ids->next()->value])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'raced', 'id' => 'raced', 'senderId' => 'evt-'.$this->ids->next()->value])->assertOk();
         $this->workCalls($plugin->id);
         $read = $this->app->make(IncomingWebhookRows::class)->find((string) $this->rows($plugin)[0]->public_id);
         $this->assertNotNull($read);
@@ -86,7 +86,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_a_call_whose_plugin_is_switched_off_is_not_played_again(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r4', 'id' => 'off'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r4', 'id' => 'off'])->assertOk();
         $this->workCalls($plugin->id);
         $this->enable($this->placePlugin());
         $this->enable($plugin->name(), PluginState::Off);
@@ -106,7 +106,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_a_replay_waits_for_a_change_of_its_plugins_state_and_is_answered_unavailable_past_the_wait(): void
     {
         $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r5', 'id' => 'held'])->assertStatus(204);
+        $this->signed($plugin, ['record' => 'r5', 'id' => 'held'])->assertOk();
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);

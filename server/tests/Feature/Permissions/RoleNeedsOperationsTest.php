@@ -207,14 +207,14 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $this->grantHolding($asSteward, $steward, $needed)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord')
             ->assertJsonPath('error.message', "You can't grant yourself {$needed->name}: a role you hold needs it. Another person who may grant it can.");
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $steward->id)->where('certification_id', $needed->id)->count(), 'Nothing is granted.');
-        $this->grantHolding($asOther, $steward, $needed)->assertStatus(200);
+        $this->grantHolding($asOther, $steward, $needed)->assertCreated();
         $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($steward), Permission::AccessAreaView), 'Granted by another, the role works again.');
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
         $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($steward), Permission::AccessAreaView), 'Expired, the role stops.');
         $this->grantHolding($asSteward, $steward, $needed)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->assertSame(1, $this->grantsOf($steward, $needed), 'Their own renewal is refused.');
-        $this->grantHolding($asOther, $steward, $needed)->assertStatus(200);
+        $this->grantHolding($asOther, $steward, $needed)->assertCreated();
         $this->assertSame(2, $this->grantsOf($steward, $needed), 'Another renews it.');
         $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($steward), Permission::AccessAreaView));
     }
@@ -227,7 +227,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $this->grantRoleTo($maker, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));
 
         $this->grantHolding(KeysAlone::headers($made), $maker, $needed)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
-        $this->grantHolding(KeysAlone::headers($made), $this->people->person(), $needed)->assertStatus(200);
+        $this->grantHolding(KeysAlone::headers($made), $this->people->person(), $needed)->assertCreated();
     }
 
     public function test_a_certification_a_role_needs_is_not_deleted_and_only_a_system_admin_changes_how_long_it_lasts(): void

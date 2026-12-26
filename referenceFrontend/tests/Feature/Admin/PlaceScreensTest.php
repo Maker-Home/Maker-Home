@@ -76,7 +76,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_the_areas_page_draws_the_tree_with_each_areas_address_stewards_and_status(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService', 'system.role.view']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService', 'system.role.view']);
         $address = ['lines' => ['1 Main Street'], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00001', 'country' => 'US'];
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([
             self::area('room', 'Wood room', parent: 'wood', address: ['lines' => ['2 Back Lane'], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00001', 'country' => 'US'], markFrom: ['id' => A::id('wood'), 'etag' => '"r1825b69abd6c32e96d5fe87cd2786a82"', 'name' => 'Wood shop']),
@@ -348,7 +348,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_the_area_form_offers_inside_as_the_tree_and_its_address_and_sends_what_changed(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main'), self::area('room', 'Wood room', parent: 'wood'), self::area('class', 'Classroom', parent: 'main')]));
 
         $new = $this->get('/admin/areas/new');
@@ -439,7 +439,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_an_area_the_tree_refuses_goes_back_to_its_form_in_the_apis_words(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building')]));
         $this->api->respond('POST', '/api/v1/areas', 422, A::refusal('parentNotAllowed', 'This area cannot go inside that one. Choose an area that is not inside it, with fewer levels above it.', ['parentId' => 'Choose another area.']));
 
@@ -450,7 +450,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_taking_an_area_out_of_service_sends_the_reason_and_returning_it_sends_nothing(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService']);
         $id = A::id('door');
         $this->api->respond('GET', '/api/v1/areas/'.$id, 200, self::area('door', 'Main building'));
 
@@ -468,7 +468,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_take_out_of_service_sends_the_tag_it_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_area_as_it_stands(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService']);
         $id = A::id('door');
         $page = 'http://localhost/admin/areas/'.$id;
         $newer = '"r0000000000000000000000000000beef"';

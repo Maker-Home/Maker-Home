@@ -79,7 +79,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
     public function test_point_here_and_release_redraw_the_card_in_place(): void
     {
         $tablet = A::id('free');
-        $this->api->respond('POST', self::tablets(), 200, ['etag' => '"r22044da8c3841f0f4e02c13c172dded1"', 'hardwareId' => $tablet, 'name' => 'Front door tablet', 'pointedHere' => true, 'available' => false]);
+        $this->api->respond('POST', self::tablets(), 201, ['etag' => '"r22044da8c3841f0f4e02c13c172dded1"', 'hardwareId' => $tablet, 'name' => 'Front door tablet', 'pointedHere' => true, 'available' => false]);
         $this->api->respond('DELETE', self::tablets().'/'.$tablet, 204);
         $this->api->fallback('GET', self::tablets(), 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $press = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/check-in-tablets/'.$tablet;

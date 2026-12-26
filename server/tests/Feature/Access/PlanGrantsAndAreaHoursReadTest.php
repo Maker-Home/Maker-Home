@@ -54,7 +54,7 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
         $hours = WeeklyHours::of([new WeeklyPeriod(Weekday::Monday, 9 * 60, 17 * 60)]);
         $limited = $this->memberships->plan();
         $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($limited, new PlanChange(areaIds: [$wood, $annex], hours: $hours)));
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$annex, headers: $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$annex.'/retire', [], headers: $this->keeper['headers'])->assertStatus(200);
         $every = $this->memberships->plan();
         $person = $this->app->make(PersonFixture::class)->person();
         $this->membership($person, $limited, -3);

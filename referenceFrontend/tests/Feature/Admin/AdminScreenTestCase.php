@@ -370,7 +370,7 @@ abstract class AdminScreenTestCase extends TestCase
     {
         $this->api->respond($method, $apiPath, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond($method, $apiPath, $status, $success);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $first = $this->from($from)->call($formMethod, $action, $input);

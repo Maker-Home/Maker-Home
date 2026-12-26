@@ -15,7 +15,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
 {
     public function test_the_group_draws_its_own_hours_as_rows_then_those_of_each_area_above_with_a_link_to_it(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $id = A::id('wood');
         $building = ['id' => A::id('building'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Building'];
         $this->api->respond('GET', '/api/v1/areas/'.$id, 200, self::hours([self::period('monday', '09:00', '17:00')], [['area' => $building, 'hours' => [self::period('friday', '18:00', '24:00')]]])

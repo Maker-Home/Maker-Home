@@ -255,7 +255,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
      */
     private function reauthenticationBegunAndRefusedForANewSignIn(): void
     {
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, [
             'id' => self::REAUTHENTICATION_ID,
             'etag' => '"r48ffd1a177850d8d87d1ea568419c365"', 'action' => 'Change a plugin.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),

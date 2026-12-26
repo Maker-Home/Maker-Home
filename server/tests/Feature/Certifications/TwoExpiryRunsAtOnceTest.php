@@ -24,7 +24,7 @@ final class TwoExpiryRunsAtOnceTest extends CertificationsTestCase
         // The runs work on the real clock: the holding is granted 30 days ago, so its renewal opens today.
         $this->travelTo(now()->subDays(30));
         $admin = $this->keeper();
-        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], ['validityDays' => 60, 'renewalOpensDays' => 30, 'renewableDaysAfterExpiry' => 20]))->assertStatus(200)->json('id');
+        $holdingId = (string) $this->grant($admin['headers'], $this->people->person(), $this->certification($admin['headers'], ['validityDays' => 60, 'renewalOpensDays' => 30, 'renewableDaysAfterExpiry' => 20]))->assertCreated()->json('id');
         $this->travelBack();
         $gate = 'test.gate:certificationExpiry-'.bin2hex(random_bytes(4));
         $gatekeeper = new \PDO(

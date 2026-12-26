@@ -44,6 +44,7 @@ Route::post('/frontendReauthentications', [BeginReauthentication::class, '__invo
     ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true)), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    SetResponseStatus::using(201),
 ]);
 Route::post('/frontendReauthentications/openedLinks', [OpenReauthenticationLink::class, '__invoke'])->middleware([
     ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true)), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),

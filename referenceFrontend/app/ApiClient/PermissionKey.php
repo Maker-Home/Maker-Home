@@ -19,8 +19,8 @@ enum PermissionKey: string
     case AccessAccessCardView = 'access.accessCard.view';
     case AccessAccessRecordView = 'access.accessRecord.view';
     case AccessAreaCreate = 'access.area.create';
-    case AccessAreaDelete = 'access.area.delete';
     case AccessAreaEdit = 'access.area.edit';
+    case AccessAreaRetire = 'access.area.retire';
     case AccessAreaReturnToService = 'access.area.returnToService';
     case AccessAreaTakeOutOfService = 'access.area.takeOutOfService';
     case AccessAreaView = 'access.area.view';
@@ -156,13 +156,13 @@ enum PermissionKey: string
     case EventsSessionPublisherView = 'events.sessionPublisher.view';
     case EventsSessionPurchaseDelete = 'events.sessionPurchase.delete';
     case EventsSessionPurchaseView = 'events.sessionPurchase.view';
-    case EventsSessionRequestDelete = 'events.sessionRequest.delete';
     case EventsSessionRequestEdit = 'events.sessionRequest.edit';
     case EventsSessionRequestMineCreate = 'events.sessionRequest.mine.create';
-    case EventsSessionRequestMineDelete = 'events.sessionRequest.mine.delete';
     case EventsSessionRequestMineEdit = 'events.sessionRequest.mine.edit';
     case EventsSessionRequestMineView = 'events.sessionRequest.mine.view';
+    case EventsSessionRequestMineWithdraw = 'events.sessionRequest.mine.withdraw';
     case EventsSessionRequestView = 'events.sessionRequest.view';
+    case EventsSessionRequestWithdraw = 'events.sessionRequest.withdraw';
     case EventsSessionReviewMineEdit = 'events.sessionReview.mine.edit';
     case EventsSessionReviewMineSubmit = 'events.sessionReview.mine.submit';
     case EventsSessionReviewMineView = 'events.sessionReview.mine.view';

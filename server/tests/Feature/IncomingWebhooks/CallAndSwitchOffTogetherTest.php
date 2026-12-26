@@ -60,7 +60,7 @@ final class CallAndSwitchOffTogetherTest extends IncomingWebhooksTestCase
             $this->assertSame(['changed', 0], [$change, $waiting], 'Switched off first: the call found nowhere to be stored.');
             $this->assertContains($call, ['404', '503']);
         } else {
-            $this->assertSame(['204', 'stillDependedOn', 1], [$call, $change, $waiting], 'Stored first: the waiting call holds the switch-off back.');
+            $this->assertSame(['200', 'stillDependedOn', 1], [$call, $change, $waiting], 'Stored first: the waiting call holds the switch-off back.');
         }
     }
 

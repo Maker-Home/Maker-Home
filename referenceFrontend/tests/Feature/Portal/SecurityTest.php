@@ -257,7 +257,7 @@ final class SecurityTest extends PortalTestCase
         $this->scriptLists();
         $tokens = '/api/v1/people/'.$this->personId.'/personalTokens';
         $this->api->respond('POST', $tokens, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->respond('POST', $tokens, 201, ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce']);
         $this->from('/portal/security')->post('/portal/security/personal-tokens', ['name' => 'Door script'])->assertRedirect('/portal/security');

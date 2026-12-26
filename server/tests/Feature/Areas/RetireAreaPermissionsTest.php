@@ -15,7 +15,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_area_manage_alone_retires_an_empty_area_and_one_with_areas_inside(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $target = $this->area($admin['headers']);
         $empty = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
@@ -29,7 +29,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_tools_inside_ask_the_permission_that_moving_a_tool_asks_and_nothing_moves_without_it(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $target = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
         $room = $this->area($admin['headers'], $shop);
@@ -43,7 +43,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_hardware_inside_asks_the_permission_that_moving_hardware_asks_and_nothing_moves_without_it(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $target = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
         $room = $this->area($admin['headers'], $shop);
@@ -59,7 +59,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_with_every_permission_moving_asks_everything_inside_moves(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.edit', 'access.hardware.edit']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.edit', 'access.hardware.edit']);
         $target = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
         $room = $this->area($admin['headers'], $shop);
@@ -123,7 +123,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
      */
     private function retire(array $as, string $areaId, string $moveTo): TestResponse
     {
-        return $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId.'?moveTo='.$moveTo, headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/areas/'.$areaId.'/retire', ['moveTo' => $moveTo], headers: $as);
     }
 
     /**

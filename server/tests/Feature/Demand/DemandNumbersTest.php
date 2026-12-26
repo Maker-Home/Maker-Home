@@ -243,6 +243,6 @@ final class DemandNumbersTest extends DemandTestCase
      */
     private function grantTo(array $as, Person $person, string $certificationId): void
     {
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certificationId, 'note' => 'Checked one to one at the machine.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/certificationHoldings', ['certificationId' => $certificationId, 'note' => 'Checked one to one at the machine.'], $as)->assertCreated();
     }
 }

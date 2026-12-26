@@ -297,7 +297,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->respond('POST', self::PERSON.'/changeSignInAddress', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"rb07370d4ea02adb150208184f83638a5"', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'ZqZqZq01', 'etag' => '"rb07370d4ea02adb150208184f83638a5"', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', self::PERSON.'/changeSignInAddress', 202);
 
@@ -473,7 +473,7 @@ final class PersonPageTest extends AdminTestCase
             self::chatTransport(self::TRANSPORT, 'Sample chat', true),
             self::chatTransport('OffChatO', 'Disabled chat', false),
         ]));
-        $this->api->respond('POST', self::PERSON.'/chatAccounts', 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+        $this->api->respond('POST', self::PERSON.'/chatAccounts', 201, ['plugin' => ['id' => self::TRANSPORT, 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'account' => 'U0SAMPLE01']);
         $this->api->respond('POST', self::PERSON.'/chatAccounts', 409, self::refusal('chatAccountTaken', 'Another person already holds that chat account.'));
         $form = self::PAGE.'/chat-accounts/new';
 
@@ -491,7 +491,7 @@ final class PersonPageTest extends AdminTestCase
         $again->assertSee('Another person already holds that chat account.')->assertSee('value="U0SAMPLE02"', false);
         $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*selected#', (string) $again->getContent());
         $this->assertSame(['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'], $this->api->callsTo('POST', self::PERSON.'/chatAccounts')[0]['body']);
-        $this->assertSame(self::PERSON_TAG, $this->api->callsTo('POST', self::PERSON.'/chatAccounts')[0]['headers']['If-Match'] ?? null, 'A link goes with the tag of the person the form was drawn with.');
+        $this->assertArrayNotHasKey('If-Match', $this->api->callsTo('POST', self::PERSON.'/chatAccounts')[0]['headers'], 'A link adds to the person\'s set of accounts, and takes no tag.');
         $this->assertCount(2, $this->api->callsTo('POST', self::PERSON.'/chatAccounts'), 'A form with no service reaches no address.');
         self::assertEveryFormCarriesTheToken($page);
     }
@@ -707,7 +707,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
         $reset = self::PERSON.'/secondFactors/reset';
         $this->api->respond('POST', $reset, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"rb07370d4ea02adb150208184f83638a5"', 'action' => 'Reset a second factor.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'ZqZqZq01', 'etag' => '"rb07370d4ea02adb150208184f83638a5"', 'action' => 'Reset a second factor.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', $reset, 409, self::refusal('noSecondFactor', 'This person has no second factor to reset.'));
         $action = '/admin/sign-in-sessions/second-factor-resets/'.self::OTHER;
@@ -823,7 +823,7 @@ final class PersonPageTest extends AdminTestCase
     public function test_a_chat_account_linked_from_the_modal_and_unlinked_redraws_the_channels_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
-        $this->api->respond('POST', self::PERSON.'/chatAccounts', 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+        $this->api->respond('POST', self::PERSON.'/chatAccounts', 201, ['plugin' => ['id' => self::TRANSPORT, 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'account' => 'U0SAMPLE01']);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->respond('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));

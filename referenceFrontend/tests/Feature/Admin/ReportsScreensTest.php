@@ -440,7 +440,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $export = '/api/v1/reportRuns/'.A::id('run').'/exportPersonalData';
         $this->api->respond('POST', $export, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respondWithFile('POST', $export, "name\nSample Maker\n", 'text/csv', 'peopleList.csv');
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from($runPage)->post('/admin/reports/peopleList/runs/'.A::id('run').'/export')->assertRedirect($runPage);
