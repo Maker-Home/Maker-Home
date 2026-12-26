@@ -42,7 +42,7 @@ How the reference reader for an Arduino is written, for the people who write it 
 
 ## Room
 
-- The board has little room, and the build says how much is used. A build over 31,000 bytes of program or 1,200 bytes of global memory is not flashed. As built, the program is 28,696 bytes and 912 bytes.
+- The board has little room, and the build says how much is used. A build over 31,000 bytes of program or 1,200 bytes of global memory is not flashed. As built, the program is 28,968 bytes and 912 bytes.
 - No text is built in memory. Text that never changes is kept in program space, and what comes off a wire is read into a buffer of a fixed size, or read as it arrives and never held whole. Nothing is made on the heap.
 - An answer's fields are found by a small reader that knows a JSON string and its escapes, so nothing inside a name can be taken for a field. A name it does not know is passed over.
 - One call out at a time.
@@ -98,6 +98,7 @@ How the reference reader for an Arduino is written, for the people who write it 
 - The key travels in `MH-Integration-Key`, and every call names the program as `door-reader/<version>`.
 - The access check is `POST /api/v1/access/check` with the card's number and the action `start`. The board reads `allowed` and nothing else. Only a 200 whose `allowed` is true opens the door, for `openSeconds`.
 - A check is sent once and has 5 seconds to be answered. It is never sent again by itself.
+- The unlock ask is the same call with the action `unlock` and nothing else: `{"action": "unlock"}`. The board reads `allowed` and the top-level `unlockedUntil`. It is a second body for a call the board already makes, so the three calls over plain HTTP stay three.
 - While the last answered state read says the door is out of service, no card opens the door. The server is still asked, so its access record stays whole.
 
 ## The server's refusals
@@ -112,13 +113,15 @@ How the reference reader for an Arduino is written, for the people who write it 
 
 - The state read is `GET /api/v1/integrationKeys/current`, and it is the heartbeat. The board reads `heartbeatIntervalSeconds`, and inside `hardware` its `state`, `unlockedUntil`, `inService` and `settings`, and ignores the rest.
 - It reads its state at least twice in the heartbeat's time, never more often than every 10 seconds, and once a minute until the time is known. A read that fails is tried again after 10 seconds.
-- The board has no clock. The time left of an unlock is `unlockedUntil` less the `Date` line of the same answer. Where it is above zero, the board holds the lock on.
-- The hold ends at the first of: the time left running out, counted by the board's own timer; a state read that gives no time left or says out of service; and 20 seconds after the last answered state read.
-- A state read or a check that fails locks at once. While the door is held, the state is read every 15 seconds.
+- The state read tells the board when to ask, and the board never holds the lock on it. Where it gives time left and does not say out of service, the board asks the unlock on its next pass, a call of its own, so no pass makes two calls.
+- The board has no clock. The time left of an unlock is the unlock's `unlockedUntil` less the `Date` line of the same answer. Where the answer is allowed and that is above zero, the board holds the lock on. The server writes the access record's line for that answer (ACC-13).
+- The hold ends at the first of: the time left running out, counted by the board's own timer; a state read or an unlock that gives no time left, or a state read that says out of service; and 20 seconds after the last answered unlock.
+- An unlock that fails is sent once more on the next pass, and a second failure ends the hold. The ask is the same sent twice, and the server writes its line once.
+- A state read or a check that fails locks at once. While the door is held, the state is read, and the unlock asked, every 15 seconds.
 - A card shown while the door is held is checked and answered as always. A refusal does not lock.
-- Nothing about a hold is kept with the power off. After a restart the door is locked until the first answered read.
+- Nothing about a hold is kept with the power off. After a restart the door is locked until the first answered unlock.
 - The board takes `POST /hook` on its port, answers 204 and reads its state at once. Another path is answered 404 and another method 405. It reads the first line of the request and nothing more.
-- However many hooks come, the state is read at most once a second, and no hook holds a lock on or moves the end of a hold.
+- However many hooks come, the state is read at most once a second, and no hook holds a lock on or moves the end of a hold: only an answered unlock does.
 - The hook's signature is not checked. A hook decides nothing: the most a false one can do is make the board read its state.
 - With each heartbeat the board sends its health report, `PUT /api/v1/hardware/current/health`, with its version, an empty list of faults and the port it takes hooks at. It gives no address: the server sends hooks to the address the report came from.
 
@@ -186,11 +189,12 @@ In order:
 - The body of `/setUp`: the key and the server read; either left out, empty, too long, or with a space or a control character.
 - A moment and a `Date` line read to the same count of seconds, and the time left between them.
 - Whether the server is asked and whether the door opens: each answer, no key and out of service.
+- The hold from an unlock's answer: allowed with a moment ahead, locked, no moment, no time yet, a moment not ahead, and out of service; and the unlock's `unlockedUntil` read at the top of its answer.
 - The lock: no path that switches it on without an off time; a hold ended by each of its ends; a flash that never moves the lock's pin.
 - The store, against a pretend memory that can cut the power after any count of writes, leaving the byte being written untouched, erased or half written. After each cut the store starts again, and must be sound and hold the old set whole or the new set whole: never a mixture and never nothing. This is done for a change of settings, a new key and server, the first write onto an empty board, and a write cut during a write that follows a cut.
 - `tests/benchServer.py` is a small server for a bench. It answers the three calls over plain HTTP as the server does and takes any key, and its page allows, refuses, unlocks, changes the settings and sets a board up. It is never used at a door.
-- A test on a board is run by hand at a bench. Proven so, against the bench server and against the real server: a card read on every tap; a key and settings sent by `/setUp` and kept through a restart; a card allowed and refused; unlock and lock by the hook; the lock going off when the server is lost; the green light following the lock and flashing for a refused card.
-- Not proven on a board: the lock's pin switching a real lock, the exit button, the red light line, a real power cut during a write, and days of running.
+- A test on a board is run by hand at a bench. Proven so, against the bench server and against the real server: a card read on every tap; a key and settings sent by `/setUp` and kept through a restart; a card allowed and refused; unlock and lock by the hook, as the board held the lock on the state read; the lock going off when the server is lost; the green light following the lock and flashing for a refused card.
+- Not proven on a board: the hold on the unlock's answer, which the host tests and the bench server hold alone; the lock's pin switching a real lock, the exit button, the red light line, a real power cut during a write, and days of running.
 
 ## Sources
 

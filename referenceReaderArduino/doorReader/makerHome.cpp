@@ -31,6 +31,8 @@ static const char requestState[] PROGMEM = "GET /api/v1/integrationKeys/current"
 static const char requestHealth[] PROGMEM = "PUT /api/v1/hardware/current/health";
 static const char checkBefore[] PROGMEM = "{\"credential\": \"";
 static const char checkAfter[] PROGMEM = "\", \"action\": \"start\"}";
+static const char unlockBody[] PROGMEM = "{\"action\": \"unlock\"}";
+static const char nothing[] PROGMEM = "";
 static const char healthBefore[] PROGMEM = "{\"version\": \"" DOOR_READER_VERSION "\", \"faults\": [], \"hookPort\": ";
 static const char healthAfter[] PROGMEM = "}";
 const char wordSetUp[] PROGMEM = "set up: ";
@@ -48,6 +50,7 @@ static bool readEver;
 static uint32_t readAt;
 static bool readFailed;
 static bool readAsked;           // a hook came
+static uint8_t unlockDue;        // asks of the unlock still to send: 2 after a state read says unlocked, 1 after one failed
 static uint16_t heartbeat;
 static bool healthDue;
 static bool healthRefusalLogged;
@@ -124,9 +127,11 @@ static uint16_t call(PGM_P request, PGM_P before, const char *middle, PGM_P afte
   return code;
 }
 
-// A refusal of the caller, or no answer: the hold ends, and the status says why (section 11).
+// A refusal of the caller, or no answer: the hold ends, no unlock is asked, and the status says why
+// (section 11).
 static void refused(uint16_t code) {
   latchEndHold();
+  unlockDue = 0;
   if (code == 401) status = STATUS_NOT_SET_UP;
   else if (code == 403) status = STATUS_OUT_OF_ORDER;
   else if (code != 429) status = STATUS_UNREACHABLE;
@@ -149,9 +154,11 @@ static void applyState(const Answer &a) {
   heartbeat = a.heartbeat > 65535 ? 65535 : (uint16_t)a.heartbeat;
   outOfService = a.outOfService;
   uint32_t now;
-  if (!outOfService && a.hasUntil && makerHomeTime(now) && a.until > now) {
-    latchHold(a.until - now);
+  bool known = makerHomeTime(now);
+  if (holdForUnlock(true, a.hasUntil, a.until, known, now, outOfService)) {
+    unlockDue = 2;  // the hold comes from the unlock's answer alone, asked next
   } else {
+    unlockDue = 0;
     latchEndHold();
   }
   healthDue = true;
@@ -183,6 +190,25 @@ static bool tryKey() {
   if (code != 200 || a.gone || !settingsTake(a.settings, nullptr, nullptr)) return false;
   applyState(a);
   return true;
+}
+
+// Asks the access check whether the door is kept unlocked, and holds it on that answer alone. The ask is
+// the same sent twice, so one that fails is sent once more; a second failure ends the hold.
+static __attribute__((noinline)) void askUnlock() {
+  AnswerReader reader;
+  uint16_t code = call(requestCheck, unlockBody, "", nothing, reader);
+  if (code != 200) {
+    if (--unlockDue == 0) refused(code);
+    return;
+  }
+  unlockDue = 0;
+  status = STATUS_ANSWERING;
+  const Answer &a = reader.answer();
+  uint32_t now;
+  bool known = makerHomeTime(now);
+  uint32_t left = holdForUnlock(a.allowed, a.hasUntil, a.until, known, now, outOfService);
+  if (left) latchHold(left);
+  else latchEndHold();
 }
 
 static __attribute__((noinline)) void sendHealth() {
@@ -307,6 +333,10 @@ bool makerHomePoll() {
   if (waiting) {
     if (!due(waitEnd)) return false;
     waiting = false;
+  }
+  if (unlockDue) {
+    askUnlock();
+    return true;
   }
   if (healthDue) {
     sendHealth();

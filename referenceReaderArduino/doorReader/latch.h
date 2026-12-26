@@ -13,7 +13,7 @@
 
 #define LATCH_TICK_MS 10
 #define LATCH_OPEN_MAX_SECONDS 60   // the longest a card or the exit button opens the door
-#define LATCH_HOLD_MAX_SECONDS 20   // a hold ends 20 seconds after the last answered state read
+#define LATCH_HOLD_MAX_SECONDS 20   // a hold ends 20 seconds after the last answered unlock ask
 #define LATCH_NO_PIN 255
 
 // Sets up the pins, the lock off first. A pin is LATCH_NO_PIN where its line is not fitted. A board
@@ -26,7 +26,7 @@ void latchBegin(uint8_t lockPin, uint8_t lockOnLevel, uint8_t greenPin, uint8_t 
 void latchOpen(uint8_t seconds);
 
 // Holds the door unlocked from MakerHome for the time left, at most 20 seconds from now. Each answered
-// state read calls it again. Zero ends the hold.
+// unlock ask calls it again. Zero ends the hold.
 void latchHold(uint32_t secondsLeft);
 
 // Flashes a light three times, for a refused card: the red one, or the green one where no red is

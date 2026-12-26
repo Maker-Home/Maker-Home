@@ -9,7 +9,7 @@
 
 // The version, as the comment of changes at the top of doorReader.ino names it. Every call names the
 // program as door-reader/<version>.
-#define DOOR_READER_VERSION "2.1.0"
+#define DOOR_READER_VERSION "2.2.0"
 
 // An address split into its parts. host and path point into the text that was split. path has no
 // leading slash, and may be empty.

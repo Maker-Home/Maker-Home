@@ -173,6 +173,7 @@ void AnswerReader::endString() {
       else if (strcmp_P(text, nameHeartbeat) == 0) key = K_HEARTBEAT;
       else if (strcmp_P(text, nameHardware) == 0) key = K_HARDWARE;
       else if (strcmp_P(text, nameError) == 0) key = K_ERROR;
+      else if (strcmp_P(text, nameUntil) == 0) key = K_UNTIL;  // the unlock's answer
     } else if (depth == 2 && key1 == K_ERROR) {
       if (strcmp_P(text, nameCode) == 0) key = K_CODE;
     } else if (depth == 2 && key1 == K_HARDWARE) {

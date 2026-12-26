@@ -212,6 +212,13 @@ static void testAnswers() {
   CHECK(a.complete && !a.broken && a.heartbeat == 30 && !a.gone && a.outOfService);
   CHECK(a.hasUntil && a.until == until);
 
+  // The unlock's answer: unlockedUntil at the top, beside allowed.
+  a = readAnswer("{\"allowed\": true, \"reason\": \"\", \"line1\": \"\", \"line2\": \"\", \"sessionId\": \"\", \"seconds\": 0, "
+                 "\"missingAgreements\": [], \"unlockedUntil\": \"2030-01-31T17:00:00Z\"}");
+  CHECK(a.complete && !a.broken && a.allowed && a.hasUntil && a.until == until);
+  a = readAnswer("{\"allowed\": false, \"missingAgreements\": [], \"unlockedUntil\": null}");
+  CHECK(a.complete && !a.allowed && !a.hasUntil);
+
   a = readAnswer("{\"name\": \"Front Door\"}");
   CHECK(a.complete && a.heartbeat == 0 && !a.gone && !a.outOfService && !a.hasUntil);
   a = readAnswer("{\"heartbeatIntervalSeconds\": null, \"hardware\": null}");
@@ -296,6 +303,14 @@ static void testDecide() {
   s.outOfService = true;
   CHECK(askMakerHome(s));
   for (MakerHomeAnswer mh : makerHomeAnswers) CHECK(openForMakerHome(s, mh, 7) == 0);
+
+  // The hold comes from an unlock's answer alone: allowed, a moment ahead and the time known.
+  CHECK(holdForUnlock(true, true, 1060, true, 1000, false) == 60);
+  CHECK(holdForUnlock(false, true, 1060, true, 1000, false) == 0);   // the ask answered locked
+  CHECK(holdForUnlock(true, false, 0, true, 1000, false) == 0);      // no moment
+  CHECK(holdForUnlock(true, true, 1060, false, 1000, false) == 0);   // no time yet
+  CHECK(holdForUnlock(true, true, 1000, true, 1000, false) == 0);    // a moment not ahead
+  CHECK(holdForUnlock(true, true, 1060, true, 1000, true) == 0);     // out of service
 }
 
 // ---- The lock ----

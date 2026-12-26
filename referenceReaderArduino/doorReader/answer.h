@@ -39,7 +39,7 @@ struct Answer {
   bool allowed;             // the access check's allowed, and true only where it is true
   uint32_t heartbeat;       // heartbeatIntervalSeconds, 0 where absent, null or not above zero
   bool gone;                // hardware.state is revoked or retired
-  bool hasUntil;            // hardware.unlockedUntil is a moment
+  bool hasUntil;            // hardware.unlockedUntil of a state read, or unlockedUntil of an unlock's answer, is a moment
   uint32_t until;           // that moment, in seconds since 1970
   bool outOfService;        // hardware.inService is false
   char code[24];            // error.code, the code of a refusal, for the log

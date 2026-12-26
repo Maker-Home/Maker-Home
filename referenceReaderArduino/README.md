@@ -1,6 +1,6 @@
 # referenceReaderArduino
 
-A door reader for MakerHome on an Arduino Ethernet board. You tap an access card on a prox reader, the board asks the member system's access check, and it switches the door's lock on the answer. An admin can also unlock and lock the door from MakerHome.
+A door reader for MakerHome on an Arduino Ethernet board. You tap an access card on a prox reader, the board asks the member system's access check, and it switches the door's lock on the answer. An admin can also unlock and lock the door from MakerHome: when MakerHome says the door is unlocked, the board asks the access check whether to hold it, holds the lock on that answer, and asks again every 15 seconds.
 
 **It's a legacy reader.** This board is an 8-bit microcontroller with 2 KB of memory, and it can't speak HTTPS: the TLS library for its Ethernet part needs more memory than the whole board has. So it talks to the server over plain HTTP, which MakerHome allows only for legacy hardware, by a setting, for three calls. That's not secure, and everyone involved knows it: anyone on the building's network can read its key and the card numbers it sends, or answer in the server's place. It's here so that boards already at doors keep working until they're replaced. For a new door, build [`referenceReader`](../referenceReader/README.md) on a Raspberry Pi, which speaks HTTPS.
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A small server for the bench, standing in for MakerHome (standards.md).
 
-It answers the door reader's three calls over plain HTTP as MakerHome does, and takes any key. Its
+It answers the door reader's three calls over plain HTTP as MakerHome does, the unlock ask among the
+checks, and takes any key. Its
 state read gives the door's settings. Its page, at /, allows or refuses every card, unlocks and locks
 the door, changes the settings, sends the hook, and sends a key to a board by POST /setUp. It is never
 used at a door.
@@ -213,15 +214,29 @@ class Handler(BaseHTTPRequestHandler):
             if not self.keyed():
                 return
             try:
-                credential = json.loads(body)["credential"]
+                sent = json.loads(body)
+                action = sent["action"]
+                credential = sent["credential"] if action == "start" else None
+                if action not in ("start", "unlock") or (action == "unlock" and len(sent) != 1):
+                    raise ValueError(action)
             except (ValueError, KeyError, TypeError):
                 self.refuse(400, "invalidArgument")
+                return
+            bare = {"allowed": False, "reason": "", "line1": "", "line2": "", "sessionId": "", "seconds": 0,
+                    "missingAgreements": [], "unlockedUntil": None}
+            if action == "unlock":
+                # The unlock: whether the door is kept unlocked now, as the state read says it.
+                with BENCH.lock:
+                    until = BENCH.unlocked_until if BENCH.in_service else None
+                held = bool(until and until > now())
+                print(f"unlock asked: {'held until ' + moment(until) if held else 'locked'}")
+                self.answer(200, {**bare, "allowed": held, "unlockedUntil": moment(until) if held else None})
                 return
             with BENCH.lock:
                 allowed = BENCH.allow and BENCH.in_service
             print(f"check: a card of {len(str(credential))} digits, {'allowed' if allowed else 'refused'}")
             # To legacy hardware MakerHome answers allowed alone, the other fields empty.
-            self.answer(200, {"allowed": allowed, "reason": "", "line1": "", "line2": "", "sessionId": "", "seconds": 0})
+            self.answer(200, {**bare, "allowed": allowed})
         elif path.startswith("/bench/"):
             self.act(path[len("/bench/"):], urllib.parse.parse_qs(body.decode()))
         else:

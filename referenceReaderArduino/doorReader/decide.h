@@ -21,6 +21,11 @@ enum MakerHomeAnswer : uint8_t {
   MH_NOT_ASKED,
 };
 
+// The seconds left of a hold, from an unlock's answer: until less MakerHome's time now, where the answer
+// is allowed, gives a moment and the time is known, and 0 otherwise or out of service. The latch holds
+// on this alone; a state read only says when to ask.
+uint32_t holdForUnlock(bool allowed, bool hasUntil, uint32_t until, bool timeKnown, uint32_t now, bool outOfService);
+
 // Whether MakerHome is asked for a card.
 bool askMakerHome(const Situation &s);
 

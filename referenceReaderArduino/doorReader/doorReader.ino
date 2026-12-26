@@ -2,6 +2,11 @@
 // so calls the server over plain HTTP (ACC-21, HW-2, SEC-68). Not secure, known, and
 // kept only until such boards are replaced. How it is written and why: standards.md.
 //
+// 2.2.0
+//  New
+//   * The board asks the access check whether to hold the door unlocked, and holds it on that answer alone.
+//   * An unlock ask that fails is sent once more before the hold ends.
+//
 // 2.1.0
 //  New
 //   * The server alone is asked.
