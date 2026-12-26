@@ -304,8 +304,8 @@ final readonly class ChangeSession
 
     /**
      * Whether the form sends a change of a group the person is known not to be allowed to make: the times, the
-     * repeat, the session's own fields or its access without the session's change, or a class's pay without
-     * its own operation. Each group is drawn disabled for such a person, so a browser sends none of it; one
+     * repeat, the session's own fields or its access without the session's change, a published session's times,
+     * areas or location without its move, or a class's pay without its own operation. Each group is drawn disabled for such a person, so a browser sends none of it; one
      * that arrives anyway, sent by hand or from a page drawn before the person's role changed, is answered as
      * its disabled control would be, before anything is sent, so no part of what was typed is left out without
      * a word. Where nothing is known, each group is read as the page opens it, and the server answers what is
@@ -315,6 +315,9 @@ final readonly class ChangeSession
      */
     private function postedWithoutPermission(Request $request, SessionInput $input): bool
     {
+        if ($input->drawnPublished() && $input->timesDrawn() && $input->timesChanged() && $this->open->moveKnownNotPermitted()) {
+            return true;
+        }
         if ($this->open->ownKnownNotPermitted()) {
             $ownSent = $request->request->has('note');
             if (($input->timesDrawn() && ($input->timesChanged() || $input->repeats()))

@@ -17,7 +17,8 @@ use App\Services\Admin\CurrentPerson;
  * `own` is the session's own fields, its times and location, how it repeats, its access and where it is
  * posted, for a person who may change the session; `pay` a class's Instructor pay, for one who may set it,
  * as the group says; `links` its links, where the session's answer says the person may set them. A
- * canceled session opens nothing.
+ * canceled session opens nothing. A published session's times, areas and location are open only to a person
+ * who may also move it ({@see move()}).
  */
 final readonly class SessionFieldsOpen
 {
@@ -57,6 +58,14 @@ final readonly class SessionFieldsOpen
     }
 
     /**
+     * Whether the person may move a published session, its times, areas and location.
+     */
+    public function move(): bool
+    {
+        return $this->person->mayCall('moveSession');
+    }
+
+    /**
      * Whether a class's Instructor pay may be set by the person.
      */
     public function pay(): bool
@@ -72,6 +81,15 @@ final readonly class SessionFieldsOpen
     public function ownKnownNotPermitted(): bool
     {
         return $this->person->knownNotPermitted('changeSession');
+    }
+
+    /**
+     * Whether the person is known not to be allowed to move a published session: a Save that sends a change of
+     * its times, areas or location anyway is answered as their disabled controls would be.
+     */
+    public function moveKnownNotPermitted(): bool
+    {
+        return $this->person->knownNotPermitted('moveSession');
     }
 
     /**

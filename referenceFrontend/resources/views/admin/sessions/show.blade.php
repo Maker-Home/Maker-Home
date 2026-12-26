@@ -10,7 +10,8 @@
     $repeatKey the key the repeat is sent with; $notices what stands under the head in a part of its own,
     Canceled with its reason, Moved, an instructor's request that waits, "It has ended." and a new program's
     picture not saved; $open which groups are open, a group drawn disabled with the kit's sentence being not
-    sent, every group on a canceled session; $linksOff and $linksWhyOff why the links are drawn disabled;
+    sent, every group on a canceled session; $moveOpen whether the person may move the session, a published
+    session's times, areas and location being drawn disabled with the kit's sentence where they may not; $linksOff and $linksWhyOff why the links are drawn disabled;
     $instructorsRedrawForm whether Who teaches it redraws the form too, since it draws Instructor pay;
     $instructorsProgram and $instructorsWhyOff a new session's instructors and why they cannot be chosen;
     $newAccess what a new session's Access starts with; $accessLog who came in on its passes. For a session of a
@@ -342,9 +343,13 @@
                                 <input type="hidden" name="{{ SessionInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">
                             @endforeach
                         @endunless
+                        @php
+                            // A published session's times, areas and location go by its move, which asks a permission of its own (EVT-8).
+                            $whereWhyOff = $ownWhyOff ?? (! $new && $session->state === SessionState::Published && ! $moveOpen ? NoPermission::WORDS : null);
+                        @endphp
                         <x-card title="When and where" id="eventWhenTitle" testid="whenAndWhere" :level="3">
-                            @include('admin.sessions.dateAndPlace', ['parts' => ['times'], 'session' => $session, 'form' => $form, 'faults' => $faults, 'timesOpen' => $timesOpen, 'timesSaved' => $timesSaved, 'areas' => $areas, 'ownWhyOff' => $ownWhyOff, 'closed' => $canceled, 'typedStart' => $typedStart ?? null, 'firstAreas' => $firstAreas ?? []])
-                            @include('admin.sessions.dateAndPlace', ['parts' => ['place'], 'session' => $session, 'form' => $form, 'faults' => $faults, 'timesOpen' => $timesOpen, 'timesSaved' => $timesSaved, 'areas' => $areas, 'ownWhyOff' => $ownWhyOff, 'closed' => $canceled, 'values' => $values, 'leftLabel' => $from !== null ? 'As in the session it starts from' : 'Not yet'])
+                            @include('admin.sessions.dateAndPlace', ['parts' => ['times'], 'session' => $session, 'form' => $form, 'faults' => $faults, 'timesOpen' => $timesOpen, 'timesSaved' => $timesSaved, 'areas' => $areas, 'ownWhyOff' => $whereWhyOff, 'closed' => $canceled, 'typedStart' => $typedStart ?? null, 'firstAreas' => $firstAreas ?? []])
+                            @include('admin.sessions.dateAndPlace', ['parts' => ['place'], 'session' => $session, 'form' => $form, 'faults' => $faults, 'timesOpen' => $timesOpen, 'timesSaved' => $timesSaved, 'areas' => $areas, 'ownWhyOff' => $whereWhyOff, 'closed' => $canceled, 'values' => $values, 'leftLabel' => $from !== null ? 'As in the session it starts from' : 'Not yet'])
                         </x-card>
                         @if ($new)
                             <x-card title="Who teaches it" id="eventInstructorsTitle" testid="instructors" :level="3">

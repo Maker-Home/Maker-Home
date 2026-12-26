@@ -12,8 +12,8 @@ use App\Support\Kit\NoPermission;
  * A session's times, areas and location in its one Edit, driven through the pages with the API's answers scripted: Date
  * and time and Location drawn after the facts in the organization's zone, sent with the facts only where a time, an
  * area or the place changed, the Reason a published session asks, the range of a session of a run, the group disabled
- * and unsent for a person who may not manage sessions, and a later call refused after the times were saved (EVT-15,
- * EVT-8, EVT-25).
+ * and unsent for a person who may not manage sessions, and a published session's for one who may not move it, and a
+ * later call refused after the times were saved (EVT-15, EVT-8, EVT-25).
  */
 final class SessionTimesEditTest extends SessionsScreenTestCase
 {
@@ -272,6 +272,27 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessionAreas'));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/repeat'));
+    }
+
+    public function test_a_person_who_may_change_a_session_and_not_move_it_is_drawn_a_published_sessions_times_and_location_disabled(): void
+    {
+        $this->holding(...array_values(array_filter(self::MANAGES, static fn (PermissionKey $key): bool => $key !== PermissionKey::EventsSessionMove)));
+        $this->scriptChoices();
+        $session = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $session);
+        $form = [...self::unchangedEdit($session), 'reason' => 'The room was needed.'];
+        $form['startsAt'] = self::typed(self::at('+4 days'));
+
+        $html = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
+        $this->patch('/admin/sessions/'.self::EVENT, $form)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+
+        $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="eventTimes">#', $html);
+        $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="eventPlace">#', $html);
+        $this->assertStringContainsString('<div class="form-hint mb-3" data-testid="eventTimesNoPermission">'.e(NoPermission::WORDS).'</div>', $html);
+        $this->assertStringContainsString('<div class="form-hint mb-3" data-testid="eventPlaceNoPermission">'.e(NoPermission::WORDS).'</div>', $html);
+        $this->assertMatchesRegularExpression('#<fieldset\s+data-testid="eventOwnFields">#', $html, "The session's own fields stay open.");
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/move'));
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT));
     }
 
     public function test_a_later_call_refused_after_the_times_were_saved_draws_them_as_saved(): void

@@ -205,6 +205,7 @@ final readonly class ShowSession
             'relationships' => $relationships,
             'viewerId' => $this->person->id(),
             'open' => $open,
+            'moveOpen' => $this->open->move(),
             'saveWhyOff' => match (true) {
                 $canceled => self::CANCELED,
                 in_array(true, $open, true) => null,
