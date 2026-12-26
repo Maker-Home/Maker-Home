@@ -10,6 +10,40 @@ The catalogue is then generated, with the contract, from what every operation de
 
 Two consequences follow. There are no levels: a role, a certification and a key hold permissions one by one, and an operation asks exactly one. And a screen that shows permissions has nothing of its own to keep: it reads the catalogue, draws a row for each of the API's groups with a cell for each of the four actions and a tick for each verb, and that is why every screen that sets or shows permissions looks the same (ADM-3).
 
+## How a route declares its permission
+
+By default an operation declares nothing beyond its route, and the key follows from the rule above. A route writes something only where the operation departs from the rule, in one of these departures, each a form of the one middleware `CheckPermission`.
+
+| Departure | The route says | What it asks |
+|---|---|---|
+| **A part of the record.** A path below a record that names one of its own facts or files (a photo, an area's hours), or a note or a picture added to it | "A part of" its record, or nothing where the part is given apart and has its own name | The record's view for a GET and its edit otherwise, or the part's own |
+| **A preview.** A GET that says what an act would do, or a POST whose path ends in `preview` | The act it previews, with whom it is built in for, none whom that act is not | What that act asks |
+| **A small act that shares its record's permission.** A custom method with no consequence of its own, as a test of a notification, a link sent again or a plugin's test | The action it asks of its resource | That action of its resource, which another operation of the resource asks by its method or its verb |
+| **A second path of a row.** A GET that answers a row's own records another way: its neighbors in a list, its pictures, a list kept with it | The resource's name | View |
+| **The resource has another name than the path's last word** | The resource's name | The method's action, or the verb |
+| **A person's own sign-in.** One resource, `signIn`, over its paths | The resource's name | The method's, or the verb |
+| **All permissions** | All permissions | None |
+
+The route writes one of these:
+
+| The route writes | Meaning |
+|---|---|
+| `CheckPermission::byPath()` | The rule alone: the path's last resource; the method's action, or the verb the path ends in; the group's area; every record |
+| `CheckPermission::byPath(resource: 'roster')` | The resource has another name than the path's word: a second path of a row, a thing the API names two ways, a create of a record read under another name, a person's own sign-in |
+| `CheckPermission::partOf('session')` | A part of the record: view for a GET, edit otherwise. Held by the census of parts. Never on a path that ends in a verb |
+| `CheckPermission::byPath(action: 'edit')` | A custom method that asks an action of its resource other than its verb, one another operation of the resource asks by its method or its verb |
+| `CheckPermission::preview('retireArea')`, `CheckPermission::preview('changeMembershipPlan', alsoFor: [Relationship::Own, Relationship::Payer])` | A preview: what the act it names asks, built in for whom that act is and for no one else. On a GET, or a POST whose path ends in `preview` |
+| `CheckPermission::allPermissions()` | All permissions |
+| `CheckPermission::public()` | No permission |
+| `CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])` | Built in as well: beside its permission, the operation is open to whoever stands in one of the relationships named |
+| `CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Guardian])` | Built in alone: it asks the mine key and nothing a role is given |
+| `CheckPermission::byPath(alsoForEach: ['programId' => Relationship::ProgramInstructor, 'personId' => Relationship::Own])`, `byPath(onlyForEach: [...])` | Built in for a caller who stands in every relationship named, each to the record of its path parameter: both at once |
+| `CheckPermission::byPath(inGoodStanding: true)` | Built in for a member in good standing |
+| `byPath(ownRecords: true)`, `byPath(eachRecord: true)`, `byPath(addressesPerson: [VisibilityClass::Money])` | What a route says beside its permission |
+| `AlsoAsks::using('events.session.create')` | A permission the operation's own code asks a second time, or one that no path names because only a field, a report or a page reads it |
+
+A route never names an enum case. It names a resource by its word, and only where the rule does not; a word the catalogue lacks is a permission nobody holds, so the operation fails closed and the new case shows in the generated enum's change. A verb is never written on a route as a permission, and no form gives a verb's path another action: a verb is a case of the catalogue `Verb`, kept by hand with the words a screen shows for it, so adding a verb is adding a case, which is a line a reviewer reads. A part of a record is the one thing a route declares "a part of", and the standards test holds it by a census, `PathCensus::PARTS`, its own list of every route declared so with the type of part: a route declared so and not in the list fails, and so does a line whose route no longer declares it, so a new part is a line a reviewer reads. The checks the standards test makes of these forms are `PermissionRuleWalk`'s header.
+
 ## Two types of permission
 
 Where ownership matters a resource has two permissions for one action. The permission for every record is the one a role, a certification or a key holds. The permission for a record that is the caller's own, with mine in its key, is held by nobody through a role: a relationship to the record gives it, and the operation names on its route which relationships those are, the person themselves, their guardian, the payer of their household, the instructor of the session (PRM-15). Such a permission is built in: the code decides who holds it, the contract says who, and a screen that sets permissions shows it only in one closed list, Advanced, as a fact about the system and not a choice an admin makes (ADM-3).
@@ -85,7 +119,7 @@ Each yes that a role or a certification gives stamps the holding's last use, at 
 
 A key does whatever its permissions allow, money and an admin's work included (PRM-12, PRM-14). Its maker cannot give it a permission they do not hold for every record, so a key is never wider than the person who made it was at that moment; after that it keeps what it was given for as long as it lives, when its maker leaves, is suspended or loses a role. That is on purpose: a reader at a door or a nightly script must not stop because the admin who set it up moved on. The cost is a key that has outlived its maker, which the list of keys marks and the report of PRM-8 lists for a system admin to replace. A key tied to hardware holds what it was given only where its hardware is located, which is why a reader's key opens the one door its reader stands at (HW-3, HW-5).
 
-The one closure holds for a key and a personal token alike: thirteen operations that change how a person signs in or make a credential refuse them, and nothing else does (PRM-14). No permission is marked as for a person only, and an operation that records who did it records the key.
+The one closure holds for a key and a personal token alike: thirteen operations that change how a person signs in or make a credential refuse them, and nothing else does (PRM-14). No permission is marked as for a person only, and an operation that records who did it records the key. Each operation of the closure declares `ChangesCredentials::using(CredentialChange::…)` on its route, with the case `password`, `signInAddress`, `secondFactor` or `tokenOrKey`; the contract carries it as `x-credentialChange`, and the layer refuses a personal token and a key alone there as `scopeExcludes`. No other code refuses a token for being one, and one route step refuses a key: `NoKeyYet`, declared on an operation that records who did it as a person and does not yet record a key, which comes right after the permission step and answers a key alone `noCredential`, "A key can't do this yet. Sign in as a person to do it.", before anything is read or written. Its operations are one table, `server/tests/Support/Api/KeyCensus.php`: each row is an operation that will record the key, or a fact, an operation whose permission no role gives, so no key holds it, which declares nothing; each type has a count, and a count is only lowered. When an operation records the key, its route line and its row go in the same change. A key alone, and a personal token, stand for a reauthentication.
 
 ## Limits and who sees what
 

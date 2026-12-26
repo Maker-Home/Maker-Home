@@ -44,7 +44,8 @@ use App\Support\Contract\BreakingChange;
  * operation, webhook, schema, catalogue key or include, a size grown, a scope added, what an include
  * costs changed, and an operation made public; a refusal code dropped from under a status asks less of a
  * caller, and is not a break. The check also fails an operation whose protection is made weaker, which
- * breaks no client ({@see self::loosened()}).
+ * breaks no client ({@see self::loosened()}). Each change found names its operation, what it was and
+ * what it is.
  */
 final readonly class BreakingChanges
 {
