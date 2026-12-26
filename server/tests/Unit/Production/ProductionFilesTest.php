@@ -742,7 +742,7 @@ final class ProductionFilesTest extends TestCase
 
     public function test_the_install_and_going_back_build_both_apps_routes_and_views_and_development_builds_none(): void
     {
-        $compose = 'docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" ';
+        $compose = 'docker compose exec --user "$(id -u):$(id -g)" ';
         $builds = [
             $compose.'mh-server php server/artisan route:cache',
             $compose.'mh-server php server/artisan view:cache',
