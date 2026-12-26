@@ -121,7 +121,7 @@ final class SessionPassCheckTest extends AreasTestCase
         $this->travelTo($start->subMinutes(20));
         $early = $this->scan($text, $atDoor['key']);
         $opens = $this->app->make(SessionDays::class)->local($start->subMinutes(15)->toDateTimeImmutable());
-        $this->assertSame(['allowed' => false, 'reason' => 'passNotValidNow', 'line1' => 'Not valid yet', 'line2' => 'From '.$opens->format('g:i a'), 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($early->json()));
+        $this->assertSame(['allowed' => false, 'reason' => 'passNotValidNow', 'line1' => 'Not valid yet', 'line2' => 'From '.$opens->format('g:i a'), 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($early->json()));
         $this->travelTo($start->subMinutes(15));
         $this->assertSame([true, 'Go ahead'], [$this->scan($text, $atDoor['key'])->json('allowed'), $this->scan($text, $atTool['key'])->json('line2')], 'The window opens at its first moment, at the door and at the tool, and the pass works again.');
         $this->assertSame(['Not valid here', 'Ask your instructor'], [$this->scan($text, $atOther['key'])->json('line1'), $this->scan($text, $atOther['key'])->json('line2')]);
@@ -257,7 +257,7 @@ final class SessionPassCheckTest extends AreasTestCase
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         [$session, , $text] = $this->classWithPass(new SessionAccess([$door], [], 900, 900, false, [$door => 3600]), $start);
         $this->travelTo($start->subMinutes(10));
-        $this->current($reader['key'])->assertStatus(200);
+        $this->askUnlock($reader['key'])->assertStatus(200);
         $unlock = $this->stored(AccessRecord::class)->where('session_id', $session->id)->where('action', AccessAction::Unlock->value)->sole();
         $this->travel(1)->minutes();
         $this->scan($text, $reader['key']);
@@ -666,7 +666,7 @@ final class SessionPassCheckTest extends AreasTestCase
             $records[] = array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at']));
         }
 
-        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $responses[0]);
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[],"unlockedUntil":null}', $responses[0]);
         $this->assertSame([$responses[0], $responses[0]], [$responses[1], $responses[2]]);
         $this->assertSame([$counts[0], $counts[0]], [$counts[1], $counts[2]], 'The same statements for every text.');
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]]);

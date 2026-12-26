@@ -51,10 +51,10 @@ use Psr\Clock\ClockInterface;
  * be given that record, and is otherwise null, as for none: the key, to a caller who may see integration
  * keys; who added the piece and who unlocked it, to a caller who may see that piece and that person's name.
  * The session a place is kept unlocked for is given to a caller who may read that session. A key that does
- * not hold the access check, which writes no unlock entry, is told of no unlock of the piece it is tied to,
- * on its own read and on its read of the hardware alike, so only a key that writes the entry is ever told to
- * hold a latch; and the piece's own read is given the unlock its state read worked out, which wrote the
- * access record's entry, and does not ask again, so the answer and the entry agree. The piece's own read
+ * not hold the access check, which could not ask by an unlock, is told of no unlock of the piece it is tied
+ * to, on its own read and on its read of the hardware alike; and the piece's own read is given the unlock its
+ * state read worked out, and does not ask again. A reader holds its latch on its unlock ask's answer alone,
+ * which writes the access record's entry. The piece's own read
  * alone is given its secret settings as text (HW-17), and, for a tablet, the start and end of the session it
  * reaches and when check-in opens and closes (HW-11); every other caller is given true for a secret that is
  * set and the session's id and title.
@@ -222,7 +222,7 @@ final readonly class HardwareResources
 
     /**
      * The unlocks of some pieces, less that of the piece the calling key is tied to where that key does not
-     * hold the access check, so a key that writes no unlock entry is never told to hold a latch. The key is
+     * hold the access check, so a key that could not ask by an unlock is never told its place is unlocked. The key is
      * read only where some piece is unlocked and the caller is a key.
      *
      * @param  array<int, ?AccessUnlock>  $unlocks  By the piece's place in the list; null while it is locked.

@@ -105,7 +105,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
 
         $response = $this->check($code, $reader['headers'])->assertStatus(200);
 
-        $this->assertSame(['allowed' => false, 'reason' => 'ruleDenied', 'line1' => 'Not allowed now', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], self::withoutTags($response->json()));
+        $this->assertSame(['allowed' => false, 'reason' => 'ruleDenied', 'line1' => 'Not allowed now', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], self::withoutTags($response->json()));
         $records = $this->recordsAfter($before);
         $this->assertCount(1, $records);
         $this->assertSame([AccessReason::RuleDenied, $strict, 'tooManyToday'], [$records[0]->reason, $records[0]->rule_plugin, $records[0]->rule_code]);

@@ -12,14 +12,14 @@ final readonly class CheckAccessRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  CheckAccessRequestAction  $action  What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action. - `start`: A credential was scanned: the check is recorded, and the caller acts on the answer. - `ask`: The caller asks, by a credential or by a person at a tool or an area: the check is decided and recorded, and nothing else happens.
-     * @param  string|Omitted  $credential  Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused. Sent where no person is.
+     * @param  AccessAction  $action  What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on; unlock, hardware with a latch asks whether its own place is kept unlocked now. Every check is recorded with its action. A start or an ask sends a credential or a person; an unlock sends nothing else.
+     * @param  string|Omitted  $credential  Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused. Sent with `start` or `ask` where no person is; never with `unlock`.
      * @param  string|Omitted  $personId  The person asked about, by their id, with `ask` and a tool or an area; sent where no credential is, and never with one. A person the caller may not see is answered as an id that names nobody.
      * @param  string|Omitted  $toolId  The tool asked about, with `ask`; needed, or an area, where a person is asked about. Hardware asks where it is located and names no place.
      * @param  string|Omitted  $areaId  The area asked about, with `ask`; never sent with a tool. Hardware asks where it is located and names no place.
      */
     public function __construct(
-        public CheckAccessRequestAction $action,
+        public AccessAction $action,
         #[\SensitiveParameter] public string|Omitted $credential = Omitted::Field,
         public string|Omitted $personId = Omitted::Field,
         public string|Omitted $toolId = Omitted::Field,
@@ -36,7 +36,7 @@ final readonly class CheckAccessRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            action: Decode::case(CheckAccessRequestAction::class, Decode::asString(Decode::field($data, 'action'))),
+            action: Decode::case(AccessAction::class, Decode::asString(Decode::field($data, 'action'))),
             credential: array_key_exists('credential', $data) ? (Decode::asString($data['credential'])) : Omitted::Field,
             personId: array_key_exists('personId', $data) ? (Decode::asString($data['personId'])) : Omitted::Field,
             toolId: array_key_exists('toolId', $data) ? (Decode::asString($data['toolId'])) : Omitted::Field,

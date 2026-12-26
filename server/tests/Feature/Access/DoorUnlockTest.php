@@ -34,12 +34,13 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
+use Tests\Support\Api\RecordWrites;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
  * A door kept unlocked by itself for a session, end to end: the reader at the door learns until when from the read
- * of its own state, and the first read in a span writes the access record's one entry (EVT-39, ACC-1, ACC-12,
- * ACC-13, HW-7, HW-9).
+ * of its own state, which writes nothing, asks by the access check's unlock, and the first ask in a span writes the
+ * access record's one entry (EVT-39, ACC-1, ACC-12, ACC-13, HW-7, HW-9).
  *
  * Every moment is a minute from now, the clock stopped, and the limit lowered is put back. A lock held from
  * another connection, and the trigger one test puts on the access record, are let go of whatever the outcome.
@@ -65,7 +66,7 @@ final class DoorUnlockTest extends AreasTestCase
         });
     }
 
-    public function test_a_reader_at_the_door_learns_until_when_and_the_first_read_of_a_span_writes_its_one_entry(): void
+    public function test_a_reader_at_the_door_learns_until_when_and_the_first_ask_of_a_span_writes_its_one_entry(): void
     {
         $as = $this->manager()['headers'];
         $door = $this->area($as);
@@ -76,11 +77,13 @@ final class DoorUnlockTest extends AreasTestCase
         $key = $this->keyOf($reader['id']);
 
         $this->travelTo($opens->subSecond());
-        $this->assertNull($this->current($reader['key'])->assertStatus(200)->json('hardware.unlockedUntil'), 'A second before the window opens it is locked.');
+        $this->assertNull($this->untilAt($reader), 'A second before the window opens it is locked.');
         $this->assertSame(0, $this->unlockEntries($key));
 
         $this->travelTo($opens);
-        $this->assertMoment($opens->addHour(), $this->current($reader['key'])->json('hardware.unlockedUntil'));
+        $this->assertMoment($opens->addHour(), $this->readUntil($reader));
+        $this->assertSame(0, $this->unlockEntries($key), 'The read of its own state writes nothing.');
+        $this->assertMoment($opens->addHour(), $this->untilAt($reader));
         $entries = $this->stored(AccessRecord::class)->where('integration_key_id', $key->id)->where('action', AccessAction::Unlock->value)->get()->all();
         $this->assertCount(1, $entries);
         $entry = $entries[0];
@@ -88,23 +91,24 @@ final class DoorUnlockTest extends AreasTestCase
             [true, null, null, null, null, $this->areaKey($door), null, $session->id],
             [$entry->allowed, $entry->reason, $entry->person_id, $entry->credential_type, $entry->tool_id, $entry->area_id, $entry->session_pass_id, $entry->session_id],
         );
-        $this->assertTrue($entry->checked_at->equalTo($opens), 'Checked at the moment of the read.');
+        $this->assertTrue($entry->checked_at->equalTo($opens), 'Checked at the moment of the ask.');
         $this->assertTrue($entry->unlocked_until?->equalTo($opens->addHour()), 'Until the end of the span.');
 
         $this->travelTo($opens->addHour()->subSecond());
-        $this->assertMoment($opens->addHour(), $this->current($reader['key'])->json('hardware.unlockedUntil'));
-        $this->assertSame(1, $this->unlockEntries($key), 'A later read in the span writes none.');
+        $this->assertMoment($opens->addHour(), $this->untilAt($reader));
+        $this->assertSame(1, $this->unlockEntries($key), 'A later ask in the span writes none.');
 
         $this->setUnlock($session, $door, 5400);
-        $this->assertMoment($opens->addMinutes(90), $this->current($reader['key'])->json('hardware.unlockedUntil'));
+        $this->assertMoment($opens->addMinutes(90), $this->untilAt($reader));
         $this->assertSame(2, $this->unlockEntries($key), 'A span grown has a new end, and so one more entry.');
 
-        $this->assertNull($this->untilAt($display), 'A wall display, which may not make the access check, is told nothing.');
+        $this->assertNull($this->readUntil($display), 'A wall display, which may not make the access check, is told nothing.');
+        $this->askUnlock($display['key'])->assertStatus(403);
         $this->assertSame(0, $this->unlockEntries($this->keyOf($display['id'])), 'A wall display writes nothing.');
 
         $this->assertMoment($opens->addMinutes(90), $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $this->manager()['headers'])->assertStatus(200)->json('unlockedUntil'), 'The read of the hardware, by an admin signed in now.');
         $this->travelTo($opens->addMinutes(90));
-        $this->assertNull($this->current($reader['key'])->json('hardware.unlockedUntil'), 'At its end it is locked.');
+        $this->assertNull($this->untilAt($reader), 'At its end it is locked.');
         $this->assertSame(2, $this->unlockEntries($key));
     }
 
@@ -212,14 +216,51 @@ final class DoorUnlockTest extends AreasTestCase
         }
     }
 
-    public function test_the_access_check_takes_no_unlock(): void
+    public function test_an_unlock_sends_nothing_else(): void
     {
         $as = $this->manager()['headers'];
-        $reader = $this->readerAt($as, 'area', $this->area($as));
+        $door = $this->area($as);
+        $reader = $this->readerAt($as, 'area', $door);
+        $this->sessionAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
 
-        $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'sample-scanned-code', 'action' => 'unlock'], $this->withKey($reader['key']))
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.action', fn (mixed $words): bool => is_string($words) && $words !== '');
+        foreach ([['credential' => 'sample-scanned-code'], ['areaId' => $door], ['personId' => 'AAAAAAAA']] as $more) {
+            $this->callOperation('POST', '/api/v1/access/check', ['action' => 'unlock', ...$more], $this->withKey($reader['key']))
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.action', fn (mixed $words): bool => is_string($words) && $words !== '');
+        }
+        $this->callOperation('POST', '/api/v1/access/check', ['action' => 'start'], $this->withKey($reader['key']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.credential', fn (mixed $words): bool => is_string($words) && $words !== '');
         $this->assertSame(0, $this->unlockEntries($this->keyOf($reader['id'])));
+    }
+
+    public function test_any_caller_but_a_reader_with_a_latch_at_a_place_is_answered_locked_and_writes_nothing(): void
+    {
+        $as = $this->manager()['headers'];
+        $door = $this->area($as);
+        $this->sessionAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
+        $cameraId = (string) $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Camera '.$this->ids->next()->value, 'type' => 'cameraBarcodeReader'], $as)->assertStatus(201)->json('id');
+        $camera = ['id' => $cameraId, 'key' => $this->keyFor($cameraId)];
+        $this->locate($as, $cameraId, 'area', $door)->assertStatus(200);
+        $nowhere = $this->reader($as);
+        $before = $this->stored(AccessRecord::class)->where('action', AccessAction::Unlock->value)->count();
+
+        foreach (['A camera, which holds no latch' => $this->withKey($camera['key']), 'A reader located nowhere' => $this->withKey($nowhere['key']), 'An admin signed in' => $as] as $who => $headers) {
+            $asked = $this->callOperation('POST', '/api/v1/access/check', ['action' => 'unlock'], $headers)->assertStatus(200);
+            $this->assertRespondsAsDeclared($asked);
+            $this->assertSame([false, '', null], [$asked->json('allowed'), $asked->json('reason'), $asked->json('unlockedUntil')], $who);
+        }
+        $this->assertSame($before, $this->stored(AccessRecord::class)->where('action', AccessAction::Unlock->value)->count(), 'Nothing is written for a locked answer.');
+    }
+
+    public function test_the_read_of_its_own_state_writes_no_record_and_the_ask_writes_the_entry(): void
+    {
+        $as = $this->manager()['headers'];
+        $door = $this->area($as);
+        $reader = $this->readerAt($as, 'area', $door);
+        $this->sessionAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
+        $writes = new RecordWrites;
+
+        $this->assertSame([], $writes->of(fn (): mixed => $this->current($reader['key'])->assertStatus(200)), 'A GET writes no record table.');
+        $this->assertContains('access_records', $writes->of(fn (): mixed => $this->askUnlock($reader['key'])->assertStatus(200)));
+        $this->assertSame([], $writes->of(fn (): mixed => $this->askUnlock($reader['key'])->assertStatus(200)), 'The same ask sent twice writes the entry once.');
     }
 
     public function test_both_lists_answer_the_entry_and_its_event_only_to_a_caller_who_may_read_it(): void
@@ -273,7 +314,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNotContains($place->name, array_map(static fn (mixed $row): mixed => is_array($row) ? ($row['cells'][0]['value'] ?? null) : null, (array) $cardUse->json('result.rows')), 'The use of cards counts no unlock entry.');
     }
 
-    public function test_a_read_while_another_holds_the_lock_answers_at_once_as_decided_and_writes_nothing(): void
+    public function test_an_ask_while_another_holds_the_lock_answers_at_once_as_decided_and_writes_nothing(): void
     {
         $as = $this->manager()['headers'];
         $door = $this->area($as);
@@ -291,22 +332,22 @@ final class DoorUnlockTest extends AreasTestCase
             $seconds = (hrtime(true) - $started) / 1e9;
             $seen = array_slice($this->statements, $before);
 
-            $this->assertMoment($opens->addHour(), $until, 'The same answer as the read that holds the lock.');
-            $this->assertLessThan(3.0, $seconds, 'The read does not wait for the lock.');
+            $this->assertMoment($opens->addHour(), $until, 'The same answer as the ask that holds the lock.');
+            $this->assertLessThan(3.0, $seconds, 'The ask does not wait for the lock.');
             $taking = array_values(array_filter($seen, static fn (string $sql): bool => str_contains($sql, '"'.$lock.'"')));
             $this->assertCount(1, $taking, 'The lock is asked for once.');
             $this->assertStringContainsString('pg_try_advisory_xact_lock', $taking[0], 'It is tried, never waited for.');
-            $this->assertSame(0, $this->unlockEntries($key), 'The read that holds the lock writes the entry.');
+            $this->assertSame(0, $this->unlockEntries($key), 'The ask that holds the lock writes the entry.');
 
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->cancel($session, 'Called off'));
-            $this->assertNull($this->untilAt($reader), 'An event canceled while the lock is held is answered locked by the next read.');
+            $this->assertNull($this->untilAt($reader), 'An event canceled while the lock is held is answered locked by the next ask.');
             $this->assertSame(0, $this->unlockEntries($key));
         } finally {
             $holder->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$lock]);
         }
     }
 
-    public function test_a_read_while_unlocked_that_finds_its_entry_takes_no_lock(): void
+    public function test_an_ask_while_unlocked_that_finds_its_entry_takes_no_lock(): void
     {
         $as = $this->manager()['headers'];
         $door = $this->area($as);
@@ -335,7 +376,8 @@ final class DoorUnlockTest extends AreasTestCase
         $opens = CarbonImmutable::now()->subMinutes(10);
         $this->sessionAt($door, $opens, 3600);
 
-        $this->assertNull($this->untilAt(['id' => $added['id'], 'key' => $text]), 'Its own read tells it nothing.');
+        $this->assertNull($this->readUntil(['id' => $added['id'], 'key' => $text]), 'Its own read tells it nothing.');
+        $this->askUnlock($text)->assertStatus(403);
         $this->assertNull($this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $this->withKey($text))->assertStatus(200)->json('unlockedUntil'), 'Nor its read of the hardware.');
         $this->assertSame(0, $this->unlockEntries($this->keyOf($added['id'])));
         $this->assertMoment($opens->addHour(), $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $as)->assertStatus(200)->json('unlockedUntil'), 'An admin\'s read shows it.');
@@ -422,7 +464,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertSame([[$doors[0], $session->id], [$doors[1], $session->id]], array_map(static fn (AccessRecord $entry): array => [$entry->area_id, $entry->session_id], $entries), 'Each door has its own entry.');
     }
 
-    public function test_a_read_run_again_after_a_rollback_writes_the_entry_once(): void
+    public function test_an_ask_run_again_after_a_rollback_writes_the_entry_once(): void
     {
         $as = $this->manager()['headers'];
         $door = $this->area($as);
@@ -442,7 +484,7 @@ final class DoorUnlockTest extends AreasTestCase
 
             $this->assertMoment($opens->addHour(), $this->untilAt($reader));
 
-            $this->assertSame(2, (int) DB::scalar("SELECT last_value FROM {$name}"), 'The first try was stopped and the read run again.');
+            $this->assertSame(2, (int) DB::scalar("SELECT last_value FROM {$name}"), 'The first try was stopped and the ask run again.');
             $this->assertSame(1, $this->unlockEntries($key), 'Written once.');
         } finally {
             $this->dropUnlockTrigger();
@@ -556,11 +598,32 @@ final class DoorUnlockTest extends AreasTestCase
     }
 
     /**
-     * Until when a reader's read of its own state says its door is kept unlocked.
+     * Until when a reader's door is kept unlocked, as a reader learns it: its read of its own state, then its
+     * unlock ask, which writes the entry and must answer the same.
      *
      * @param  array{id: string, key: string}  $reader  The reader.
      */
     private function untilAt(array $reader): mixed
+    {
+        $read = $this->readUntil($reader);
+        $asked = $this->askUnlock($reader['key']);
+        $this->assertSame(200, $asked->getStatusCode(), (string) $asked->getContent());
+        $this->assertSame($read !== null, $asked->json('allowed'), 'The ask is answered as the read was.');
+        if ($read !== null) {
+            $this->assertMoment(CarbonImmutable::parse((string) $read), $asked->json('unlockedUntil'));
+        } else {
+            $this->assertNull($asked->json('unlockedUntil'));
+        }
+
+        return $asked->json('unlockedUntil');
+    }
+
+    /**
+     * Until when a reader's read of its own state says its door is kept unlocked; it writes nothing.
+     *
+     * @param  array{id: string, key: string}  $reader  The reader.
+     */
+    private function readUntil(array $reader): mixed
     {
         $read = $this->current($reader['key']);
         $this->assertSame(200, $read->getStatusCode(), (string) $read->getContent());

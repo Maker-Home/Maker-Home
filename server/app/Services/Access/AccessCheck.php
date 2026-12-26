@@ -53,13 +53,14 @@ use Psr\Log\LoggerInterface;
  * left (ACC-9). A scan off asks no decider, since ending opens nothing, so nothing switches a tool on but
  * the decider's yes. The scanned text is a secret: no record, log line, job or answer holds it or anything
  * worked out from it (LOG-3). The read of a reader's own state (EVT-39, HW-7) asks the decider's second
- * question, tells only a key that holds the access check's permission, and writes the access record's one
- * unlock entry for each key, place, cause and end under a named lock that no read waits for, so an
- * answer is never older than the read and the entry is written once.
+ * question, tells only a key that holds the access check's permission, and writes nothing. An unlock asks
+ * the same question for a reader that holds a latch, and writes the access record's one unlock entry for
+ * each key, place, cause and end under a named lock that no ask waits for, so an answer is never older
+ * than the ask and the entry is written once: the reader holds its latch on that answer alone.
  */
 final readonly class AccessCheck
 {
-    /** The named lock that lets one state read of a key at a time write its unlock entry, before the key's row key. */
+    /** The named lock that lets one unlock ask of a key at a time write its unlock entry, before the key's row key. */
     private const string UNLOCK_LOCK = 'access.unlock.';
 
     /**
@@ -71,7 +72,7 @@ final readonly class AccessCheck
      * @param  LoggerInterface  $log  Where each answer is logged.
      * @param  SessionDays  $days  The moment of the check on the organization's clock, for the words.
      * @param  ToolSessions  $sessions  The sessions at a tool.
-     * @param  NamedLock  $locks  Puts two state reads of one key one after the other.
+     * @param  NamedLock  $locks  Puts two unlock asks of one key one after the other.
      * @param  ConnectionResolverInterface  $connections  The connection whose transaction holds that lock. Its default connection is asked at each call.
      */
     public function __construct(
@@ -236,24 +237,48 @@ final readonly class AccessCheck
 
     /**
      * The read of a piece of hardware's own state by its key (HW-7): whether its place is kept unlocked by
-     * itself at the moment and until when (EVT-39, HW-16), with the access record's unlock entry written in
-     * the caller's transaction where it is.
+     * itself at the moment and until when (EVT-39, HW-16), which tells the reader to ask by an unlock. It
+     * writes nothing.
      *
      * @return ?AccessUnlock Null where the place is locked, for hardware located nowhere, and for a key that
-     *                       does not hold the access check's permission.
-     *
-     * @throws \LogicException When no transaction is open, which the API layer opens around every operation.
+     *                       does not hold the access check's permission, which could not ask.
      */
     public function stateRead(IntegrationKey $key, Hardware $hardware, \DateTimeImmutable $at): ?AccessUnlock
     {
         $place = $this->hardware->locationOf($hardware);
         if ($place === null || ! in_array(Permission::AccessAccessCheck, $this->keys->getStatus($key)->granted, true)) {
-            // Only a key that writes the entry is told to hold a latch, so no latch is held unrecorded.
             return null;
         }
-        $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
-        $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
-        $unlock = $this->decision->unlocked(UnlockQuestion::atPlace($place, $chain, $at, HandUnlock::of($hardware, $at)));
+
+        return $this->unlockAt($place, $hardware, $at);
+    }
+
+    /**
+     * Ask whether the caller's own place is kept unlocked now, and until when (EVT-39, HW-16), and write the
+     * access record's unlock entry where it is, in the caller's transaction: the line that proves the server
+     * told that reader to hold. Only a key of hardware whose type holds a latch, located at a place, is told;
+     * any other caller is answered locked, and nothing is written for a locked answer. The same ask sent twice
+     * writes the entry once.
+     *
+     * @param  ?PublicId  $integrationKeyId  Null where a signed-in person asked.
+     * @return ?AccessUnlock Null where the place is locked, and for a caller that is no such hardware.
+     *
+     * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is,
+     *                         or when no transaction is open, which the API layer opens around every operation.
+     */
+    public function unlock(?PublicId $integrationKeyId): ?AccessUnlock
+    {
+        if ($integrationKeyId === null) {
+            return null;
+        }
+        $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('The key that asked is on file.');
+        $hardware = $this->hardware->ofKey($key);
+        $place = $hardware === null || ! $hardware->typeOf()->hasLatch() ? null : $this->hardware->locationOf($hardware);
+        if ($hardware === null || $place === null) {
+            return null;
+        }
+        $at = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $unlock = $this->unlockAt($place, $hardware, $at);
         if ($unlock !== null) {
             $this->recordUnlock($key, $place, $unlock, $at);
         }
@@ -262,9 +287,20 @@ final readonly class AccessCheck
     }
 
     /**
+     * The decider's second question for a piece's place: whether it is kept unlocked at a moment, and until when.
+     */
+    private function unlockAt(Tool|Area $place, Hardware $hardware, \DateTimeImmutable $at): ?AccessUnlock
+    {
+        $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
+        $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
+
+        return $this->decision->unlocked(UnlockQuestion::atPlace($place, $chain, $at, HandUnlock::of($hardware, $at)));
+    }
+
+    /**
      * Write the access record's unlock entry of a key, a place, its cause and an end where none is written
-     * yet, under the key's named lock, tried without waiting: a read that finds the lock held writes nothing,
-     * since the read that holds it writes the entry.
+     * yet, under the key's named lock, tried without waiting: an ask that finds the lock held writes nothing,
+     * since the ask that holds it writes the entry.
      */
     private function recordUnlock(IntegrationKey $key, Tool|Area $place, AccessUnlock $unlock, \DateTimeImmutable $at): void
     {
@@ -281,11 +317,11 @@ final readonly class AccessCheck
             return;
         }
         if (! $this->locks->acquireForTransaction(self::UNLOCK_LOCK.$key->id, 0.0, $this->connections->connection())) {
-            $this->log->info('A place kept unlocked is recorded by another read of the same key', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
+            $this->log->info('A place kept unlocked is recorded by another ask of the same key', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
 
             return;
         }
-        // The lock was free, so a read that held it may have written the entry since the first look.
+        // The lock was free, so an ask that held it may have written the entry since the first look.
         if (self::unlockWritten($entry, $until)) {
             return;
         }

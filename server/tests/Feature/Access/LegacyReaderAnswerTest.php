@@ -9,6 +9,7 @@ use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\AccessCheckFixture;
 use Illuminate\Testing\TestResponse;
@@ -22,7 +23,7 @@ use Tests\Feature\Areas\AreasTestCase;
 final class LegacyReaderAnswerTest extends AreasTestCase
 {
     /** The bare answer, but for whether it was allowed. */
-    private const array BARE = ['reason' => '', 'line1' => '', 'line2' => '', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []];
+    private const array BARE = ['reason' => '', 'line1' => '', 'line2' => '', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null];
 
     public function test_a_start_allowed_a_start_refused_and_an_ask_are_bare_and_the_record_is_whole(): void
     {
@@ -43,6 +44,22 @@ final class LegacyReaderAnswerTest extends AreasTestCase
         $asked = $this->checked($legacy['key'], 'ask', $this->cardOf($member));
         $this->assertSame(['allowed' => true, ...self::BARE], self::withoutTags((array) $asked->json()));
         $this->assertSame(AccessAction::Ask, $this->lastRecord($key)->action);
+    }
+
+    public function test_an_unlock_ask_is_answered_with_until_when_and_writes_its_entry(): void
+    {
+        $as = $this->manager()['headers'];
+        $legacy = $this->legacyReader($as);
+        $key = $this->stored(IntegrationKey::class)->where('public_id', $legacy['keyId'])->sole();
+        $this->assertSame(['allowed' => false, ...self::BARE], self::withoutTags((array) $this->askUnlock($legacy['key'])->assertStatus(200)->json()), 'Locked, it is told nothing to hold.');
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$legacy['id'].'/unlock', ['seconds' => 600], $as)->assertStatus(200);
+
+        $asked = $this->askUnlock($legacy['key'])->assertStatus(200);
+
+        $this->assertRespondsAsDeclared($asked);
+        $this->assertSame(['allowed' => true, ...self::BARE, 'unlockedUntil' => $asked->json('unlockedUntil')], self::withoutTags((array) $asked->json()));
+        $this->assertLessThanOrEqual(5, abs(CarbonImmutable::parse((string) $asked->json('unlockedUntil'))->getTimestamp() - CarbonImmutable::now()->addMinutes(10)->getTimestamp()), 'Until the end of the unlock.');
+        $this->assertSame(AccessAction::Unlock, $this->lastRecord($key)->action);
     }
 
     /**

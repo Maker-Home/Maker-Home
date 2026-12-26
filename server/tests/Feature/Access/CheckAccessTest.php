@@ -49,7 +49,7 @@ final class CheckAccessTest extends AccessTestCase
             $response = $this->check($code, $reader);
 
             $response->assertStatus(200);
-            $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($response->json()));
+            $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($response->json()));
             $records = $this->recordsAfter($before);
             $this->assertCount(1, $records);
             $this->assertSame([$person?->id, $person === null ? null : AccessCredentialType::Badge, $allowed, $reason === '' ? null : AccessReason::from($reason)], [
@@ -140,7 +140,7 @@ final class CheckAccessTest extends AccessTestCase
             $logs[] = array_values(array_filter(array_slice($this->log->entries(), $logged), static fn (array $entry): bool => $entry['message'] === 'Access checked'));
         }
 
-        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $responses[0]);
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[],"unlockedUntil":null}', $responses[0]);
         $this->assertSame([$responses[0], $responses[0]], [$responses[1], $responses[2]], 'Equal bodies.');
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]], 'Equal records, but for their ids and moments.');
         $this->assertNull($records[0]['person_id']);
@@ -198,7 +198,7 @@ final class CheckAccessTest extends AccessTestCase
 
         $answer = $this->check($this->formerPrintedCode(), $reader)->assertStatus(200);
 
-        $this->assertSame(['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($answer->json()));
+        $this->assertSame(['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($answer->json()));
         $records = $this->recordsAfter($before);
         $this->assertCount(1, $records);
         $this->assertSame([null, null, false, AccessReason::CredentialUnknown], [$records[0]->person_id, $records[0]->credential_type, $records[0]->allowed, $records[0]->reason]);

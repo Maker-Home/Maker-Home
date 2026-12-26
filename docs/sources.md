@@ -218,6 +218,7 @@ Where each fact about the hackerspace and about outside systems came from. A row
 | `rlanvin/php-rrule` reads the calendar standard's recurrence rules, under the MIT license, and requires no other package (EVT-15) | https://packagist.org/packages/rlanvin/php-rrule |  |
 | Validators, ETag, If-Match's strong comparison, 412 (API-26) | https://www.rfc-editor.org/rfc/rfc9110 sections 8.8.1, 8.8.3, 13.1.1, 15.5.13 |  |
 | 428 against the lost update (API-26) | https://www.rfc-editor.org/rfc/rfc6585 section 3 |  |
+| A safe method is essentially read-only: the client does not request, and does not expect, any state change on the origin server; so a reader's state read writes nothing and its unlock is asked by a POST (ACC-8, ACC-13, HW-7) | https://www.rfc-editor.org/rfc/rfc9110 section 9.2.1 | To confirm against the page |
 | `etag` on a resource, ABORTED (API-26) | https://google.aip.dev/154 |  |
 | `@odata.etag`, If-Match required, 412 (API-26) | https://learn.microsoft.com/en-us/graph/api/plannertask-update |  |
 | If-Match on writes, 412, required by policy (API-26) | https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html |  |

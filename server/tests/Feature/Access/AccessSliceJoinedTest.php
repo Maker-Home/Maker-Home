@@ -29,16 +29,16 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
     /** Each bench person's answer by their key, all seven fields, as the reader's contract writes them. */
     private const array BENCH_ANSWERS = [
-        AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ansel Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],
-        AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Bruno Sample', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],
-        AccessBenchFixture::SUSPENDED => ['allowed' => false, 'reason' => 'suspended', 'line1' => 'Access suspended', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],
-        AccessBenchFixture::NO_MEMBERSHIP => ['allowed' => false, 'reason' => 'noMembership', 'line1' => 'No membership', 'line2' => 'Join to use this', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],
-        AccessBenchFixture::NOT_JOINED_YET => ['allowed' => false, 'reason' => 'membershipPending', 'line1' => 'Not a member yet', 'line2' => 'Finish joining', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],
-        AccessBenchFixture::LAPSED => ['allowed' => false, 'reason' => 'membershipLapsed', 'line1' => 'Dues not paid', 'line2' => 'Pay to use this', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []],
+        AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ansel Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null],
+        AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Bruno Sample', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null],
+        AccessBenchFixture::SUSPENDED => ['allowed' => false, 'reason' => 'suspended', 'line1' => 'Access suspended', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null],
+        AccessBenchFixture::NO_MEMBERSHIP => ['allowed' => false, 'reason' => 'noMembership', 'line1' => 'No membership', 'line2' => 'Join to use this', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null],
+        AccessBenchFixture::NOT_JOINED_YET => ['allowed' => false, 'reason' => 'membershipPending', 'line1' => 'Not a member yet', 'line2' => 'Finish joining', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null],
+        AccessBenchFixture::LAPSED => ['allowed' => false, 'reason' => 'membershipLapsed', 'line1' => 'Dues not paid', 'line2' => 'Pay to use this', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null],
     ];
 
     /** The answer to a code that is nobody's. */
-    private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []];
+    private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null];
 
     /** The own-state read of a general key named Sample reader, which stands for no hardware, byte for byte. */
     private const string NO_HARDWARE = '{"name":"Sample reader","grantedPermissions":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}';
@@ -81,7 +81,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $reader = [...$this->setUpReader($admin['headers'])['headers'], 'User-Agent' => self::USER_AGENT];
         $member = $this->states->inGoodStanding('Sample Made Member');
         $texts[] = $code = $this->codeOf($member);
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Made Member', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($this->check($code, $reader)->json()));
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Made Member', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($this->check($code, $reader)->json()));
 
         $merged = $this->states->inGoodStanding('Sample Merged Member');
         $kept = $this->states->inGoodStanding('Sample Kept Person');
@@ -98,7 +98,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $reader)->json());
         $this->assertTrue(DB::transaction(static fn (): bool => $suspensions->reinstate($suspended, ActedBy::person($admin['person']))));
         $texts[] = $reinstatedCode = $this->codeOf($suspended);
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($this->check($reinstatedCode, $reader)->json()), 'Allowed again once reinstated.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($this->check($reinstatedCode, $reader)->json()), 'Allowed again once reinstated.');
 
         /** @var list<string> $tables */
         $tables = DB::table('information_schema.tables')->where('table_schema', DB::raw('current_schema()'))->where('table_type', 'BASE TABLE')->orderBy('table_name')->pluck('table_name')->all();
@@ -129,9 +129,9 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
         $this->assertSame($signatures, DB::table('agreement_signatures')->count(), 'A second load signs nothing again.');
         $this->assertSame($people, DB::table('people')->count(), 'A second load makes nobody again.');
-        $this->assertSame(['allowed' => false, 'reason' => 'guardianRequired', 'line1' => 'Guardian needed', 'line2' => 'Guardian scans first', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($this->check($this->codeOf($young), $headers)->json()));
+        $this->assertSame(['allowed' => false, 'reason' => 'guardianRequired', 'line1' => 'Guardian needed', 'line2' => 'Guardian scans first', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($this->check($this->codeOf($young), $headers)->json()));
         $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::GOOD_STANDING], $this->check(AccessBenchFixture::CARDS[AccessBenchFixture::GOOD_STANDING], $headers)->json(), 'The guardian scans their card.');
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Gemma Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($this->check($this->codeOf($young), $headers)->json()));
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Gemma Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($this->check($this->codeOf($young), $headers)->json()));
     }
 
     public function test_a_key_reads_its_own_state_and_its_words_and_shows_what_it_last_said_of_itself(): void

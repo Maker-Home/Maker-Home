@@ -32,8 +32,8 @@ final class TwoBadgeChecksAtOnceTest extends BadgesTestCase
 
         sort($responses);
         $this->assertSame([
-            '200 {"allowed":false,"reason":"badgeReplayed","line1":"Code already used","line2":"Wait for a new code","sessionId":"","seconds":0,"missingAgreements":[]}',
-            '200 {"allowed":true,"reason":"","line1":"Sample Member One","line2":"Go ahead","sessionId":"","seconds":0,"missingAgreements":[]}',
+            '200 {"allowed":false,"reason":"badgeReplayed","line1":"Code already used","line2":"Wait for a new code","sessionId":"","seconds":0,"missingAgreements":[],"unlockedUntil":null}',
+            '200 {"allowed":true,"reason":"","line1":"Sample Member One","line2":"Go ahead","sessionId":"","seconds":0,"missingAgreements":[],"unlockedUntil":null}',
         ], $responses);
         $records = $this->recordsAfter($before);
         $this->assertCount(2, $records);

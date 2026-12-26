@@ -218,6 +218,17 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
     }
 
     /**
+     * A reader's unlock ask: whether its own place is kept unlocked now, by the access check.
+     *
+     * @param  string  $key  The key's text.
+     * @return TestResponse<Response>
+     */
+    protected function askUnlock(string $key): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/access/check', ['action' => 'unlock'], $this->withKey($key));
+    }
+
+    /**
      * A query over one of the part's records, for reading back what a service stored.
      *
      * @template TModel of Model

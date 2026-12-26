@@ -65,9 +65,11 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertSame($admin['personId'], $entry->actor_person_id);
 
         $this->assertMoment(CarbonImmutable::now()->addHour(), $this->current($reader['key'])->assertStatus(200)->json('hardware.unlockedUntil'));
-        $this->current($reader['key'])->assertStatus(200);
+        $this->assertSame([], $this->unlockEntries($this->keyOf($reader['id'])), 'The read of its own state writes nothing.');
+        $this->assertMoment(CarbonImmutable::now()->addHour(), $this->askUnlock($reader['key'])->assertStatus(200)->json('unlockedUntil'));
+        $this->askUnlock($reader['key'])->assertStatus(200);
         $entries = $this->unlockEntries($this->keyOf($reader['id']));
-        $this->assertCount(1, $entries, 'The first read writes the one entry, a later one none.');
+        $this->assertCount(1, $entries, 'The first ask writes the one entry, a later one none.');
         $this->assertSame([null, $this->areaKey($door), null, DB::table('people')->where('public_id', $admin['personId'])->value('id'), null], [$entries[0]->tool_id, $entries[0]->area_id, $entries[0]->session_id, $entries[0]->unlocked_by_person_id, $entries[0]->person_id]);
 
         $this->travel(3600)->seconds();
@@ -84,6 +86,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->unlock($reader['id'], 600, $admin['headers'])->assertStatus(200);
 
         $this->assertMoment(CarbonImmutable::now()->addMinutes(10), $this->current($reader['key'])->json('hardware.unlockedUntil'));
+        $this->assertMoment(CarbonImmutable::now()->addMinutes(10), $this->askUnlock($reader['key'])->assertStatus(200)->json('unlockedUntil'));
         $entries = $this->unlockEntries($this->keyOf($reader['id']));
         $this->assertCount(1, $entries);
         $this->assertSame($this->stored(Tool::class)->where('public_id', $tool)->sole()->id, $entries[0]->tool_id);
@@ -230,7 +233,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertNotNull($row);
         $this->assertNull($row->unlock_started_by_person_id);
         $this->assertSame($this->stored(IntegrationKey::class)->where('public_id', $key['id'])->sole()->id, (int) $row->unlock_started_by_integration_key_id);
-        $this->current($reader['key'])->assertStatus(200);
+        $this->askUnlock($reader['key'])->assertStatus(200);
         $this->assertSame((int) $row->unlock_started_by_integration_key_id, $this->unlockEntries($this->keyOf($reader['id']))[0]->unlocked_by_integration_key_id);
     }
 
@@ -239,7 +242,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $admin = $this->manager();
         $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
         $this->unlock($reader['id'], 600, $admin['headers'])->assertStatus(200);
-        $this->current($reader['key'])->assertStatus(200);
+        $this->askUnlock($reader['key'])->assertStatus(200);
         $entry = $this->unlockEntries($this->keyOf($reader['id']))[0];
         $list = '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock';
 
@@ -260,7 +263,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
         $key = $this->makeKey($this->admin(self::everyPermissionOf([Area::System, Area::Access]))['headers'], ['access.hardware.view', 'access.hardware.unlock']);
         $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/unlock', ['seconds' => 600], $this->withKey($key['key']))->assertStatus(200);
-        $this->current($reader['key'])->assertStatus(200);
+        $this->askUnlock($reader['key'])->assertStatus(200);
         $list = '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock';
         $name = $this->stored(IntegrationKey::class)->where('public_id', $key['id'])->sole()->name;
 

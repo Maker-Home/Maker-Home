@@ -63,7 +63,9 @@ final readonly class CheckAccess
     ) {}
 
     /**
-     * @return AccessCheckResult|Refusal The answer; a refusal with code `noCredential` for a key revoked
+     * @return AccessCheckResult|Refusal The answer, for an unlock whether the caller's own place is kept
+     *                                   unlocked and until when, and any caller but hardware with a latch
+     *                                   at a place answered locked; a refusal with code `noCredential` for a key revoked
      *                                   while a start was deciding, as its next call is answered; or one
      *                                   with code `unknownReference` for a person or a place a start names,
      *                                   a place hardware names, a place not there, retired or out of the
@@ -72,6 +74,10 @@ final readonly class CheckAccess
     public function __invoke(CheckAccessRequest $request): AccessCheckResult|Refusal
     {
         $caller = Caller::of($request);
+        if ($request->action() === AccessAction::Unlock) {
+            // The line in the access record proves the server told that reader to hold, so it holds on this answer alone.
+            return AccessCheckResult::unlock($this->check->unlock($caller->integrationKeyId));
+        }
         $credential = $request->credential();
         if ($request->action() === AccessAction::Start) {
             if ($credential === null) {

@@ -14,13 +14,14 @@ final readonly class AccessCheckResult
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool  $allowed  The decision: whether the person may come in. A latch follows this alone.
-     * @param  AccessReason|string  $reason  Empty when allowed; otherwise why not, one fixed code. A caller that does not know a code treats it as any refusal and shows the two lines.
-     * @param  string  $line1  The first line to show, at most 20 characters: for an allowed answer the person's display name, cut to fit with … at its end; for a refusal what is wrong, naming nobody. Empty only in the bare answer, which a key of legacy hardware is given.
+     * @param  bool  $allowed  The decision: whether the person may come in. A latch follows this alone. For `unlock`, whether the reader's place is kept unlocked now, with `unlockedUntil`.
+     * @param  AccessReason|string  $reason  Empty when allowed, and for `unlock`; otherwise why not, one fixed code. A caller that does not know a code treats it as any refusal and shows the two lines.
+     * @param  string  $line1  The first line to show, at most 20 characters: for an allowed answer the person's display name, cut to fit with … at its end; for a refusal what is wrong, naming nobody. Empty only in the bare answer, which a key of legacy hardware is given, and in the answer to `unlock`, which shows nothing.
      * @param  string  $line2  The second line to show, at most 20 characters: what to do next, or a notice such as a payment overdue.
      * @param  string  $sessionId  The id of the session at a tool the check opened, extended or ended. An allowed answer at a tool opens a session, or extends the holder's own on a tool that runs on only, and gives its id. A scan off by the holder at the reader that opened it, on a tool that runs on and off, ends it and is answered not allowed, with reason `sessionEnded`, the same id, "Session ended" and how long it ran: a reader that holds that session switches its tool off, and one that does not hold it leaves its tool as it is, so an answer that is not allowed never switches a tool on. Empty where the check touched no session, as at an area or for any other refusal, and a caller ends no session for an empty id.
      * @param  int  $seconds  How long the session runs from now, in seconds: the tool's time, for a session opened or extended. 0 for a scan off, which ended it, and where no session was opened, when the caller holds its latch for the time in its own settings.
      * @param  list<Reference>  $missingAgreements  Each agreement the place requires that the person is not current in, by its title at its current version, in the place's order: empty unless the reason is `agreementMissing`.
+     * @param  \DateTimeImmutable|null  $unlockedUntil  For `unlock`, the moment the reader's place stops being kept unlocked by itself, for a session or by an admin's unlock, its end not included: the reader holds its latch until then, and asks again while it holds. Null where the place is locked, for a caller that is no hardware holding a latch at a place, and for `start` and `ask`.
      */
     public function __construct(
         public bool $allowed,
@@ -30,6 +31,7 @@ final readonly class AccessCheckResult
         public string $sessionId,
         public int $seconds,
         public array $missingAgreements,
+        public ?\DateTimeImmutable $unlockedUntil,
     ) {}
 
     /**
@@ -49,6 +51,7 @@ final readonly class AccessCheckResult
             sessionId: Decode::asString(Decode::field($data, 'sessionId')),
             seconds: Decode::asInt(Decode::field($data, 'seconds')),
             missingAgreements: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'missingAgreements'))),
+            unlockedUntil: (Decode::field($data, 'unlockedUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'unlockedUntil')),
         );
     }
 
@@ -67,6 +70,7 @@ final readonly class AccessCheckResult
         $fields['sessionId'] = $this->sessionId;
         $fields['seconds'] = $this->seconds;
         $fields['missingAgreements'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->missingAgreements);
+        $fields['unlockedUntil'] = $this->unlockedUntil === null ? null : Decode::moment($this->unlockedUntil);
 
         return $fields;
     }

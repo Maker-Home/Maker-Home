@@ -41,8 +41,8 @@ final class BadgeCheckTest extends BadgesTestCase
         $first = $this->check($this->codeOfPhone($phone, $person, 3), $reader);
         $second = $this->check($this->codeOfPhone($phone, $person, 1), $reader);
 
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'New phone enrolled', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($first->assertStatus(200)->json()));
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($second->assertStatus(200)->json()));
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'New phone enrolled', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($first->assertStatus(200)->json()));
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Member One', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null], ApiTestCase::withoutTags($second->assertStatus(200)->json()));
         $records = $this->recordsAfter($before);
         $this->assertCount(2, $records);
         foreach ($records as $record) {
@@ -119,7 +119,7 @@ final class BadgeCheckTest extends BadgesTestCase
         $before = $this->lastRecord();
 
         foreach ($texts as $text) {
-            $this->check($text, $reader)->assertStatus(200)->assertExactJson(['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []]);
+            $this->check($text, $reader)->assertStatus(200)->assertExactJson(['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => [], 'unlockedUntil' => null]);
         }
 
         foreach ($this->recordsAfter($before) as $record) {

@@ -33,7 +33,7 @@ final class TwoChecksAtOnceTest extends AccessTestCase
 
         $responses = $this->together(['code' => $code, 'key' => $key, 'address' => $this->address], 2);
 
-        $expected = '200 {"allowed":true,"reason":"","line1":"Sample Member One","line2":"Payment overdue","sessionId":"","seconds":0,"missingAgreements":[]}';
+        $expected = '200 {"allowed":true,"reason":"","line1":"Sample Member One","line2":"Payment overdue","sessionId":"","seconds":0,"missingAgreements":[],"unlockedUntil":null}';
         $this->assertSame([$expected, $expected], $responses);
         $records = $this->recordsAfter($before);
         $this->assertCount(2, $records);

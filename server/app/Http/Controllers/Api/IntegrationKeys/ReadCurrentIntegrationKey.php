@@ -27,8 +27,8 @@ use Psr\Clock\ClockInterface;
  * Hardware calls it to learn what to show. A check-in tablet that
  * reaches a session is also given, for that session alone, its start and end and when check-in opens and closes ({@see HardwareResources::own()}), a private session's included. A reader at a door
  * kept unlocked by itself for a session learns until when, which the one decider works out at this read
- * ({@see AccessCheck::stateRead()}), and the first such read in a span writes the access record's one entry
- * for it, in this read's transaction, so the answer and the entry agree (EVT-39). It names no person,
+ * ({@see AccessCheck::stateRead()}): that tells it to ask by the access check's unlock, whose answer it holds
+ * its latch on and which writes the access record's entry (EVT-39). This read writes nothing. It names no person,
  * and nothing of the key's maker, its addresses or another key.
  */
 final readonly class ReadCurrentIntegrationKey
@@ -37,7 +37,7 @@ final readonly class ReadCurrentIntegrationKey
      * @param  IntegrationKeyService  $keys  Finds the key, and what it holds now.
      * @param  HardwareService  $hardware  Finds the hardware it stands for.
      * @param  HardwareResources  $resources  The hardware's answer, as the key may be given it.
-     * @param  AccessCheck  $check  Whether the hardware's door is kept unlocked now, and its entry in the access record.
+     * @param  AccessCheck  $check  Whether the hardware's door is kept unlocked now.
      * @param  ClockInterface  $clock  The moment of the read.
      */
     public function __construct(

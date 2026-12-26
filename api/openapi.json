@@ -121806,7 +121806,7 @@
                     "integrationKeys"
                 ],
                 "summary": "Read the state of the integration key the call came with",
-                "description": "Its name, what it may do now, its pace, which is how often it is expected to call, when it ends, and the hardware it stands for, whole, with what that hardware is told to show while it waits.\n\nIt takes nothing, and any working key may call it, a frontend's beside a person's token as much as a key alone, so it is public and its own code refuses a call that brought no key. A thing that calls it at its pace learns before anyone uses it whether it may do its work, and is seen as any call with a key is: the call is stamped before it is answered, so hardware reading itself reads itself online. Hardware calls it to learn what to show. A check-in tablet that reaches a session is also given, for that session alone, its start and end and when check-in opens and closes, a private session's included. A reader at a door kept unlocked by itself for a session learns until when, which the one decider works out at this read, and the first such read in a span writes the access record's one entry for it, in this read's transaction, so the answer and the entry agree. It names no person, and nothing of the key's maker, its addresses or another key.",
+                "description": "Its name, what it may do now, its pace, which is how often it is expected to call, when it ends, and the hardware it stands for, whole, with what that hardware is told to show while it waits.\n\nIt takes nothing, and any working key may call it, a frontend's beside a person's token as much as a key alone, so it is public and its own code refuses a call that brought no key. A thing that calls it at its pace learns before anyone uses it whether it may do its work, and is seen as any call with a key is: the call is stamped before it is answered, so hardware reading itself reads itself online. Hardware calls it to learn what to show. A check-in tablet that reaches a session is also given, for that session alone, its start and end and when check-in opens and closes, a private session's included. A reader at a door kept unlocked by itself for a session learns until when, which the one decider works out at this read: that tells it to ask by the access check's unlock, whose answer it holds its latch on and which writes the access record's entry. This read writes nothing. It names no person, and nothing of the key's maker, its addresses or another key.",
                 "operationId": "readCurrentIntegrationKey",
                 "x-permission": "public",
                 "x-rateLimitClass": "integration",
@@ -136695,7 +136695,7 @@
                     "ask",
                     "unlock"
                 ],
-                "description": "What an entry of the access record says was done: a credential was scanned and the door opens or the machine starts on the answer, or the caller asks what the answer is and acts on nothing; or a door was kept unlocked by itself for a session, which no caller of the access check can ask for.\n\n- `start`: A credential was scanned: the check is recorded, and the caller acts on the answer.\n- `ask`: The caller asks, by a credential or by a person at a tool or an area: the check is decided and recorded, and nothing else happens.\n- `unlock`: A door was kept unlocked by itself for a session: the entry names the session and until when, and no person."
+                "description": "What an entry of the access record says was done: a credential was scanned and the door opens or the machine starts on the answer, or the caller asks what the answer is and acts on nothing; or a reader with a latch asks whether its own place is kept unlocked by itself, for a session or by an admin's unlock, and holds its latch on the answer.\n\n- `start`: A credential was scanned: the check is recorded, and the caller acts on the answer.\n- `ask`: The caller asks, by a credential or by a person at a tool or an area: the check is decided and recorded, and nothing else happens.\n- `unlock`: Hardware with a latch asked whether its own place is kept unlocked now, by a session or an admin's unlock: the entry names the cause and until when, and no person."
             },
             "accessArea": {
                 "type": "object",
@@ -137034,7 +137034,8 @@
                     "line2",
                     "sessionId",
                     "seconds",
-                    "missingAgreements"
+                    "missingAgreements",
+                    "unlockedUntil"
                 ],
                 "description": "The answer of the access check: one small flat answer, every field always present, for every decision, allowed or refused.",
                 "examples": [
@@ -137045,21 +137046,22 @@
                         "line2": "Go ahead",
                         "sessionId": "Tq3vXm8K",
                         "seconds": 14400,
-                        "missingAgreements": []
+                        "missingAgreements": [],
+                        "unlockedUntil": null
                     }
                 ],
                 "properties": {
                     "allowed": {
                         "type": "boolean",
-                        "description": "The decision: whether the person may come in. A latch follows this alone."
+                        "description": "The decision: whether the person may come in. A latch follows this alone. For `unlock`, whether the reader's place is kept unlocked now, with `unlockedUntil`."
                     },
                     "reason": {
                         "$ref": "#/components/schemas/accessReason",
-                        "description": "Empty when allowed; otherwise why not, one fixed code. A caller that does not know a code treats it as any refusal and shows the two lines."
+                        "description": "Empty when allowed, and for `unlock`; otherwise why not, one fixed code. A caller that does not know a code treats it as any refusal and shows the two lines."
                     },
                     "line1": {
                         "type": "string",
-                        "description": "The first line to show, at most 20 characters: for an allowed answer the person's display name, cut to fit with … at its end; for a refusal what is wrong, naming nobody. Empty only in the bare answer, which a key of legacy hardware is given."
+                        "description": "The first line to show, at most 20 characters: for an allowed answer the person's display name, cut to fit with … at its end; for a refusal what is wrong, naming nobody. Empty only in the bare answer, which a key of legacy hardware is given, and in the answer to `unlock`, which shows nothing."
                     },
                     "line2": {
                         "type": "string",
@@ -137080,6 +137082,14 @@
                         },
                         "description": "Each agreement the place requires that the person is not current in, by its title at its current version, in the place's order: empty unless the reason is `agreementMissing`.",
                         "x-references": "document"
+                    },
+                    "unlockedUntil": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "For `unlock`, the moment the reader's place stops being kept unlocked by itself, for a session or by an admin's unlock, its end not included: the reader holds its latch until then, and asks again while it holds. Null where the place is locked, for a caller that is no hardware holding a latch at a place, and for `start` and `ask`."
                     }
                 }
             },
@@ -145434,7 +145444,7 @@
                         "minLength": 1,
                         "maxLength": 512,
                         "x-secret": true,
-                        "description": "Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused. Sent where no person is."
+                        "description": "Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused. Sent with `start` or `ask` where no person is; never with `unlock`."
                     },
                     "personId": {
                         "type": "string",
@@ -145443,12 +145453,8 @@
                         "description": "The person asked about, by their id, with `ask` and a tool or an area; sent where no credential is, and never with one. A person the caller may not see is answered as an id that names nobody."
                     },
                     "action": {
-                        "type": "string",
-                        "enum": [
-                            "start",
-                            "ask"
-                        ],
-                        "description": "What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action.\n\n- `start`: A credential was scanned: the check is recorded, and the caller acts on the answer.\n- `ask`: The caller asks, by a credential or by a person at a tool or an area: the check is decided and recorded, and nothing else happens."
+                        "$ref": "#/components/schemas/accessAction",
+                        "description": "What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on; unlock, hardware with a latch asks whether its own place is kept unlocked now. Every check is recorded with its action. A start or an ask sends a credential or a person; an unlock sends nothing else."
                     },
                     "toolId": {
                         "type": "string",

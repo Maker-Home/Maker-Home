@@ -31,9 +31,9 @@ use Illuminate\Database\Eloquent\Model;
  * which says a door or a tool was kept unlocked by itself for a session or by an admin (EVT-39, HW-16).
  *
  * An ask acted on nothing, so what counts visits reads the checks made with start alone (ACC-14). An
- * unlock entry is written once for each reader, place, cause and end by the read of the reader's own
- * state, with no person, no type and no reason; nobody who came in is on it, and it says what the server
- * answered, never what a latch did. No entry holds what was scanned, nor anything worked out from it
+ * unlock entry is written once for each reader, place, cause and end by the reader's unlock ask, with no
+ * person, no type and no reason; nobody who came in is on it, and it says the server told that reader to
+ * hold, never what a latch did. No entry holds what was scanned, nor anything worked out from it
  * (LOG-3). A row is only ever added, never changed or removed, but for a merge moving the person it names
  * (MEM-14). It is personal data, read by the access record's own list alone (SEC-8), and written only by
  * the access check, the one writer of its table.

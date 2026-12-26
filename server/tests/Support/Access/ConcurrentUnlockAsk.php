@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  * own and waits at the gate, a session lock the test holds, then sends `readCurrentIntegrationKey` through
  * the HTTP kernel with the key, and prints the status it was answered with, a space, and the answer's body.
  */
-final class ConcurrentStateRead
+final class ConcurrentUnlockAsk
 {
     /**
      * The `php -r` code that starts one.
@@ -30,7 +30,7 @@ final class ConcurrentStateRead
     }
 
     /**
-     * Boot the application, wait at the gate and read the state.
+     * Boot the application, wait at the gate and ask by the access check's unlock.
      *
      * @param  string  $call  The call, as JSON.
      *
@@ -46,12 +46,13 @@ final class ConcurrentStateRead
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(ConsoleKernel::class)->bootstrap();
         $request = Request::create(
-            rtrim((string) $app->make('config')->get('app.url'), '/').'/api/v1/integrationKeys/current',
-            'GET',
+            rtrim((string) $app->make('config')->get('app.url'), '/').'/api/v1/access/check',
+            'POST',
             [],
             [],
             [],
-            ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'HTTP_ACCEPT' => 'application/json', 'HTTP_MH_INTEGRATION_KEY' => $given['key']],
+            ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json', 'HTTP_MH_INTEGRATION_KEY' => $given['key']],
+            '{"action":"unlock"}',
         );
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
