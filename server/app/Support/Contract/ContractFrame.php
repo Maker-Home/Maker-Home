@@ -187,9 +187,9 @@ OAuth's own names and are not operations of this API.
   says is a failure. Past that number every call of the class from that source is answered
   `overLimit` with `Retry-After` until the minute ends. An answer counted against a class carries
   `X-RateLimit-Limit`, the class's number, and `X-RateLimit-Remaining`, the calls left this minute.
-- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch
-  the asking off: an operation still declares what it asks, and a client is then never answered
-  `reauthenticationNeeded`.
+- `x-reauthentication`: `none`, `each`, `recent` or `recentForOthers`, from `reauthentication`. An
+  install may switch the asking off: an operation still declares what it asks, and a client is then
+  never answered `reauthenticationNeeded`.
 - `x-scopes`: the scopes of token that include the operation, from `scopes`. A public
   operation consults no scope and lists none. A call made with a key alone consults none.
 

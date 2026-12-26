@@ -218,7 +218,7 @@ Where each fact about the hackerspace and about outside systems came from. A row
 | `rlanvin/php-rrule` reads the calendar standard's recurrence rules, under the MIT license, and requires no other package (EVT-15) | https://packagist.org/packages/rlanvin/php-rrule |  |
 | Validators, ETag, If-Match's strong comparison, 412 (API-26) | https://www.rfc-editor.org/rfc/rfc9110 sections 8.8.1, 8.8.3, 13.1.1, 15.5.13 |  |
 | 428 against the lost update (API-26) | https://www.rfc-editor.org/rfc/rfc6585 section 3 |  |
-| A safe method is essentially read-only: the client does not request, and does not expect, any state change on the origin server; so a reader's state read writes nothing and its unlock is asked by a POST (ACC-8, ACC-13, HW-7) | https://www.rfc-editor.org/rfc/rfc9110 section 9.2.1 | To confirm against the page |
+| Methods are safe "if their defined semantics are essentially read-only; i.e., the client does not request, and does not expect, any state change on the origin server", and "the GET, HEAD, OPTIONS, and TRACE methods are defined to be safe"; so a reader's state read writes nothing and its unlock is asked by a POST (ACC-8, ACC-13, HW-7) | https://www.rfc-editor.org/rfc/rfc9110 section 9.2.1 |  |
 | `etag` on a resource, ABORTED (API-26) | https://google.aip.dev/154 |  |
 | `@odata.etag`, If-Match required, 412 (API-26) | https://learn.microsoft.com/en-us/graph/api/plannertask-update |  |
 | If-Match on writes, 412, required by policy (API-26) | https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html |  |
@@ -250,6 +250,13 @@ Where each fact about the hackerspace and about outside systems came from. A row
 | A custom method: when, its method, its verb's name | `https://google.aip.dev/136` |  |
 | A state is changed by a custom method, never by an update; an update has no side effects | `https://google.aip.dev/134`, `https://google.aip.dev/216` |  |
 | A delete carries no body | `https://google.aip.dev/135` |  |
+| The guide's standard methods each begin with one word: "The RPC's name must begin with the word Get", and likewise `List`, `Create`, `Update` and `Delete` | `https://google.aip.dev/131`, `https://google.aip.dev/132`, `https://google.aip.dev/133`, `https://google.aip.dev/134`, `https://google.aip.dev/135` |  |
+| A delete answers nothing: "The response message should be google.protobuf.Empty" | `https://google.aip.dev/135` |  |
+| A custom method's name holds no preposition: "The name must not contain prepositions ("for", "with", etc.)" | `https://google.aip.dev/136` |  |
+| An array is named in the plural: "Repeated fields must use the proper plural form, such as books or authors" | `https://google.aip.dev/140` |  |
+| A duration is a `Duration`, and an integer's name ends in its unit: "the unit of measurement (valid values: seconds, millis, micros, nanos) as a final suffix. For example, send_time_millis" | `https://google.aip.dev/142` |  |
+| A list that cannot reach every source says which it missed: "The field must be a repeated string, and should be named unreachable", holding "the resource names of the resources that are unreachable" | `https://google.aip.dev/217` |  |
+| A health check's answer names whether the service is well in a field `status`: "status: (required) indicates whether the service status is acceptable or not". The document is an individual Internet-Draft that has expired | "Health Check Response Format for HTTP APIs", https://datatracker.ietf.org/doc/html/draft-inadarei-api-health-check-06, section 3.1 |  |
 | A caller who is not permitted is refused with the missing permission whether or not the record exists, permission is checked before existence, and not found is for a permitted caller (SEC-10) | `https://google.aip.dev/193`, `https://google.aip.dev/211`, `https://google.aip.dev/135` |  |
 | The differences kept: update masks and PUT, singletons, soft delete, previews, a refused change of state, lists, filters, order, names of fields and of times, errors, etags, request ids, long-running work, field behaviour, batch methods | `https://google.aip.dev/127`, `/156`, `/164`, `/163`, `/216`, `/158`, `/132`, `/160`, `/142`, `/148`, `/154`, `/155`, `/151`, `/203`, `/121`, `/124`, `/126`, `/133`, `/140`, `/144`, `/157`, `/233` |  |
 | A sign-in ends in a one-time code that the client exchanges, and how the server authenticates the person is outside the standard | `https://www.rfc-editor.org/rfc/rfc6749`, sections 4.1 and 3.1 |  |
