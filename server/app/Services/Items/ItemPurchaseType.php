@@ -6,6 +6,7 @@ namespace App\Services\Items;
 
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\Purchases\ListsRequiredAgreementsOneByOne;
 use App\Contracts\Purchases\PurchaseType;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\Agreements\AgreementSigningPlace;
@@ -48,6 +49,8 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ItemPurchaseType implements PurchaseType
 {
+    use ListsRequiredAgreementsOneByOne;
+
     /** The most characters a statement's line holds. */
     private const int DESCRIPTION_LENGTH = 200;
 

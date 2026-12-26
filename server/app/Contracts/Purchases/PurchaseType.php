@@ -40,6 +40,16 @@ interface PurchaseType
     public function listRequiredAgreements(PurchaseContext $purchase): array;
 
     /**
+     * Each agreement each of some purchases asks, as {@see listRequiredAgreements()} answers it for each alone:
+     * what is the same for them all, such as the session they are for and what it asks, read once for them all,
+     * so a page of purchases costs what a page of one does (API-5).
+     *
+     * @param  list<PurchaseContext>  $purchases  The purchases, each of this type.
+     * @return array<int, list<AskedAgreement>> By the purchase's row key, for each given.
+     */
+    public function listRequiredAgreementsOfEach(array $purchases): array;
+
+    /**
      * Take the type's own locks for the transaction, before any payer's: the session's row, for a seat.
      *
      * @param  PurchaseContext  $purchase  The purchase.

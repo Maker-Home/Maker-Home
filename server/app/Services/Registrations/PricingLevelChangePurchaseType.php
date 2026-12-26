@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Purchases\ListsRequiredAgreementsOneByOne;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
@@ -35,6 +36,8 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class PricingLevelChangePurchaseType implements PurchaseType
 {
+    use ListsRequiredAgreementsOneByOne;
+
     /** The most characters of a statement's description. */
     private const int DESCRIPTION_LENGTH = 200;
 

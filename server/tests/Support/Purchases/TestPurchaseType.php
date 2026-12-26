@@ -6,6 +6,7 @@ namespace Tests\Support\Purchases;
 
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRepository;
+use App\Contracts\Purchases\ListsRequiredAgreementsOneByOne;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -28,6 +29,8 @@ use App\Support\Refusal;
  */
 final class TestPurchaseType implements PurchaseType
 {
+    use ListsRequiredAgreementsOneByOne;
+
     /** The refusal it answers now; null for none. */
     public ?Refusal $refusal = null;
 

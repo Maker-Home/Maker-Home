@@ -622,8 +622,9 @@ final readonly class Purchases
 
     /**
      * Each agreement each of some purchases asks, with whether it is signed, as {@see agreementStates()} says it
-     * for one: each type's part is asked for each purchase, from what was read of it, and the agreements of every
-     * version asked, and whether each buyer on record is current in theirs, are read once for them all.
+     * for one: each type's part is asked once for its purchases among them, from what was read of them, and the
+     * agreements of every version asked, and whether each buyer on record is current in theirs, are read once for
+     * them all.
      *
      * @param  array<int, PurchaseContext>  $contexts  The purchases, by their row keys.
      * @return array<int, list<PurchaseAgreementState>> By the purchase's row key.
@@ -632,12 +633,20 @@ final readonly class Purchases
      */
     private function agreementStatesOfEach(array $contexts): array
     {
+        $ofType = [];
+        foreach ($contexts as $facts) {
+            if ($facts->purchase->completed_at === null && $facts->purchase->unfulfilled_reason === null) {
+                $ofType[$facts->purchase->type->value][] = $facts;
+            }
+        }
+        $listed = [];
+        foreach ($ofType as $ofOne) {
+            $listed += $this->types->of($ofOne[0]->purchase->type)->listRequiredAgreementsOfEach($ofOne);
+        }
         $askedOf = [];
         $versions = [];
         foreach ($contexts as $key => $facts) {
-            $askedOf[$key] = $facts->purchase->completed_at !== null || $facts->purchase->unfulfilled_reason !== null
-                ? []
-                : array_slice($this->types->of($facts->purchase->type)->listRequiredAgreements($facts), 0, self::MOST_AGREEMENTS);
+            $askedOf[$key] = array_slice($listed[$facts->purchase->id] ?? [], 0, self::MOST_AGREEMENTS);
             foreach ($askedOf[$key] as $asked) {
                 $versions[] = $asked->version;
             }

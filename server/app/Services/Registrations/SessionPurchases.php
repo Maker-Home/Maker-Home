@@ -350,7 +350,38 @@ final readonly class SessionPurchases
      */
     public function sessionOf(Purchase $purchase): ?Session
     {
-        return $purchase->subject_type === PurchaseSubjectType::Event ? Session::query()->where('public_id', $purchase->subject_reference)->first() : null;
+        return $this->sessionsOf([$purchase])[$purchase->id] ?? null;
+    }
+
+    /**
+     * The sessions some purchases of seats are for, as {@see sessionOf()} reads one, in one statement.
+     *
+     * @param  list<Purchase>  $purchases  The purchases.
+     * @return array<int, Session> By the purchase's row key; a purchase of no session is left out.
+     */
+    public function sessionsOf(array $purchases): array
+    {
+        $references = [];
+        foreach ($purchases as $purchase) {
+            if ($purchase->subject_type === PurchaseSubjectType::Event) {
+                $references[$purchase->id] = $purchase->subject_reference;
+            }
+        }
+        if ($references === []) {
+            return [];
+        }
+        $byId = [];
+        foreach (Session::query()->whereIn('public_id', array_values(array_unique($references)))->get() as $session) {
+            $byId[$session->public_id] = $session;
+        }
+        $sessions = [];
+        foreach ($references as $key => $reference) {
+            if (isset($byId[$reference])) {
+                $sessions[$key] = $byId[$reference];
+            }
+        }
+
+        return $sessions;
     }
 
     /**

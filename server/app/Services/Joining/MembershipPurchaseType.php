@@ -12,6 +12,7 @@ use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\Purchases\ListsRequiredAgreementsOneByOne;
 use App\Contracts\Purchases\PurchaseType;
 use App\Contracts\Referrals\JoinReferrals;
 use App\Contracts\SignInPages\SetUpLinks;
@@ -71,6 +72,8 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class MembershipPurchaseType implements PurchaseType
 {
+    use ListsRequiredAgreementsOneByOne;
+
     /** The key of the referral code typed, among what was typed. */
     public const string REFERRAL_CODE = 'referralCode';
 

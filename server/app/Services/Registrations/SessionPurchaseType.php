@@ -15,6 +15,8 @@ use App\Enums\Purchases\PurchaseMadeType;
 use App\Enums\Sessions\SessionState;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Jobs\Registrations\SendSessionPurchaseConfirmation;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Sessions\Session;
@@ -139,7 +141,52 @@ final readonly class SessionPurchaseType implements PurchaseType
     #[\Override]
     public function listRequiredAgreements(PurchaseContext $purchase): array
     {
-        $documents = $this->checks->askedOf($this->sessionOf($purchase));
+        return $this->listRequiredAgreementsOfEach([$purchase])[$purchase->purchase->id];
+    }
+
+    /**
+     * What each of some purchases of seats asks to be signed, as {@see listRequiredAgreements()} says it for one:
+     * their sessions read in one statement and what those ask in a fixed number more, then each attendee of each
+     * purchase judged as alone.
+     *
+     * @param  list<PurchaseContext>  $purchases  The purchases.
+     * @return array<int, list<AskedAgreement>> By the purchase's row key.
+     *
+     * @throws \LogicException For a purchase of no session, which this type never opens.
+     */
+    #[\Override]
+    public function listRequiredAgreementsOfEach(array $purchases): array
+    {
+        if ($purchases === []) {
+            return [];
+        }
+        $sessionOf = $this->purchases->sessionsOf(array_map(static fn (PurchaseContext $purchase): Purchase => $purchase->purchase, $purchases));
+        $sessions = [];
+        $sessionKeys = [];
+        foreach ($purchases as $purchase) {
+            $session = $sessionOf[$purchase->purchase->id] ?? throw new \LogicException('A purchase of seats names its session.');
+            $sessions[$session->id] = $session;
+            $sessionKeys[$purchase->purchase->id] = $session->id;
+        }
+        $documentsOf = $this->checks->askedOfEach(array_values($sessions));
+        $asked = [];
+        foreach ($purchases as $purchase) {
+            $asked[$purchase->purchase->id] = $this->askedOfAttendees($purchase, $documentsOf[$sessionKeys[$purchase->purchase->id]]);
+        }
+
+        return $asked;
+    }
+
+    /**
+     * Of what a purchase's session asks to be signed, what each attendee of it is asked, as
+     * {@see listRequiredAgreements()} says it.
+     *
+     * @param  PurchaseContext  $purchase  The purchase.
+     * @param  list<array{document: Document, version: DocumentVersion}>  $documents  What its session asks, in order.
+     * @return list<AskedAgreement>
+     */
+    private function askedOfAttendees(PurchaseContext $purchase, array $documents): array
+    {
         if ($documents === []) {
             return [];
         }
@@ -270,7 +317,7 @@ final readonly class SessionPurchaseType implements PurchaseType
     #[\Override]
     public function getSessionId(PurchaseContext $purchase): string
     {
-        return $purchase->purchase->subject_reference ?? throw new \LogicException('A purchase of seats names its event.');
+        return $purchase->purchase->subject_reference ?? throw new \LogicException('A purchase of seats names its session.');
     }
 
     /**
@@ -346,6 +393,6 @@ final readonly class SessionPurchaseType implements PurchaseType
      */
     private function sessionOf(PurchaseContext $purchase): Session
     {
-        return $this->purchases->sessionOf($purchase->purchase) ?? throw new \LogicException('A purchase of seats names its event.');
+        return $this->purchases->sessionOf($purchase->purchase) ?? throw new \LogicException('A purchase of seats names its session.');
     }
 }

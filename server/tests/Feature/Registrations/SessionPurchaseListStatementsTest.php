@@ -41,13 +41,10 @@ final class SessionPurchaseListStatementsTest extends SessionPurchasesTestCase
     use CountsStatements;
 
     /**
-     * The statements an open purchase of seats sends for itself alone, the type's and the quote's own: the part of
-     * its type reads its event and the documents its program carries to say what it asks to be signed, and the
-     * quote reads its payer, the people its lines are for and its own claim of its code.
+     * The statements an open purchase of seats sends for itself alone, the quote's own: it reads its payer, the people
+     * its lines are for and its own claim of its code. What its type asks to be signed is read once for the page.
      */
     private const array OWN_READS = [
-        'select * from "sessions" where "public_id" = ? limit 1',
-        'select "documents".*, "program_documents"."program_id" as "carried_by" from "documents" inner join "program_documents"',
         'select * from "people" where "public_id" = ? and "merged_into_person_id" is null limit 1',
         'select "id", "public_id" from "people" where "public_id" in (?) and "merged_into_person_id" is null',
         'select * from "discount_redemptions" where "discount_code_id" = ? and "order_type" = ? and "order_reference" = ? limit 1',
