@@ -7,6 +7,7 @@ namespace App\Http\Resources\InstructorPay;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -17,6 +18,7 @@ use App\Support\Contract\References;
  * own times for a session paid by the hours taught, and what their lines for it come to. Each total is a list of amounts, one for each currency, empty
  * for none.
  */
+#[Example(['timed' => true, 'scheduledStartsAt' => '2030-05-11T18:00:00Z', 'scheduledEndsAt' => '2030-05-11T21:00:00Z', 'startedAt' => '2030-05-11T18:04:00Z', 'stoppedAt' => '2030-05-11T21:10:00Z'])]
 final readonly class TaughtSession
 {
     /**

@@ -6,12 +6,14 @@ namespace App\Http\Resources\Ledger;
 
 use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceLineTax;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * One tax on a line of an invoice, as the API gives it (PAY-66, PAY-68): its name and rate
  * as the tax table had them when the line was priced, and its amount, rounded on its own.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Sales tax', 'rateMillionths' => 75000])]
 final readonly class LedgerLineTax
 {
     /**

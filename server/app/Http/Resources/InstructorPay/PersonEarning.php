@@ -8,6 +8,7 @@ use App\Enums\InstructorPay\PersonEarningState;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * (PAY-76, PAY-77). Lines are only ever added, so what an instructor is owed for a session is the
  * total of their lines. Its status is worked out from the treasurer's approval and the payments it is on.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'pay', 'corrects' => null, 'reason' => null, 'state' => 'approved'])]
 final readonly class PersonEarning
 {
     /**

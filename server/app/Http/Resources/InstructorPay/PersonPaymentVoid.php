@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\InstructorPay;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * The void of a person payment recorded by mistake, as the API gives it (INS-6,
  * P7): why, when and by whom. The payment is still given, as voided, and its lines are owed again.
  */
+#[Example(['reason' => 'Recorded twice by mistake.', 'voidedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class PersonPaymentVoid
 {
     /**

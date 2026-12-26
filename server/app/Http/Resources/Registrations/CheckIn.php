@@ -7,6 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Enums\Access\AccessCredentialType;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -17,6 +18,7 @@ use App\Support\PublicId;
  * and the type of code scanned to check them in, where one was (POR-12). A person who waits to sign has
  * arrived and is not checked in until they are current in everything the session asks.
  */
+#[Example(['id' => 'Bs5kD8tL', 'registrationId' => 'Wd8fJ5kE', 'guestCount' => 1, 'guestsPresent' => 1, 'arrivedAt' => '2030-05-11T17:58:00Z', 'checkedInAt' => '2030-05-11T17:58:00Z', 'late' => false, 'leftEarly' => false, 'credentialType' => 'badge'])]
 final readonly class CheckIn
 {
     /**

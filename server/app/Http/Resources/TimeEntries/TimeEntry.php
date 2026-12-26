@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\TimeEntries;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * When one instructor of a session was to start and end it, and when they really started and stopped it
  * (INS-1, INS-2, POR-12). It has no id of its own: its session and its instructor name it. A time that is null is not recorded, and the scheduled time then stands for it.
  */
+#[Example(['sessionId' => 'Fy7nG3wR', 'scheduledStartsAt' => '2030-05-11T18:00:00Z', 'scheduledEndsAt' => '2030-05-11T21:00:00Z', 'startedAt' => '2030-05-11T18:04:00Z', 'stoppedAt' => '2030-05-11T21:10:00Z'])]
 final readonly class TimeEntry
 {
     /**

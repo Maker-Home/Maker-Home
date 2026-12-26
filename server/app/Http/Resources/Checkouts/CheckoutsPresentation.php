@@ -6,6 +6,7 @@ namespace App\Http\Resources\Checkouts;
 
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Support\Contract\Example;
 
 /**
  * How a checkout is shown (PAY-2, SEC-18, `reference/ledger.md`): the
@@ -17,6 +18,7 @@ use App\Enums\Integrations\PaymentPresentationType;
  * and writes it on each outside script, as `nonce` and under that attribute. No card reaches the system
  * either way (PAY-1).
  */
+#[Example(['type' => 'fields', 'settings' => ['publishableKey' => 'pk_sample_51Kq7m8sHd'], 'url' => null, 'nonceAttribute' => null])]
 final readonly class CheckoutsPresentation
 {
     /**

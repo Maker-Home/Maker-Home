@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
@@ -18,6 +19,7 @@ use App\Support\Memberships\Money;
  * redirect's two addresses and its state, and the answer to the checkout guard's challenge, the last four as
  * starting a checkout of invoices takes them.
  */
+#[Example(['secret' => 'pK7xQ2mW9zR4tB8nD1vC6hJ3sF5gL0yE', 'pluginId' => 'Pm3xR7cV', 'saveMethod' => false, 'expectedTotal' => ['amount' => 4500, 'currency' => 'USD']])]
 #[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]
 #[Describes('The payment plugin to pay through, one of those listPaymentPlugins gives.', field: 'pluginId')]
 #[Describes('Whether the card entered is saved, to be charged later: only for a buyer signed in with no saved method, and a purchase that does not save it already. Left out, it is not saved.', field: 'saveMethod')]

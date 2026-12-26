@@ -6,6 +6,7 @@ namespace App\Http\Resources\Programs;
 
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Http\Resources\SessionRequests\SessionRequest;
+use App\Support\Contract\Example;
 
 /**
  * What a program is to the caller's own person (EVT-17, POR-8): their open request for it,
@@ -15,6 +16,7 @@ use App\Http\Resources\SessionRequests\SessionRequest;
  * it, and whether applying to teach it would be taken now, worked out by the one decision applying itself
  * is taken by (EVT-41).
  */
+#[Example(['mayRequest' => true, 'mayApply' => true])]
 final readonly class ProgramYours
 {
     /**

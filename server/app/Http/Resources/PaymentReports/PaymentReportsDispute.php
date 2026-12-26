@@ -11,6 +11,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PaymentReports\DisputeView;
 use App\Support\PublicId;
@@ -22,6 +23,7 @@ use App\Support\PublicId;
  * (PRM-15), and the notes, which name the admins who wrote them, are the admin class (SEC-10). The payer is
  * a reference, given as every reference to a person is (SEC-10).
  */
+#[Example(['id' => 'Bs5kD8tL', 'chargeId' => 'Wd8fJ5kE', 'paymentId' => null, 'state' => 'opened', 'recordedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class PaymentReportsDispute implements PersonRecordResource
 {
     /**

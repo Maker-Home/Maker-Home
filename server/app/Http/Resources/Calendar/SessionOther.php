@@ -6,6 +6,7 @@ namespace App\Http\Resources\Calendar;
 
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Sessions\RegistrationOther;
 
@@ -15,6 +16,7 @@ use App\Support\Sessions\RegistrationOther;
  * every check before the payment, in the types the caller's own answer uses, worked out for that person
  * alone. A refusal names until when where it has an end, and never why another adult cannot register.
  */
+#[Example(['under18' => true, 'mayRegister' => true])]
 final readonly class SessionOther
 {
     /**

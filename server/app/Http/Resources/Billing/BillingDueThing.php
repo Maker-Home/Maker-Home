@@ -7,6 +7,7 @@ namespace App\Http\Resources\Billing;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\Ledger\DueItem;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Ledger\DueItem;
  * price and the days it pays for, whether a free month covers it, whether it renews by invoice, and why its
  * renewal is held, where it is.
  */
+#[Example(['type' => 'membershipTerm', 'forId' => 'Bs5kD8tL', 'words' => 'Individual membership, one month', 'termStartsOn' => '2030-06-15', 'termEndsOn' => '2030-07-14', 'freeMonth' => false, 'renewsByInvoice' => false, 'renewalHoldReasons' => []])]
 final readonly class BillingDueThing
 {
     /**

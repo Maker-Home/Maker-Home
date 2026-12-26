@@ -7,6 +7,7 @@ namespace App\Http\Requests\BillingSwitch;
 use App\Enums\Memberships\MembershipBiller;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
 
 /**
@@ -14,6 +15,7 @@ use Illuminate\Validation\Rule;
  * and why. Whether the membership can be switched is the operation's to answer; the input is well formed
  * either way.
  */
+#[Example(['billedBy' => 'here', 'reason' => 'Payer saved a card and asked to move.'])]
 #[Describes('Who bills the membership from today: this system (`here`), or the import source (`importSource`), which hands it back.', field: 'billedBy')]
 #[Describes('Why, as the admin writes it. Needed to hand a membership back; to switch one here, it lets a payer with no card saved be switched. Kept with the membership.', field: 'reason')]
 final class SwitchMembershipBillerRequest extends ApiRequest

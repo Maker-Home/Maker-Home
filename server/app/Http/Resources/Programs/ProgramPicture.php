@@ -6,6 +6,7 @@ namespace App\Http\Resources\Programs;
 
 use App\Enums\Contract\StringFormat;
 use App\Models\Programs\ProgramPicture as ProgramPictureRecord;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * its id, and its width and height, as its header gave them. Every session of the program shows it as its own,
  * under the same id. Its bytes never change under its id, so a changed picture is a new URL.
  */
+#[Example(['id' => 'Bs5kD8tL', 'url' => 'https://server.example.org/api/v1/programs/Bs5kD8tL/pictures/Hn6bT2sW', 'width' => 1200, 'height' => 800])]
 final readonly class ProgramPicture
 {
     /**

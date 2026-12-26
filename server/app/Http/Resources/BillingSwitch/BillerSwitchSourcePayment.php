@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\BillingSwitch;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * payer's membership was switched to this system (MIG-17): one the source should not
  * have taken, listed so it is given back.
  */
+#[Example(['paymentId' => 'Kq7m8sHd', 'receivedOn' => '2030-06-16'])]
 final readonly class BillerSwitchSourcePayment
 {
     /**

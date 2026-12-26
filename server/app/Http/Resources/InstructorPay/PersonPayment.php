@@ -9,6 +9,7 @@ use App\Enums\Ledger\LedgerExternalMethod;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * it is a person or an integration key. One recorded by mistake is voided and still given, with its void;
  * its lines are then owed again.
  */
+#[Example(['id' => 'Bs5kD8tL', 'method' => 'check', 'reference' => '1043', 'paidOn' => '2030-05-20', 'note' => null, 'recordedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class PersonPayment
 {
     /**

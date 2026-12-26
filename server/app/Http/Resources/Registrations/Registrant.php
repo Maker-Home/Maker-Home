@@ -12,6 +12,7 @@ use App\Enums\Sessions\RegistrationState;
 use App\Http\Resources\Reference;
 use App\Models\Sessions\Session;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
@@ -40,6 +41,7 @@ use App\Support\PublicId;
  * written, by whom and its first line (EVT-46), is given to a caller who may read them, an instructor named
  * on the session among them, and never to a check-in tablet's key.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'confirmed', 'createdAt' => '2030-01-15T14:05:00Z', 'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => 'https://server.example.org/api/v1/registrations/Bs5kD8tL/photo?v=3f9a1c2b7d4e5f60', 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null, 'completionNote' => null, 'noShow' => false, 'emailHint' => null, 'guardianOnRecord' => false, 'programCompleted' => false, 'messageCount' => 2, 'lastMessageAt' => '2030-05-09T15:12:00Z', 'unreadMessageCount' => 1, 'lastMessageWrittenAs' => 'student', 'lastMessageExcerpt' => 'Do I need to bring my own safety glasses?'])]
 final readonly class Registrant implements ShownForRecord
 {
     /**

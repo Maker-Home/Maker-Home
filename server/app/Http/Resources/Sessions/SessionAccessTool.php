@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Sessions;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * One tool that a session's registrations open, with whether it waits for an instructor, and how long it
  * is kept switched on for anyone (EVT-34, EVT-39).
  */
+#[Example(['instructorFirst' => false, 'unlockSeconds' => null])]
 final readonly class SessionAccessTool
 {
     /**

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Resources\BillingSwitch;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /** Enough of a membership to name it (MIG-16): its id, the person who holds it and its plan. */
+#[Example(['id' => 'Bs5kD8tL'])]
 final readonly class MembershipSummary
 {
     /**

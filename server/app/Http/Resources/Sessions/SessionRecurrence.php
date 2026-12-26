@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Sessions;
 
 use App\Enums\Sessions\RecurrenceFrequency;
+use App\Support\Contract\Example;
 use App\Support\Sessions\Recurrence;
 use App\Support\Sessions\RecurrenceRule;
 
@@ -13,6 +14,7 @@ use App\Support\Sessions\RecurrenceRule;
  * first session: how often, every so many of them, on which days, and when it ends. It is read from the rule
  * the run's first session keeps, from the start of the session last repeated.
  */
+#[Example(['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['SA'], 'byMonthDay' => [], 'count' => 4, 'until' => null])]
 final readonly class SessionRecurrence
 {
     /**

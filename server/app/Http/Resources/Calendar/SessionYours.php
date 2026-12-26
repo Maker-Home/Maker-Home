@@ -8,6 +8,7 @@ use App\Http\Resources\Registrations\Registration;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
@@ -24,6 +25,7 @@ use App\Support\Contract\MayBeLeftOut;
  * names the other people the caller may register, adults first, each with whether they may be registered now, and
  * the caller's own reimbursement requests on it, so a teaching card reads the class in one call (POR-12).
  */
+#[Example(['mayRegister' => true, 'paymentUnderWay' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false])]
 final readonly class SessionYours
 {
     /**

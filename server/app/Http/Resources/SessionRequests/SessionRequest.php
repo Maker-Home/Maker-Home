@@ -9,6 +9,7 @@ use App\Enums\SessionRequests\TimeOfDay;
 use App\Enums\SessionRequests\Weekday;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * it, when it was made and ended, and how many messages its thread holds. Its status is worked out from how
  * it ended.
  */
+#[Example(['id' => 'Bs5kD8tL', 'weekdays' => ['saturday', 'sunday'], 'timesOfDay' => ['afternoon'], 'state' => 'open', 'createdAt' => '2030-01-15T14:05:00Z', 'endedAt' => null, 'messageCount' => 0])]
 final readonly class SessionRequest
 {
     /**

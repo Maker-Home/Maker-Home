@@ -6,6 +6,7 @@ namespace App\Http\Resources\Sessions;
 
 use App\Http\Resources\Memberships\Money;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 use App\Support\Sessions\PricingLevelDetails;
@@ -17,6 +18,7 @@ use App\Support\Sessions\PricingLevelDetails;
  * it at one session. Zero is free, and none is not stated: a session for members states no nonmember's price.
  * Its id is what a change keeps it by and what registering names it by.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Standard', 'description' => 'A seat and the materials for one project.', 'limit' => null, 'retired' => false, 'soldOut' => false])]
 final readonly class PricingLevel
 {
     /**

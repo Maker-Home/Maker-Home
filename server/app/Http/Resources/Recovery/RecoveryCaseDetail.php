@@ -19,6 +19,7 @@ use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
@@ -43,6 +44,7 @@ use App\Support\Recovery\RecoveryFollowUp;
  * of its grace and an admin's extension of it: each is what admins record about the payer for their own
  * work, so the payer is not given it, nor the admin's reason for a hold, an extension or a closing.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'membershipTerm', 'forId' => 'Wd8fJ5kE', 'words' => 'Individual membership, one month', 'cause' => 'tryAgainLater', 'state' => 'retrying', 'openedAt' => '2030-05-04T18:30:00Z', 'dueOn' => '2030-05-04', 'nextRetryOn' => '2030-05-07', 'held' => false, 'closedAt' => null, 'linkOpenedAt' => null, 'lastMessageAt' => null, 'lastContactAt' => null, 'graceEndsOn' => '2030-05-04', 'includable' => ['messages'], 'includeWaiting' => []])]
 final readonly class RecoveryCaseDetail implements PersonRecordResource
 {
     /**

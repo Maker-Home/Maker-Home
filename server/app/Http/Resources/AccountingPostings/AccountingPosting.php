@@ -13,6 +13,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Accounting\AccountingPostingRow;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\NotARecord;
 use App\Support\Contract\References;
@@ -23,6 +24,7 @@ use App\Support\PublicId;
  * where it stands, its tries and last refusal in the books' words, what the books made of it, and the
  * customer or vendor it posts to.
  */
+#[Example(['id' => 'Bs5kD8tL', 'recordType' => 'payment', 'recordId' => 'Fy7nG3wR', 'day' => '2030-05-04', 'payeeType' => 'customer', 'paymentPlugin' => 'Sample Pay', 'state' => 'posted', 'tries' => 1, 'nextTryAt' => null, 'lastFaultCode' => null, 'lastFaultWords' => null, 'externalType' => 'SalesReceipt', 'externalId' => '8812', 'externalLink' => 'https://books.example.org/receipts/8812', 'docNumber' => 'MH-Fy7nG3wR', 'postedAt' => '2030-05-04T18:35:00Z', 'createdAt' => '2030-01-15T14:05:00Z'])]
 #[NotARecord('externalId', 'The id is the books\' own for the object the posting made, and names no record here.')]
 #[NotARecord('recordId', 'The id of a record of any of several types, which recordType names; a move of credit has an id of the posting\'s own.')]
 final readonly class AccountingPosting

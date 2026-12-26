@@ -22,6 +22,7 @@ use App\Http\Resources\Sessions\PricingLevel;
 use App\Http\Resources\Sessions\SessionAccess;
 use App\Models\Programs\Program as ProgramRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
@@ -69,6 +70,7 @@ use App\Support\PublicId;
  * certifications, its instructors and their count, whether it needs more, its roster type and scope, the
  * fields its instructors set, its pay arrangement and its demand are left out (EVT-1).
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'CNC router basics', 'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'description' => "Learn to set up and run the CNC router safely.\n", 'descriptionText' => 'Learn to set up and run the CNC router safely.', 'needsMoreInstructors' => false, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z', 'itemIds' => [], 'lengthSeconds' => 10800, 'seats' => 8, 'rosterScope' => 'registered', 'instructorCount' => 3, 'pricingLevelChangeSecondsBefore' => 86400, 'pricingLevelChangeAllowed' => true, 'keepsMaterialsFee' => true, 'reviewsAsked' => true, 'effectiveReviewsAsked' => true, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 50, 'registrationClosesSecondsBefore' => 0, 'includable' => ['sessions'], 'includeWaiting' => []])]
 final readonly class Program implements ShownForRecord
 {
     /**

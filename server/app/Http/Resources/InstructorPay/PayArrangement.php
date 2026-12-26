@@ -7,6 +7,7 @@ namespace App\Http\Resources\InstructorPay;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\InstructorPay\PayTerms;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\InstructorPay\PayTerms;
  * its type null, which is not the same as `none`: `none` says its sessions are taught unpaid, and none set
  * says nobody has said.
  */
+#[Example(['type' => 'feePercent', 'hours' => null, 'percent' => 70, 'materialsFeeCounts' => false])]
 final readonly class PayArrangement
 {
     /**

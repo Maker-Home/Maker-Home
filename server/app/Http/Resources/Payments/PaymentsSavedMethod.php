@@ -11,6 +11,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Payments\SavedMethodView;
 use App\Support\PublicId;
@@ -21,6 +22,7 @@ use App\Support\PublicId;
  * pay. Never its token, and never more of a card than its brand, its last four digits and when it
  * expires (PAY-1). Every field is the person's money (PRM-15).
  */
+#[Example(['id' => 'Bs5kD8tL', 'personId' => 'Lt4wQ9zN', 'type' => 'card', 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 8, 'expiryYear' => 2032, 'savedAt' => '2030-05-04T18:30:00Z', 'expiresBeforeNextRenewal' => false])]
 final readonly class PaymentsSavedMethod implements PersonRecordResource
 {
     /**

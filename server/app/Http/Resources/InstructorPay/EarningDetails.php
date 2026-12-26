@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\InstructorPay;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\InstructorPay\EarningDetails as DetailsValue;
 
 /**
  * What a line of earnings was worked out from, as the API gives it (INS-4), enough for a
  * person to check the figure.
  */
+#[Example(['scheduledSeconds' => 10800, 'taughtSeconds' => 10800, 'headCount' => 8, 'percent' => 100])]
 final readonly class EarningDetails
 {
     /**

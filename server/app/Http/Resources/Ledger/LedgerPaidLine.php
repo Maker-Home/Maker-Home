@@ -7,6 +7,7 @@ namespace App\Http\Resources\Ledger;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceLineTax;
+use App\Support\Contract\Example;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\PaidLineShare;
 use App\Support\PublicId;
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * One line a payment paid, as its receipt shows it (PAY-13, PAY-68): the invoice and the
  * line, its type, what the line says, how much the payment paid of it, tax included, and the line's taxes by name.
  */
+#[Example(['invoiceId' => 'Zr2gY6nB', 'invoiceReference' => 'INV-ZR2GY6', 'lineId' => 'Ug3wK7bN', 'type' => 'membershipTerm', 'words' => 'Individual membership, one month'])]
 final readonly class LedgerPaidLine
 {
     /**

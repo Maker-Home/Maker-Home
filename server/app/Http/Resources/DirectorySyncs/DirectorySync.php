@@ -6,6 +6,7 @@ namespace App\Http\Resources\DirectorySyncs;
 
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * A directory sync (SLK-4): the channel at its chat transport, the set of people
  * it follows, whether leaving the set removes a person, and how its last run went.
  */
+#[Example(['id' => 'Bs5kD8tL', 'channelId' => 'C0SAMPLE42', 'channelName' => 'members', 'channelPrivate' => false, 'removesPeople' => true, 'syncedAt' => '2030-05-04T06:00:00Z', 'problem' => null, 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class DirectorySync
 {
     /**

@@ -12,7 +12,7 @@ final readonly class RecordHandedOverMethodsRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  array<string, RecordHandedOverMethodsRequestPairsValue>  $pairs  The pairs, as the two payment companies gave them.
+     * @param  list<RecordHandedOverMethodsRequestPairs>  $pairs  The pairs, as the two payment companies gave them.
      */
     public function __construct(
         #[\SensitiveParameter] public array $pairs,
@@ -28,7 +28,7 @@ final readonly class RecordHandedOverMethodsRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            pairs: array_map(static fn (mixed $item): RecordHandedOverMethodsRequestPairsValue => RecordHandedOverMethodsRequestPairsValue::fromArray(Decode::asObject($item)), Decode::asObject(Decode::field($data, 'pairs'))),
+            pairs: array_map(static fn (mixed $item): RecordHandedOverMethodsRequestPairs => RecordHandedOverMethodsRequestPairs::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'pairs'))),
         );
     }
 
@@ -40,7 +40,7 @@ final readonly class RecordHandedOverMethodsRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['pairs'] = array_map(static fn (RecordHandedOverMethodsRequestPairsValue $item): array => $item->toArray(), $this->pairs);
+        $fields['pairs'] = array_map(static fn (RecordHandedOverMethodsRequestPairs $item): array => $item->toArray(), $this->pairs);
 
         return $fields;
     }

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\TimeEntries;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 
 /**
  * The last correction of a time entry (INS-2): why, when, and who made it.
  */
+#[Example(['reason' => 'Forgot to press End session.', 'correctedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class TimeEntryCorrection
 {
     /**

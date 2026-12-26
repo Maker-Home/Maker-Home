@@ -8,6 +8,7 @@ use App\Enums\Registrations\WaitlistEntryState;
 use App\Enums\Registrations\WaitlistPurchaseState;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * that purchase stands. A caller nobody signed in who has just joined is given the first five fields alone.
  * Its state, its place in line and its purchase's state are worked out when asked.
  */
+#[Example(['id' => 'Bs5kD8tL', 'quantity' => 1, 'state' => 'waiting', 'position' => 2, 'offerShared' => false, 'createdAt' => '2030-01-15T14:05:00Z', 'offersMissed' => 0])]
 final readonly class WaitlistEntry
 {
     /**

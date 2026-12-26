@@ -31,6 +31,7 @@ use App\Http\Resources\Sessions\SessionRangeCounts;
 use App\Http\Resources\Sessions\SessionRecurrence;
 use App\Services\Sessions\ProgramAudiences;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
@@ -66,6 +67,7 @@ use App\Support\PublicId;
  * reads every session is stamped used only where an answer gives a draft or a private session
  * ({@see ProgramAudiences::stampWhereHidden()}).
  */
+#[Example(['id' => 'Bs5kD8tL', 'title' => 'CNC router basics', 'startsAt' => '2030-05-11T18:00:00Z', 'endsAt' => '2030-05-11T21:00:00Z', 'startsOn' => '2030-05-11', 'type' => 'class', 'description' => "Learn to set up and run the CNC router safely.\n", 'descriptionText' => 'Learn to set up and run the CNC router safely.', 'registration' => 'here', 'priceFor' => 'member', 'severalPricingLevels' => false, 'checkoutUse' => 'singlePayments', 'savesMethod' => false, 'agreementsAsked' => true, 'dateOfBirthAsked' => false, 'over' => false, 'started' => false, 'note' => 'Bring closed-toe shoes.', 'guestLimit' => 0, 'waitlistMode' => 'everyone', 'registeredCount' => 6, 'registeredGuestCount' => 0, 'checkedInCount' => 0, 'completedCount' => 0, 'noShowCount' => 0, 'guestsCheckedInCount' => 0, 'inRun' => false, 'state' => 'published', 'private' => false, 'onlineLink' => null, 'recordedAt' => null, 'createdAt' => '2030-01-15T14:05:00Z', 'publishedAt' => '2030-04-20T15:00:00Z', 'firstOfRunId' => null, 'runEndsOn' => null, 'waitlistModeOwn' => false, 'instructorsNotCertified' => [], 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'pricingLevelChangeSecondsBefore' => 86400, 'pricingLevelChangeAllowed' => true, 'registrationClosesSecondsBefore' => 0, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 50, 'itemIds' => [], 'keepsMaterialsFee' => true, 'effectiveReviewsAsked' => true, 'checkInOpensAt' => '2030-05-11T17:45:00Z', 'includable' => ['registrations'], 'includeWaiting' => []])]
 final readonly class Session
 {
     /**

@@ -14,6 +14,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -33,6 +34,7 @@ use App\Support\Purchases\PaidPurchase;
  * may read disputes, and, by the read alone, each order to refund it that is not settled yet (PAY-11,
  * PAY-16). The payer is named whole, by id and name, so it is given only to a caller who may see both.
  */
+#[Example(['id' => 'Bs5kD8tL', 'reference' => 'PAY-BS5KD8', 'payerLegalName' => 'Sample Q. Member', 'method' => 'plugin', 'receivedOn' => '2030-05-04', 'note' => null, 'awaitingDecision' => false, 'broughtByImport' => false, 'recordedByPersonId' => null, 'providerReference' => 'ch_sample_8812', 'chargeId' => 'Wd8fJ5kE'])]
 final readonly class LedgerPayment implements PersonRecordResource
 {
     /**

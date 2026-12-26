@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Sessions;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\Contract\References;
  * and no tool it opens nothing. It also says which doors stay unlocked by themselves, and for how long
  * (EVT-39). What a reader then allows is the access decision's.
  */
+#[Example(['startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => false])]
 final readonly class SessionAccess
 {
     /**

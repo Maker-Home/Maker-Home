@@ -7,6 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Http\Resources\People\PostalAddress;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\Contract\References;
  * line of words, which a client shows as plain text. An online session's link is never here: admins read it
  * on the managed session alone.
  */
+#[Example(['type' => 'area', 'words' => null])]
 final readonly class SessionPlace
 {
     /**

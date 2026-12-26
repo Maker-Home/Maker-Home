@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\ShadowBilling;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * the day it was raised, what it came to before tax, its tax as its own amount, its total and what was
  * paid of it.
  */
+#[Example(['invoiceId' => 'Zr2gY6nB', 'raisedOn' => '2030-05-15'])]
 final readonly class ShadowChargeCharged
 {
     /**

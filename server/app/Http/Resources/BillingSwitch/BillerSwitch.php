@@ -8,6 +8,7 @@ use App\Enums\BillingSwitch\SourceRenewal;
 use App\Enums\Memberships\MembershipBiller;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -17,6 +18,7 @@ use App\Support\Contract\References;
  * and why, its first charge here, and any payment the source took after the switch. Everything is derived, and nothing of it is stored
  * apart (P6).
  */
+#[Example(['billedBy' => 'importSource', 'paidThrough' => '2030-06-14', 'lastBroughtAt' => '2030-05-04T06:03:12Z', 'sourceRenewal' => 'automatic', 'renewsByInvoice' => false, 'savedMethod' => true, 'ready' => true, 'switchedOn' => null, 'billerReason' => null])]
 final readonly class BillerSwitch
 {
     /**

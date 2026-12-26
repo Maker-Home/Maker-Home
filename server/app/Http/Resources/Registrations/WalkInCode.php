@@ -8,6 +8,7 @@ use App\Enums\Registrations\WalkInCodeState;
 use App\Http\Resources\Calendar\Session;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * session's codes. What the code is to the caller is given by the read, to a caller who is signed in; the
  * session itself, and what the caller is charged for its seat, by the read while the code is theirs to use.
  */
+#[Example(['id' => 'Bs5kD8tL', 'sessionId' => 'Fy7nG3wR', 'createdAt' => '2030-01-15T14:05:00Z', 'expiresAt' => '2030-05-11T21:00:00Z', 'state' => 'open'])]
 final readonly class WalkInCode
 {
     /**

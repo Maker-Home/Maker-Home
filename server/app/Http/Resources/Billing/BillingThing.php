@@ -7,12 +7,14 @@ namespace App\Http\Resources\Billing;
 use App\Contracts\Billing\BilledThing;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Support\Contract\Example;
 
 /**
  * One thing billed to a payer (PAY-32): a membership, a service, a recurring donation, with
  * its present term, how it stands, the last day paid for, the day it next falls due and the day it is
  * next charged its price, and why its renewal is held, where it is.
  */
+#[Example(['type' => 'membershipTerm', 'forId' => 'Bs5kD8tL', 'words' => 'Individual membership', 'termStartsOn' => '2030-05-15', 'termEndsOn' => '2030-06-14', 'state' => 'Active', 'paidThrough' => '2030-06-14', 'nextDueOn' => '2030-06-15', 'nextChargedOn' => '2030-06-15', 'renewsByInvoice' => false, 'renewalHoldReasons' => []])]
 final readonly class BillingThing
 {
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Resources\InstructorApplications;
 
 use App\Enums\InstructorApplications\InstructorApplicationState;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * evaluated to teach a program, the program, what they know of it, where it stands, and when it was made
  * and ended. Its status is worked out from how it ended.
  */
+#[Example(['id' => 'Bs5kD8tL', 'note' => 'I run a CNC router at work and have taught two coworkers.', 'state' => 'open', 'createdAt' => '2030-01-15T14:05:00Z', 'endedAt' => null])]
 final readonly class InstructorApplication
 {
     /**

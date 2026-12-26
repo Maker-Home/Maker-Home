@@ -6,11 +6,13 @@ namespace App\Http\Resources\Pricing;
 
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass as TaxClassRecord;
+use App\Support\Contract\Example;
 
 /**
  * A class of the tax table, as the API gives it (PAY-66, PAY-72): whether its lines are
  * taxed, on whose advice it was set, and every rate of its taxes. Who set it is in the audit trail.
  */
+#[Example(['key' => 'standard', 'name' => 'Standard', 'taxed' => true, 'advisedBy' => 'The treasurer, after the accountant\'s review', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class TaxClass
 {
     /**

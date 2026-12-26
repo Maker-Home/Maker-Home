@@ -9,7 +9,7 @@ use App\ApiClient\AnswerReauthenticationRequestWay;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\RecordHandedOverMethodsRequest;
-use App\ApiClient\RecordHandedOverMethodsRequestPairsValue;
+use App\ApiClient\RecordHandedOverMethodsRequestPairs;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\ApiCallStarts;
@@ -84,7 +84,7 @@ final class ApiCallMaskingTest extends TestCase
 
         $client->answerReauthentication('Reauthen', new AnswerReauthenticationRequest(AnswerReauthenticationRequestWay::Password, $answer, 'inUse'.$answer));
         try {
-            $client->recordHandedOverMethods('aPlugin', new RecordHandedOverMethodsRequest(['one' => new RecordHandedOverMethodsRequestPairsValue('oldOne', 'newOne')]));
+            $client->recordHandedOverMethods('aPlugin', new RecordHandedOverMethodsRequest([new RecordHandedOverMethodsRequestPairs('oldOne', 'newOne')]));
         } catch (UnexpectedAnswer) {
             // The answer given is not the operation's; the call was recorded before it was read.
         }
@@ -94,7 +94,7 @@ final class ApiCallMaskingTest extends TestCase
         $this->assertSame('answerReauthentication', $reauthentication->operation);
         $this->assertSame('{"way":"password","answer":"hidden","passwordInUse":"hidden"}', $reauthentication->requestBody?->text);
         $this->assertStringNotContainsString($answer, (string) json_encode($reauthentication->toArray()));
-        $this->assertSame('{"pairs":{"one":{"oldToken":"hidden","newToken":"hidden"}}}', $handOver->requestBody?->text);
+        $this->assertSame('{"pairs":[{"oldToken":"hidden","newToken":"hidden"}]}', $handOver->requestBody?->text);
     }
 
     public function test_a_named_field_is_masked_whatever_its_case_nested_and_in_a_list_and_a_flag_a_number_or_nothing_is_not(): void

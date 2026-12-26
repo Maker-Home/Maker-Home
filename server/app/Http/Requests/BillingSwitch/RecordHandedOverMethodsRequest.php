@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Http\Requests\ApiRequest;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\ExternalTokenInput;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\Contract\ExternalTokenInput;
  * payment company. Both tokens are credentials at their payment companies, so each is declared a token an outside
  * system gave: the contract marks it a secret, and it is never logged, kept or repeated back.
  */
+#[Example(['pairs' => [['oldToken' => 'cus_old_8812', 'newToken' => 'cus_new_4471']]])]
 #[ExternalTokenInput('pairs.*.oldToken')]
 #[ExternalTokenInput('pairs.*.newToken')]
 #[Describes('The pairs, as the two payment companies gave them.', field: 'pairs')]
@@ -34,7 +36,7 @@ final class RecordHandedOverMethodsRequest extends ApiRequest
         $token = ['required', 'string', 'max:'.SavedPaymentMethod::TOKEN_MAX_LENGTH];
 
         return [
-            'pairs' => ['required', 'array', 'min:1', 'max:'.PaymentMethods::MOST_HANDED_OVER],
+            'pairs' => ['required', 'list', 'min:1', 'max:'.PaymentMethods::MOST_HANDED_OVER],
             'pairs.*' => ['required', 'array:oldToken,newToken'],
             'pairs.*.oldToken' => $token,
             'pairs.*.newToken' => $token,

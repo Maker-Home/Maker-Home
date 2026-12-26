@@ -11,6 +11,7 @@ use App\Http\Resources\Reference;
 use App\Models\People\AffiliationType;
 use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -20,6 +21,7 @@ use App\Support\PublicId;
  * limits, the affiliation type it is limited to and whether it applies by itself, whether it
  * was ended at once, and how many times it is used, counted from its claims that count.
  */
+#[Example(['id' => 'Bs5kD8tL', 'code' => 'OPENHOUSE', 'words' => 'Open house: 10% off the first month', 'lineType' => 'membershipTerm', 'shareOffMillionths' => 100000, 'forPersonId' => null, 'usesAllowed' => 50, 'usesPerPerson' => 1, 'uses' => 12, 'startsOn' => '2030-05-01', 'endsOn' => '2030-06-30', 'endedAt' => null, 'appliesByItself' => false, 'createdAt' => '2030-01-15T14:05:00Z', 'updatedAt' => '2030-03-02T19:40:00Z'])]
 final readonly class DiscountCode
 {
     /**

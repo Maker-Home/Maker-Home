@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\SessionRequests;
 
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
  * A session a person suggested that does not exist yet (EVT-17), as they typed it, with the area
  * it belongs to.
  */
+#[Example(['name' => 'Intro to vacuum forming', 'description' => 'Making trays and masks on the vacuum former.'])]
 final readonly class ProgramSuggestion
 {
     /**

@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCaseNote as Note;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * they wrote, whether it records a personal contact with the payer, when, and who wrote it. It is what
  * admins record about the payer for their own work.
  */
+#[Example(['id' => 'Bs5kD8tL', 'words' => 'Called the payer; they will update the card this week.', 'contact' => true, 'writtenAt' => '2030-05-04T18:30:00Z'])]
 final readonly class RecoveryCaseNote implements PersonRecordResource
 {
     /**

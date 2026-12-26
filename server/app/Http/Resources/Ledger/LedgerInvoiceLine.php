@@ -11,6 +11,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLinePriceChange;
 use App\Models\Ledger\InvoiceLineTax;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Ledger\LineView;
 use App\Support\PublicId;
@@ -22,6 +23,7 @@ use App\Support\PublicId;
  * it and given back, what is still owed and where it stands. A line below nothing gives back, and was
  * spent on the invoice's other lines as it was raised.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'membershipTerm', 'forId' => 'Bs5kD8tL', 'words' => 'Individual membership, one month', 'termStartsOn' => '2030-05-15', 'termEndsOn' => '2030-06-14', 'state' => 'paid'])]
 final readonly class LedgerInvoiceLine
 {
     /**

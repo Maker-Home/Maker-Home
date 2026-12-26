@@ -6,12 +6,14 @@ namespace App\Http\Resources\Pricing;
 
 use App\Enums\Contract\StringFormat;
 use App\Models\Pricing\Tax;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 
 /**
  * One rate of one tax of a tax class, as the API gives it (PAY-66): never edited; a later
  * rate of the same name takes over from its own day.
  */
+#[Example(['name' => 'Sales tax', 'rateMillionths' => 75000, 'startsOn' => '2030-01-01'])]
 final readonly class TaxRate
 {
     /**

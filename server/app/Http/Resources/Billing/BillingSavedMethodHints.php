@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Billing;
 
 use App\Enums\Integrations\PaymentMethodType;
+use App\Support\Contract\Example;
 
 /**
  * What may be shown of the saved method renewals are charged to (PAY-3, PAY-32): its
  * display hints, and never its token.
  */
+#[Example(['type' => 'card', 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 8, 'expiryYear' => 2032])]
 final readonly class BillingSavedMethodHints
 {
     /**

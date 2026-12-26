@@ -18,7 +18,7 @@ final class HandedOverTokensContractTest extends TestCase
         $this->assertArrayNotHasKey('x-firstParty', $operation, 'An admin records a hand-over from any client.');
         $schema = $contract['components']['schemas']['recordHandedOverMethodsRequest'] ?? null;
         $this->assertIsArray($schema);
-        $pair = $schema['properties']['pairs']['additionalProperties']['properties'] ?? null;
+        $pair = $schema['properties']['pairs']['items']['properties'] ?? null;
         $this->assertIsArray($pair);
 
         $this->assertTrue($pair['oldToken']['x-secret'] ?? false, 'The old token is a secret.');

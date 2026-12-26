@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Checkouts;
 
 use App\Support\Checkouts\StartedCheckout;
+use App\Support\Contract\Example;
 
 /**
  * A checkout just begun (PAY-2): the checkout with how it is shown, and its secret,
  * given this once. The secret is the credential with which it is completed, read and tried again, and is
  * kept by the client that began it: the server keeps only its fingerprint.
  */
+#[Example(['secret' => 'pK7xQ2mW9zR4tB8nD1vC6hJ3sF5gL0yE'])]
 final readonly class CheckoutsStarted
 {
     /**

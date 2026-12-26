@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Programs;
 
 use App\Enums\Sessions\AgeLine;
+use App\Support\Contract\Example;
 use App\Support\People\AgeBand;
 
 /**
@@ -12,6 +13,7 @@ use App\Support\People\AgeBand;
  * band as the bands are set now, from the age it starts at up to, but not including, the age it ends at,
  * and what a person of it may do. A band with no line of its own reads alone.
  */
+#[Example(['fromAge' => 16, 'untilAge' => 18, 'line' => 'withGuardian'])]
 final readonly class WhoCanComeLine
 {
     /**

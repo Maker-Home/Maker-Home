@@ -6,6 +6,7 @@ namespace App\Http\Requests\Payments;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Integrations\PaymentFields;
 use Illuminate\Validation\Validator;
 
@@ -13,6 +14,7 @@ use Illuminate\Validation\Validator;
  * The input of giving the payment company's own id for the charge of a payment the import brought
  * (PAY-10, PAY-50): the id, as the company's dashboard shows it.
  */
+#[Example(['providerReference' => 'ch_sample_8812'])]
 #[Describes('The payment company\'s own id for the charge that took this payment, copied from the company\'s dashboard: 1 to 200 printable characters, with no space at either end.', field: 'providerReference', checkedBeyondRules: true)]
 final class SetPaymentProviderReferenceRequest extends ApiRequest
 {

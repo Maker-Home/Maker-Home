@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Validator;
  * The input of recording by hand money of a payment that went back outside the system (PAY-10,
  * PAY-11): how much, the day it went back, why, and the dispute it answers where there is one.
  */
+#[Example(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'givenBackOn' => '2030-05-04', 'reason' => 'Class canceled for lack of an instructor.'])]
 #[Describes('How much went back: at most the payment less what its refunds gave back, or it is refused with refundTooLarge. Where lines are named it comes off those lines alone; left out, what the payment left as credit is taken first, then what it paid of its lines.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the payment\'s own, or it is refused with currencyRefused.', field: 'amount.currency')]

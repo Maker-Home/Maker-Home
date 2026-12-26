@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Checkouts;
 
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
+use App\Support\Contract\Example;
 
 /**
  * The outside hosts a checkout page must allow for a payment plugin, by the directive of the page's
  * content policy each is for (SEC-18). A page that shows the
  * plugin's fields allows these and no other host.
  */
+#[Example(['script' => ['js.pay.example.org'], 'frame' => ['pay.example.org'], 'connect' => ['api.pay.example.org'], 'image' => [], 'style' => [], 'font' => []])]
 final readonly class CheckoutsHosts
 {
     /**

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Access;
 
 use App\Models\Access\AccessRecord;
+use App\Support\Contract\Example;
 
 /**
  * The plugin's rule that refused an access check first (ACC-2 step 8, ACC-13, INT-10): the
  * plugin's name, and the rule's own reason code, none where the rule could not answer.
  */
+#[Example(['plugin' => 'Sample door rules', 'code' => 'outsideHours'])]
 final readonly class AccessRuleRefusal
 {
     /**

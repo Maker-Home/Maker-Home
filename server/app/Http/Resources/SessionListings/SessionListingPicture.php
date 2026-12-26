@@ -6,6 +6,7 @@ namespace App\Http\Resources\SessionListings;
 
 use App\Contracts\Capabilities\SessionListingPicture as ListingPicture;
 use App\Enums\Contract\StringFormat;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\Contract\Format;
  * it on the frontend, which anyone can read and a person downloads to post, its media type, and its width
  * and height in pixels.
  */
+#[Example(['url' => 'https://frontend.example.org/listings/Vc9hM4pQ/picture.png', 'mediaType' => 'image/png', 'width' => 1200, 'height' => 630])]
 final readonly class SessionListingPicture
 {
     /**

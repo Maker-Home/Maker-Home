@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Payments;
 
+use App\Support\Contract\Example;
 use App\Support\Payments\HandOverOrdered;
 
 /**
@@ -11,6 +12,7 @@ use App\Support\Payments\HandOverOrdered;
  * (PAY-48): how many wait for the receiving payment company to confirm each new token, and which
  * pairs named no saved method. It names no person and carries no token.
  */
+#[Example(['ordered' => 42, 'unmatched' => [3]])]
 final readonly class PaymentsHandOver
 {
     /**

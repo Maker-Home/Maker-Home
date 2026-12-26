@@ -6,12 +6,14 @@ namespace App\Http\Resources\Ledger;
 
 use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceLinePriceChange;
+use App\Support\Contract\Example;
 use App\Support\Ledger\PriceAdjustment;
 
 /**
  * One change a price rule made to a line's price before tax, as the API gives it (PAY-17,
  * INT-10): the amount, below nothing for a discount, why, and the rule that made it.
  */
+#[Example(['reason' => 'Code OPENHOUSE', 'rule' => 'Discount code'])]
 final readonly class LedgerPriceChange
 {
     /**

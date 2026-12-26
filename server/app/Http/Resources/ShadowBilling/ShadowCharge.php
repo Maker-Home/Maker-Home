@@ -6,6 +6,7 @@ namespace App\Http\Resources\ShadowBilling;
 
 use App\Enums\ShadowBilling\ShadowChargeDifference;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * with it, and how they differ. A renewal invoice that this system did not expect is a row of its own,
  * with nothing expected.
  */
+#[Example(['id' => 'Bs5kD8tL', 'onDay' => '2030-05-15', 'membershipId' => 'Jx4pS9mC', 'differences' => ['amount']])]
 final readonly class ShadowCharge
 {
     /**

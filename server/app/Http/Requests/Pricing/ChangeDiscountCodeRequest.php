@@ -10,6 +10,7 @@ use App\Models\People\AffiliationType;
 use App\Models\People\Person;
 use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Pricing\DiscountCodeChange;
 use Illuminate\Validation\Validator;
@@ -20,6 +21,7 @@ use Illuminate\Validation\Validator;
  * of its own. Only the fields sent are changed, null lifting a limit, and a change that sends none
  * is refused.
  */
+#[Example(['words' => 'Open house: 10% off the first month', 'usesAllowed' => 50, 'usesPerPerson' => 1, 'endsOn' => '2030-06-30'])]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed; a limit sent as null is lifted.')]
 #[Describes('What the code is, as a line it takes something off says it.', field: 'words')]

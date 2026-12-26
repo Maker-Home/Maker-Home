@@ -6,6 +6,7 @@ namespace App\Http\Resources\Ledger;
 
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * (PAY-10, SEC-59): its id, which its own read takes, where it stands, what goes back and
  * when it was ordered.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'awaitingConfirmation', 'orderedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class LedgerPaymentRefundOrder
 {
     /**

@@ -13,6 +13,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Includes\Included;
 use App\Support\PublicId;
@@ -24,6 +25,7 @@ use App\Support\PublicId;
  * payment company runs itself that pays or paid for a membership billed to them, with where its member's
  * move to a saved method stands (PAY-59). A read that names includes carries them beside the account (API-25).
  */
+#[Example(['personId' => 'Lt4wQ9zN', 'billingDay' => '2030-01-15', 'includable' => ['paymentMethods'], 'includeWaiting' => []])]
 final readonly class BillingAccountSummary implements PersonRecordResource
 {
     /**

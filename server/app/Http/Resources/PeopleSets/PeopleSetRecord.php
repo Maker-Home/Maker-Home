@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\PeopleSets;
 
+use App\Support\Contract\Example;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\PublicId;
@@ -12,6 +13,7 @@ use App\Support\PublicId;
  * The record a set of people names, by its id and its name (MSG-3, SLK-4): a plan, a role or
  * a certification by its name, a session by its title.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Individual'])]
 final readonly class PeopleSetRecord
 {
     /**

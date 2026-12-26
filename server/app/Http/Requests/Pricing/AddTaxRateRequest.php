@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Pricing\Millionths;
 use Illuminate\Validation\Validator;
 
@@ -16,6 +17,7 @@ use Illuminate\Validation\Validator;
  * millionths and the day it starts. A rate of a tax the class has takes over from its own day, and one for
  * the same day corrects it.
  */
+#[Example(['name' => 'Sales tax', 'rateMillionths' => 75000, 'startsOn' => '2031-01-01'])]
 #[Describes('The tax\'s name, as an invoice shows it, with no space or line feed at either end. A rate of a name the class already has takes over from its own day, and is given that name exactly: a name that differs from one the class has only by case is refused.', field: 'name', checkedBeyondRules: true)]
 #[Describes('The rate, a whole count of millionths: 7.5% is 75000. A rate of 0 ends the tax from its day.', field: 'rateMillionths')]
 #[Describes('The first day the rate is in force, in the organization\'s time zone: today or later. A rate for a day another rate of the same tax starts on corrects that rate, which is no longer charged.', field: 'startsOn', checkedBeyondRules: true)]

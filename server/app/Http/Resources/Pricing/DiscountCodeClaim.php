@@ -7,6 +7,7 @@ namespace App\Http\Resources\Pricing;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\Pricing\DiscountRedemption;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * the payer, the order by its type and its own reference, when it was claimed, whether it was released,
  * and whether it counts as a use now.
  */
+#[Example(['id' => 'Bs5kD8tL', 'discountCodeId' => 'Hn6bT2sW', 'payerId' => 'Lt4wQ9zN', 'orderType' => 'purchase', 'orderReference' => 'Vc9hM4pQ', 'counts' => true, 'claimedAt' => '2030-05-04T18:30:00Z', 'releasedAt' => null])]
 final readonly class DiscountCodeClaim
 {
     /**

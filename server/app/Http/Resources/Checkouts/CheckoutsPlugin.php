@@ -6,6 +6,7 @@ namespace App\Http\Resources\Checkouts;
 
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Services\Checkouts\PaymentPluginOffers;
+use App\Support\Contract\Example;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * A payment plugin on offer for a checkout (PAY-4, PAY-25): how its checkout is
  * shown and whether it saves the method a payer enters.
  */
+#[Example(['id' => 'Bs5kD8tL', 'name' => 'Sample Pay', 'presents' => 'fields', 'savesMethod' => true])]
 final readonly class CheckoutsPlugin
 {
     /**

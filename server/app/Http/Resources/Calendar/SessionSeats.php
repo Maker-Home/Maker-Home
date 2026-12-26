@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Calendar;
 
 use App\Enums\Sessions\SessionSeatsState;
+use App\Support\Contract\Example;
 
 /**
  * How a session's seats stand, as the server works it out (EVT-6): its limit, the seats left,
  * which are the limit less the seats taken and never below none, and how they stand. A limit counts the
  * people who attend, never an instructor.
  */
+#[Example(['limit' => 8, 'left' => 2, 'state' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null])]
 final readonly class SessionSeats
 {
     /**

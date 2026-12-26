@@ -8,6 +8,7 @@ use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryHold;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 
@@ -16,6 +17,7 @@ use App\Support\Contract\References;
  * why, when and by whom, and the day the payer promised to pay by, after which the case's messages start
  * again.
  */
+#[Example(['reason' => 'Payer called: new card on Friday.', 'heldAt' => '2030-05-04T18:30:00Z', 'expectedPaymentOn' => '2030-05-10'])]
 final readonly class RecoveryCaseHold
 {
     /**

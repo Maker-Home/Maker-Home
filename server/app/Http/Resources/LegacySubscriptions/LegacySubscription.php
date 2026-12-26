@@ -14,6 +14,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -27,6 +28,7 @@ use App\Support\PublicId;
  * no company (P3). Every field is the money of the person it pays for, who is named whole; the note of an
  * end an admin recorded is what admins record for their own work.
  */
+#[Example(['id' => 'Bs5kD8tL', 'pluginId' => 'Pm3xR7cV', 'providerReference' => 'sub_sample_8812', 'payerEmail' => 'payer@example.org', 'membershipId' => 'Jx4pS9mC', 'intervalMonths' => 1, 'state' => 'active', 'paymentLate' => false, 'linkedBy' => 'import', 'lastPaymentOn' => '2030-04-15', 'nextPaymentExpectedOn' => '2030-05-15', 'endedAt' => null, 'savedMethodOn' => null, 'canceledAtProviderOn' => null, 'billedHereFrom' => null, 'cancelUrl' => 'https://pay.example.org/account/subscriptions', 'cancelInstructions' => 'Sign in at the payment company, open Subscriptions, and cancel the one for Sample Workshop.', 'endNote' => null])]
 final readonly class LegacySubscription implements PersonRecordResource
 {
     /**

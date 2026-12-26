@@ -7,6 +7,7 @@ namespace App\Http\Requests\Checkouts;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Settings\AnyValue;
 
 /**
@@ -15,6 +16,7 @@ use App\Support\Settings\AnyValue;
  * plugin's own fields, the object its script's `submit()` answered; for a payer sent away, the query they
  * came back with. The entry is the plugin's own, so whatever lies inside it is not a field of the request.
  */
+#[Example(['secret' => 'pK7xQ2mW9zR4tB8nD1vC6hJ3sF5gL0yE', 'entry' => ['paymentToken' => 'tok_sample_4242']])]
 #[Describes('The secret the checkout was started with, which is its credential: its id alone is none.', field: 'secret')]
 #[Describes('What the payer\'s entry gave, as the plugin\'s own script answered it or as the payer came back with it, passed on unread. It never holds a card\'s number: card details are typed only into the payment company\'s own fields.', field: 'entry')]
 final class CompleteCheckoutRequest extends ApiRequest

@@ -7,11 +7,13 @@ namespace App\Http\Resources\Billing;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Ledger\LedgerPriceChange;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 
 /**
  * One line of the next charge (PAY-32, PAY-70, PAY-73): what it is for, its price before tax
  * and how it was reached, its tax, each of its taxes by name, its total, and the days it pays for.
  */
+#[Example(['type' => 'membershipTerm', 'forId' => 'Bs5kD8tL', 'words' => 'Individual membership, one month', 'termStartsOn' => '2030-06-15', 'termEndsOn' => '2030-07-14'])]
 final readonly class BillingChargeLine
 {
     /**

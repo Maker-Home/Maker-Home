@@ -6,11 +6,13 @@ namespace App\Http\Resources\AccountingPostings;
 
 use App\Http\Resources\Memberships\Money;
 use App\Support\Accounting\ClearingBalance;
+use App\Support\Contract\Example;
 
 /**
  * One payment company's clearing account, here and in the books (QBO-8, QBO-7): no verdict,
  * for a person to compare at month end.
  */
+#[Example(['paymentPlugin' => 'Sample Pay'])]
 final readonly class AccountingBalanceLine
 {
     /**

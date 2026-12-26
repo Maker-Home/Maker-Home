@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Billing;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 
 /**
  * What falls due next on an account (PAY-32, PAY-33): the day, each line with its tax,
  * the tax by name, and the total, priced as it would be charged today. Credit is spent on it before the saved method is.
  */
+#[Example(['dueOn' => '2030-06-15'])]
 final readonly class BillingNextCharge
 {
     /**

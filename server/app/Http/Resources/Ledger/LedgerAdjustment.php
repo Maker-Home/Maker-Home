@@ -7,12 +7,14 @@ namespace App\Http\Resources\Ledger;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceAdjustment;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
  * A void, or an amount waived, of part of what a line charges, as the API gives it (PAY-5, P7): a row
  * of its own that names the line, which is never changed.
  */
+#[Example(['id' => 'Bs5kD8tL', 'invoiceId' => 'Zr2gY6nB', 'lineId' => 'Ug3wK7bN', 'type' => 'waive', 'reason' => 'Charged twice for the same month.', 'createdAt' => '2030-01-15T14:05:00Z'])]
 final readonly class LedgerAdjustment
 {
     /**

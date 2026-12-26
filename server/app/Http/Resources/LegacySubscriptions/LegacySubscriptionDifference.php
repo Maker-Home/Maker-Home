@@ -12,6 +12,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -25,6 +26,7 @@ use App\Support\PublicId;
  * subscription no record here has names nobody, and is a record of nobody yet, given only to a caller who
  * sees everyone's.
  */
+#[Example(['type' => 'notActiveAtProvider', 'legacySubscriptionId' => null, 'providerReference' => 'sub_sample_8812', 'payerEmail' => 'payer@example.org', 'intervalMonthsHere' => null, 'lastPaymentOnHere' => null, 'intervalMonthsAtProvider' => 1, 'lastPaidOnAtProvider' => '2030-04-15', 'paymentsAtProvider' => 6])]
 final readonly class LegacySubscriptionDifference implements PersonRecordResource
 {
     /**

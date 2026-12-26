@@ -6,11 +6,13 @@ namespace App\Http\Resources\DirectorySyncs;
 
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Resources\PeopleSets\PeopleSetRecord;
+use App\Support\Contract\Example;
 
 /**
  * The set of people a directory sync follows (SLK-4, MSG-3): the set and the record it
  * names.
  */
+#[Example(['set' => 'goodStanding'])]
 final readonly class DirectorySyncPeopleSet
 {
     /**

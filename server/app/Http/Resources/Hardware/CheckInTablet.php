@@ -6,6 +6,7 @@ namespace App\Http\Resources\Hardware;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\HardwareState;
+use App\Support\Contract\Example;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -15,6 +16,7 @@ use App\Support\PublicId;
  * located and where it stands. It says nothing of another session a tablet reaches, only that it is not
  * idle.
  */
+#[Example(['hardwareId' => 'Jx4pS9mC', 'name' => 'Front desk tablet', 'state' => 'online', 'pointedHere' => true, 'available' => false])]
 final readonly class CheckInTablet
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Reimbursements;
 
 use App\Enums\Contract\StringFormat;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * of its read, with its id, and its width and height, as its header gave them. Its bytes never change under
  * its id, and the read decides again who is given them.
  */
+#[Example(['id' => 'Bs5kD8tL', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/Bs5kD8tL/receipts/Hn6bT2sW', 'width' => 1000, 'height' => 1400])]
 final readonly class ReimbursementReceipt
 {
     /**

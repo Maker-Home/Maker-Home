@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\LegacySubscriptions;
 
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\PublicId;
  * who may see that person's name and money, and one about a subscription no record here has only to a
  * caller who may also see the payments that matched no member; each difference left out is counted.
  */
+#[Example(['pluginId' => 'Pm3xR7cV', 'readFrom' => '2030-04-04T18:30:00Z', 'readUntil' => '2030-05-04T18:30:00Z', 'differencesNotShown' => 0])]
 final readonly class LegacySubscriptionComparison
 {
     /**

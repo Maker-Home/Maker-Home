@@ -8,6 +8,7 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -22,6 +23,7 @@ use App\Support\PublicId;
  * record it names is given only to a caller who may be given that record, and is otherwise null, as for
  * none.
  */
+#[Example(['id' => 'Bs5kD8tL', 'checkedAt' => '2030-05-04T18:30:00Z', 'action' => 'start', 'allowed' => true, 'reason' => null, 'agreementsNotAsked' => false, 'credentialType' => 'accessCard', 'registrationId' => null, 'unlockedUntil' => null])]
 final readonly class AccessRecord
 {
     /**

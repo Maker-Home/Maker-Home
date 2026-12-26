@@ -7,6 +7,7 @@ namespace App\Http\Resources\SessionListings;
 use App\Enums\SessionListings\SessionListingDue;
 use App\Enums\SessionListings\SessionListingState;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 
@@ -16,6 +17,7 @@ use App\Support\Contract\References;
  * URL there, when it was last posted and who marked it posted by hand, the words of the last failure,
  * and what to post by hand while it waits for a person.
  */
+#[Example(['posted' => true, 'state' => 'posted', 'due' => null, 'url' => 'https://events.example.org/e/8812', 'postedAt' => '2030-04-20T15:05:00Z', 'failure' => null])]
 final readonly class SessionListing
 {
     /**

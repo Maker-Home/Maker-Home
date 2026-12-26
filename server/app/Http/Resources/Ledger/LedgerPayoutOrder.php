@@ -13,6 +13,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Ledger\PayoutOrderView;
 use App\Support\PublicId;
@@ -25,6 +26,7 @@ use App\Support\PublicId;
  * it are the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a
  * caller who may see both.
  */
+#[Example(['id' => 'Bs5kD8tL', 'method' => 'cash', 'note' => 'Paid out at the front desk.', 'state' => 'confirmed', 'orderedAt' => '2030-05-04T18:30:00Z', 'confirmedAt' => '2030-05-05T17:00:00Z', 'orderedByPersonId' => 'Ug3wK7bN', 'confirmedByPersonId' => 'Ug3wK7bN'])]
 final readonly class LedgerPayoutOrder implements PersonRecordResource
 {
     /**

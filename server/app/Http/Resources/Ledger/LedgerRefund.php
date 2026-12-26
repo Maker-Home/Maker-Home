@@ -11,6 +11,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\Refund;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * when, the dispute it answers, and what of it neither the payment's lines nor its credit could take.
  * Every field is the payer's money (PRM-15).
  */
+#[Example(['id' => 'Bs5kD8tL', 'reason' => 'Class canceled for lack of an instructor.', 'createdAt' => '2030-01-15T14:05:00Z', 'givenBackOn' => null, 'disputeId' => null])]
 final readonly class LedgerRefund implements PersonRecordResource
 {
     /**

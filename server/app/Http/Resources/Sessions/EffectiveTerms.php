@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Sessions;
 
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Sessions\TermsInForce;
 
@@ -14,6 +15,7 @@ use App\Support\Sessions\TermsInForce;
  * moments they fall on by its start, which a move moves with it: what holds for a registration after a move
  * is its own answer (EVT-8).
  */
+#[Example(['registrationClosesSecondsBefore' => 0, 'pricingLevelChangeAllowed' => true, 'cancelSecondsBefore' => 86400, 'cancellationFeePercent' => 50, 'keepsMaterialsFee' => true, 'pricingLevelChangeSecondsBefore' => 86400, 'fullRefundUntil' => '2030-05-10T18:00:00Z', 'registrationClosesAt' => '2030-05-11T18:00:00Z'])]
 final readonly class EffectiveTerms
 {
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Http\Resources\Calendar\SessionMissing;
 use App\Http\Resources\Calendar\SessionOther;
 use App\Http\Resources\Calendar\SessionToSign;
+use App\Support\Contract\Example;
 
 /**
  * What a walk-in code is to the signed-in caller who reads it (EVT-40), in the types
@@ -15,6 +16,7 @@ use App\Http\Resources\Calendar\SessionToSign;
  * session asks that they have still to sign, which keeps them from nothing; and the other people they may
  * register with it.
  */
+#[Example(['mayRegister' => false])]
 final readonly class WalkInCodeYours
 {
     /**

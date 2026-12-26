@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Pricing;
 
 use App\Enums\Ledger\InvoiceLineType;
+use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 use App\Support\Sessions\PricingLevelDetails;
@@ -13,6 +14,7 @@ use App\Support\Sessions\PricingLevelDetails;
  * The tax class a type of invoice line is in, or the class one thing's own line of that type is set apart
  * in, as the API gives it (PAY-65, PAY-66, PAY-67).
  */
+#[Example(['lineType' => 'membershipTerm', 'taxClassKey' => 'standard'])]
 final readonly class LineTypeTaxClass
 {
     /**

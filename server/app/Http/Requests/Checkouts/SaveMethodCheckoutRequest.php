@@ -6,6 +6,7 @@ namespace App\Http\Requests\Checkouts;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 
 /**
@@ -21,6 +22,7 @@ use App\Support\Contract\NamedInput;
 #[Describes('Where the payer comes back after turning back: exactly an address a registered client holds.', field: 'redirect.cancelUrl')]
 #[Describes('The value that names the checkout on the way back from the payment company\'s page, 16 to 200 letters, digits, dashes and underscores.', field: 'redirect.state')]
 #[Describes('The answer to the challenge checkoutState gave: the challenge\'s id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization\'s challengeRequired says.', field: 'challengeAnswer')]
+#[Example(['pluginId' => 'Pm3xR7cV', 'redirect' => ['returnUrl' => 'https://frontend.example.org/account/billing', 'cancelUrl' => 'https://frontend.example.org/account/billing?canceled=1', 'state' => 'q8Zr2mX7kP5wR8tB']])]
 final class SaveMethodCheckoutRequest extends ApiRequest
 {
     /**

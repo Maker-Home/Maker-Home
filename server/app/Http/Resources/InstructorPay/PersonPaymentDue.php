@@ -7,6 +7,7 @@ namespace App\Http\Resources\InstructorPay;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\Contract\References;
  * INS-6): their approved lines on no payment that stands whose amount is not nothing, in full, and their
  * total. A payment is recorded for it only where the total is above nothing.
  */
+#[Example(['payable' => true])]
 final readonly class PersonPaymentDue
 {
     /**

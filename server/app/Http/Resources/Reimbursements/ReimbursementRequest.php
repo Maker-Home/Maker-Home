@@ -9,6 +9,7 @@ use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
  * it ended, when, the treasurer's reason, the amount approved and the line owed or the credit the approval wrote,
  * whether that line is paid, and whether the approval may be voided now.
  */
+#[Example(['id' => 'Bs5kD8tL', 'description' => 'Router bits for the class kit.', 'method' => 'paidOut', 'state' => 'waiting', 'createdAt' => '2030-01-15T14:05:00Z', 'endedAt' => null, 'reason' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'personPayment' => null])]
 final readonly class ReimbursementRequest
 {
     /**

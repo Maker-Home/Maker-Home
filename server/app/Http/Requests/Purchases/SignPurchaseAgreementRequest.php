@@ -7,12 +7,14 @@ namespace App\Http\Requests\Purchases;
 use App\Http\Requests\Agreements\AgreementFields;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 
 /**
  * The input of signing an agreement a purchase asks (AGR-2, AGR-5): the purchase's secret,
  * the agreement and the version read, the name as typed, and for whom.
  */
+#[Example(['secret' => 'pK7xQ2mW9zR4tB8nD1vC6hJ3sF5gL0yE', 'documentId' => 'Jx4pS9mC', 'versionNumber' => 2, 'nameAsSigned' => 'Sample Q. Member', 'attendee' => 0])]
 #[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]
 #[Describes('The id of the document that must be signed, the agreement signed: one the purchase\'s agreements name.', field: 'documentId')]
 #[Describes('The version read and signed, which is the current one.', field: 'versionNumber')]

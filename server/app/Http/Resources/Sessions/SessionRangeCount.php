@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Sessions;
 
+use App\Support\Contract\Example;
+
 /**
  * What a cancel or a move of one range of a run would change (EVT-15), told before it is done.
  */
+#[Example(['sessions' => 4, 'people' => 11])]
 final readonly class SessionRangeCount
 {
     /**

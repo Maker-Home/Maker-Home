@@ -14,6 +14,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PaymentReports\RefundOrderView;
 use App\Support\PublicId;
@@ -27,6 +28,7 @@ use App\Support\PublicId;
  * the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a caller who
  * may see both.
  */
+#[Example(['id' => 'Bs5kD8tL', 'paymentId' => 'Kq7m8sHd', 'reason' => 'Class canceled for lack of an instructor.', 'state' => 'awaitingConfirmation', 'stuck' => false, 'orderedAt' => '2030-05-04T18:30:00Z', 'confirmedAt' => null, 'settledAt' => null, 'givenBackOn' => null, 'failureReason' => null, 'refundId' => null, 'movesPaidThroughBack' => false, 'orderedByPersonId' => null, 'confirmedByPersonId' => null, 'reportedOutcome' => null])]
 final readonly class PaymentReportsRefundOrder implements PersonRecordResource
 {
     /**

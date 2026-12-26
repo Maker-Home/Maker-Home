@@ -6,6 +6,7 @@ namespace App\Http\Resources\LegacySubscriptions;
 
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * names, the amount and interval it gives, and the company's own time of it. A row of a subscription's
  * history, which is that subscription's payer's money.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'paymentReceived', 'paymentReference' => 'pay_sample_4471', 'providerStatus' => 'Completed', 'refundReference' => null, 'intervalMonths' => 1, 'reportedAt' => '2030-05-04T18:30:00Z'])]
 final readonly class LegacySubscriptionReport
 {
     /**

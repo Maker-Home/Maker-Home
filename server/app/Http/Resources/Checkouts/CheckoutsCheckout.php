@@ -9,6 +9,7 @@ use App\Enums\Checkouts\CheckoutsState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Checkouts\CheckoutView;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * A client that completed one reads it until it is settled. Its presentation is given in the answer that began
  * it, or began it again, and is null on a read.
  */
+#[Example(['id' => 'Bs5kD8tL', 'state' => 'open', 'purpose' => 'invoices', 'purchaseId' => null, 'pluginId' => 'Pm3xR7cV', 'savesMethod' => false, 'description' => 'Sample Workshop membership', 'expiresAt' => '2030-05-04T19:30:00Z', 'failureReason' => null, 'paymentId' => null])]
 final readonly class CheckoutsCheckout
 {
     /**

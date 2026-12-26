@@ -6,6 +6,7 @@ namespace App\Http\Resources\LegacySubscriptions;
 
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * payments while it is neither assigned nor given back. Its amount, when it was taken and the payer's
  * email address at the company tell the treasurer whose it is.
  */
+#[Example(['id' => 'Bs5kD8tL', 'pluginId' => 'Pm3xR7cV', 'subscriptionReference' => 'sub_sample_8812', 'paymentReference' => 'pay_sample_4471', 'receivedAt' => '2030-05-04T18:30:00Z', 'payerEmail' => 'payer@example.org', 'reason' => 'matchesNobody', 'givenBackAt' => null])]
 final readonly class HeldPayment
 {
     /**

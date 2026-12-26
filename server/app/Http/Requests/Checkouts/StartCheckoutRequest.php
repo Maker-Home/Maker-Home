@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 
@@ -17,6 +18,7 @@ use App\Support\Contract\NamedInput;
  * one object: always for a plugin that sends the payer to its company's own page, and for any other where
  * the client gives them. The answer to the checkout guard's challenge is sent where one is asked.
  */
+#[Example(['invoiceIds' => ['Ug3wK7bN'], 'pluginId' => 'Pm3xR7cV', 'saveMethod' => true])]
 #[Describes('The invoices to pay, each of one payer: the caller\'s own, or one the caller\'s credential reaches.', field: 'invoiceIds')]
 #[Describes('The payment plugin to pay through, one of those listPaymentPlugins gives.', field: 'pluginId')]
 #[Describes('Whether the method entered is saved, to be charged later; where the caller reaches the invoices through a pay link, it replaces the saved one. Left out, it is not saved.', field: 'saveMethod')]

@@ -6,11 +6,13 @@ namespace App\Http\Resources\LegacySubscriptions;
 
 use App\Enums\LegacySubscriptions\LegacySubscriptionComparisonMeasure;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 
 /**
  * One counted line of the comparison (MIG-35): how many of the payment company's live
  * subscriptions, and how many of the active subscriptions on record, a measure counts. It names nobody.
  */
+#[Example(['measure' => 'subscriptions', 'intervalMonths' => 1, 'atProvider' => 84, 'here' => 83])]
 final readonly class LegacySubscriptionComparisonLine
 {
     /**

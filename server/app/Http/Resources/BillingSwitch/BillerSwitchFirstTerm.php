@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\BillingSwitch;
 
 use App\Enums\BillingSwitch\BillerSwitchPaidBy;
+use App\Support\Contract\Example;
 
 /**
  * What a switch of a membership the import source bills would lead to, as things stand now
@@ -13,6 +14,7 @@ use App\Enums\BillingSwitch\BillerSwitchPaidBy;
  * and how it is paid. Each is read by the code the switch and the billing schedule run. A saved method
  * is said to be charged where the payer holds one; credit the payer has to spend is not read here.
  */
+#[Example(['dueOn' => '2030-06-15', 'billedAtNextRun' => false, 'billingDay' => '2030-06-15', 'prorated' => false, 'paidBy' => 'savedMethod'])]
 final readonly class BillerSwitchFirstTerm
 {
     /**

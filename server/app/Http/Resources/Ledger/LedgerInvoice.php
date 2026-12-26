@@ -16,6 +16,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
@@ -34,6 +35,7 @@ use App\Support\PublicId;
  * credit would come off paying it with the saved method now, and what the method would be charged (PAY-32),
  * which payInvoiceWithSavedMethod is sent as `expectedTotal`.
  */
+#[Example(['id' => 'Bs5kD8tL', 'reference' => 'INV-BS5KD8', 'reassigned' => false, 'type' => 'renewal', 'state' => 'paid', 'reason' => null, 'raisedAt' => '2030-05-04T06:00:00Z', 'dueOn' => '2030-05-15', 'overdue' => false, 'broughtByImport' => false, 'checkoutUse' => 'recurringCharges', 'raisedByPersonId' => null])]
 final readonly class LedgerInvoice implements PersonRecordResource
 {
     /**

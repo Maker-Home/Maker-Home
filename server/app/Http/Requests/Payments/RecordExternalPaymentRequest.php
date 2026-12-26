@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -17,6 +18,7 @@ use Illuminate\Validation\Validator;
  * The input of recording a payment made outside the system against an invoice (PAY-12):
  * how it was paid, the amount, the day it was received and a note.
  */
+#[Example(['method' => 'check', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'receivedOn' => '2030-05-04', 'note' => 'Check 1043, handed in at the front desk.'])]
 #[Describes('How much was paid. What it pays beyond what the invoice owes is kept as credit to the payer.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or it is refused with currencyRefused.', field: 'amount.currency')]

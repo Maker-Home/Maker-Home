@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\PublicId;
  * treasurer refunds it. A caller who may not see the person's money, as an instructor with only the session,
  * is given none of it.
  */
+#[Example(['paymentId' => null])]
 final readonly class RegistrantMoney implements PersonRecordResource
 {
     /**

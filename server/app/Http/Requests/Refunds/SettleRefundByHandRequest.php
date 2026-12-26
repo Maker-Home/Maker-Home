@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Integrations\PaymentFields;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -17,6 +18,7 @@ use Illuminate\Validation\Validator;
  * The input of settling a stuck refund by hand (PAY-10, PAY-16): what the payment company's
  * own records show of it, and for one given back, the company's id for it and the day it went back.
  */
+#[Example(['outcome' => 'givenBack', 'providerReference' => 're_sample_4471', 'givenBackOn' => '2030-05-04'])]
 #[Describes('What the payment company\'s own records show of the refund.', field: 'outcome')]
 #[Describes('The payment company\'s own id for the refund: given for one given back, and left out for one not given back.', field: 'providerReference', checkedBeyondRules: true)]
 #[Describes('The day the money went back, in the organization\'s time zone, today or earlier: given for one given back, and left out for one not given back.', field: 'givenBackOn', checkedBeyondRules: true)]

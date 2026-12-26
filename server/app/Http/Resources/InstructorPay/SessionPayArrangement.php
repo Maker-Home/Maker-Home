@@ -7,6 +7,7 @@ namespace App\Http\Resources\InstructorPay;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 
 /**
  * How the instructors of a session are paid, as the API gives it (INS-3), worked out when
@@ -22,6 +23,7 @@ use App\Http\Resources\Memberships\Money;
  * submitted, a session answers the arrangement and the shares in force at that moment, `fromProgram` and
  * `sharesEqual` as they were then, whatever its program or its instructors say since.
  */
+#[Example(['type' => 'feePercent', 'hours' => null, 'percent' => 70, 'materialsFeeCounts' => false, 'fromProgram' => true, 'sharesEqual' => true])]
 final readonly class SessionPayArrangement
 {
     /**

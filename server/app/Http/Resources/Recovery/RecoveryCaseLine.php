@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Recovery;
 
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Recovery\RecoveryCaseLineView;
 
@@ -12,6 +13,7 @@ use App\Support\Recovery\RecoveryCaseLineView;
  * One line of the ledger a case of a failed payment is about, as the API gives it (PAY-22,
  * PAY-34): its invoice, the line, what it says and what it still owes.
  */
+#[Example(['invoiceId' => 'Zr2gY6nB', 'lineId' => 'Ug3wK7bN', 'words' => 'Individual membership, one month'])]
 final readonly class RecoveryCaseLine
 {
     /**

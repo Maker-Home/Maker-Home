@@ -7,6 +7,7 @@ namespace App\Http\Resources\Ledger;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\PaidShare;
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * What one payment paid of an invoice, as the API gives it (PAY-5): the payment, its
  * reference, how and when it was made, and how much of this invoice it paid.
  */
+#[Example(['paymentId' => 'Kq7m8sHd', 'reference' => 'PAY-KQ7M8S', 'method' => 'plugin', 'receivedOn' => '2030-05-04'])]
 final readonly class LedgerInvoicePayment
 {
     /**

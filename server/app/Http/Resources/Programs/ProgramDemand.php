@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Programs;
 
+use App\Support\Contract\Example;
+
 /**
  * The demand for a program, as the API gives it (EVT-18, EVT-20, REP-10, CERT-8): numbers
  * and never a name, worked out when asked and never stored. The people who want it are each person with
@@ -15,6 +17,7 @@ namespace App\Http\Resources\Programs;
  * as many as the setting `unmetDemandSessionsWaiting` began with a place still on the waiting list.
  * Its open offers to teach are counted, and name no instructor.
  */
+#[Example(['total' => 6, 'requestCount' => 4, 'expiringCount' => 2, 'weekdays' => ['monday' => 1, 'tuesday' => 2, 'wednesday' => 1, 'thursday' => 1, 'friday' => 0, 'saturday' => 4, 'sunday' => 3], 'timesOfDay' => ['morning' => 1, 'afternoon' => 3, 'evening' => 4], 'waitlistCount' => 3, 'recentSessionCount' => 3, 'recentSessionsWaiting' => 1, 'openOfferCount' => 0, 'needsTeacher' => false, 'unmetDemand' => true])]
 final readonly class ProgramDemand
 {
     /**

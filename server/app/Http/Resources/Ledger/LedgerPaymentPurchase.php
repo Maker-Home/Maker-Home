@@ -8,6 +8,7 @@ use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
 use App\Http\Resources\Purchases\PurchaseSubject;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 use App\Support\Purchases\PaidPurchase;
 
@@ -16,6 +17,7 @@ use App\Support\Purchases\PaidPurchase;
  * buys and from what, where it stands, and why it was not given, so the treasurer deciding on a payment
  * that could not be applied reads what it was for.
  */
+#[Example(['id' => 'Bs5kD8tL', 'type' => 'registration', 'state' => 'open', 'unfulfilledReason' => null])]
 final readonly class LedgerPaymentPurchase
 {
     /**
