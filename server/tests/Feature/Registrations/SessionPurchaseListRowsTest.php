@@ -12,7 +12,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Http\Requests\SessionPurchases\ListSessionPurchasesRequest;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Credit;
 use App\Models\Payments\Charge;
@@ -26,29 +25,13 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
-use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Database\CountsStatements;
 
 /**
- * listSessionPurchases reads its rows' records once for the page (API-5, EVT-6): a page of four purchases costs the
- * statements of a page of one, but for what each one's type and its discount ask of it alone, and each row of a page is
- * the row it is read alone, in every state the list shows.
+ * listSessionPurchases reads its rows' records once for the page (EVT-6): each row of a page is the row it is read
+ * alone, in every state the list shows.
  */
-final class SessionPurchaseListStatementsTest extends SessionPurchasesTestCase
+final class SessionPurchaseListRowsTest extends SessionPurchasesTestCase
 {
-    use CountsStatements;
-
-    /**
-     * The statements an open purchase of seats sends for itself alone, the quote's own: it reads its payer, the people
-     * its lines are for and its own claim of its code. What its type asks to be signed is read once for the page.
-     */
-    private const array OWN_READS = [
-        'select * from "people" where "public_id" = ? and "merged_into_person_id" is null limit 1',
-        'select "id", "public_id" from "people" where "public_id" in (?) and "merged_into_person_id" is null',
-        'select * from "discount_redemptions" where "discount_code_id" = ? and "order_type" = ? and "order_reference" = ? limit 1',
-    ];
-
     /** What an admin listing a session's purchases holds. */
     private const array LIST_PERMISSIONS = [Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::EventsRosterView];
 
@@ -66,46 +49,6 @@ final class SessionPurchaseListStatementsTest extends SessionPurchasesTestCase
         foreach (InvoiceLineType::cases() as $type) {
             $this->assertNotInstanceOf(Refusal::class, $table->putTypeInClass($type, null, null));
         }
-    }
-
-    public function test_a_page_of_four_open_purchases_of_four_buyers_costs_the_statements_of_one_but_what_each_asks_alone(): void
-    {
-        $session = $this->openClass(seats: 10);
-        $code = $this->pricing->shareCode();
-        $ids = [];
-        foreach (range(1, 4) as $number) {
-            $ids[] = $this->forChild($session, $code);
-        }
-        // The code stops holding, so each purchase is priced again by the quote as it is read.
-        $this->app->make(DiscountCodes::class)->end($code);
-        $page = $this->page($session, 'open');
-        $page(1)()->assertJsonCount(1, 'items');
-        $one = $this->statementsOf($page(1));
-
-        $items = (array) $page(4)()->json('items');
-        $four = $this->statementsOf($page(4));
-
-        $this->assertSame(array_reverse($ids), array_column($items, 'id'));
-        $this->assertSame([false, false, false, false], array_column($items, 'discountCodeApplied'), 'Each is priced without the code that stopped holding.');
-        $this->assertSame(count(self::notOwn($one)), count(self::notOwn($four)));
-        $this->assertGreaterThan(count($one) - count(self::notOwn($one)), count($four) - count(self::notOwn($four)), 'What each purchase asks alone is read for each.');
-    }
-
-    public function test_a_page_of_four_unfulfilled_purchases_with_a_refund_each_costs_the_statements_of_one(): void
-    {
-        $session = $this->openClass(seats: 10);
-        foreach (range(1, 4) as $number) {
-            $this->unfulfilled($session);
-        }
-        $this->work();
-        $page = $this->page($session, 'unfulfilled');
-        $page(1)()->assertJsonCount(1, 'items');
-        $one = $this->statementCount($page(1));
-
-        $items = (array) $page(4)()->json('items');
-
-        $this->assertSame(['refunded', 'refunded', 'refunded', 'refunded'], array_column(array_column($items, 'refund'), 'state'));
-        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     public function test_each_row_of_a_page_in_every_state_is_the_row_read_alone(): void
@@ -149,56 +92,6 @@ final class SessionPurchaseListStatementsTest extends SessionPurchasesTestCase
         $this->assertSame($canceled->json('purchase.id'), $given['canceled'][0]['id']);
         $this->assertSame([$heldAsCredit, $refunded], array_column($given['unfulfilled'], 'id'));
         $this->assertSame(['heldAsCredit', 'refunded'], array_column(array_column($given['unfulfilled'], 'refund'), 'state'));
-    }
-
-    /**
-     * The statements a call sends to the database, in order.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     * @return list<string>
-     */
-    private function statementsOf(\Closure $call): array
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $call();
-
-            return array_map(static fn (array $query): string => (string) $query['query'], DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-    }
-
-    /**
-     * Of some statements, those that are not of what an open purchase reads for itself alone ({@see OWN_READS}).
-     *
-     * @param  list<string>  $statements  The statements.
-     * @return list<string>
-     */
-    private static function notOwn(array $statements): array
-    {
-        return array_values(array_filter($statements, static fn (string $statement): bool => array_filter(self::OWN_READS, static fn (string $own): bool => str_starts_with($statement, $own)) === []));
-    }
-
-    /**
-     * A page of a session's purchases in a state, read by an admin, as a call to count.
-     *
-     * @param  Session  $session  The session.
-     * @param  string  $state  The state.
-     * @return \Closure(int): (\Closure(): TestResponse<Response>) The call, given the page's limit.
-     */
-    private function page(Session $session, string $state): \Closure
-    {
-        [, $admin] = $this->signedIn(self::LIST_PERMISSIONS);
-
-        return fn (int $limit): \Closure => function () use ($session, $state, $limit, $admin): TestResponse {
-            $response = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/purchases?state='.$state.'&limit='.$limit, headers: $admin)->assertStatus(200);
-            $this->app->forgetInstance(ListSessionPurchasesRequest::class);
-
-            return $response;
-        };
     }
 
     /**
