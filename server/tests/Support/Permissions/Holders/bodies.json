@@ -219,7 +219,7 @@
   "setRegistrationCompletion": {"mark": "completed", "certificationIds": ["@certificationId"]},
   "setSetting": {"value": 60},
   "setToolAgeLines": {"ageLines": [{"fromAge": 0, "line": "notAtAll"}, {"fromAge": 16, "line": "withGuardian"}]},
-  "setToolRequirements": {"certificationIds": ["@certificationId"]},
+  "setToolCertifications": {"certificationIds": ["@certificationId"]},
   "settleChargeByHand": {"outcome": "taken"},
   "settleGoneImportRecord": {"pluginId": "@pluginId", "type": "people", "sourceReference": "Holders sourceReference"},
   "settleRefundByHand": {"outcome": "givenBack"},

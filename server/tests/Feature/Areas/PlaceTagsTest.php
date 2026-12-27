@@ -13,7 +13,7 @@ use App\Http\Requests\Certifications\CreateCertificationRequest;
 use App\Http\Requests\Places\OutOfServiceMarkRequest;
 use App\Http\Requests\Tools\ChangeToolRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
-use App\Http\Requests\Tools\SetToolRequirementsRequest;
+use App\Http\Requests\Tools\SetToolCertificationsRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -47,7 +47,7 @@ final class PlaceTagsTest extends KeyActsTestCase
     protected function formRequests(): array
     {
         return [
-            CreateToolRequest::class, ChangeToolRequest::class, SetToolRequirementsRequest::class, CreateAreaRequest::class, ChangeAreaRequest::class,
+            CreateToolRequest::class, ChangeToolRequest::class, SetToolCertificationsRequest::class, CreateAreaRequest::class, ChangeAreaRequest::class,
             RetireAreaRequest::class, SetAreaRequirementsRequest::class, OutOfServiceMarkRequest::class, CreateCertificationRequest::class,
         ];
     }
@@ -93,7 +93,7 @@ final class PlaceTagsTest extends KeyActsTestCase
             'retireTool' => $each($tool, $write('DELETE', '')),
             'takeToolOutOfService' => $each($tool, $write('POST', '/takeOutOfService', ['reason' => 'Blade dull'])),
             'returnToolToService' => $each(fn (): string => $marked($tool), $write('POST', '/returnToService')),
-            'setToolRequirements' => $each($tool, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/requirements', ['certificationIds' => [$certificationId]], $headers)),
+            'setToolCertifications' => $each($tool, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/certifications', ['certificationIds' => [$certificationId]], $headers)),
             'changeArea' => $each($area, $write('PATCH', '', ['name' => 'Changed area'])),
             'retireArea' => $each($area, $write('DELETE', '')),
             'takeAreaOutOfService' => $each($area, $write('POST', '/takeOutOfService', ['reason' => 'Flooded'])),

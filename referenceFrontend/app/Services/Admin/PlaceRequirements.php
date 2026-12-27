@@ -13,12 +13,12 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RequirementInput;
 use App\ApiClient\SetAreaRequirementsRequest;
 use App\ApiClient\SetAreaRequirementsRequestCertifications;
-use App\ApiClient\SetToolRequirementsRequest;
+use App\ApiClient\SetToolCertificationsRequest;
 use App\ApiClient\Tool;
 use App\Support\Admin\PlaceShown;
 
 /**
- * What a tool or an area requires, set whole (CERT-2, setToolRequirements, setAreaRequirements): the
+ * What a tool or an area requires, set whole (CERT-2, setToolCertifications, setAreaRequirements): the
  * operations take the place's own list whole, so Add and
  * Remove each send the list the place's read gave with one certification added or taken away. A tool's
  * own certifications are each asked of everyone who uses it; an area's own each say whether the area
@@ -88,7 +88,7 @@ final readonly class PlaceRequirements
     public function setRequirements(HardwareLocationType $type, string $placeId, array $own, string $etag, array|Omitted $areaRequirements = Omitted::Field): Tool|AccessArea|Refusal
     {
         if ($type === HardwareLocationType::Tool) {
-            return $this->api->setToolRequirements($placeId, new SetToolRequirementsRequest(array_map('strval', array_keys($own))), $etag);
+            return $this->api->setToolCertifications($placeId, new SetToolCertificationsRequest(array_map('strval', array_keys($own))), $etag);
         }
         $certifications = [];
         foreach ($own as $certificationId => $required) {
@@ -105,7 +105,7 @@ final readonly class PlaceRequirements
      */
     public static function operation(HardwareLocationType $type): string
     {
-        return $type === HardwareLocationType::Tool ? 'setToolRequirements' : 'setAreaRequirements';
+        return $type === HardwareLocationType::Tool ? 'setToolCertifications' : 'setAreaRequirements';
     }
 
     /**

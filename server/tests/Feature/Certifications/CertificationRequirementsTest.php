@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Area as CatalogueArea;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\SetAreaRequirementsRequest;
-use App\Http\Requests\Tools\SetToolRequirementsRequest;
+use App\Http\Requests\Tools\SetToolCertificationsRequest;
 use App\Models\Areas\AreaCertification;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Certifications\Certification;
@@ -50,7 +50,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([SetToolRequirementsRequest::class, SetAreaRequirementsRequest::class] as $formRequest) {
+        foreach ([SetToolCertificationsRequest::class, SetAreaRequirementsRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -104,7 +104,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->requireOnTool($admin['headers'], $tool, [$one, $one])->assertStatus(400);
         $this->requireOnArea($admin['headers'], $shop, [[$one, true], [$one, false]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['certifications']]]);
         $this->requireOnTool($admin['headers'], $tool, $many)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['certificationIds']]]);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/requirements', ['certificationIds' => [], 'required' => true], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/certifications', ['certificationIds' => [], 'required' => true], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$shop.'/requirements', ['certifications' => [['certificationId' => $one]]], $admin['headers'])->assertStatus(400);
         $this->assertSame(0, $this->stored(ToolCertification::class)->where('tool_id', $this->toolKey($tool))->count(), 'Nothing refused is kept.');
 
@@ -330,7 +330,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
      */
     private function requireOnTool(array $as, string $toolId, array $certificationIds): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/requirements', ['certificationIds' => $certificationIds], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/certifications', ['certificationIds' => $certificationIds], $as);
     }
 
     /**

@@ -39,17 +39,17 @@ final class PlaceRequirementsTest extends TestCase
         $api = new ScriptedApi;
         $tool = PlaceScreensTest::tool('laser', 'Laser engraver');
         $area = PlaceScreensTest::area('main', 'Main building');
-        $api->respond('PUT', '/api/v1/tools/'.$tool['id'].'/requirements', 200, $tool);
+        $api->respond('PUT', '/api/v1/tools/'.$tool['id'].'/certifications', 200, $tool);
         $api->respond('PUT', '/api/v1/areas/'.$area['id'].'/requirements', 200, $area);
         $requirements = new PlaceRequirements(new ApiClient($api));
 
         $requirements->setRequirements(HardwareLocationType::Tool, $tool['id'], ['CertCert' => true, 'Certrt02' => false], $tool['etag']);
         $requirements->setRequirements(HardwareLocationType::Area, $area['id'], ['CertCert' => false, 'Certrt02' => true], $area['etag']);
 
-        $this->assertSame(['certificationIds' => ['CertCert', 'Certrt02']], $api->callsTo('PUT', '/api/v1/tools/'.$tool['id'].'/requirements')[0]['body']);
+        $this->assertSame(['certificationIds' => ['CertCert', 'Certrt02']], $api->callsTo('PUT', '/api/v1/tools/'.$tool['id'].'/certifications')[0]['body']);
         $this->assertSame(['certifications' => [['certificationId' => 'CertCert', 'required' => false], ['certificationId' => 'Certrt02', 'required' => true]]],
             $api->callsTo('PUT', '/api/v1/areas/'.$area['id'].'/requirements')[0]['body']);
-        $this->assertSame('setToolRequirements', PlaceRequirements::operation(HardwareLocationType::Tool));
+        $this->assertSame('setToolCertifications', PlaceRequirements::operation(HardwareLocationType::Tool));
         $this->assertSame('setAreaRequirements', PlaceRequirements::operation(HardwareLocationType::Area));
         $this->assertSame(['areaId' => 'AreaArea'], PlaceRequirements::pathParameters(HardwareLocationType::Area, 'AreaArea'));
     }

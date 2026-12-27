@@ -711,10 +711,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Add a certification to Laser engraver', 'A person must hold it', 'Certification', 'Fire safety (The whole organization)', 'Add it']);
         $form->assertDontSee('Old lathe')->assertDontSee('value="'.A::id('cert').'"', false)->assertDontSee('name="required"', false);
-        $this->sendThroughReauthentication('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $tool, '/admin/tools/'.$id.'/requirements/new', 'POST', '/admin/tools/'.$id.'/requirements',
-            ['certificationId' => A::id('fire'), 'etag' => self::TAG], 'setToolRequirements', ['toolId' => $id])
+        $this->sendThroughReauthentication('PUT', '/api/v1/tools/'.$id.'/certifications', 200, $tool, '/admin/tools/'.$id.'/requirements/new', 'POST', '/admin/tools/'.$id.'/requirements',
+            ['certificationId' => A::id('fire'), 'etag' => self::TAG], 'setToolCertifications', ['toolId' => $id])
             ->assertRedirect('/admin/tools/'.$id);
-        $this->assertSame(['certificationIds' => [A::id('cert'), A::id('fire')]], $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/requirements')[1]['body']);
+        $this->assertSame(['certificationIds' => [A::id('cert'), A::id('fire')]], $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/certifications')[1]['body']);
     }
 
     public function test_adding_a_required_certification_to_an_area_and_removing_one_each_send_its_list_whole(): void
@@ -740,7 +740,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'certifications.certification.view']);
         $id = A::id('laser');
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser engraver'));
-        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/requirements', 422, A::refusal('unknownReference', 'That certification was not found.', ['certificationIds' => 'Choose another certification.']));
+        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/certifications', 422, A::refusal('unknownReference', 'That certification was not found.', ['certificationIds' => 'Choose another certification.']));
         $this->api->respond('GET', '/api/v1/certifications', 200, A::list([self::certification('fire', 'Fire safety')]));
 
         $response = $this->post('/admin/tools/'.$id.'/requirements', ['certificationId' => A::id('gone'), 'etag' => self::TAG]);
@@ -846,9 +846,9 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $fire = ['certifications' => [['certification' => ['id' => A::id('fire'), 'etag' => '"r1e3094d2aad3a1d8bb89ff52aa739287"', 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser engraver');
         $this->api->respond('GET', '/api/v1/tools/'.$id, 200, $none);
         $this->api->respond('GET', '/api/v1/tools/'.$id, 200, $fire);
-        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $fire);
-        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $none);
-        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/requirements', 422, A::refusal('unknownReference', 'Someone changed this tool just now. Look again before you remove it.'));
+        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/certifications', 200, $fire);
+        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/certifications', 200, $none);
+        $this->api->respond('PUT', '/api/v1/tools/'.$id.'/certifications', 422, A::refusal('unknownReference', 'Someone changed this tool just now. Look again before you remove it.'));
 
         $this->call('POST', '/admin/tools/'.$id.'/requirements', ['certificationId' => A::id('fire'), 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
@@ -862,7 +862,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/tools/'.$id, 200, $none);
         $this->call('DELETE', '/admin/tools/'.$id.'/requirements/'.A::id('fire'), ['etag' => self::TAG], [], [], InPlace::pressed('placeRequires', $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/requirements'), 'Remove sends the list once, after the one Add.');
+        $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/certifications'), 'Remove sends the list once, after the one Add.');
         $this->assertStringNotContainsString('Fire safety', InPlace::part((string) $this->get($page, InPlace::read('placeRequires'))->assertOk()->getContent(), 'placeRequires'));
 
         $this->api->respond('GET', '/api/v1/tools/'.$id, 200, $fire);

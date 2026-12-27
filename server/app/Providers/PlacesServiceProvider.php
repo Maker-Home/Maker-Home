@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Tools\ToolInclude;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaAgeLine;
 use App\Models\Areas\AreaCertification;
@@ -24,6 +26,7 @@ use App\Services\Areas\RetireContents;
 use App\Services\Areas\RetireMoves;
 use App\Services\Areas\RetireUseMoves;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Places\AreaRetirementPreviews;
 use App\Services\Places\NamedPlaces;
 use App\Services\Places\PlacePathResolver;
@@ -31,6 +34,7 @@ use App\Services\Places\PlaceRecordResource;
 use App\Services\Places\PlaceReferenceHolder;
 use App\Services\Places\PlaceResources;
 use App\Services\Tools\ToolList;
+use App\Services\Tools\ToolRequirementsInclude;
 use App\Services\Tools\Tools;
 use App\Support\Api\PathRecords;
 use App\Support\People\PersonReferenceHolders;
@@ -65,6 +69,7 @@ final class PlacesServiceProvider extends ServiceProvider
         $this->app->singleton(RetireMoves::class);
         $this->app->singleton(RetireUseMoves::class);
         $this->app->singleton(ToolList::class);
+        $this->app->singleton(ToolRequirementsInclude::class);
         $this->app->singleton(AreaRetirementPreviews::class);
     }
 
@@ -83,5 +88,6 @@ final class PlacesServiceProvider extends ServiceProvider
         }
         $this->app->make(GrantLimitRecords::class)->add(HoldingLimitType::Area, fn (string $id): bool => $this->app->make(Areas::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PlaceReferenceHolder::class));
+        $this->app->make(RecordIncludes::class)->add(ToolInclude::Requirements, fn (): RecordInclude => $this->app->make(ToolRequirementsInclude::class));
     }
 }

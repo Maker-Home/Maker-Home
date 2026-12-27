@@ -36,7 +36,6 @@ final class ReadArraysContractTest extends TestCase
         'readProgramReviewSummary.figures' => 'One figure for each question met across the program\'s reviews, and each review keeps the questions it was asked: a change of the questions adds keys, so no rule keeps it to SessionReviewSettings::MOST_QUESTIONS.',
         'readRegistration.linked' => 'A row of a person\'s list of registrations carries it, one shape with the read, and the portal\'s list of registrations says on each row what a cancel of it cancels with it. A row carries no include, so it leaves the record only with a design of what a row shows in its place.',
         'readRegistration.toSign' => 'Given by the list of a person\'s registrations alone, a row field the portal\'s documents page and list of registrations draw on each row, and a check-in tablet from a check-in\'s answer; a row carries no include, so it leaves the record only with a design of what a row shows in its place.',
-        'readTool.requirements' => 'Unbounded only for a tool in no area, which asks what every top area lists. Its list cannot stand at GET /tools/{toolId}/requirements: the PUT there sets the tool\'s certifications, not these agreements and ID checks, so a GET there would answer another thing than its setter takes. The list waits for a name of its own.',
     ];
 
     public function test_every_list_property_of_a_read_states_its_cap_or_is_a_census_line(): void

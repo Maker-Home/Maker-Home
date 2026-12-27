@@ -11,11 +11,11 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
 /**
- * The input of setting what a tool requires (CERT-2): the certifications it lists, whole.
+ * The input of setting a tool's certifications (CERT-2): those it lists, whole.
  */
 #[Describes('The ids of the certifications a person must hold to use the tool, each once, ten at most; the list sent replaces the one before, and an empty list requires none of its own. A certification not found or deleted is refused with unknownReference.', field: 'certificationIds')]
 #[Example(['certificationIds' => ['Sample0C']])]
-final class SetToolRequirementsRequest extends ApiRequest
+final class SetToolCertificationsRequest extends ApiRequest
 {
     /**
      * The fields.

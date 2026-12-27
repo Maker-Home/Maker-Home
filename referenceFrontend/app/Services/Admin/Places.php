@@ -9,6 +9,7 @@ use App\ApiClient\AccessAreaList;
 use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
+use App\ApiClient\AreaRequirementList;
 use App\ApiClient\AreaRetirementPreview;
 use App\ApiClient\ChangeAreaRequest;
 use App\ApiClient\ChangeToolRequest;
@@ -29,11 +30,13 @@ use App\ApiClient\SetToolAgeLinesRequestAgeLines;
 use App\ApiClient\TakeAreaOutOfServiceRequest;
 use App\ApiClient\TakeToolOutOfServiceRequest;
 use App\ApiClient\Tool;
+use App\ApiClient\ToolInclude;
 use App\ApiClient\ToolList;
 use App\ApiClient\ToolSessionMode;
 use App\Support\Admin\AreaStewards;
 use App\Support\Admin\PlaceShown;
 use App\Support\Api\OperationPermission;
+use App\Support\Api\WholeList;
 
 /**
  * The tools and areas through the API, by type (ACC-29, ACC-12): the one place their operations are called,
@@ -211,14 +214,26 @@ final readonly class Places
     }
 
     /**
-     * One tool or area, with the hardware located there.
+     * One tool or area, with the hardware located there. A tool is read with its include `requirements`, the first
+     * page of listToolRequirements, and every later page read from its cursor, so its page draws every row; a later
+     * page refused leaves the tool without them.
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
      */
     public function read(HardwareLocationType $type, string $id): PlaceShown|Refusal
     {
-        return self::getResult($type === HardwareLocationType::Tool ? $this->pool->readTool($id)->answer() : $this->pool->readArea($id)->answer());
+        if ($type !== HardwareLocationType::Tool) {
+            return self::getResult($this->pool->readArea($id)->answer());
+        }
+        $tool = $this->pool->readTool($id, ToolInclude::Requirements->value)->answer();
+        if ($tool instanceof Refusal) {
+            return $tool;
+        }
+        $first = $tool->included?->requirements;
+        $requirements = $first === null ? null : WholeList::after($first, fn (string $cursor): AreaRequirementList|Refusal => $this->pool->listToolRequirements($id, $cursor, self::PAGE_SIZE)->answer(), static fn (AreaRequirementList $page): array => [$page->items, $page->nextCursor]);
+
+        return PlaceShown::ofTool($tool, $requirements instanceof Refusal ? null : $requirements);
     }
 
     /**

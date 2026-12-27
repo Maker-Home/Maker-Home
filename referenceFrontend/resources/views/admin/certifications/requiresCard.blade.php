@@ -25,7 +25,7 @@
         $own = PlaceRequirements::ownRows($place);
         $above = PlaceRequirements::fromAbove($place);
         $changeable = ! $place->retired;
-        $setOperation = $area ? 'setAreaRequirements' : 'setToolRequirements';
+        $setOperation = $area ? 'setAreaRequirements' : 'setToolCertifications';
         $links = $access->mayCall('readCertification')
             ? array_column(array_map(static fn ($requirement): array => [$requirement->certification->id, route('admin.certifications.show', ['certificationId' => $requirement->certification->id])], [...$own, ...$above]), 1, 0)
             : [];

@@ -96,17 +96,18 @@ final class AreaRequirementListTest extends AreasTestCase
         $this->set($admin['headers'], $top, [['type' => 'agreement', 'documentId' => $houseRules->public_id], ['type' => 'identityCheck']])->assertStatus(200);
         $this->set($admin['headers'], $shop, [['type' => 'agreement', 'documentId' => $shopRules->public_id], ['type' => 'agreement', 'documentId' => $houseRules->public_id]])->assertStatus(200);
         $this->set($admin['headers'], $otherTop, [['type' => 'agreement', 'documentId' => $otherSite->public_id]])->assertStatus(200);
-        $asked = static fn (TestResponse $read): array => array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], (array) $read->json('requirements'));
+        $asked = static fn (array $items): array => array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], $items);
 
-        $inShop = $this->callOperation('GET', '/api/v1/tools/'.$this->tool($admin['headers'], $shop), headers: $admin['headers'])->assertStatus(200);
+        $inShop = $this->callOperation('GET', '/api/v1/tools/'.$this->tool($admin['headers'], $shop).'?include=requirements', headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([
             ['agreement', $shopRules->public_id, $shop],
             ['agreement', $houseRules->public_id, $shop],
             ['identityCheck', null, $top],
-        ], $asked($inShop), 'A tool lists none of its own: every row names the area it comes from, the nearest first, each once.');
-        $this->assertSame(['id' => $houseRules->public_id, 'title' => $this->titleOf($houseRules), 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], self::withoutTags($inShop->json('requirements.1.document')));
+        ], $asked((array) $inShop->json('included.requirements.items')), 'A tool lists none of its own: every row names the area it comes from, the nearest first, each once.');
+        $this->assertSame(3, $inShop->json('included.requirements.totalSize'), 'The include is the first page of the list, with its total.');
+        $this->assertSame(['id' => $houseRules->public_id, 'title' => $this->titleOf($houseRules), 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], self::withoutTags($inShop->json('included.requirements.items.1.document')));
 
-        $nowhere = $asked($this->callOperation('GET', '/api/v1/tools/'.$this->tool($admin['headers']), headers: $admin['headers'])->assertStatus(200));
+        $nowhere = $asked($this->everyRequirementOf($this->tool($admin['headers']), $admin['headers']));
         $ours = array_values(array_filter($nowhere, static fn (array $each): bool => in_array($each[1], [$houseRules->public_id, $shopRules->public_id, $otherSite->public_id], true)));
         $this->assertSame([['agreement', $houseRules->public_id, $top], ['agreement', $otherSite->public_id, $otherTop]], $ours, 'A tool in no area asks what every area at the top lists, each from its area.');
         $this->assertNotContains(null, array_column($nowhere, 2), 'Every row of a tool names its area.');
@@ -196,6 +197,26 @@ final class AreaRequirementListTest extends AreasTestCase
     private function set(array $as, string $id, ?array $requirements): TestResponse
     {
         return $this->callOperationFromRead('PUT', '/api/v1/areas/'.$id.'/requirements', ['certifications' => [], ...($requirements === null ? [] : ['requirements' => $requirements])], $as);
+    }
+
+    /**
+     * Every row of a tool's list of requirements, read page after page through its operation.
+     *
+     * @param  string  $toolId  The tool.
+     * @param  array<string, string>  $as  Who reads it.
+     * @return list<array<string, mixed>>
+     */
+    private function everyRequirementOf(string $toolId, array $as): array
+    {
+        $rows = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/tools/'.$toolId.'/requirements?limit=200'.($cursor === null ? '' : '&cursor='.rawurlencode($cursor)), headers: $as)->assertStatus(200);
+            $rows = [...$rows, ...array_values((array) $page->json('items'))];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $rows;
     }
 
     /**

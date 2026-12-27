@@ -46,7 +46,7 @@ final class PermissionRuleWalkTest extends TestCase
             'POST api/v1/tools/{toolId}/takeOutOfService: is a custom method whose permission access.tool.edit does not ask its path\'s verb takeOutOfService',
             'GET api/v1/people/{personId}/x: builds members.person.mine.view in for nobody',
             'GET api/v1/tools/{toolId}/hours: its controller names the permission access.tool.edit, which its route declares neither by its path nor by AlsoAsks',
-            'PUT api/v1/tools/{toolId}/requirements: declares itself a part of its record, and setToolRequirements is no line of the census of parts declared so',
+            'PUT api/v1/tools/{toolId}/certifications: declares itself a part of its record, and setToolCertifications is no line of the census of parts declared so',
             'POST api/v1/tools/{toolId}/takeOutOfService: declares itself a part of its record, and its path ends in a verb',
             'PUT api/v1/tools/{toolId}/ageLines: declares itself a part of its record, and declares a credential change',
             'the census of parts declared so names setAreaHours, which no longer declares itself a part of its record',
@@ -116,7 +116,7 @@ final class PermissionRuleWalkTest extends TestCase
     {
         return [
             FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(resource: 'tool')]),
-            FormSamples::add($this->router, 'PUT', '/tools/{toolId}/requirements', 'Tools\\SetToolRequirements', [CheckPermission::partOf('tool')]),
+            FormSamples::add($this->router, 'PUT', '/tools/{toolId}/certifications', 'Tools\\SetToolCertifications', [CheckPermission::partOf('tool')]),
             FormSamples::add($this->router, 'POST', '/tools/{toolId}/takeOutOfService', 'Tools\\TakeToolOutOfService', [CheckPermission::partOf('tool')]),
             FormSamples::add($this->router, 'PUT', '/tools/{toolId}/ageLines', 'Tools\\SetToolAgeLines', [CheckPermission::partOf('tool'), ChangesCredentials::using(CredentialChange::Password)]),
             FormSamples::add($this->router, 'POST', '/tools/{toolId}/check', 'Tools\\CheckTool', [CheckPermission::allPermissions()]),
@@ -137,7 +137,7 @@ final class PermissionRuleWalkTest extends TestCase
      */
     private function walk(): PermissionRuleWalk
     {
-        return new PermissionRuleWalk($this->declarations(), new PathRule(['/tools/*/requirements' => ['PUT'], '/tools/*/ageLines' => ['PUT']], [], [], []),
+        return new PermissionRuleWalk($this->declarations(), new PathRule(['/tools/*/certifications' => ['PUT'], '/tools/*/ageLines' => ['PUT']], [], [], []),
             ['setAreaHours' => PartType::Fact, 'takeToolOutOfService' => PartType::Fact, 'setToolAgeLines' => PartType::Fact], new PermissionDetails(groups: ['access.area' => 'areas']));
     }
 

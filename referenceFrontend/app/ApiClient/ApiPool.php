@@ -6232,11 +6232,17 @@ final class ApiPool
      * `GET /api/v1/tools/{toolId}`, permission access.tool.view.
      *
      * @param  string  $toolId  The tool's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `requirements`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Tool>
      */
-    public function readTool(string $toolId): PendingCall
+    public function readTool(string $toolId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readTool', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readTool', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), $query, [],
             static fn (Response $response): Tool => Tool::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -6266,6 +6272,34 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('readToolNeighbors', strtr('/api/v1/tools/{toolId}/neighbors', ['{toolId}' => rawurlencode((string) $toolId)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List what a tool requires.
+     *
+     * `GET /api/v1/tools/{toolId}/requirements`, permission access.tool.view.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<AreaRequirementList>
+     */
+    public function listToolRequirements(string $toolId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listToolRequirements', strtr('/api/v1/tools/{toolId}/requirements', ['{toolId}' => rawurlencode((string) $toolId)]), $query, [],
+            static fn (Response $response): AreaRequirementList => AreaRequirementList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

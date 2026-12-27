@@ -226,7 +226,7 @@ final class AccessFailureLimitTest extends AccessTestCase
     {
         $tool = $this->toolAt($readerId, $admin);
         $certification = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Certification '.$this->ids->next()->value], $admin)->assertStatus(201)->json('id');
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/requirements', ['certificationIds' => [$certification]], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/certifications', ['certificationIds' => [$certification]], $admin)->assertStatus(200);
 
         return $this->checked($member, $as);
     }

@@ -277,7 +277,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $room = $this->area($this->keeper['headers']);
         $saw = $this->tool($this->keeper['headers'], $room);
         $certification = $this->certification($this->keeper['headers']);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/certifications', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
         $uncertified = $this->member($this->born(34), signs: false);
         $certified = $this->member($this->born(34), signs: false);
         $this->brought($uncertified);
@@ -349,7 +349,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->setLines('tools/'.$saw, ['withGuardian', 'alone', 'alone']);
         $this->setLines('tools/'.$loose, ['notAtAll', 'notAtAll', 'notAtAll']);
         $certification = $this->certification($this->keeper['headers']);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/certifications', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
         $guardian = $this->member($this->born(42));
         $young = $this->member($this->born(15), guardian: $guardian);
         $adult = $this->member($this->born(30));
@@ -467,7 +467,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $saw = $this->tool($this->keeper['headers'], $room);
         $this->setLines('tools/'.$saw, ['notAtAll', 'alone', 'alone']);
         $certification = $this->certification($this->keeper['headers']);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/certifications', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
         $guardian = $this->member($this->born(42));
         $young = $this->member($this->born(15), signs: false, guardian: $guardian);
         $this->signedAgreements->sign($this->placeAgreement, $young, null);

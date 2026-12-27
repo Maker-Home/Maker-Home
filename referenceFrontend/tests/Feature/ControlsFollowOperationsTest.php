@@ -107,9 +107,9 @@ final class ControlsFollowOperationsTest extends TestCase
      * template and test id, each with the test that holds it.
      */
     private const array NAMED_ELSEWHERE = [
-        'admin/certifications/requiresCard.blade.php#addRequirement' => 'The place\'s type picks setAreaRequirements or setToolRequirements, the call of AddRequirement.',
+        'admin/certifications/requiresCard.blade.php#addRequirement' => 'The place\'s type picks setAreaRequirements or setToolCertifications, the call of AddRequirement.',
         'admin/certifications/requiresCard.blade.php#removeRequirement' => 'As addRequirement, the call of RemoveRequirement.',
-        'admin/certifications/requirementForm.blade.php#addRequirementForm' => 'The form\'s Save names PlaceRequirements::operation() of the place\'s type, setAreaRequirements or setToolRequirements, the call of AddRequirement.',
+        'admin/certifications/requirementForm.blade.php#addRequirementForm' => 'The form\'s Save names PlaceRequirements::operation() of the place\'s type, setAreaRequirements or setToolCertifications, the call of AddRequirement.',
         'admin/places/mark.blade.php#outOfServiceForm' => 'The form\'s Save names Places::operation() of the place\'s type, takeAreaOutOfService or takeToolOutOfService, the call of MarkPlace.',
         'admin/home/index.blade.php#\'shortcut-\'.$shortcut[\'routeName\']' => 'test_every_shortcut_of_the_home_names_the_operation_its_page_reads_by',
         'admin/people/activityCard.blade.php#activityLink' => 'ActivityWords::link() names the read of the page each line leads to; test_a_lines_link_is_drawn_disabled_where_the_caller_may_not_open_its_record',

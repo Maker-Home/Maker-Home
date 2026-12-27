@@ -31,7 +31,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $this->answerArea([
             self::agreementRow('shop', 'Shop rules'),
-            ['type' => 'identityCheck', 'document' => null, 'from' => null],
+            ['etag' => '"rd9d849ee58dce20e3d21d278e82f69be"', 'type' => 'identityCheck', 'document' => null, 'from' => null],
             self::agreementRow('rules', 'House rules', 'main', 'Main building'),
         ]);
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('shop', 1, ['title' => 'Shop rules'])]));
@@ -101,7 +101,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $id = A::id('wood');
-        $area = $this->answerArea([self::agreementRow('shop', 'Shop rules'), ['type' => 'identityCheck', 'document' => null, 'from' => null]], fallback: true);
+        $area = $this->answerArea([self::agreementRow('shop', 'Shop rules'), ['etag' => '"rd9d849ee58dce20e3d21d278e82f69be"', 'type' => 'identityCheck', 'document' => null, 'from' => null]], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('shop', 1, ['title' => 'Shop rules'])]));
         $this->api->respond('PATCH', '/api/v1/areas/'.$id, 200, $area);
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());
@@ -206,10 +206,10 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('saw');
-        $this->api->respond('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
-            self::agreementRow('shop', 'Shop rules', 'wood', 'Wood shop'),
-            ['type' => 'identityCheck', 'document' => null, 'from' => self::areaSummary('main', 'Main building')],
-        ]] + PlaceScreensTest::tool('saw', 'Track saw', self::areaSummary('wood', 'Wood shop')));
+        // The include gives the first page, and the page reads the next from its cursor.
+        $this->api->respond('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'certifications' => [], ...self::includedRequirements([self::agreementRow('shop', 'Shop rules', 'wood', 'Wood shop')], 'nextPage')]
+            + PlaceScreensTest::tool('saw', 'Track saw', self::areaSummary('wood', 'Wood shop')));
+        $this->api->respond('GET', '/api/v1/tools/'.$id.'/requirements', 200, A::list([['etag' => '"rd9d849ee58dce20e3d21d278e82f69be"', 'type' => 'identityCheck', 'document' => null, 'from' => self::areaSummary('main', 'Main building')]]));
 
         $page = $this->get('/admin/tools/'.$id)->assertOk();
 
@@ -219,9 +219,11 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $page->assertSee('From <a href="http://localhost/admin/areas/'.A::id('main').'">Main building</a>', false);
         $page->assertDontSee('Edit requirements')->assertDontSee('This area')->assertDontSee('/requirements/edit"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="areaRequirementFromAbove"'));
+        $this->assertSame(['include' => 'requirements'], $this->api->callsTo('GET', '/api/v1/tools/'.$id)[0]['query'] ?? null, 'The tool is read with its include.');
+        $this->assertSame('nextPage', $this->api->callsTo('GET', '/api/v1/tools/'.$id.'/requirements')[0]['query']['cursor'] ?? null, 'The rest is read from the include\'s cursor.');
 
         $none = A::id('lathe');
-        $this->api->respond('GET', '/api/v1/tools/'.$none, 200, ['hardware' => [], 'certifications' => [], 'requirements' => []] + PlaceScreensTest::tool('lathe', 'Lathe'));
+        $this->api->respond('GET', '/api/v1/tools/'.$none, 200, ['hardware' => [], 'certifications' => [], ...self::includedRequirements([])] + PlaceScreensTest::tool('lathe', 'Lathe'));
         $this->get('/admin/tools/'.$none)->assertOk()->assertSee('<p class="mb-2" data-testid="areaRequirementsNone">None</p>', false);
     }
 
@@ -248,6 +250,18 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     }
 
     /**
+     * A tool's read's fields for its include `requirements`, given whole or with a cursor to the rest.
+     *
+     * @param  list<array<string, mixed>>  $rows  The first page's rows.
+     * @param  ?string  $nextCursor  The cursor of the page after; null for the last.
+     * @return array<string, mixed>
+     */
+    private static function includedRequirements(array $rows, ?string $nextCursor = null): array
+    {
+        return ['included' => ['requirements' => ['items' => $rows, 'nextCursor' => $nextCursor, 'previousCursor' => null]], 'includable' => ['requirements'], 'includeWaiting' => []];
+    }
+
+    /**
      * A requirement of an agreement signed, as an area's read gives it.
      *
      * @param  string  $word  The word the document's id is made from.
@@ -259,6 +273,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     private static function agreementRow(string $word, string $title, ?string $fromWord = null, ?string $fromName = null): array
     {
         return [
+            'etag' => '"rc6a4992cdca260fb89cfece920f5459a"',
             'type' => 'agreement',
             'document' => ['id' => A::id($word), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'title' => $title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null],
             'from' => $fromWord === null ? null : self::areaSummary($fromWord, (string) $fromName),

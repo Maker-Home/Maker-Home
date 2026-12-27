@@ -9,7 +9,7 @@ use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Certifications\CreateCertificationRequest;
 use App\Http\Requests\Certifications\GrantCertificationRequest;
 use App\Http\Requests\Certifications\RevokeCertificationHoldingRequest;
-use App\Http\Requests\Tools\SetToolRequirementsRequest;
+use App\Http\Requests\Tools\SetToolCertificationsRequest;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
@@ -30,7 +30,7 @@ use Tests\Support\FakeActorContext;
 abstract class CertificationReportsTestCase extends ReportsTestCase
 {
     /** The form requests of making areas and certifications, forgotten after each call. */
-    private const array CERTIFICATION_REQUESTS = [CreateCertificationRequest::class, GrantCertificationRequest::class, RevokeCertificationHoldingRequest::class, CreateAreaRequest::class, SetToolRequirementsRequest::class];
+    private const array CERTIFICATION_REQUESTS = [CreateCertificationRequest::class, GrantCertificationRequest::class, RevokeCertificationHoldingRequest::class, CreateAreaRequest::class, SetToolCertificationsRequest::class];
 
     /** The figures of a certification that runs out: valid for 30 days, renewable 10 days before and after. */
     protected const array EXPIRING = ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']];
@@ -128,7 +128,7 @@ abstract class CertificationReportsTestCase extends ReportsTestCase
     protected function tool(array $as, string $areaId, array $certifications): Tool
     {
         $id = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value, 'areaId' => $areaId], $as)->assertStatus(201)->json('id');
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$id.'/requirements', ['certificationIds' => array_map(static fn (Certification $certification): string => $certification->public_id, $certifications)], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$id.'/certifications', ['certificationIds' => array_map(static fn (Certification $certification): string => $certification->public_id, $certifications)], $as)->assertStatus(200);
 
         return $this->stored(Tool::class)->where('public_id', $id)->firstOrFail();
     }

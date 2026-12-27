@@ -212,7 +212,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         foreach ([$lapsed, $expired, $due, $current, $revoked, $turner, $oldOnly, $doorOnly] as $person) {
             $this->grant($keeper, $person, $door);
         }
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$lathe->public_id.'/requirements', ['certificationIds' => [$turning->public_id]], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$lathe->public_id.'/certifications', ['certificationIds' => [$turning->public_id]], $keeper)->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$old->public_id, null, $keeper)->assertStatus(200);
         $people = [$lapsed, $expired, $due, $current, $revoked, $turner, $oldOnly, $nothing, $doorOnly];
         $destinations = [$saw, $lathe, $bench, $loose, $this->stored(Area::class)->where('public_id', $shop)->firstOrFail(), $this->stored(Area::class)->where('public_id', $building)->firstOrFail()];

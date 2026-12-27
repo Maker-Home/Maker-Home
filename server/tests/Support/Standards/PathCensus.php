@@ -54,7 +54,7 @@ final class PathCensus
         '/hardware/*/screen' => ['PUT'],
         '/hardware/*/settings' => ['PUT'],
         '/tools/*/ageLines' => ['PUT'],
-        '/tools/*/requirements' => ['PUT'],
+        '/tools/*/certifications' => ['PUT'],
         '/areas/*/ageLines' => ['PUT'],
         '/areas/*/hours' => ['PUT'],
         '/areas/*/requirements' => ['PUT'],

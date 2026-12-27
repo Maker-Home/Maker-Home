@@ -26,6 +26,7 @@ use App\Enums\Registrations\RegistrationInclude;
 use App\Enums\SessionReviews\SessionReviewSummaryInclude;
 use App\Enums\Sessions\SessionInclude;
 use App\Enums\SignIn\CurrentTokenInclude;
+use App\Enums\Tools\ToolInclude;
 use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\AppData\AppDataInclude;
@@ -82,6 +83,7 @@ use App\Services\Sessions\SessionAgreementsInclude;
 use App\Services\SignIn\PersonalTokensInclude;
 use App\Services\SignIn\SignInSessionsInclude;
 use App\Services\TimeEntries\SessionTimeEntriesInclude;
+use App\Services\Tools\ToolRequirementsInclude;
 use App\Services\Violations\PersonViolationsInclude;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
@@ -207,6 +209,7 @@ final class IncludesContractTest extends TestCase
             '/api/v1/memberships/{membershipId}' => ['membershipIncluded', ['invitations' => ['listMembershipInvitations', 10, 'membershipInvitationList']]],
             '/api/v1/personPayments/{personPaymentId}' => ['personPaymentIncluded', ['earnings' => ['listPersonPaymentEarnings', 50, 'personEarningList']]],
             '/api/v1/programs/{programId}/sessionReviewSummary' => ['sessionReviewSummaryIncluded', ['sessions' => ['listProgramReviewedSessions', 10, 'sessionReviewSummarySessionList']]],
+            '/api/v1/tools/{toolId}' => ['toolIncluded', ['requirements' => ['listToolRequirements', 50, 'areaRequirementList']]],
         ];
         $schemas = $contract['components']['schemas'] ?? [];
         $this->assertIsArray($schemas);
@@ -275,7 +278,7 @@ final class IncludesContractTest extends TestCase
             'readPerson: the include messages is continued by listNothingAtAll, which is not among the operations written',
         ], array_values(array_filter($this->problems($includes), static fn (string $problem): bool => str_starts_with($problem, 'readPerson: '))));
         $this->assertNotSame([], array_filter($this->problems($includes), static fn (string $problem): bool => str_ends_with($problem, ': the include messages of readPerson is continued by listNothingAtAll, which is no operation that answers a body')), 'The person\'s schema of its includes cannot be written either.');
-        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readBroadcast: it takes include, and no include is added for it', 'readSession: it takes include, and no include is added for it', 'readCertification: it takes include, and no include is added for it', 'readCharge: it takes include, and no include is added for it', 'readDocument: it takes include, and no include is added for it', 'readImportRun: it takes include, and no include is added for it', 'readPersonPayment: it takes include, and no include is added for it', 'readItem: it takes include, and no include is added for it', 'readMembership: it takes include, and no include is added for it', 'readDispute: it takes include, and no include is added for it', 'readPayment: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readDiscountCode: it takes include, and no include is added for it', 'readProgram: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it', 'readRefundOrder: it takes include, and no include is added for it', 'readRegistration: it takes include, and no include is added for it', 'readProgramReviewSummary: it takes include, and no include is added for it', 'readCurrentToken: it takes include, and no include is added for it', 'billingAccountSummaryIncluded, answered by readAccount, has no example', 'broadcastIncluded, answered by listBroadcasts, has no example', 'certificationIncluded, answered by listCertifications, has no example', 'currentTokenIncluded, answered by readCurrentToken, has no example', 'discountCodeIncluded, answered by listDiscountCodes, has no example', 'documentIncluded, answered by createCertificationDocument, has no example', 'importRunIncluded, answered by listImportRuns, has no example', 'itemIncluded, answered by listItems, has no example', 'ledgerPaymentIncluded, answered by listPayments, has no example', 'membershipIncluded, answered by setPersonChatAccount, has no example', 'paymentReportsDisputeIncluded, answered by listDisputes, has no example', 'paymentReportsRefundOrderIncluded, answered by orderRefund, has no example', 'paymentsChargeIncluded, answered by payInvoiceWithSavedMethod, has no example', 'personIncluded, answered by setPersonChatAccount, has no example', 'personPaymentIncluded, answered by listAllPersonPayments, has no example', 'programIncluded, answered by setProgramPayArrangement, has no example', 'recoveryCaseDetailIncluded, answered by readRecoveryCase, has no example', 'registrationIncluded, answered by listSessions, has no example', 'sessionIncluded, answered by listSessions, has no example', 'sessionReviewSummaryIncluded, answered by readProgramReviewSummary, has no example'], $this->problems(new RecordIncludes));
+        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readBroadcast: it takes include, and no include is added for it', 'readSession: it takes include, and no include is added for it', 'readCertification: it takes include, and no include is added for it', 'readCharge: it takes include, and no include is added for it', 'readDocument: it takes include, and no include is added for it', 'readImportRun: it takes include, and no include is added for it', 'readPersonPayment: it takes include, and no include is added for it', 'readItem: it takes include, and no include is added for it', 'readMembership: it takes include, and no include is added for it', 'readDispute: it takes include, and no include is added for it', 'readPayment: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readDiscountCode: it takes include, and no include is added for it', 'readProgram: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it', 'readRefundOrder: it takes include, and no include is added for it', 'readRegistration: it takes include, and no include is added for it', 'readProgramReviewSummary: it takes include, and no include is added for it', 'readCurrentToken: it takes include, and no include is added for it', 'readTool: it takes include, and no include is added for it', 'billingAccountSummaryIncluded, answered by readAccount, has no example', 'broadcastIncluded, answered by listBroadcasts, has no example', 'certificationIncluded, answered by listCertifications, has no example', 'currentTokenIncluded, answered by readCurrentToken, has no example', 'discountCodeIncluded, answered by listDiscountCodes, has no example', 'documentIncluded, answered by createCertificationDocument, has no example', 'importRunIncluded, answered by listImportRuns, has no example', 'itemIncluded, answered by listItems, has no example', 'ledgerPaymentIncluded, answered by listPayments, has no example', 'membershipIncluded, answered by setPersonChatAccount, has no example', 'paymentReportsDisputeIncluded, answered by listDisputes, has no example', 'paymentReportsRefundOrderIncluded, answered by orderRefund, has no example', 'paymentsChargeIncluded, answered by payInvoiceWithSavedMethod, has no example', 'personIncluded, answered by setPersonChatAccount, has no example', 'personPaymentIncluded, answered by listAllPersonPayments, has no example', 'programIncluded, answered by setProgramPayArrangement, has no example', 'recoveryCaseDetailIncluded, answered by readRecoveryCase, has no example', 'registrationIncluded, answered by listSessions, has no example', 'sessionIncluded, answered by listSessions, has no example', 'sessionReviewSummaryIncluded, answered by readProgramReviewSummary, has no example', 'toolIncluded, answered by listTools, has no example'], $this->problems(new RecordIncludes));
     }
 
     /**
@@ -299,8 +302,8 @@ final class IncludesContractTest extends TestCase
 
     /**
      * Add the includes of a session's, a program's, a certification's, an item's, a document's, a broadcast's, an import
-     * run's and a membership's reads, of the read of what a program's reviews say, and of the read of who is calling, as
-     * their parts add them.
+     * run's, a membership's and a tool's reads, of the read of what a program's reviews say, and of the read of who is
+     * calling, as their parts add them.
      *
      * @param  RecordIncludes  $includes  The includes.
      */
@@ -327,6 +330,7 @@ final class IncludesContractTest extends TestCase
         $includes->add(ImportRunInclude::Comparison, fn (): RecordInclude => $this->app->make(ImportRunComparisonInclude::class));
         $includes->add(MembershipInclude::Invitations, fn (): RecordInclude => $this->app->make(MembershipInvitationsInclude::class));
         $includes->add(SessionReviewSummaryInclude::Sessions, fn (): RecordInclude => $this->app->make(ReviewedSessionsInclude::class));
+        $includes->add(ToolInclude::Requirements, fn (): RecordInclude => $this->app->make(ToolRequirementsInclude::class));
     }
 
     /**

@@ -84,11 +84,12 @@ final readonly class PlaceShown
      * A tool as the pages draw it.
      *
      * @param  Tool  $tool  The tool, as the API answered it.
+     * @param  ?list<AreaRequirement>  $requirements  Every row of its list of requirements, as its read's include and its list gave them; null where they were not read.
      */
-    public static function ofTool(Tool $tool): self
+    public static function ofTool(Tool $tool, ?array $requirements = null): self
     {
         return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->certifications), self::ageLines($tool->ageLines), $tool->etag, $tool->inUse, $tool->sessionMode, $tool->sessionSeconds,
-            areaRequirements: self::areaRequirements($tool->requirements));
+            areaRequirements: $requirements);
     }
 
     /**

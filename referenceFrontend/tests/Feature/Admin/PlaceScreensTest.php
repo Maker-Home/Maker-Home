@@ -428,13 +428,13 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->get('/admin/tools/new')->assertOk()->assertSee('data-testid="newPlaceCertifications"', false)->assertDontSee('data-testid="newPlaceRequiredCertifications"', false);
 
         $this->api->respond('POST', '/api/v1/tools', 201, self::tool('laser', 'Laser engraver'));
-        $this->api->respond('PUT', '/api/v1/tools/'.A::id('laser').'/requirements', 200, self::tool('laser', 'Laser engraver'));
+        $this->api->respond('PUT', '/api/v1/tools/'.A::id('laser').'/certifications', 200, self::tool('laser', 'Laser engraver'));
         $this->post('/admin/tools', ['name' => 'Laser engraver', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'idempotencyKey' => str_repeat('a', 32),
             'drawnAgeLines' => '0:alone 16:alone 18:alone', 'ageLines' => [0 => ['line' => 'alone'], 16 => ['line' => 'alone'], 18 => ['line' => 'alone']], 'certificationIds' => [A::id('laserCert')]])
             ->assertRedirect('/admin/tools/'.A::id('laser'));
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/tools/'.A::id('laser').'/ageLines'), 'Age rules left as drawn are not sent.');
-        $this->assertSame([['certificationIds' => [A::id('laserCert')]]], array_column($this->api->callsTo('PUT', '/api/v1/tools/'.A::id('laser').'/requirements'), 'body'));
+        $this->assertSame([['certificationIds' => [A::id('laserCert')]]], array_column($this->api->callsTo('PUT', '/api/v1/tools/'.A::id('laser').'/certifications'), 'body'));
     }
 
     public function test_an_area_the_tree_refuses_goes_back_to_its_form_in_the_apis_words(): void

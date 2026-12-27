@@ -107,7 +107,20 @@ final readonly class PlaceResources
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         $yours = $person === null ? null : ToolYours::of($this->decision->decide(AccessQuestion::atPlace($person, $now, $tool, $chain, $holder)));
 
-        return ToolResource::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $this->listed($chain, null), $yours, PlaceAgeLine::list($this->ageLines->listLines($tool, $chain)));
+        return ToolResource::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours, PlaceAgeLine::list($this->ageLines->listLines($tool, $chain)));
+    }
+
+    /**
+     * What a person must have to use a tool, as listToolRequirements lists it ({@see listed()}): what its area
+     * lists, then each area above, the nearest first; for a tool in no area, what every area at the top that is not
+     * retired lists. Its chain in two statements, then four at most.
+     *
+     * @param  Tool  $tool  The tool, saved.
+     * @return list<AreaRequirementResource>
+     */
+    public function toolRequirements(Tool $tool): array
+    {
+        return $this->listed($this->toolChains([$tool])[$tool->id], null);
     }
 
     /**

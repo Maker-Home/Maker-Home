@@ -21,7 +21,7 @@ use App\ApiClient\SetAreaRequirementsRequest;
 use App\ApiClient\SetAreaRequirementsRequestCertifications;
 use App\ApiClient\SetToolAgeLinesRequest;
 use App\ApiClient\SetToolAgeLinesRequestAgeLines;
-use App\ApiClient\SetToolRequirementsRequest;
+use App\ApiClient\SetToolCertificationsRequest;
 use App\ApiClient\ToolSessionMode;
 use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Certifications\RequirementRows;
@@ -157,7 +157,7 @@ final readonly class SavePlace
         $own = self::certificationsChosen($request, $type);
         if ($own !== [] || $rows !== null) {
             if ($tool) {
-                $set = $this->api->setToolRequirements($made->id, new SetToolRequirementsRequest(array_map('strval', array_keys($own))), $etag);
+                $set = $this->api->setToolCertifications($made->id, new SetToolCertificationsRequest(array_map('strval', array_keys($own))), $etag);
             } else {
                 $certifications = array_map(static fn (string $certificationId, bool $required): SetAreaRequirementsRequestCertifications => new SetAreaRequirementsRequestCertifications($certificationId, $required), array_map('strval', array_keys($own)), array_values($own));
                 $set = $this->api->setAreaRequirements($made->id, new SetAreaRequirementsRequest($certifications, $rows === null ? Omitted::Field : RequirementRows::inputs($rows)), $etag);

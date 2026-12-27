@@ -159,7 +159,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         // The area asks an ID check of its own, so the form carries its requirements as the browser sends them.
-        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['type' => 'identityCheck', 'document' => null, 'from' => null]]]);
+        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['etag' => '"rd9d849ee58dce20e3d21d278e82f69be"', 'type' => 'identityCheck', 'document' => null, 'from' => null]]]);
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
         $input = [...$form, 'hours' => [0 => self::period('monday', '09:00', '21:00'), 1 => self::period('monday', '', '')]];
 
@@ -507,7 +507,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         // The area asks an ID check of its own, so the form carries its requirements as the browser sends them.
-        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['type' => 'identityCheck', 'document' => null, 'from' => null]]]);
+        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['etag' => '"rd9d849ee58dce20e3d21d278e82f69be"', 'type' => 'identityCheck', 'document' => null, 'from' => null]]]);
         $this->api->respond('PUT', '/api/v1/areas/'.self::wood().'/hours', 200, ['etag' => self::TAG_TWO] + self::area() + self::hours([self::period('monday', '09:00', '17:00')]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
 

@@ -11,7 +11,7 @@ use App\Http\Requests\Certifications\GrantCertificationRequest;
 use App\Http\Requests\Certifications\RevokeCertificationHoldingRequest;
 use App\Http\Requests\Certifications\SetCertificationPermissionsRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
-use App\Http\Requests\Tools\SetToolRequirementsRequest;
+use App\Http\Requests\Tools\SetToolCertificationsRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -44,7 +44,7 @@ final class CertificationTagsTest extends KeyActsTestCase
     {
         return [
             CreateCertificationRequest::class, ChangeCertificationRequest::class, SetCertificationPermissionsRequest::class, GrantCertificationRequest::class,
-            RevokeCertificationHoldingRequest::class, CreateToolRequest::class, SetToolRequirementsRequest::class,
+            RevokeCertificationHoldingRequest::class, CreateToolRequest::class, SetToolCertificationsRequest::class,
         ];
     }
 
@@ -63,7 +63,7 @@ final class CertificationTagsTest extends KeyActsTestCase
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('requiredBy.tools', []);
         $toolId = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.bin2hex(random_bytes(4))], $as)->assertStatus(201)->json('id');
 
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/requirements', ['certificationIds' => [basename($read)]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/certifications', ['certificationIds' => [basename($read)]], $as)->assertStatus(200);
 
         $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('requiredBy.tools.0.id', $toolId);
         $this->assertSame($before->json('etag'), $after->json('etag'), 'What requires it is worked out at each read.');
