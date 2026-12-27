@@ -14,7 +14,7 @@ use App\Contracts\Capabilities\AccountingReceipt;
 use App\Contracts\Capabilities\AccountingRecord;
 use App\Contracts\Capabilities\AccountingVoided;
 use App\Contracts\Capabilities\OAuthCallback;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SettingChoice;
 use App\Enums\Accounting\AccountingPayeeType;
@@ -401,9 +401,9 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
 
     public function test_its_facts_name_the_company_by_its_name_and_never_by_its_id(): void
     {
-        $facts = $this->harness->connected()->details();
+        $facts = $this->harness->connected()->facts();
 
-        $words = implode(' ', array_map(static fn (PluginDetail $fact): string => $fact->label.' '.$fact->value, $facts));
+        $words = implode(' ', array_map(static fn (PluginFact $fact): string => $fact->label.' '.$fact->value, $facts));
         $this->assertStringContainsString('Connected to Sandbox Company_US_1', $words);
         $this->assertStringNotContainsString(RecordedQuickBooks::REALM, $words);
     }

@@ -8070,6 +8070,35 @@ final class ApiPool
     }
 
     /**
+     * Read one section a plugin describes of its page.
+     *
+     * `GET /api/v1/plugins/{pluginId}/sections/{sectionKey}`, permission system.plugin.view.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string  $sectionKey  The key of a section of the plugin's page.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PluginSection>
+     */
+    public function readPluginSection(string $pluginId, string $sectionKey, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readPluginSection', strtr('/api/v1/plugins/{pluginId}/sections/{sectionKey}', ['{pluginId}' => rawurlencode((string) $pluginId), '{sectionKey}' => rawurlencode((string) $sectionKey)]), $query, [],
+            static fn (Response $response): PluginSection => PluginSection::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List what a plugin's setting may be picked as.
      *
      * `GET /api/v1/plugins/{pluginId}/settingChoices`, permission system.plugin.connect.

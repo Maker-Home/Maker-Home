@@ -69,7 +69,8 @@ final class ReadPluginInterfacesTest extends SystemTestCase
         $this->assertSame('a setting of type choice, or a choice map, in the manifest', $byId['settingOptions']['declaredBy']);
         $this->assertSame('2', $byId['accessRule']['version']);
         $this->assertSame('pricing', $byId['priceRule']['part']);
-        $this->assertSame('reportsStatus', array_column($items[0]['methods'], 'ability', 'name')['details']);
+        $this->assertSame('reportsStatus', array_column($items[0]['methods'], 'ability', 'name')['facts']);
+        $this->assertSame('describesPage', array_column($items[0]['methods'], 'ability', 'name')['sections']);
         $this->assertNotEmpty($response->json('manifestFields'));
         $this->assertContains(['name' => 'name', 'summary' => 'The plugin\'s name, which is its folder\'s.', 'required' => true], self::withoutTags($response->json('manifestFields')));
         $this->assertContains('Psr\\Clock\\ClockInterface', $response->json('allowedServices'));

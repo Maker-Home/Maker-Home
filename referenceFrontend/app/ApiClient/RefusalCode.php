@@ -214,6 +214,7 @@ enum RefusalCode: string
     case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';
     case ConnectionStateRefused = 'connectionStateRefused';
+    case ActionRefused = 'actionRefused';
     case NeedsPerson = 'needsPerson';
     case GoneThere = 'goneThere';
     case PostingStateRefused = 'postingStateRefused';

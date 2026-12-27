@@ -204,6 +204,7 @@ final class RefusalCodes
         // The plugins part.
         'settingsNeeded' => 422,
         'connectionStateRefused' => 422,
+        'actionRefused' => 422,
         'needsPerson' => 422,
         'goneThere' => 409,
         'postingStateRefused' => 409,

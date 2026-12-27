@@ -5921,6 +5921,17 @@
                 "row": "plugins",
                 "tick": "enable"
             },
+            "system.plugin.invoke": {
+                "area": "system",
+                "group": "plugins",
+                "resource": "plugin",
+                "action": "invoke",
+                "verb": "invoke",
+                "words": "Use a plugin's actions",
+                "meaning": "Use a plugin's actions",
+                "row": "plugins",
+                "tick": "useActions"
+            },
             "system.plugin.view": {
                 "area": "system",
                 "group": "plugins",
@@ -7490,6 +7501,14 @@
                             "system.plugin.connect"
                         ],
                         "sentence": "Signs in at the plugin's company to connect it, or disconnects it. Connecting changes its keys."
+                    },
+                    {
+                        "name": "useActions",
+                        "label": "Use actions",
+                        "permissions": [
+                            "system.plugin.invoke"
+                        ],
+                        "sentence": "Presses the actions a plugin offers on its page. Each action asks a permission of its own besides."
                     }
                 ]
             },
@@ -8015,6 +8034,10 @@
             {
                 "name": "sign",
                 "label": "Sign"
+            },
+            {
+                "name": "invoke",
+                "label": "Invoke"
             }
         ],
         "rateLimitClasses": {
@@ -9756,6 +9779,10 @@
             "connectionStateRefused": {
                 "status": 422,
                 "meaning": "The state sent back from a plugin's company after granting access is unknown, used, past its ten minutes, or another plugin's or another person's (INT-17). Press Connect again."
+            },
+            "actionRefused": {
+                "status": 422,
+                "meaning": "The plugin does not do the action now: it is off on the plugin's page, or the plugin refused it. message says why, in the plugin's words (INT-6)."
             },
             "needsPerson": {
                 "status": 422,
@@ -120627,7 +120654,7 @@
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
-                            "maximum": 535,
+                            "maximum": 536,
                             "default": 50
                         }
                     },
@@ -126712,6 +126739,178 @@
                 }
             }
         },
+        "/api/v1/plugins/{pluginId}/invoke": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/pluginId"
+                }
+            ],
+            "post": {
+                "tags": [
+                    "plugins"
+                ],
+                "summary": "Press an action a plugin offers on its page",
+                "description": "An admin screen calls it when a person presses one of the plugin's buttons or sends one of its forms. The one way an action reaches a plugin.\n\nThe core finds the action among the sections the caller may be shown, asks the permission the action names, refuses one the plugin does not offer now, and checks each value by its field's type before the plugin is called. The answer is the plugin's sentence and its page as it then stands. It takes an idempotency key, so a repeat is answered with the first answer and the outside system is not called again.",
+                "operationId": "invokePluginAction",
+                "x-permission": "system.plugin.invoke",
+                "x-alsoAsks": [
+                    "system.pluginSetting.view"
+                ],
+                "x-rateLimitClass": "admin",
+                "x-reauthentication": "recent",
+                "x-scopes": [
+                    "everything",
+                    "systemChange"
+                ],
+                "x-ifMatch": {
+                    "none": "safeToRepeat"
+                },
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/invokePluginActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/pluginActionResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "reauthenticationNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "422": {
+                        "description": "Refused by a rule.",
+                        "x-refusalCodes": [
+                            "actionRefused",
+                            "addressRefused"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
         "/api/v1/plugins/{pluginId}/neighbors": {
             "parameters": [
                 {
@@ -126792,6 +126991,133 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/listNeighbors"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/plugins/{pluginId}/sections/{sectionKey}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/pluginId"
+                },
+                {
+                    "$ref": "#/components/parameters/sectionKey"
+                }
+            ],
+            "get": {
+                "tags": [
+                    "plugins"
+                ],
+                "summary": "Read one section a plugin describes of its page",
+                "description": "An admin screen calls it for another page of a table, by the cursors the read of the plugin gave, or to draw one section again. A table is answered a page at a time; a section of another type whole.\n\nA section the caller may not be shown, or a key of none, is refused naming the permission to view plugins' settings, as reading the plugin refuses a caller shown nothing.",
+                "operationId": "readPluginSection",
+                "x-permission": "system.plugin.view",
+                "x-alsoAsks": [
+                    "system.pluginSetting.view"
+                ],
+                "x-rateLimitClass": "admin",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "systemRead",
+                    "systemChange"
+                ],
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/pluginSection"
                                 }
                             }
                         }
@@ -138800,6 +139126,17 @@
                     "$ref": "#/components/schemas/searchGroup"
                 }
             },
+            "sectionKey": {
+                "name": "sectionKey",
+                "in": "path",
+                "required": true,
+                "description": "The key of a section of the plugin's page.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^[a-z][A-Za-z0-9]{0,39}$",
+                    "maxLength": 40
+                }
+            },
             "securityEventId": {
                 "name": "securityEventId",
                 "in": "path",
@@ -148286,7 +148623,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them."
                     },
                     "permissionsWithin": {
@@ -148834,7 +149171,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.",
                         "x-shownWith": [
                             "system.role.view",
@@ -148846,7 +149183,7 @@
                         "items": {
                             "$ref": "#/components/schemas/carriedPermission"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "The same permissions as `carries`, in the catalogue's order, each with its summary, the permission's short words for a member; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.",
                         "x-shownWith": [
                             "system.role.view",
@@ -157070,7 +157407,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker."
                     },
                     "heartbeatIntervalSeconds": {
@@ -157193,7 +157530,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where the admin work was given it.",
                         "x-visibility": "private"
                     },
@@ -157701,15 +158038,6 @@
                         "description": "The message transport's id, the path's `pluginId` of `listDestinations`."
                     }
                 }
-            },
-            "detailTone": {
-                "type": "string",
-                "enum": [
-                    "good",
-                    "warning",
-                    "fault"
-                ],
-                "description": "How a line about a plugin reads: a line with no tone is plain.\n\n- `good`: All is as it should be.\n- `warning`: Something wants a look.\n- `fault`: Something is wrong."
             },
             "directorySync": {
                 "type": "object",
@@ -164311,7 +164639,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "What it was given."
                     },
                     "expiresAt": {
@@ -164379,7 +164707,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived."
                     },
                     "outlivesMaker": {
@@ -164577,6 +164905,61 @@
                     "planChangeCharge"
                 ],
                 "description": "What a line of an invoice is for.\n\n- `membershipTerm`: A term of a membership (MEM-3).\n- `itemTerm`: A term of an extra service (SVC-3).\n- `classSeat`: A seat in a session.\n- `materialsFee`: The materials of a session.\n- `donation`: A donation (PAY-18).\n- `fee`: Any other fee, raised by hand.\n- `planChangeCredit`: What is given back for the unused part of a term when a plan changes (PAY-38, PAY-43).\n- `planChangeCharge`: What the new plan costs for the rest of the term when a plan changes (PAY-38, PAY-43)."
+            },
+            "invokePluginActionRequest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "action"
+                ],
+                "examples": [
+                    {
+                        "action": "sendInvoice",
+                        "values": {
+                            "invoiceId": "INV-1042",
+                            "copies": 2
+                        },
+                        "picks": {
+                            "account": {
+                                "id": "acct-1",
+                                "name": "Checking"
+                            }
+                        }
+                    }
+                ],
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "minLength": 1,
+                        "description": "The key of the action, as the plugin's page gives it."
+                    },
+                    "values": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "minLength": 1
+                        },
+                        "description": "The values of the form the action sends, by field key, each of its field's type: text, a number, true or false, or null for none. Left out for an action of no form. A key the form does not declare is refused."
+                    },
+                    "picks": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "x-freeForm": true,
+                            "additionalProperties": true
+                        },
+                        "description": "The values of the form's fields of type choice, by field key, each `{id, name}` among the field's choices, or null for none."
+                    }
+                }
             },
             "issueSignInCodeRequest": {
                 "type": "object",
@@ -183534,6 +183917,9 @@
                         "sections": [
                             {
                                 "type": "settings",
+                                "key": "settings",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "title": null,
                                 "problems": {
                                     "problems": [
                                         {
@@ -183608,7 +183994,7 @@
                                     "recentFaultCount": 0,
                                     "connected": null
                                 },
-                                "details": {
+                                "facts": {
                                     "lines": [
                                         {
                                             "label": "Last payment",
@@ -183629,6 +184015,36 @@
                                 },
                                 "destinations": {
                                     "pluginId": "Pm3xR7cV"
+                                },
+                                "text": {
+                                    "text": "Payouts are read **each night**. See [the company's help](https://help.example.org/payouts)."
+                                },
+                                "table": {
+                                    "columns": [],
+                                    "items": [
+                                        {
+                                            "cells": []
+                                        }
+                                    ],
+                                    "nextCursor": null,
+                                    "previousCursor": null
+                                },
+                                "form": {
+                                    "fields": [],
+                                    "action": {
+                                        "key": "syncNow",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "label": "Sync now",
+                                        "permission": "system.pluginSetting.edit",
+                                        "mayInvoke": true,
+                                        "enabled": true,
+                                        "disabledReason": null,
+                                        "confirm": null,
+                                        "opens": null
+                                    }
+                                },
+                                "actions": {
+                                    "actions": []
                                 }
                             }
                         ],
@@ -183664,12 +184080,326 @@
                         "items": {
                             "$ref": "#/components/schemas/pluginSection"
                         },
-                        "maxItems": 5,
-                        "description": "The sections of its page the caller may be shown, in order: `problems` where the plugin reports one, then `settings`, then `facts`, then its capability's own. The list of plugins gives no `problems` and no `facts`, which only a plugin's own read gives."
+                        "maxItems": 29,
+                        "description": "The sections of its page the caller may be shown, in order: `problems` where the plugin reports one, then `settings`, then `facts`, then the sections the plugin describes, then its capability's own. The list of plugins gives no `problems`, no `facts` and none of the plugin's own, which only a plugin's own read gives."
                     },
                     "filesMissing": {
                         "type": "boolean",
                         "description": "Whether its files are missing: it is on, but its folder is gone or its manifest does not read, so it is known by its record alone and has no section. It can only be disabled, and leaves the list once it is."
+                    }
+                }
+            },
+            "pluginActionEntry": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "etag",
+                    "label",
+                    "permission",
+                    "mayInvoke",
+                    "enabled",
+                    "disabledReason",
+                    "confirm",
+                    "opens"
+                ],
+                "description": "One action a plugin offers on its page: its key, which `invokePluginAction` sends, the words of its button, the permission it asks and whether the caller holds it, whether the plugin offers it now and why not, the words of an \"are you sure\" where it asks one, and the section of type form or table it opens.",
+                "examples": [
+                    {
+                        "key": "syncNow",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "label": "Sync now",
+                        "permission": "system.pluginSetting.edit",
+                        "mayInvoke": true,
+                        "enabled": true,
+                        "disabledReason": null,
+                        "confirm": null,
+                        "opens": null
+                    }
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "Its key, unique on the page."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "The words of its button."
+                    },
+                    "permission": {
+                        "$ref": "#/components/schemas/permissionKey",
+                        "description": "The permission it asks, beside the operation's own."
+                    },
+                    "mayInvoke": {
+                        "type": "boolean",
+                        "description": "Whether the caller may press it: holds the permission to use a plugin's actions and the permission it names. Worked out as it is read."
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Whether the plugin offers it now."
+                    },
+                    "disabledReason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Why the plugin does not offer it now, in its words; null while it does."
+                    },
+                    "confirm": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The words of an \"are you sure\" a screen asks first; null for none."
+                    },
+                    "opens": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The key of the section of type `form` or `table` it opens, which a screen draws in its dialog or as a page; null for an act done at once."
+                    }
+                }
+            },
+            "pluginActionResult": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "message",
+                    "plugin"
+                ],
+                "description": "What a press of a plugin's action did: the plugin's sentence, which a screen shows as its notice, and the plugin's page as `readPlugin` gives it to this caller after the act.",
+                "examples": [
+                    {
+                        "message": "The invoice was sent.",
+                        "plugin": {
+                            "id": "Bs5kD8tL",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "name": "Sample Pay",
+                            "capability": "paymentInterface",
+                            "sections": [
+                                {
+                                    "type": "settings",
+                                    "key": "settings",
+                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                    "title": null,
+                                    "problems": {
+                                        "problems": [
+                                            {
+                                                "title": "Refunds cannot be made",
+                                                "detail": "The key has no refund permission. Give it one at the payment company, then test again.",
+                                                "since": "2030-05-04T18:30:00Z"
+                                            }
+                                        ]
+                                    },
+                                    "settings": {
+                                        "interfaceVersion": "3",
+                                        "accessRuleVersion": null,
+                                        "state": "inUse",
+                                        "fits": true,
+                                        "unfitReason": null,
+                                        "noDevelopmentMode": false,
+                                        "devMode": false,
+                                        "devModeCredentials": null,
+                                        "abilities": [
+                                            "savesMethods"
+                                        ],
+                                        "settings": [
+                                            {
+                                                "key": "fromName",
+                                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                                "type": "text",
+                                                "description": "The name receipts are sent from.",
+                                                "secret": false,
+                                                "hasValue": true,
+                                                "value": "Sample Workshop",
+                                                "changeable": true,
+                                                "list": null,
+                                                "choice": {
+                                                    "id": "C0SAMPLE42",
+                                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                                    "name": "announcements"
+                                                },
+                                                "fields": [
+                                                    {
+                                                        "key": "channel",
+                                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                                        "type": "choice",
+                                                        "description": "The channel it posts to.",
+                                                        "list": "channels"
+                                                    }
+                                                ],
+                                                "entries": [
+                                                    {
+                                                        "key": "members",
+                                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                                        "name": "Members",
+                                                        "picks": [
+                                                            {
+                                                                "field": "channel",
+                                                                "choice": {
+                                                                    "id": "C0SAMPLE42",
+                                                                    "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                                                    "name": "announcements"
+                                                                },
+                                                                "on": null
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "leastAuthority": "Charges and refunds; read-only on customers.",
+                                        "incomingWebhookUrl": "https://server.example.org/api/v1/incomingWebhooks/Pm3xR7cV",
+                                        "listensTo": [
+                                            "person.created"
+                                        ],
+                                        "recentFaultCount": 0,
+                                        "connected": null
+                                    },
+                                    "facts": {
+                                        "lines": [
+                                            {
+                                                "label": "Last payment",
+                                                "value": "Took a payment of $45.00",
+                                                "at": "2030-05-04T18:30:00Z",
+                                                "tone": null
+                                            }
+                                        ]
+                                    },
+                                    "importRuns": {
+                                        "pluginId": "Pm3xR7cV",
+                                        "mayStartRuns": true,
+                                        "mayLinkRecords": true,
+                                        "mayUnlinkRecords": true,
+                                        "maySettleGoneRecords": true,
+                                        "mayRefreshPeople": true,
+                                        "waitingForAPerson": 2
+                                    },
+                                    "destinations": {
+                                        "pluginId": "Pm3xR7cV"
+                                    },
+                                    "text": {
+                                        "text": "Payouts are read **each night**. See [the company's help](https://help.example.org/payouts)."
+                                    },
+                                    "table": {
+                                        "columns": [],
+                                        "items": [
+                                            {
+                                                "cells": []
+                                            }
+                                        ],
+                                        "nextCursor": null,
+                                        "previousCursor": null
+                                    },
+                                    "form": {
+                                        "fields": [],
+                                        "action": {
+                                            "key": "syncNow",
+                                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                            "label": "Sync now",
+                                            "permission": "system.pluginSetting.edit",
+                                            "mayInvoke": true,
+                                            "enabled": true,
+                                            "disabledReason": null,
+                                            "confirm": null,
+                                            "opens": null
+                                        }
+                                    },
+                                    "actions": {
+                                        "actions": []
+                                    }
+                                }
+                            ],
+                            "filesMissing": false
+                        }
+                    }
+                ],
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "What was done, in the plugin's words."
+                    },
+                    "plugin": {
+                        "$ref": "#/components/schemas/plugin",
+                        "description": "The plugin's page as it now stands."
+                    }
+                }
+            },
+            "pluginActionsSection": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "actions"
+                ],
+                "description": "A section of actions on a plugin's page: a row of buttons, each a named act of the plugin's that `invokePluginAction` sends.",
+                "examples": [
+                    {
+                        "actions": []
+                    }
+                ],
+                "properties": {
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/pluginActionEntry"
+                        },
+                        "maxItems": 5,
+                        "description": "Its actions, in order."
+                    }
+                }
+            },
+            "pluginCellType": {
+                "type": "string",
+                "enum": [
+                    "text",
+                    "number",
+                    "money",
+                    "moment",
+                    "boolean",
+                    "status",
+                    "reference"
+                ],
+                "description": "The type of a column of a table on a plugin's page: which field of each of its cells is filled.\n\n- `text`: Plain text, in `text`.\n- `number`: A number, in `number`.\n- `money`: An amount of money, in `money`: minor units and a currency code.\n- `moment`: A moment, in `at`, which a screen shows in the organization's time zone.\n- `boolean`: Yes or no, in `boolean`.\n- `status`: How a thing stands, in `text`, with how it reads in `tone`.\n- `reference`: A record of the system's, in `recordType` with `person` for a person and `reference` for any other, which a screen draws as a link to its page."
+            },
+            "pluginColumnHeading": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "etag",
+                    "heading",
+                    "type"
+                ],
+                "description": "One column of a table on a plugin's page: the key each row's cells are by, its heading and the type of its cells, which says which field of a cell is filled.",
+                "examples": [
+                    {
+                        "key": "paidAt",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "heading": "Paid",
+                        "type": "moment"
+                    }
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "Its key, unique in its table."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
+                    },
+                    "heading": {
+                        "type": "string",
+                        "description": "Its heading, in plain words."
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/pluginCellType",
+                        "description": "The type of its cells."
                     }
                 }
             },
@@ -183693,7 +184423,7 @@
                     }
                 }
             },
-            "pluginDetailLine": {
+            "pluginFact": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -183702,7 +184432,7 @@
                     "at",
                     "tone"
                 ],
-                "description": "One line about a plugin on its page: a plain label and a value, the moment it is about where it is about one, and a tone where one helps.",
+                "description": "One fact about a plugin on its page: a plain label and a value, the moment it is about where it is about one, and a tone where one helps.",
                 "examples": [
                     {
                         "label": "Last payment",
@@ -183714,7 +184444,7 @@
                 "properties": {
                     "label": {
                         "type": "string",
-                        "description": "What the line is about, in plain words."
+                        "description": "What the fact is about, in plain words."
                     },
                     "value": {
                         "type": "string",
@@ -183726,12 +184456,12 @@
                             "null"
                         ],
                         "format": "date-time",
-                        "description": "The moment the line is about, which a screen shows after the value; null for none."
+                        "description": "The moment the fact is about, which a screen shows after the value; null for none."
                     },
                     "tone": {
                         "oneOf": [
                             {
-                                "$ref": "#/components/schemas/detailTone"
+                                "$ref": "#/components/schemas/pluginTone"
                             },
                             {
                                 "type": "null"
@@ -183741,18 +184471,18 @@
                     }
                 }
             },
-            "pluginDetails": {
+            "pluginFacts": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
                     "lines"
                 ],
-                "description": "The facts section of a plugin's page: first what the part that owns its capability says of it, to a caller who holds that part's permission, then what the plugin says of itself, to a caller who may view plugins.",
+                "description": "A section of facts on a plugin's page: lines of a label and a value.",
                 "properties": {
                     "lines": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/pluginDetailLine"
+                            "$ref": "#/components/schemas/pluginFact"
                         },
                         "description": "The lines, in the order to show them."
                     }
@@ -183899,6 +184629,137 @@
                     "nonsense"
                 ],
                 "description": "How a plugin failed at the boundary of its contract.\n\n- `threw`: It threw.\n- `timedOut`: It took longer than a plugin call may, or its call out timed out.\n- `nonsense`: It answered with something its contract does not allow."
+            },
+            "pluginFormField": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "etag",
+                    "type",
+                    "label",
+                    "description",
+                    "needed",
+                    "secret",
+                    "choices",
+                    "value",
+                    "choice"
+                ],
+                "description": "One field of a form on a plugin's page, declared as a setting is, so a screen draws it by its type as it draws a setting.",
+                "examples": [
+                    {
+                        "key": "invoiceId",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "type": "text",
+                        "label": "Invoice",
+                        "description": "The invoice at the company.",
+                        "needed": true,
+                        "secret": false,
+                        "choices": [],
+                        "value": null,
+                        "choice": null
+                    }
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "Its key, by which its value is sent."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/pluginSettingType",
+                        "description": "Its type: what a value sent for it must be. Never `choiceMap`."
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "Its label."
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What it is for; null for nothing more than the label."
+                    },
+                    "needed": {
+                        "type": "boolean",
+                        "description": "Whether a value must be sent."
+                    },
+                    "secret": {
+                        "type": "boolean",
+                        "description": "Whether it is a secret."
+                    },
+                    "choices": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/pluginSettingChoice"
+                        },
+                        "maxItems": 200,
+                        "description": "For a field of type `choice`, what it may be; empty otherwise."
+                    },
+                    "value": {
+                        "type": [
+                            "string",
+                            "number",
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "What is drawn in it to start; null for nothing, for a choice and always for a secret."
+                    },
+                    "choice": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/pluginSettingChoice"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For a field of type `choice`, what is drawn picked to start; null otherwise or for none."
+                    }
+                }
+            },
+            "pluginFormSection": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "fields",
+                    "action"
+                ],
+                "description": "A section of a form on a plugin's page: its fields, and the one action its Save sends with the values by field key, whose label is the Save's words.",
+                "examples": [
+                    {
+                        "fields": [],
+                        "action": {
+                            "key": "syncNow",
+                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                            "label": "Sync now",
+                            "permission": "system.pluginSetting.edit",
+                            "mayInvoke": true,
+                            "enabled": true,
+                            "disabledReason": null,
+                            "confirm": null,
+                            "opens": null
+                        }
+                    }
+                ],
+                "properties": {
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/pluginFormField"
+                        },
+                        "maxItems": 20,
+                        "description": "Its fields, in order."
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/pluginActionEntry",
+                        "description": "What its Save sends."
+                    }
+                }
             },
             "pluginInterface": {
                 "type": "object",
@@ -184235,7 +185096,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pluginObject"
                         },
-                        "maxItems": 120,
+                        "maxItems": 140,
                         "description": "Every typed object a method of an interface takes or answers, and every one those hold, each once, by name."
                     },
                     "manifestFields": {
@@ -184315,6 +185176,9 @@
                                 "sections": [
                                     {
                                         "type": "settings",
+                                        "key": "settings",
+                                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                        "title": null,
                                         "problems": {
                                             "problems": [
                                                 {
@@ -184389,7 +185253,7 @@
                                             "recentFaultCount": 0,
                                             "connected": null
                                         },
-                                        "details": {
+                                        "facts": {
                                             "lines": [
                                                 {
                                                     "label": "Last payment",
@@ -184410,6 +185274,36 @@
                                         },
                                         "destinations": {
                                             "pluginId": "Pm3xR7cV"
+                                        },
+                                        "text": {
+                                            "text": "Payouts are read **each night**. See [the company's help](https://help.example.org/payouts)."
+                                        },
+                                        "table": {
+                                            "columns": [],
+                                            "items": [
+                                                {
+                                                    "cells": []
+                                                }
+                                            ],
+                                            "nextCursor": null,
+                                            "previousCursor": null
+                                        },
+                                        "form": {
+                                            "fields": [],
+                                            "action": {
+                                                "key": "syncNow",
+                                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                                "label": "Sync now",
+                                                "permission": "system.pluginSetting.edit",
+                                                "mayInvoke": true,
+                                                "enabled": true,
+                                                "disabledReason": null,
+                                                "confirm": null,
+                                                "opens": null
+                                            }
+                                        },
+                                        "actions": {
+                                            "actions": []
                                         }
                                     }
                                 ],
@@ -184758,21 +185652,45 @@
                     }
                 ]
             },
+            "pluginReferenceType": {
+                "type": "string",
+                "enum": [
+                    "person",
+                    "plan",
+                    "program",
+                    "session",
+                    "certification",
+                    "tool",
+                    "area",
+                    "role"
+                ],
+                "description": "The types of record a cell of a table on a plugin's page may name, each the word the contract's `x-references` carries for it. A plugin names a record by its id, and the core reads its name.\n\n- `person`: A person.\n- `plan`: A membership plan.\n- `program`: A program, a class or an event.\n- `session`: A session of a program.\n- `certification`: A certification.\n- `tool`: A tool.\n- `area`: An area.\n- `role`: A role."
+            },
             "pluginSection": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
                     "type",
+                    "key",
+                    "etag",
+                    "title",
                     "problems",
                     "settings",
-                    "details",
+                    "facts",
                     "importRuns",
-                    "destinations"
+                    "destinations",
+                    "text",
+                    "table",
+                    "form",
+                    "actions"
                 ],
-                "description": "One section of a plugin's page: its type, and the one field of that type filled, the others null.",
+                "description": "One section of a plugin's page: its type, its key, its heading, and the one field of that type filled, the others null.",
                 "examples": [
                     {
                         "type": "settings",
+                        "key": "settings",
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                        "title": null,
                         "problems": {
                             "problems": [
                                 {
@@ -184847,7 +185765,7 @@
                             "recentFaultCount": 0,
                             "connected": null
                         },
-                        "details": {
+                        "facts": {
                             "lines": [
                                 {
                                     "label": "Last payment",
@@ -184868,6 +185786,36 @@
                         },
                         "destinations": {
                             "pluginId": "Pm3xR7cV"
+                        },
+                        "text": {
+                            "text": "Payouts are read **each night**. See [the company's help](https://help.example.org/payouts)."
+                        },
+                        "table": {
+                            "columns": [],
+                            "items": [
+                                {
+                                    "cells": []
+                                }
+                            ],
+                            "nextCursor": null,
+                            "previousCursor": null
+                        },
+                        "form": {
+                            "fields": [],
+                            "action": {
+                                "key": "syncNow",
+                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "label": "Sync now",
+                                "permission": "system.pluginSetting.edit",
+                                "mayInvoke": true,
+                                "enabled": true,
+                                "disabledReason": null,
+                                "confirm": null,
+                                "opens": null
+                            }
+                        },
+                        "actions": {
+                            "actions": []
                         }
                     }
                 ],
@@ -184875,6 +185823,21 @@
                     "type": {
                         "$ref": "#/components/schemas/pluginSectionType",
                         "description": "Its type."
+                    },
+                    "key": {
+                        "type": "string",
+                        "description": "Its key, unique on the page: the core's own fixed, a plugin's its own, by which an action opens it and `readPluginSection` reads it."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The heading a screen draws; null for a section whose heading the screen gives."
                     },
                     "problems": {
                         "oneOf": [
@@ -184898,16 +185861,16 @@
                         ],
                         "description": "For `settings`: the plugin's state and settings; null for another type."
                     },
-                    "details": {
+                    "facts": {
                         "oneOf": [
                             {
-                                "$ref": "#/components/schemas/pluginDetails"
+                                "$ref": "#/components/schemas/pluginFacts"
                             },
                             {
                                 "type": "null"
                             }
                         ],
-                        "description": "For `details`: its lines; null for another type. Derived."
+                        "description": "For `facts`: its lines; null for another type. Derived."
                     },
                     "importRuns": {
                         "oneOf": [
@@ -184930,6 +185893,50 @@
                             }
                         ],
                         "description": "For `destinations`: what the page needs to read the destinations a post may go to; null for another type."
+                    },
+                    "text": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/pluginTextSection"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For `text`: the plugin's text; null for another type. Derived."
+                    },
+                    "table": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/pluginTableSection"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For `table`: its columns and a page of its rows; null for another type. Derived."
+                    },
+                    "form": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/pluginFormSection"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For `form`: its fields and its action; null for another type. Derived."
+                    },
+                    "actions": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/pluginActionsSection"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For `actions`: the plugin's actions; null for another type. Derived."
                     }
                 }
             },
@@ -184938,11 +185945,15 @@
                 "enum": [
                     "problems",
                     "settings",
-                    "details",
+                    "facts",
                     "destinations",
-                    "importRuns"
+                    "importRuns",
+                    "text",
+                    "table",
+                    "form",
+                    "actions"
                 ],
-                "description": "The types of section a plugin's page is made of, in the order the page shows them.\n\n- `problems`: The problems with its settings that the plugin reports, each saying what cannot be done and what to change; answered only where it reports one.\n- `settings`: Its settings, its state, whether it is used and what its manifest says of it.\n- `details`: Short lines of a label and a value: what the plugin says of itself, and what its part says of it.\n- `destinations`: A message transport's destinations a post may go to, which a frontend reads by `listDestinations`; answered for a message transport that is on and posts to destinations.\n- `importRuns`: An import source's runs, each run's comparison, the records it could not place and the acts on them, which a frontend reads by the import's own operations."
+                "description": "The types of section a plugin's page is made of. The core gives the first in the order the page shows them; a plugin that describes its page gives sections of text, a table, a form, actions and facts.\n\n- `problems`: The problems with its settings that the plugin reports, each saying what cannot be done and what to change; answered only where it reports one.\n- `settings`: Its settings, its state, whether it is used and what its manifest says of it.\n- `facts`: Short lines of a label and a value: what the plugin says of itself, and what its part says of it.\n- `destinations`: A message transport's destinations a post may go to, which a frontend reads by `listDestinations`; answered for a message transport that is on and posts to destinations.\n- `importRuns`: An import source's runs, each run's comparison, the records it could not place and the acts on them, which a frontend reads by the import's own operations.\n- `text`: Text in the Markdown subset a document is written in (CNT-7).\n- `table`: A table of columns of declared types, answered a page at a time (API-5).\n- `form`: A form of fields declared as settings are, whose Save sends one action.\n- `actions`: A row of the plugin's actions."
             },
             "pluginSetting": {
                 "type": "object",
@@ -185508,6 +186519,215 @@
                 ],
                 "description": "Whether a plugin is on or off, and nothing else is its state.\n\n- `inUse`: On: the core is handed it, and it has an address for incoming calls.\n- `off`: Off: the core is never handed it, and it has no address for incoming calls."
             },
+            "pluginTableCell": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "column",
+                    "text",
+                    "number",
+                    "money",
+                    "at",
+                    "boolean",
+                    "tone",
+                    "recordType",
+                    "person",
+                    "reference"
+                ],
+                "description": "One cell of a table on a plugin's page: the key of its column, and the field of its column's type filled and the others null.",
+                "examples": [
+                    {
+                        "column": "state",
+                        "text": "Paid",
+                        "number": null,
+                        "money": null,
+                        "at": null,
+                        "boolean": null,
+                        "tone": "good",
+                        "recordType": null,
+                        "person": null,
+                        "reference": null
+                    }
+                ],
+                "properties": {
+                    "column": {
+                        "type": "string",
+                        "description": "The key of its column."
+                    },
+                    "text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "For `text` and `status`: the words."
+                    },
+                    "number": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "description": "For `number`: the number."
+                    },
+                    "money": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For `money`: the amount, in minor units with its currency."
+                    },
+                    "at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "For `moment`: the moment."
+                    },
+                    "boolean": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "For `boolean`: yes or no."
+                    },
+                    "tone": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/pluginTone"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For `status`: how it reads; null for plain."
+                    },
+                    "recordType": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/pluginReferenceType"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For `reference`: the type of the record it names."
+                    },
+                    "person": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/personReference"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For a reference to a person: the person.",
+                        "x-references": "person"
+                    },
+                    "reference": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/reference"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "For a reference to a record of any other type: the record, of the type `recordType` names.",
+                        "x-references": "recordType"
+                    }
+                }
+            },
+            "pluginTableRow": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "cells"
+                ],
+                "description": "One row of a table on a plugin's page: its cells, each naming its column by key.",
+                "examples": [
+                    {
+                        "cells": []
+                    }
+                ],
+                "properties": {
+                    "cells": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/pluginTableCell"
+                        },
+                        "maxItems": 12,
+                        "description": "Its cells, in the columns' order."
+                    }
+                }
+            },
+            "pluginTableSection": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "columns",
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "description": "A section of a table on a plugin's page: its columns and one page of its rows, paged by the API's cursors as every list is.",
+                "examples": [
+                    {
+                        "columns": [],
+                        "items": [
+                            {
+                                "cells": []
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ],
+                "properties": {
+                    "columns": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/pluginColumnHeading"
+                        },
+                        "maxItems": 12,
+                        "description": "Its columns, in order."
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/pluginTableRow"
+                        },
+                        "maxItems": 200,
+                        "description": "One page of its rows, in the plugin's order."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the next page; null on the last."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the page before; null on the first."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "description": "How many rows the plugin gave; null where not asked."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the outside system holds more rows than were given; null with the total."
+                    }
+                }
+            },
             "pluginTestResult": {
                 "type": "object",
                 "additionalProperties": false,
@@ -185532,6 +186752,34 @@
                         "description": "What the test found, in words. It carries no secret."
                     }
                 }
+            },
+            "pluginTextSection": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "text"
+                ],
+                "description": "A section of text on a plugin's page: the Markdown subset a document is written in, which a frontend reads with its own parser and draws with every value escaped, never as markup.",
+                "examples": [
+                    {
+                        "text": "Payouts are read **each night**. See [the company's help](https://help.example.org/payouts)."
+                    }
+                ],
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "description": "The text, in Markdown, at most 5,000 characters."
+                    }
+                }
+            },
+            "pluginTone": {
+                "type": "string",
+                "enum": [
+                    "good",
+                    "warning",
+                    "fault"
+                ],
+                "description": "How a fact about a plugin, or a cell of its page, reads: one with no tone is plain.\n\n- `good`: All is as it should be.\n- `warning`: Something wants a look.\n- `fault`: Something is wrong."
             },
             "pluginsStatus": {
                 "type": "object",
@@ -200686,7 +201934,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 535,
+                        "maxItems": 536,
                         "description": "The permissions it holds, each for every record."
                     },
                     "needsCertifications": {

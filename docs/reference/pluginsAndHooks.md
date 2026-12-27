@@ -38,6 +38,17 @@ A capability is one job the core needs done, and one PHP interface is its whole 
 
 Each interface names its optional abilities, and a plugin declares in its manifest which it has (INT-4); the core asks the declaration and never the plugin's name. The search engine is no capability: it is a service of the system's own, as the database is (ADM-13). The specification of every interface, read from the code's own doc comments, is published by one operation and shown on the page Plugin interfaces (INT-19).
 
+## A plugin's page
+
+A plugin has one page on the admin screens, and the read of the plugin answers all of it as an ordered list of sections, each of a type the contract names (INT-6).
+
+- The core gives the first sections: the problems the plugin reports, its settings, and its facts, the lines the plugin and the part that owns its capability say of it. The capability's own section, a transport's destinations or an import source's runs, comes last.
+- Any plugin may declare three abilities of its own, whatever its capability (INT-4): `reportsStatus`, which reports its facts and its problems; `connectsWithOAuth`, which gives its page Connect and Disconnect (INT-17); and `describesPage`, which describes the rest of its page.
+- A plugin that describes its page gives sections of five types, after the core's facts: text in the Markdown subset of documents (CNT-7), a table of typed columns, a form of fields declared as settings are, a row of actions, and facts of its own. Each is built from the core's value objects and names the permission of the catalogue that shows it.
+- An action names the permission it asks, whether it is offered now and why not, and whether it asks an "are you sure". It may open a form or a table, which the frontend draws in its dialog or as a page. Every action reaches the plugin through one operation of the core, which asks that permission and a standing reauthentication and checks each value by its declared type first.
+- A table gives what one call to the plugin holds, and the core pages it by the API's cursors (API-5). A cell may name a record of the system's, which the core reads by its id.
+- The plugin says what and never how: nothing it gives is markup, a color or a width. The frontend draws each type with its own components and owns the look, and passes over a type it does not know.
+
 ## The guard
 
 Every call to a plugin goes through the guard (INT-11). A call that throws, runs past its time or answers something its contract does not allow becomes a recorded fault and a refusal, so a plugin cannot fail the core in any other way; inside a transaction each call runs under a savepoint of its own and is rolled back to it when it faults, so nothing a faulting plugin wrote is kept and the caller's transaction stays usable. A fault names the plugin, the action and the type, never anything the call carried, and is one line at error, which alerts (LOG-5).
@@ -98,7 +109,7 @@ A volunteer wants to add a payment plugin for another company.
 1. They read the payment interface on the Plugin interfaces page (INT-19).
 2. They copy the fake payment plugin into a new folder under the server's plugins folder (INT-5).
 3. They fill in the manifest: the name, the capability and its version, the settings, the webhook it receives, the least authority its key needs at the company (INT-2, INT-6).
-4. They implement the interface against the company's sandbox, declaring only the abilities the company's API can honour (INT-4).
+4. They implement the interface against the company's sandbox, declaring only the abilities the company's API can honour, and may describe the plugin's page, its sections and its actions, as data (INT-4, INT-6).
 5. They run the conformance suite until it passes (INT-5).
 6. A system admin enables the plugin, enters its keys with a reauthentication, and names it in the payment settings (INT-15, PAY-4).
 

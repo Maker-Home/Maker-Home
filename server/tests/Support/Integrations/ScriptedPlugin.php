@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestResult;
@@ -83,17 +83,17 @@ final readonly class ScriptedPlugin implements MessageDestinations, MessageTrans
     /**
      * Whether the signing secret is set; told to answer nonsense, the secret itself.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
         $secret = $this->context->settings->text('signingSecret');
-        if ($this->script->before($this->context->name, 'details')) {
-            return [new PluginDetail('Signing secret', 'It is '.($secret ?? 'not set'))];
+        if ($this->script->before($this->context->name, 'facts')) {
+            return [new PluginFact('Signing secret', 'It is '.($secret ?? 'not set'))];
         }
 
-        return [new PluginDetail('Signing secret', $secret === null ? 'Not set' : 'Set')];
+        return [new PluginFact('Signing secret', $secret === null ? 'Not set' : 'Set')];
     }
 
     /**

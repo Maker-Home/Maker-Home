@@ -14,6 +14,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
+use App\Support\Integrations\PluginSectionInPath;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Tests\Support\Permissions\GrantsEachKey;
@@ -92,6 +93,7 @@ final class IntegrationsPermissions implements Authorizer, GrantsOneKey
     {
         $id = match (true) {
             $record instanceof InstalledPlugin, $record instanceof MissingPlugin => $record->id->value,
+            $record instanceof PluginSectionInPath => $record->plugin->id->value,
             $record instanceof IncomingWebhookRow => $record->publicId->value,
             $record instanceof AccountingPostingRow => $record->publicId,
             $record instanceof Person => $record->public_id,

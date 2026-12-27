@@ -5,6 +5,7 @@ One name per thing, used the same way in documents, screens, the API and code. A
 | Word | Meaning |
 |---|---|
 | **account** | A person's own record as that person meets it: what they sign in to (EVT-4). It is the person record, never a second one, and never a person's money, which is their billing. |
+| **action** | A named act a plugin offers on its page, which reaches the plugin through the core's one operation for it (INT-6). |
 | **activity** | What a person did and what happened to them, as one list in time order on the person's page (ADM-2). |
 | **admin** | A person who signs in to run things: anyone who holds a permission through a role or a certification, paid or not, as against a member; nobody is called staff, and every admin signs in with a second factor (SEC-2). The **system admin** is the role that looks after the system itself. |
 | **affiliation** | A record that the organization confirmed a person is a student, an educator or the like, with the day it expires, used for a lower price (MEM-23). |
@@ -129,6 +130,7 @@ One name per thing, used the same way in documents, screens, the API and code. A
 | **search engine** | A service of the system's own that keeps a copy of what can be found and answers one search across every type of record (ADM-13). |
 | **search group** | The results of one type of record in a search's answer, under their heading: People, Sessions, Invoices (ADM-13). |
 | **second factor** | A second proof at sign-in: a code from an authenticator app, or a passkey or security key (SEC-2). |
+| **section** | One typed part of a plugin's page, as the contract names it: the core's problems, settings and facts, a capability's own, or a text, a table, a form, actions or facts the plugin describes (INT-6). |
 | **service of the system's own** | A program that the install runs beside the server and that only the server reaches: the search engine is the first (SEC-65, OPS-6). It is not an outside system, and it has nothing to do with an item a member pays for. |
 | **service provider** | Laravel's class that wires up one part of an application. Always written in full; provider alone is used only in code, for a payment company. |
 | **session** | One dated sitting of a program, which reads its name, prices and seats from the program at each answer (EVT-1). One person's use of a tool is a **tool session** (ACC-9), and one browser signed in is a **sign-in session** (SEC-21), each always written in full. |

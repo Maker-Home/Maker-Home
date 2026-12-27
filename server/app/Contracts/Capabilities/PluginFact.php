@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\DetailTone;
+use App\Enums\Integrations\PluginTone;
 
 /**
- * One line about a plugin on its page (INT-6): a plain label and a value, a moment where
- * the line is about one, and a tone where one helps. The plugin itself gives some ({@see PluginStatus})
- * and the part that owns its capability gives others. A line never carries a secret.
+ * One fact about a plugin on its page (INT-6): a plain label and a value, a moment where
+ * the fact is about one, and a tone where one helps. The plugin itself gives some ({@see PluginStatus}, {@see PluginFacts})
+ * and the part that owns its capability gives others. A fact never carries a secret.
  */
-final readonly class PluginDetail
+final readonly class PluginFact
 {
     /** The most characters a label has. */
     public const int LABEL_MAX_LENGTH = 60;
@@ -26,7 +26,7 @@ final readonly class PluginDetail
      * @param  string  $label  What the line is about, in plain words, such as "Account".
      * @param  string  $value  What is so, in plain words.
      * @param  ?\DateTimeImmutable  $at  The moment the line is about, which a screen shows in its own way; null for none.
-     * @param  ?DetailTone  $tone  How it reads; null for plain.
+     * @param  ?PluginTone  $tone  How it reads; null for plain.
      *
      * @throws PluginNonsense When the label or the value is empty or too long.
      */
@@ -34,7 +34,7 @@ final readonly class PluginDetail
         public string $label,
         public string $value,
         public ?\DateTimeImmutable $at = null,
-        public ?DetailTone $tone = null,
+        public ?PluginTone $tone = null,
     ) {
         if (trim($label) === '' || mb_strlen($label) > self::LABEL_MAX_LENGTH) {
             throw new PluginNonsense('A line has a label of at most '.self::LABEL_MAX_LENGTH.' characters.');

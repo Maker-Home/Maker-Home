@@ -248,6 +248,21 @@ Where each fact about the hackerspace and about outside systems came from. A row
 | ONVIF's Profile G is its profile for recordings kept on a device: a client searches the recordings and is given an address to replay one | ONVIF, "Profile G", https://www.onvif.org/profiles/profile-g/ and its specification, https://www.onvif.org/wp-content/uploads/2025/11/ONVIF-Profile-G-Specification-v1-1.pdf |  |
 | How an API is designed: resources, standard methods, custom methods, names, fields, lists and errors | Google's API design guide, the API Improvement Proposals: https://google.aip.dev |  |
 | A custom method: when, its method, its verb's name | `https://google.aip.dev/136` |  |
+| Server-driven UI; the client's component registry; a fallback renderer first; design tokens own the look (INT-6) | https://www.apollographql.com/docs/graphos/schema-design/guides/sdui/basics and https://www.apollographql.com/docs/graphos/schema-design/guides/sdui/client-design |  |
+| Adaptive Cards: authors own the content, hosts own the look; no code behind (INT-6) | https://learn.microsoft.com/en-us/adaptive-cards/resources/principles |  |
+| Adaptive Cards: `fallback` with `drop` on an element; `requires` (INT-6) | https://learn.microsoft.com/en-us/adaptive-cards/schema-explorer/container |  |
+| Adaptive Cards: `version` and `fallbackText` on a card; `maxActions` (INT-6) | https://learn.microsoft.com/en-us/adaptive-cards/schema-explorer/adaptive-card and https://learn.microsoft.com/en-us/adaptive-cards/rendering-cards/host-config |  |
+| Adaptive Cards: Action.Execute with a `verb` and `data`, answered by a card or a message (INT-6) | https://learn.microsoft.com/en-us/adaptive-cards/authoring-cards/universal-action-model |  |
+| Adaptive Cards: FactSet, "Container of Facts", each fact a `title` and a `value` (INT-6). The FactSet schema page answered not found; the shape is read from the FactSet sample on the AdaptiveCard schema page | https://learn.microsoft.com/en-us/adaptive-cards/authoring-cards/getting-started and https://learn.microsoft.com/en-us/adaptive-cards/schema-explorer/adaptive-card |  |
+| Adaptive Cards: `isEnabled` on an action, "Determines whether the action should be enabled", since 1.5 (INT-6) | https://learn.microsoft.com/en-us/adaptive-cards/schema-explorer/action-execute |  |
+| Slack: a modal, a view of `type: modal`, opened with `views.open` from an interaction's `trigger_id`; a submission answered with `response_action` `errors` (keyed by `block_id`), `update`, `push` or `clear`, or an empty 200 that closes the view; a stack of at most three views (INT-6) | https://docs.slack.dev/surfaces/modals |  |
+| Slack: every interaction payload is acknowledged with a 200 within three seconds (INT-6) | https://docs.slack.dev/interactivity/handling-user-interaction |  |
+| Slack: block actions carry an `action_id`; the `actions` block; the `table` block (INT-6) | https://docs.slack.dev/reference/block-kit/blocks and https://docs.slack.dev/reference/block-kit/block-elements |  |
+| Mattermost: a dialog opened from a button or a command with a `trigger_id`; closed by an empty 200, or `errors` keyed by element, or a further form (INT-6) | https://docs.mattermost.com/developers/integrate/plugins/interactive-dialogs |  |
+| HAL-FORMS: a client ignores a property it does not understand (INT-6) | https://github.com/mamund/hal-forms/blob/master/index.asciidoc |  |
+| Forge: `invoke` calls a named function with a payload (INT-6) | https://developer.atlassian.com/platform/forge/custom-ui/ |  |
+| Zendesk: `client.invoke`; a modal opened by the host (INT-6) | https://developer.zendesk.com/api-reference/apps/apps-core-api/core_api/ |  |
+| htmx: HTML from another party is code and is never executed (INT-6, SEC-19) | https://htmx.org/essays/web-security-basics-with-htmx/ |  |
 | A state is changed by a custom method, never by an update; an update has no side effects | `https://google.aip.dev/134`, `https://google.aip.dev/216` |  |
 | A delete carries no body | `https://google.aip.dev/135` |  |
 | The guide's standard methods each begin with one word: "The RPC's name must begin with the word Get", and likewise `List`, `Create`, `Update` and `Delete` | `https://google.aip.dev/131`, `https://google.aip.dev/132`, `https://google.aip.dev/133`, `https://google.aip.dev/134`, `https://google.aip.dev/135` |  |

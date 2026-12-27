@@ -6,7 +6,7 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestResult;
@@ -107,14 +107,14 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
     }
 
     /**
-     * It gives one line of detail of itself, as a plugin that declares it may.
+     * It gives one fact of itself, as a plugin that declares it may.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
-        return [new PluginDetail('Type', 'A fake backup destination in memory')];
+        return [new PluginFact('Type', 'A fake backup destination in memory')];
     }
 
     /**

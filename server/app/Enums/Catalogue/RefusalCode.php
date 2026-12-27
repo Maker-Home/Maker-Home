@@ -837,6 +837,12 @@ enum RefusalCode: string
     case ConnectionStateRefused = 'connectionStateRefused';
 
     /**
+     * The plugin does not do the action now: it is off on the plugin's page, or the plugin refused it.
+     * message says why, in the plugin's words (INT-6).
+     */
+    case ActionRefused = 'actionRefused';
+
+    /**
      * The accounting package refused a posting for something a person must mend: a mapping to an account,
      * item or vendor it does not hold, a vendor to pick, or a connection to make again (PAY-15, QBO-5).
      * The posting waits for Retry.
@@ -1252,7 +1258,8 @@ enum RefusalCode: string
             self::ReviewPictureLimitReached => RefusalType::Rule,
             self::NotTeachingTime => RefusalType::Rule,
             self::SettingsNeeded,
-            self::ConnectionStateRefused => RefusalType::Rule,
+            self::ConnectionStateRefused,
+            self::ActionRefused => RefusalType::Rule,
             self::NeedsPerson => RefusalType::Rule,
             self::GoneThere,
             self::PostingStateRefused,

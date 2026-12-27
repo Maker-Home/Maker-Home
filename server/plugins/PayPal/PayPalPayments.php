@@ -18,7 +18,7 @@ use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginProblem;
@@ -1442,12 +1442,12 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     }
 
     /**
-     * No details of itself beyond what its page shows of its settings.
+     * No facts of itself beyond what its page shows of its settings.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
         return [];
     }

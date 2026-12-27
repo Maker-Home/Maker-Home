@@ -45,6 +45,7 @@ final class MentionWalkTest extends HolderWorldTestCase
         'readCurrentIntegrationKey' => 'It reads the calling key, and the walk calls as a person and with no credential.',
         'readReimbursementRequest' => 'A reimbursement request is made with its receipt, a file, and no store of files is in use in the world, so the sample set makes none.',
         'readAccountingPosting' => 'The sample set names no accounting plugin, so nothing is posted to the books and there is no posting to read.',
+        'readPluginSection' => 'No plugin of the sample set describes its page, so there is no section of a plugin\'s own to read; PluginPageSectionsTest reads a cell that names a person.',
         'readProgram' => 'The program the world chooses is for members, which a caller not signed in is refused; the list of programs, asked too, gives such a caller the programs for everyone.',
     ];
 

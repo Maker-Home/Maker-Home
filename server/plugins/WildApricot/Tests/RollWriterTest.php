@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\WildApricot\Tests;
 
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
@@ -289,7 +289,7 @@ final class RollWriterTest extends TestCase
      */
     private function getDetail(WildApricotImportSource $source, string $label): string
     {
-        $found = array_values(array_filter($source->details(), static fn (PluginDetail $fact): bool => $fact->label === $label));
+        $found = array_values(array_filter($source->facts(), static fn (PluginFact $fact): bool => $fact->label === $label));
         $this->assertCount(1, $found);
 
         return $found[0]->value;

@@ -7,7 +7,8 @@
     postings the person is given ($postingsToMend) and offers Open the posting log, drawn disabled where the
     person may not list the postings; $types the sections in the read's order, which the head's links follow, a
     type this frontend does not know passed over; and $kept the page it was opened from, which the form carries
-    as a hidden field. The head's status word is the status, or where the plugin is not used here No dev mode or
+    as a hidden field. The sections the plugin describes follow its facts (admin.plugins.sections.own), a
+    part that a press of one of its actions redraws with the head. The head's status word is the status, or where the plugin is not used here No dev mode or
     Not used, with the server's reason in a notice under the head. Test the connection redraws the head and the
     recent problems; Enable acts at the first press and Disable behind an "are you sure", each with the version
     tag, refused in place in the server's words, redrawing the head, the notice, what it is and the form, the
@@ -35,11 +36,18 @@
     foreach ($types as $type) {
         $sections += match (true) {
             $type === PluginSectionType::Settings && $settings !== null => ['faultsList' => 'Recent problems'],
-            $type === PluginSectionType::Details && $facts !== [] => ['pluginDetails' => 'At a glance'],
+            $type === PluginSectionType::Facts && $facts !== [] => ['pluginFacts' => 'At a glance'],
             $type === PluginSectionType::Destinations && $destinations !== null => ['pluginDestinations' => 'Channels'],
             $type === PluginSectionType::ImportRuns && $importRuns !== null => ['pluginImportRuns' => 'Import runs'],
             default => [],
         };
+    }
+    // The sections the plugin describes follow its facts, each linked from the head by its heading but one an action opens.
+    $ownTypes = [PluginSectionType::Text, PluginSectionType::Table, PluginSectionType::Form, PluginSectionType::Actions, PluginSectionType::Facts];
+    foreach ($own as $section) {
+        if (! in_array($section->key, $opened, true)) {
+            $sections += ['pluginSection-'.$section->key => $section->title ?? ($section->form?->action->label ?? 'More')];
+        }
     }
     $tone = $settings === null ? \App\Enums\Tone::Neutral : ($settings->fits ? IntegrationWords::pluginStateTone($settings->state) : \App\Enums\Tone::Danger);
 @endphp
@@ -167,16 +175,27 @@
                 @include('admin.money.accounting.balances', ['cardId' => 'pluginBalancesTitle', 'booksName' => $plugin->name])
             </x-record-section>
         @endif
+        @php($ownDrawn = false)
         @foreach ($types as $type)
             @if ($type === PluginSectionType::Settings && $settings !== null)
                 @include('admin.plugins.sections.faults')
-            @elseif ($type === PluginSectionType::Details && $facts !== [])
+            @elseif ($type === PluginSectionType::Facts && $facts !== [])
                 @include('admin.plugins.sections.facts')
+                @if (! $ownDrawn)
+                    @include('admin.plugins.sections.own')
+                    @php($ownDrawn = true)
+                @endif
+            @elseif (in_array($type, $ownTypes, true) && ! $ownDrawn)
+                @include('admin.plugins.sections.own')
+                @php($ownDrawn = true)
             @elseif ($type === PluginSectionType::Destinations && $destinations !== null)
                 @include('admin.plugins.sections.destinations')
             @elseif ($type === PluginSectionType::ImportRuns && $importRuns !== null)
                 @include('admin.plugins.sections.importRuns')
             @endif
         @endforeach
+        @if (! $ownDrawn && $own !== [])
+            @include('admin.plugins.sections.own')
+        @endif
     </div>
 </x-layouts.admin>

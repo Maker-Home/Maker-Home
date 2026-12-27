@@ -14,7 +14,7 @@ use App\Contracts\Capabilities\AccountingVoided;
 use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestResult;
@@ -320,22 +320,22 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
     }
 
     /**
-     * The details it gives of itself: whether it is connected, the company's name and since when, from its store alone;
+     * The facts it gives of itself: whether it is connected, the company's name and since when, from its store alone;
      * never the company's id.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
         $facts = [];
         $name = $this->context->store->get(QuickBooksConnection::COMPANY_NAME);
         $since = $this->context->store->get(QuickBooksConnection::CONNECTED_AT);
         if ($this->connection->isConnected($this->context)) {
-            $facts[] = new PluginDetail('Connection', 'Connected'.(is_string($name) && $name !== '' ? ' to '.$name : '').($this->context->settings->boolean('sandbox') === true ? ', a sandbox company' : ''), is_int($since) ? new \DateTimeImmutable('@'.$since) : null);
+            $facts[] = new PluginFact('Connection', 'Connected'.(is_string($name) && $name !== '' ? ' to '.$name : '').($this->context->settings->boolean('sandbox') === true ? ', a sandbox company' : ''), is_int($since) ? new \DateTimeImmutable('@'.$since) : null);
         }
         $on = (new QuickBooksMappings($this->context->settings))->postingSales();
-        $facts[] = new PluginDetail('Posts sales of', $on === [] ? 'No payment company: each company\'s own QuickBooks connection is matched' : implode(', ', $on));
+        $facts[] = new PluginFact('Posts sales of', $on === [] ? 'No payment company: each company\'s own QuickBooks connection is matched' : implode(', ', $on));
 
         return $facts;
     }

@@ -7,8 +7,10 @@ namespace App\Support\Admin;
 use App\ApiClient\DestinationsSection;
 use App\ApiClient\ImportRunsSection;
 use App\ApiClient\Plugin;
-use App\ApiClient\PluginDetailLine;
+use App\ApiClient\PluginFact;
 use App\ApiClient\PluginProblemLine;
+use App\ApiClient\PluginReferenceType;
+use App\ApiClient\PluginSection;
 use App\ApiClient\PluginSectionType;
 use App\ApiClient\PluginSettings;
 
@@ -19,6 +21,9 @@ use App\ApiClient\PluginSettings;
  */
 final class PluginPage
 {
+    /** The key of the core's own facts section. */
+    public const string FACTS = 'facts';
+
     /**
      * The settings section: its state, whether it is used, its settings; null where the person may not
      * see them.
@@ -54,20 +59,77 @@ final class PluginPage
     }
 
     /**
-     * The lines of the facts section, in order; none where there is no such section.
+     * The lines of the core's facts section, in order; none where there is no such section.
      *
      * @param  Plugin  $plugin  The plugin as the API answered it.
-     * @return list<PluginDetailLine>
+     * @return list<PluginFact>
      */
-    public static function getDetails(Plugin $plugin): array
+    public static function facts(Plugin $plugin): array
     {
         foreach ($plugin->sections as $section) {
-            if ($section->type === PluginSectionType::Details && $section->details !== null) {
-                return $section->details->lines;
+            if ($section->type === PluginSectionType::Facts && $section->key === self::FACTS && $section->facts !== null) {
+                return $section->facts->lines;
             }
         }
 
         return [];
+    }
+
+    /**
+     * The sections the plugin describes of its page, in the API's order, each of a type this frontend draws:
+     * text, a table, a form, actions, and facts of its own. A section an action opens is among them.
+     *
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     * @return list<PluginSection>
+     */
+    public static function own(Plugin $plugin): array
+    {
+        return array_values(array_filter($plugin->sections, static fn (PluginSection $section): bool => match ($section->type) {
+            PluginSectionType::Text => $section->text !== null,
+            PluginSectionType::Table => $section->table !== null,
+            PluginSectionType::Form => $section->form !== null,
+            PluginSectionType::Actions => $section->actions !== null,
+            PluginSectionType::Facts => $section->facts !== null && $section->key !== self::FACTS,
+            default => false,
+        }));
+    }
+
+    /**
+     * The keys of the sections the plugin's actions open, which the page draws where the action opens them
+     * and not among the others.
+     *
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     * @return list<string>
+     */
+    public static function opened(Plugin $plugin): array
+    {
+        $keys = [];
+        foreach (self::own($plugin) as $section) {
+            foreach ($section->actions->actions ?? [] as $action) {
+                if ($action->opens !== null) {
+                    $keys[] = $action->opens;
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * A section the plugin describes, by its key; null for none.
+     *
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     * @param  string  $key  The section's key.
+     */
+    public static function find(Plugin $plugin, string $key): ?PluginSection
+    {
+        foreach (self::own($plugin) as $section) {
+            if ($section->key === $key) {
+                return $section;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -118,5 +180,27 @@ final class PluginPage
         }
 
         return $types;
+    }
+
+    /**
+     * The route of the admin page of a record a cell of a plugin's table names, and the parameter that
+     * takes its id; null for a type this frontend does not know, or a person, whom the kit's person link
+     * draws.
+     *
+     * @param  PluginReferenceType|string|null  $type  The record's type, as the API gave it.
+     * @return ?array{0: string, 1: string}
+     */
+    public static function recordRoute(PluginReferenceType|string|null $type): ?array
+    {
+        return match ($type) {
+            PluginReferenceType::Plan => ['admin.plans.show', 'planId'],
+            PluginReferenceType::Program => ['admin.programs.show', 'programId'],
+            PluginReferenceType::Session => ['admin.sessions.show', 'sessionId'],
+            PluginReferenceType::Certification => ['admin.certifications.show', 'certificationId'],
+            PluginReferenceType::Tool => ['admin.tools.show', 'placeId'],
+            PluginReferenceType::Area => ['admin.areas.show', 'placeId'],
+            PluginReferenceType::Role => ['admin.roles.show', 'roleId'],
+            default => null,
+        };
     }
 }

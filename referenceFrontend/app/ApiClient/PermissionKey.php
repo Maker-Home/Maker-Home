@@ -517,6 +517,7 @@ enum PermissionKey: string
     case SystemPluginConnect = 'system.plugin.connect';
     case SystemPluginDisable = 'system.plugin.disable';
     case SystemPluginEnable = 'system.plugin.enable';
+    case SystemPluginInvoke = 'system.plugin.invoke';
     case SystemPluginView = 'system.plugin.view';
     case SystemPluginFaultView = 'system.pluginFault.view';
     case SystemPluginSettingEdit = 'system.pluginSetting.edit';

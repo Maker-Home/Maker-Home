@@ -71,7 +71,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->respond('GET', self::PLUGIN_PATH, 200, PluginAnswers::withSettings(self::flat(), [
-            PluginAnswers::section('details', ['lines' => [
+            PluginAnswers::section('facts', ['lines' => [
                 ['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null],
                 ['label' => 'Key', 'value' => 'Not saved yet', 'at' => null, 'tone' => 'warning'],
             ]]),
@@ -81,7 +81,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
         $response->assertSeeInOrder(['data-testid="sectionManifest"', 'data-testid="sectionSettings"', 'data-testid="sectionFaults"', 'data-testid="sectionFacts"', 'Account', 'Number 4711', 'Key', 'Not saved yet'], false);
-        $response->assertSee('<dd class="mb-0 text-warning" data-testid="pluginDetail">Not saved yet</dd>', false);
+        $response->assertSee('<dd class="mb-0 text-warning" data-testid="pluginFact">Not saved yet</dd>', false);
         $response->assertDontSee('Import runs');
     }
 

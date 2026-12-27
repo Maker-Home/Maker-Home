@@ -249,7 +249,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $answer = self::plugin();
         $answer['sections'] = [
             PluginAnswers::section('importRuns', ['pluginId' => self::PLUGIN_ID, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
-            PluginAnswers::section('details', ['lines' => [['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null]]]),
+            PluginAnswers::section('facts', ['lines' => [['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null]]]),
             ...$answer['sections'],
         ];
         $this->api->respond('GET', self::PLUGIN_PATH, 200, $answer);
@@ -258,7 +258,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertSeeInOrderOf(InPlace::part($html, 'pluginHead'), ['data-testid="sectionLinks"', '#pluginManifest', '#pluginSettingsSection', '#pluginImportRuns', '#pluginDetails', '#faultsList']);
+        $this->assertSeeInOrderOf(InPlace::part($html, 'pluginHead'), ['data-testid="sectionLinks"', '#pluginManifest', '#pluginSettingsSection', '#pluginImportRuns', '#pluginFacts', '#faultsList']);
         $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'data-testid="sectionSettings"', '</form>', 'data-testid="sectionImportRuns"', 'data-testid="sectionFacts"', 'data-testid="sectionFaults"']);
     }
 

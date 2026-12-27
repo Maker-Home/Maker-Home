@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class BackupDestinationInterfaceConformance extends TestCase
 {
-    use DetailCases;
+    use FactCases;
 
     /**
      * The plugin under test, for what it says of itself.

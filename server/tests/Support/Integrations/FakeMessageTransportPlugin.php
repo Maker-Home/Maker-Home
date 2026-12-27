@@ -16,7 +16,7 @@ use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\ReplyReceived;
@@ -388,14 +388,14 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
     }
 
     /**
-     * It gives one line of detail of itself, as a plugin that declares it may.
+     * It gives one fact of itself, as a plugin that declares it may.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
-        return [new PluginDetail('Type', 'A fake transport in memory')];
+        return [new PluginFact('Type', 'A fake transport in memory')];
     }
 
     /**

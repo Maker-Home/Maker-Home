@@ -18305,6 +18305,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Press an action a plugin offers on its page.
+     *
+     * `POST /api/v1/plugins/{pluginId}/invoke`, permission system.plugin.invoke.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  InvokePluginActionRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function invokePluginAction(string $pluginId, InvokePluginActionRequest $body, ?string $idempotencyKey = null): PluginActionResult|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/invoke', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PluginActionResult::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read where a plugin stands in the list of installed plugins.
      *
      * `GET /api/v1/plugins/{pluginId}/neighbors`, permission system.plugin.view.
@@ -18330,6 +18355,39 @@ final readonly class ApiClient
         }
 
         return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one section a plugin describes of its page.
+     *
+     * `GET /api/v1/plugins/{pluginId}/sections/{sectionKey}`, permission system.plugin.view.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string  $sectionKey  The key of a section of the plugin's page.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPluginSection(string $pluginId, string $sectionKey, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PluginSection|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/plugins/{pluginId}/sections/{sectionKey}', ['{pluginId}' => rawurlencode((string) $pluginId), '{sectionKey}' => rawurlencode((string) $sectionKey)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PluginSection::fromArray(Decode::asObject($response->object()));
     }
 
     /**

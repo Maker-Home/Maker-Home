@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Integrations;
 
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\Capability;
 use App\Http\Resources\Plugins\PluginSection;
@@ -36,9 +36,9 @@ interface PluginPageSource
     /**
      * Its lines about a plugin, in the order to show them.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
-    public function listDetails(InstalledPlugin $plugin): array;
+    public function listFacts(InstalledPlugin $plugin): array;
 
     /** The capability's own section of the plugin's page, for this caller; null for a capability that has none. */
     public function getSection(InstalledPlugin $plugin, Caller $caller): ?PluginSection;

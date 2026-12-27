@@ -1535,6 +1535,9 @@ enum Permission: string
     /** Turn a plugin on. */
     case SystemPluginEnable = 'system.plugin.enable';
 
+    /** Use a plugin's actions. */
+    case SystemPluginInvoke = 'system.plugin.invoke';
+
     /** View plugins. */
     case SystemPluginView = 'system.plugin.view';
 

@@ -118,7 +118,7 @@ final readonly class PluginInterfaces
     private const string FOLLOWED = 'App\\Contracts\\';
 
     /** The most objects the interfaces reach, which the code fixes: building more throws, so the contract is never written past it. */
-    public const int MOST_OBJECTS = 120;
+    public const int MOST_OBJECTS = 140;
 
     /** The answer, built once. */
     private PluginInterfaceSpecification $specification;

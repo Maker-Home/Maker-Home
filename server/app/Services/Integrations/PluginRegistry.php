@@ -14,11 +14,19 @@ use App\Contracts\Capabilities\MessageReplyHandlers;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PluginActionCall;
+use App\Contracts\Capabilities\PluginActionDone;
+use App\Contracts\Capabilities\PluginActions;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFacts;
+use App\Contracts\Capabilities\PluginForm;
 use App\Contracts\Capabilities\PluginInterface;
+use App\Contracts\Capabilities\PluginPage;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
+use App\Contracts\Capabilities\PluginTable;
+use App\Contracts\Capabilities\PluginText;
 use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SessionPublisherInterface;
 use App\Contracts\Capabilities\SettingOptions;
@@ -422,12 +430,12 @@ final readonly class PluginRegistry
     /**
      * What a plugin says of itself for its page, in any state, guarded (INT-6): nothing from one that does
      * not declare {@see PluginOwnAbility::ReportsStatus}, that has no record yet, or that does not fit. An
-     * answer of more than {@see PluginDetail::MOST_OWN} lines, or one that holds the value of a secret
+     * answer of more than {@see PluginFact::MOST_OWN} lines, or one that holds the value of a secret
      * setting, is nonsense: a fault, and no line of it is shown.
      *
-     * @return list<PluginDetail>|Refusal A refusal with code `unavailable` for a fault.
+     * @return list<PluginFact>|Refusal A refusal with code `unavailable` for a fault.
      */
-    public function getOwnDetails(InstalledPlugin $plugin): array|Refusal
+    public function listOwnFacts(InstalledPlugin $plugin): array|Refusal
     {
         if (! $plugin->can(PluginOwnAbility::ReportsStatus) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
             return [];
@@ -443,10 +451,186 @@ final readonly class PluginRegistry
 
         return $this->guard->call(
             $plugin,
-            $plugin->manifest->actionPrefix().'.details',
-            static fn (): array => $made->details(),
-            static fn (mixed $answer): bool => is_array($answer) && self::hasAllowedDetails($answer, $secrets),
+            $plugin->manifest->actionPrefix().'.facts',
+            static fn (): array => $made->facts(),
+            static fn (mixed $answer): bool => is_array($answer) && self::hasAllowedFacts($answer, $secrets),
         );
+    }
+
+    /**
+     * The sections a plugin describes of its page (INT-6), guarded: none from one that does not declare
+     * {@see PluginOwnAbility::DescribesPage}, does not fit or is off. An answer of more than
+     * {@see PluginPage::MOST_SECTIONS} sections, of a section of another type, of two sections or two actions
+     * that share a key, of a section that takes a key of the core's own, of an action that opens a section that
+     * is not a form or a table of the page, or that holds the value of a secret setting in any of its words, is
+     * nonsense: a fault, and none of it is shown.
+     *
+     * @return list<PluginText|PluginTable|PluginForm|PluginActions|PluginFacts>|Refusal A refusal with code `unavailable` for a fault.
+     */
+    public function listPageSections(InstalledPlugin $plugin): array|Refusal
+    {
+        if (! $plugin->can(PluginOwnAbility::DescribesPage) || $plugin->state !== PluginState::InUse || $plugin->fits() instanceof Refusal) {
+            return [];
+        }
+        $made = $this->make($plugin, null, true);
+        if ($made instanceof Refusal) {
+            return $made;
+        }
+        if (! $made instanceof PluginPage) {
+            return [];
+        }
+        $secrets = $this->secretsOf($plugin);
+
+        return $this->guard->call(
+            $plugin,
+            $plugin->manifest->actionPrefix().'.sections',
+            static fn (): array => $made->sections(),
+            static fn (mixed $answer): bool => is_array($answer) && self::hasAllowedSections($answer, $secrets),
+        );
+    }
+
+    /**
+     * Hand a press of one of its actions to a plugin that describes its page, guarded (INT-6): only to one
+     * that declares {@see PluginOwnAbility::DescribesPage}, fits and is on. The caller has checked the action
+     * and its values. A plugin connected by OAuth is called under its connection lock, since an action may
+     * renew its tokens (INT-17). A refusal of the plugin's own is passed on as `actionRefused`, in its words.
+     *
+     * @return PluginActionDone|Refusal A refusal with code `actionRefused` from the plugin, `unavailable` for
+     *                                  one that is off, cannot be made, is busy renewing its connection, or
+     *                                  faulted, `interfaceVersionMismatch` for one that does not fit.
+     */
+    public function invoke(InstalledPlugin $plugin, PluginActionCall $call): PluginActionDone|Refusal
+    {
+        if (! $plugin->can(PluginOwnAbility::DescribesPage)) {
+            return new Refusal(RefusalCode::ActionRefused, 'This plugin offers no actions.', 'The plugin does not declare describesPage.');
+        }
+        $made = $this->make($plugin, null, true);
+        if ($made instanceof Refusal) {
+            return $made;
+        }
+        if (! $made instanceof PluginPage) {
+            return new Refusal(RefusalCode::InterfaceVersionMismatch, 'That plugin cannot do what was asked of it.', 'The plugin declares describesPage and its class does not implement PluginPage.');
+        }
+        $secrets = $this->secretsOf($plugin);
+        $press = fn (): PluginActionDone|Refusal => $this->guard->call(
+            $plugin,
+            $plugin->manifest->actionPrefix().'.invoke',
+            static fn (): PluginActionDone|Refusal => $made->invoke($call),
+            static fn (mixed $answer): bool => $answer instanceof PluginActionDone && self::holdsNoSecret([$answer->message], $secrets),
+        );
+        if (! $plugin->can(PluginOwnAbility::ConnectsWithOAuth) || $plugin->recordId === null) {
+            return self::passedOn($press());
+        }
+        // An action may renew the plugin's tokens, so it runs under the lock every renewal holds (INT-17).
+        $lock = PluginConnections::lockName($plugin->recordId);
+        if (! $this->locks->acquireForSession($lock, 30.0)) {
+            return new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is busy renewing its connection. Try again shortly.", 'Another call held the plugin\'s connection lock past the wait.');
+        }
+        try {
+            return self::passedOn($press());
+        } finally {
+            $this->locks->releaseForSession($lock);
+        }
+    }
+
+    /** A plugin's answer to a press as the core passes it on: a refusal of its own as `actionRefused`, in its words; the guard's as it is. */
+    private static function passedOn(PluginActionDone|Refusal $answer): PluginActionDone|Refusal
+    {
+        if (! $answer instanceof Refusal || in_array($answer->code, [RefusalCode::ActionRefused, RefusalCode::Unavailable, RefusalCode::InterfaceVersionMismatch], true)) {
+            return $answer;
+        }
+
+        return new Refusal(RefusalCode::ActionRefused, $answer->message, 'The plugin refused the action with the code '.$answer->code->value.'.');
+    }
+
+    /**
+     * Whether the sections a plugin describes are an answer its contract allows (INT-6, INT-11).
+     *
+     * @param  array<array-key, mixed>  $answer  What it answered.
+     * @param  list<string>  $secrets  The values of its secret settings that are set.
+     */
+    private static function hasAllowedSections(array $answer, array $secrets): bool
+    {
+        if (! array_is_list($answer) || count($answer) > PluginPage::MOST_SECTIONS) {
+            return false;
+        }
+        /** @var array<string, bool> $keys Each section's key, and whether an action may open it. */
+        $keys = [];
+        $opened = [];
+        $actions = [];
+        foreach ($answer as $section) {
+            if (! ($section instanceof PluginText || $section instanceof PluginTable || $section instanceof PluginForm || $section instanceof PluginActions || $section instanceof PluginFacts)) {
+                return false;
+            }
+            if (isset($keys[$section->key]) || in_array($section->key, PluginPage::CORE_KEYS, true)) {
+                return false;
+            }
+            $keys[$section->key] = $section instanceof PluginForm || $section instanceof PluginTable;
+            $pressed = match (true) {
+                $section instanceof PluginForm => [$section->action],
+                $section instanceof PluginActions => $section->actions,
+                default => [],
+            };
+            foreach ($pressed as $action) {
+                if (isset($actions[$action->key])) {
+                    return false;
+                }
+                $actions[$action->key] = true;
+                if ($action->opens !== null) {
+                    $opened[] = $action->opens;
+                }
+            }
+        }
+        foreach ($opened as $key) {
+            if (($keys[$key] ?? false) !== true) {
+                return false;
+            }
+        }
+
+        return self::holdsNoSecret(self::wordsOf($answer), $secrets);
+    }
+
+    /**
+     * Every string a value holds, through its objects' fields and its lists' keys and items, a case of an
+     * enum and a moment left out.
+     *
+     * @param  object|array<array-key, mixed>|string|int|float|bool|null  $value  A section, or any value one holds.
+     * @return list<string>
+     */
+    private static function wordsOf(object|array|string|int|float|bool|null $value): array
+    {
+        if (is_string($value)) {
+            return [$value];
+        }
+        if ($value instanceof \UnitEnum || $value instanceof \DateTimeInterface) {
+            return [];
+        }
+        $parts = is_object($value) ? get_object_vars($value) : (is_array($value) ? $value : []);
+        $words = [];
+        foreach ($parts as $key => $part) {
+            $words = [...$words, ...(is_string($key) ? [$key] : []), ...(is_object($part) || is_array($part) || is_scalar($part) || $part === null ? self::wordsOf($part) : [])];
+        }
+
+        return $words;
+    }
+
+    /**
+     * Whether no words hold the value of a secret setting.
+     *
+     * @param  list<string>  $words  The words.
+     * @param  list<string>  $secrets  The values of its secret settings that are set.
+     */
+    private static function holdsNoSecret(array $words, array $secrets): bool
+    {
+        foreach ($words as $word) {
+            foreach ($secrets as $secret) {
+                if (str_contains($word, $secret)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -574,13 +758,13 @@ final readonly class PluginRegistry
      * @param  array<array-key, mixed>  $answer  What it answered.
      * @param  list<string>  $secrets  The values of its secret settings that are set.
      */
-    private static function hasAllowedDetails(array $answer, array $secrets): bool
+    private static function hasAllowedFacts(array $answer, array $secrets): bool
     {
-        if (! array_is_list($answer) || count($answer) > PluginDetail::MOST_OWN) {
+        if (! array_is_list($answer) || count($answer) > PluginFact::MOST_OWN) {
             return false;
         }
         foreach ($answer as $fact) {
-            if (! $fact instanceof PluginDetail) {
+            if (! $fact instanceof PluginFact) {
                 return false;
             }
             foreach ($secrets as $secret) {

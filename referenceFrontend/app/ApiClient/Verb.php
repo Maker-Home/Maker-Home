@@ -104,6 +104,7 @@ enum Verb: string
     case AddPerson = 'addPerson';
     case SignAgreement = 'signAgreement';
     case Sign = 'sign';
+    case Invoke = 'invoke';
 
     /**
      * Its row's label in x-catalogues.verbs, as the catalogue gives it.
@@ -204,6 +205,7 @@ enum Verb: string
             self::AddPerson => 'Add person',
             self::SignAgreement => 'Sign agreement',
             self::Sign => 'Sign',
+            self::Invoke => 'Invoke',
         };
     }
 }

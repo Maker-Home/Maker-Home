@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Capabilities\AccessRuleVerdict;
+use App\Contracts\Capabilities\PluginActionCall;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginStore;
 use App\Contracts\Capabilities\SessionListingRequest;
@@ -45,6 +46,12 @@ final class PluginScript
 
     /** @var array<string, list<array{0: string, 1: string}>> The problems with its settings each plugin reports, by plugin: a title and a detail. */
     public array $problems = [];
+
+    /** @var array<string, \Closure(): list<object>> The sections each plugin that describes its page gives, by plugin; its own sections where none is set. */
+    public array $pageSections = [];
+
+    /** @var array<string, list<PluginActionCall>> Each press each plugin that describes its page was handed, by plugin, in order. */
+    public array $pressed = [];
 
     /** How many seconds a slow call takes. */
     public const int SLOW_SECONDS = 120;

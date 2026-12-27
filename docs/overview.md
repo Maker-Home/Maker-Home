@@ -544,12 +544,13 @@ Built: 24 of 34.
 | Signing in with a passkey: a Sign in with a passkey button first on the sign-in page, and the person types nothing | Launch | Asked | SEC-70 | ✓ |
 
 ### The integration platform
-Built: 16 of 16.
+Built: 17 of 17.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | A PHP interface per capability | Launch | Asked | INT-1 | ✓ |
 | Plugins as drop-in directories with a manifest | Launch | Asked | INT-2 | ✓ |
+| A plugin's page: its problems, settings and facts, and the sections a plugin describes as data, text, a table, a form and actions, which any frontend draws from the contract and the kit owns the look of | Launch | Asked | INT-6 | ✓ |
 | A plugin is on or off, and one that something still depends on is not switched off | Launch | Asked | INT-15 | ✓ |
 | The specification of the server's plugin interfaces, what each supports, read from the code by one public operation and shown on the Developer group's page Plugin interfaces, so that someone can write a plugin from it | Launch | Asked | INT-19 | |
 | Dependency injection | Launch | Asked | INT-3 | ✓ |

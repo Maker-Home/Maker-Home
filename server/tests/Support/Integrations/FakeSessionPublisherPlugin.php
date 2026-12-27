@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PublishedSessionListing;
@@ -144,14 +144,14 @@ final class FakeSessionPublisherPlugin implements PluginStatus, SessionPublisher
     }
 
     /**
-     * It gives one line of detail of itself, as a plugin that declares it may.
+     * It gives one fact of itself, as a plugin that declares it may.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
-        return [new PluginDetail('Type', 'A fake listing site in memory')];
+        return [new PluginFact('Type', 'A fake listing site in memory')];
     }
 
     /**

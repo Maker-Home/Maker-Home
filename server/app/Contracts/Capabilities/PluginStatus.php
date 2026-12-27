@@ -9,7 +9,7 @@ use App\Enums\Integrations\PluginOwnAbility;
 /**
  * The calls of {@see PluginOwnAbility::ReportsStatus} (INT-4, INT-6): a plugin of any
  * capability that declares it implements this beside its capability's contract, and gives a few short
- * details of itself for its page, such as which account it reads, and any problem with its settings that
+ * facts of itself for its page, such as which account it reads, and any problem with its settings that
  * stops it doing part of its work, such as a setting at its outside company that is off.
  *
  * It answers from its settings and its own store alone, and never calls its outside system, since it is
@@ -20,11 +20,11 @@ use App\Enums\Integrations\PluginOwnAbility;
 interface PluginStatus
 {
     /**
-     * The details it gives of itself, at most {@see PluginDetail::MOST_OWN} lines.
+     * The facts it gives of itself, at most {@see PluginFact::MOST_OWN} lines.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
-    public function details(): array;
+    public function facts(): array;
 
     /**
      * The problems with its settings that stop it doing part of its work now, at most

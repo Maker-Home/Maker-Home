@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginInterface;
+use App\Contracts\Capabilities\PluginPage;
 use App\Contracts\Capabilities\PluginStatus;
 
 /**
@@ -16,7 +17,7 @@ use App\Contracts\Capabilities\PluginStatus;
 enum PluginOwnAbility: string implements PluginAbility
 {
     /**
-     * It gives a few short details of itself for its page, without a call to its outside system
+     * It gives a few short facts of itself for its page, without a call to its outside system
      * ({@see PluginStatus}).
      */
     case ReportsStatus = 'reportsStatus';
@@ -34,6 +35,12 @@ enum PluginOwnAbility: string implements PluginAbility
     case ConnectsWithOAuth = 'connectsWithOAuth';
 
     /**
+     * It describes the rest of its page as data of the contract's section types, text, a table, a form,
+     * actions and facts, and does what its actions ask through the core's one operation ({@see PluginPage}).
+     */
+    case DescribesPage = 'describesPage';
+
+    /**
      * The PHP interface a plugin that declares it implements beside {@see PluginInterface}.
      *
      * @return class-string
@@ -44,6 +51,7 @@ enum PluginOwnAbility: string implements PluginAbility
             self::ReportsStatus => PluginStatus::class,
             self::AddsAccessRule => AccessRule::class,
             self::ConnectsWithOAuth => OAuthConnector::class,
+            self::DescribesPage => PluginPage::class,
         };
     }
 }

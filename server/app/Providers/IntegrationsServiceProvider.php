@@ -19,6 +19,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingGroup;
 use App\Enums\SettingType;
+use App\Http\Resources\Plugins\PluginOwnSections;
 use App\Http\Resources\Plugins\PluginResources;
 use App\Jobs\Integrations\PurgePluginFaults;
 use App\Jobs\Integrations\RenewPluginConnections;
@@ -33,6 +34,7 @@ use App\Services\Integrations\LaravelMailerFactory;
 use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\PluginAccessRules;
 use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginCellReferences;
 use App\Services\Integrations\PluginClaims;
 use App\Services\Integrations\PluginConnections;
 use App\Services\Integrations\PluginDependents;
@@ -42,6 +44,7 @@ use App\Services\Integrations\PluginGuard;
 use App\Services\Integrations\PluginIds;
 use App\Services\Integrations\PluginListing;
 use App\Services\Integrations\PluginLog;
+use App\Services\Integrations\PluginPages;
 use App\Services\Integrations\PluginPathResolver;
 use App\Services\Integrations\PluginRecordResource;
 use App\Services\Integrations\PluginRecords;
@@ -49,6 +52,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginResumption;
 use App\Services\Integrations\PluginSearchSource;
 use App\Services\Integrations\PluginSecrets;
+use App\Services\Integrations\PluginSectionPathResolver;
 use App\Services\Integrations\PluginSettingValues;
 use App\Services\Integrations\PluginStores;
 use App\Services\Integrations\PluginsWaiting;
@@ -57,6 +61,7 @@ use App\Services\Integrations\SettingUrlCheck;
 use App\Services\Integrations\UnfitPluginReports;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
+use App\Support\Contract\PathParameterSchemas;
 use App\Support\Database\DatabaseCopies;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\IncomingWebhookUrls;
@@ -206,6 +211,9 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(PluginIds::class);
         $this->app->singleton(PluginLog::class);
         $this->app->singleton(PluginPathResolver::class);
+        $this->app->singleton(PluginSectionPathResolver::class);
+        $this->app->singleton(PluginPages::class);
+        $this->app->singleton(PluginCellReferences::class);
         $this->app->singleton(PluginRecords::class);
         $this->app->singleton(PluginSearchSource::class);
         $this->app->singleton(PluginSecrets::class);
@@ -219,6 +227,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(SettingUrlCheck::class);
         $this->app->singleton(UnfitPluginReports::class);
         $this->app->singleton(PluginResources::class);
+        $this->app->singleton(PluginOwnSections::class);
         $this->app->singleton(PluginListing::class);
         $this->app->singleton(PluginRecordResource::class);
     }
@@ -256,6 +265,8 @@ final class IntegrationsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('pluginId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
+        $paths->register('sectionKey', fn (): PathRecordResolver => $this->app->make(PluginSectionPathResolver::class));
+        $this->app->make(PathParameterSchemas::class)->declare('sectionKey', 'The key of a section of the plugin\'s page.', pattern: PluginSectionPathResolver::KEY_PATTERN, maxLength: PluginSectionPathResolver::KEY_MAX_LENGTH);
         $paths->registerResource(PluginRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(PluginRecordResource::class));
         // Added once every part has booted, so the settings' own store stays first in the list.
         $this->app->booted(function (): void {

@@ -166,6 +166,7 @@ return [
     'App\\Http\\Resources\\Plugins\\PluginFault' => null,
     'App\\Http\\Resources\\Plugins\\PluginFaultList' => null,
     'App\\Http\\Resources\\Plugins\\PluginList' => null,
+    'App\\Http\\Resources\\Plugins\\PluginSection' => null,
     'App\\Http\\Resources\\Plugins\\PluginSettingChoice' => null,
     'App\\Http\\Resources\\Pricing\\DiscountCode' => null,
     'App\\Http\\Resources\\Pricing\\DiscountCodeClaim' => null,

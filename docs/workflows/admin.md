@@ -105,7 +105,7 @@ The hand-over, in which the admin passes their device to the person, is a future
 **Needs:** PAY-32, PAY-35, PAY-26, QUE-3.
 
 ### W-66 Adding a plugin
-1. A volunteer developer writes the plugin against the interface, starting from the fake, until the conformance suite passes. Its manifest states the least authority its key needs at the outside system, and where the outside system gives no narrower key it says that in plain words (INT-6). A plugin tried against no real account lists what is still to confirm.
+1. A volunteer developer writes the plugin against the interface, starting from the fake, until the conformance suite passes, and may describe its page, sections and actions, as data (INT-6). Its manifest states the least authority its key needs at the outside system, and where the outside system gives no narrower key it says that in plain words (INT-6). A plugin tried against no real account lists what is still to confirm.
 2. A system admin installs it and enters its settings and secrets, with a reauthentication (W-108). The set-up screen says what authority the key should have (INT-6).
 3. They run its test and enable it. Nothing in the core changed (INT-1).
 4. A change to a plugin's keys is told to the board's role afterwards (INT-12).

@@ -23,6 +23,12 @@ final readonly class References
     public const string INTEGRATION_KEY = 'integrationKey';
 
     /**
+     * The type of record a reference of a plugin's table mentions where it is not a person: the one the
+     * field `recordType` beside it names (INT-6), so one field mentions any of several types.
+     */
+    public const string RECORD_TYPE = 'recordType';
+
+    /**
      * @param  string  $type  The type of record mentioned, as the contract names it: `person`, `area`, `program`.
      */
     public function __construct(public string $type) {}

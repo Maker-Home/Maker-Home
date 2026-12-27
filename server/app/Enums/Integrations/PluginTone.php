@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * How a line about a plugin reads (INT-6): a line with no tone is plain.
+ * How a fact about a plugin, or a cell of its page, reads (INT-6): one with no tone is plain.
  */
-enum DetailTone: string
+enum PluginTone: string
 {
     /** All is as it should be. */
     case Good = 'good';

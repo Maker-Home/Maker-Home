@@ -13,6 +13,7 @@ use App\ApiClient\ImportRunType;
 use App\ApiClient\MessageDestination;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultList;
+use App\ApiClient\PluginSection;
 use App\ApiClient\PluginSetting;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaskListKey;
@@ -66,7 +67,10 @@ use Illuminate\Http\Response;
  * the notices, what it is and the form in place, from the plugin as it stands with its new version tag,
  * the page asking first where the form holds changes not saved; Test redraws the head, with a new key, and
  * its recent problems. A form that holds a key's field is sent as a page by the script, whatever it names.
- * Start a dry run goes on to the run's page, a page of its own.
+ * Start a dry run goes on to the run's page, a page of its own. The sections the plugin describes follow
+ * its facts, each drawn by its type, a section an action opens only where it opens it, and a table a page
+ * at a time, its later page read beside the plugin; a press of one of its actions redraws the head and
+ * those sections.
  */
 final readonly class ShowPlugin
 {
@@ -84,6 +88,15 @@ final readonly class ShowPlugin
 
     /** The parts Test the connection redraws: the head, with the test's new key, and the recent problems, which a failed test may add to. */
     public const string TEST = 'pluginHead faultsList';
+
+    /** The parts a press of one of the plugin's own actions redraws: the head, the notice that it is not used here, and the sections the plugin describes. */
+    public const string SECTIONS = 'pluginHead pluginUnfit pluginSections';
+
+    /** The query field that names the table of the plugin's own a page of rows is asked of. */
+    public const string SECTION = 'section';
+
+    /** The query field that carries that table's cursor. */
+    public const string SECTION_CURSOR = 'sectionCursor';
 
     /** What Back says where the page was not opened from the list. */
     public const string BACK_TO = 'Plugins';
@@ -129,7 +142,12 @@ final readonly class ShowPlugin
             return $opened;
         }
         $this->permissions->token();
-        $plugin = $this->pool->readPlugin($pluginId)->answer();
+        $askedPlugin = $this->pool->readPlugin($pluginId);
+        $pagedKey = FormInput::query($request, self::SECTION);
+        $pagedCursor = FormInput::query($request, self::SECTION_CURSOR);
+        // A later page of one of the plugin's own tables is read beside the plugin, in the same round.
+        $askedSection = $pagedKey !== null && $pagedCursor !== null && preg_match('/^[a-z][A-Za-z0-9]{0,39}$/', $pagedKey) === 1 ? $this->pool->readPluginSection($pluginId, $pagedKey, $pagedCursor) : null;
+        $plugin = $askedPlugin->answer();
         if (! $plugin instanceof Plugin) {
             return $this->responses->unreadable($plugin, 'readPlugin', 'Plugin');
         }
@@ -147,6 +165,7 @@ final readonly class ShowPlugin
         $askedBalances = $accounting && $this->permissions->mayCall('listAccountingBalances') ? $this->pool->listAccountingBalances() : null;
         $askedTaskLists = $accounting ? $this->pool->listTaskLists(null, ShowHome::ONE_PAGE) : null;
         $faults = $askedFaults?->answer();
+        $paged = $askedSection?->answer();
         $runs = $askedRuns?->answer();
         $balances = $askedBalances?->answer();
         $taskLists = $askedTaskLists?->answer();
@@ -163,7 +182,11 @@ final readonly class ShowPlugin
             'kept' => $kept,
             'types' => PluginPage::types($plugin),
             'problems' => PluginPage::problems($plugin),
-            'facts' => PluginPage::getDetails($plugin),
+            'facts' => PluginPage::facts($plugin),
+            'own' => self::own($plugin, $paged instanceof PluginSection ? $paged : null),
+            'opened' => PluginPage::opened($plugin),
+            'actionKeys' => $this->actionKeys($request, $plugin),
+            'actionDone' => $this->feedback->kept(InvokePluginAction::DONE)['message'] ?? null,
             'importRuns' => $importRuns,
             'destinations' => $this->destinations($plugin),
             'runs' => $runs instanceof ImportRunList ? $runs->items : [],
@@ -243,6 +266,38 @@ final readonly class ShowPlugin
         return $listed instanceof Refusal
             ? ['shown' => true, 'rows' => [], 'more' => false, 'refused' => $this->refusals->forPerson($listed, 'listDestinations')]
             : ['shown' => true, 'rows' => $listed['items'], 'more' => $listed['more'], 'refused' => null];
+    }
+
+    /**
+     * The sections the plugin describes, the table asked a later page of drawn at that page.
+     *
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     * @param  ?PluginSection  $paged  The later page of one table, as readPluginSection answered it; null where none was asked or it was refused, when the table is drawn at its first page.
+     * @return list<PluginSection>
+     */
+    private static function own(Plugin $plugin, ?PluginSection $paged): array
+    {
+        return array_map(static fn (PluginSection $section): PluginSection => $paged !== null && $paged->key === $section->key && $paged->table !== null ? $paged : $section, PluginPage::own($plugin));
+    }
+
+    /**
+     * The idempotency key each of the plugin's actions sends, by its key: one of its own, so two presses of two
+     * actions are two acts, and after a press whose outcome is not known, the one that was sent.
+     *
+     * @param  Request  $request  The request for the page.
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     * @return array<string, string>
+     */
+    private function actionKeys(Request $request, Plugin $plugin): array
+    {
+        $keys = [];
+        foreach (PluginPage::own($plugin) as $section) {
+            foreach ([...($section->actions->actions ?? []), ...($section->form === null ? [] : [$section->form->action])] as $action) {
+                $keys[$action->key] = $this->keys->forForm($request, InvokePluginAction::form($action->key));
+            }
+        }
+
+        return $keys;
     }
 
     /**

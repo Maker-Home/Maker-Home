@@ -18,7 +18,7 @@ final readonly class Plugin
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The name in its manifest.
      * @param  Capability|string|null  $capability  The capability it implements; null for a plugin that brings only a check it adds to access (addsAccessRule among its abilities), and for one whose folder is gone.
-     * @param  list<PluginSection>  $sections  The sections of its page the caller may be shown, in order: `problems` where the plugin reports one, then `settings`, then `facts`, then its capability's own. The list of plugins gives no `problems` and no `facts`, which only a plugin's own read gives.
+     * @param  list<PluginSection>  $sections  The sections of its page the caller may be shown, in order: `problems` where the plugin reports one, then `settings`, then `facts`, then the sections the plugin describes, then its capability's own. The list of plugins gives no `problems`, no `facts` and none of the plugin's own, which only a plugin's own read gives.
      * @param  bool  $filesMissing  Whether its files are missing: it is on, but its folder is gone or its manifest does not read, so it is known by its record alone and has no section. It can only be disabled, and leaves the list once it is.
      */
     public function __construct(

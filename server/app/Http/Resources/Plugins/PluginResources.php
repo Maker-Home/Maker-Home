@@ -13,6 +13,7 @@ use App\Http\Resources\Messages\DestinationsSection;
 use App\Services\Integrations\ChoiceMapEntryLists;
 use App\Services\Integrations\PluginConnections;
 use App\Services\Integrations\PluginFaults;
+use App\Services\Integrations\PluginPages;
 use App\Services\Integrations\PluginPageSources;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginSettingValues;
@@ -28,8 +29,9 @@ use App\Support\Refusal;
  *
  * The problems with its settings the plugin reports, first, the settings section, the lines the plugin says
  * of itself, and a message transport's section of the destinations a post may go to are shown to a caller
- * who may view plugins; what the part that owns its capability adds ({@see PluginPageSources}) is shown to
- * a caller who holds that part's permission. A plugin of which the caller may be shown no section has no
+ * who may view plugins' settings; what the part that owns its capability adds ({@see PluginPageSources}) is
+ * shown to a caller who holds that part's permission; each section a plugin describes, after the facts, to
+ * a caller who holds the permission it names. A plugin of which the caller may be shown no section has no
  * page for that caller, and is left out of a list. The operation's own permission has let the caller reach
  * the plugin, or every plugin for a list; each section's permission is one no relationship gives, so
  * whether the caller holds it is asked once, as an operation's is. A list gives no lines, which would make
@@ -46,6 +48,8 @@ final readonly class PluginResources
      * @param  Authorizer  $permissions  Which sections the caller may be shown.
      * @param  ChoiceMapEntryLists  $entryLists  The core's lists a map of picks is keyed by (INT-17).
      * @param  PluginConnections  $connections  Whether a plugin connected by OAuth holds its tokens (INT-17).
+     * @param  PluginPages  $pages  The sections a plugin describes that the caller may be shown.
+     * @param  PluginOwnSections  $ownSections  Those sections as the contract gives them.
      */
     public function __construct(
         private PluginSettingValues $settings,
@@ -56,6 +60,8 @@ final readonly class PluginResources
         private Authorizer $permissions,
         private ChoiceMapEntryLists $entryLists,
         private PluginConnections $connections,
+        private PluginPages $pages,
+        private PluginOwnSections $ownSections,
     ) {}
 
     /**
@@ -70,7 +76,9 @@ final readonly class PluginResources
         $source = $this->sources->sourceOf($plugin->manifest->capability);
         $seesSettings = $this->permissions->checkOperation($caller, Permission::SystemPluginSettingView) === true;
         $seesSource = $source !== null && $this->permissions->checkOperation($caller, ...$source->permissions()) === true;
-        if (! $seesSettings && ! $seesSource) {
+        $own = $this->pages->listShown($plugin, $caller);
+        $own = $own instanceof Refusal ? [] : $own;
+        if (! $seesSettings && ! $seesSource && $own === []) {
             return null;
         }
         $sections = [];
@@ -81,14 +89,15 @@ final readonly class PluginResources
             }
             $sections[] = $this->settingsSection($plugin, $this->faults->recentCounts());
         }
-        $facts = $seesSource ? $source->listDetails($plugin) : [];
+        $facts = $seesSource ? $source->listFacts($plugin) : [];
         if ($seesSettings) {
-            $own = $this->registry->getOwnDetails($plugin);
-            $facts = [...$facts, ...($own instanceof Refusal ? [] : $own)];
+            $said = $this->registry->listOwnFacts($plugin);
+            $facts = [...$facts, ...($said instanceof Refusal ? [] : $said)];
         }
         if ($facts !== []) {
-            $sections[] = PluginSection::ofFacts(new PluginDetails(array_map(PluginDetailLine::of(...), $facts)));
+            $sections[] = PluginSection::ofFacts(new PluginFacts(array_map(PluginFact::of(...), $facts)));
         }
+        $sections = [...$sections, ...$this->ownSections->list($own, $plugin, $caller)];
         if ($seesSettings && self::listsDestinations($plugin)) {
             $sections[] = PluginSection::ofDestinations(new DestinationsSection($plugin->id));
         }
@@ -104,6 +113,9 @@ final readonly class PluginResources
      * The plugins of which the caller may be shown something, each as the caller may be shown it in a
      * list, in the order given. With `$settingsOnly`, only those whose settings the caller may see, as a
      * list filtered by a plugin's state is, since the state is a part of the settings.
+     *
+     * A plugin of which the caller is shown only sections the plugin describes is listed with none, as its
+     * read gives it a page; those sections are asked only where neither the settings nor the part are shown.
      *
      * A plugin whose files are missing is given only to a caller who may see plugins' settings, since its
      * state is all it has: its id and its recorded name, marked, with no section.
@@ -135,7 +147,7 @@ final readonly class PluginResources
                 $held[$key] ??= $this->permissions->checkOperation($caller, ...$source->permissions()) === true;
                 $seesSource = $held[$key];
             }
-            if (! $seesSettings && ($settingsOnly || ! $seesSource)) {
+            if (! $seesSettings && ($settingsOnly || (! $seesSource && ! $this->showsOwn($plugin, $caller)))) {
                 continue;
             }
             $sections = $seesSettings ? [$this->settingsSection($plugin, $counts)] : [];
@@ -147,6 +159,17 @@ final readonly class PluginResources
         }
 
         return $answers;
+    }
+
+    /**
+     * Whether the caller may be shown any section the plugin describes of its page, which gives the caller its
+     * page as {@see self::one()} does; the list carries none of them.
+     */
+    private function showsOwn(InstalledPlugin $plugin, Caller $caller): bool
+    {
+        $own = $this->pages->listShown($plugin, $caller);
+
+        return ! $own instanceof Refusal && $own !== [];
     }
 
     /** A plugin as an admin just changed it, for a caller {@see self::one()} shows nothing: its settings section alone, which is what the change touched. */

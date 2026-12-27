@@ -45,13 +45,17 @@ final class PluginAnswers
     /**
      * One section of a type, with the field of its type filled and the others null.
      *
-     * @param  string  $type  `problems`, `settings`, `facts` or `importRuns`.
+     * @param  string  $type  `problems`, `settings`, `facts`, `importRuns`, `destinations`, `text`, `table`, `form` or `actions`.
      * @param  array<string, mixed>  $fields  What the field of its type holds.
+     * @param  ?string  $key  Its key; its type's, as the core's own sections take, where null.
+     * @param  ?string  $title  Its heading; null for one the screen gives.
      * @return array<string, mixed>
      */
-    public static function section(string $type, array $fields): array
+    public static function section(string $type, array $fields, ?string $key = null, ?string $title = null): array
     {
-        return ['type' => $type, 'problems' => null, 'settings' => null, 'details' => null, 'importRuns' => null, 'destinations' => null, $type => $type === 'settings' ? self::settings($fields) : $fields];
+        $empty = ['problems' => null, 'settings' => null, 'facts' => null, 'importRuns' => null, 'destinations' => null, 'text' => null, 'table' => null, 'form' => null, 'actions' => null];
+
+        return ['etag' => '"red147ee9da43f3231e38587c112f5bf0"', 'type' => $type, 'key' => $key ?? $type, 'title' => $title, ...$empty, $type => $type === 'settings' ? self::settings($fields) : $fields];
     }
 
     /**

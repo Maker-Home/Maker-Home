@@ -27,7 +27,7 @@ final class PathResolversPartOfTest extends TestCase
         'accessCardId' => 'personId', 'authenticatorId' => 'personId', 'badgeEnrollmentId' => 'personId', 'roleGrantId' => 'personId',
         'passkeyId' => 'personId', 'paymentMethodId' => 'personId', 'personalTokenId' => 'personId', 'affiliationId' => 'personId', 'signInSessionId' => 'personId',
         'documentFileId' => 'documentId', 'documentVersionNumber' => 'documentId',
-        'programPictureId' => 'programId', 'itemPictureId' => 'itemId', 'violationFileId' => 'violationId', 'receiptId' => 'reimbursementRequestId', 'planChangeId' => 'membershipId', 'taskId' => 'taskListKey',
+        'programPictureId' => 'programId', 'itemPictureId' => 'itemId', 'violationFileId' => 'violationId', 'receiptId' => 'reimbursementRequestId', 'planChangeId' => 'membershipId', 'taskId' => 'taskListKey', 'sectionKey' => 'pluginId',
         'agreementSignatureId' => null, 'affiliationTypeId' => null, 'violationId' => null, 'violationTypeId' => null, 'announcementId' => null, 'areaId' => null, 'blockedAddressId' => null, 'broadcastId' => null,
         'certificationHoldingId' => null, 'certificationId' => null, 'chargeId' => null, 'checkoutId' => null, 'sessionRequestId' => null, 'sessionReviewId' => null, 'sessionReviewPictureId' => null,
         'clientId' => null, 'closureId' => null, 'programId' => null, 'creditPayoutOrderId' => null, 'directorySyncId' => null,
@@ -75,7 +75,7 @@ final class PathResolversPartOfTest extends TestCase
         }
 
         $this->assertSame([], $wrong);
-        $this->assertCount(17, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
+        $this->assertCount(18, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
     }
 
     public function test_a_part_reads_its_parent_before_it_and_answers_none_without_it(): void

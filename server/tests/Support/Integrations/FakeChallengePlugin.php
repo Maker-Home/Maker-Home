@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\ChallengeAnswer;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestResult;
@@ -78,14 +78,14 @@ final class FakeChallengePlugin implements ChallengeInterface, PluginStatus
     }
 
     /**
-     * It gives one line of detail of itself, as a plugin that declares it may.
+     * It gives one fact of itself, as a plugin that declares it may.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
-        return [new PluginDetail('Type', 'A fake challenge in memory')];
+        return [new PluginFact('Type', 'A fake challenge in memory')];
     }
 
     /**

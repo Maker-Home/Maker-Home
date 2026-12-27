@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Enums\Integrations\PluginOwnAbility;
@@ -16,7 +16,7 @@ use App\Enums\Integrations\PluginOwnAbility;
  * them none, and says the same each time it is asked, since it answers from its settings and its own store and asks its
  * outside system nothing. That it names no secret is the guard's to hold, which shows nothing of an answer that does.
  */
-trait DetailCases
+trait FactCases
 {
     /**
      * The plugin under test, whatever its capability.
@@ -33,11 +33,11 @@ trait DetailCases
             return;
         }
 
-        $first = $plugin->details();
-        $again = $plugin->details();
+        $first = $plugin->facts();
+        $again = $plugin->facts();
         $problems = $plugin->problems();
 
-        $this->assertLessThanOrEqual(PluginDetail::MOST_OWN, count($first));
+        $this->assertLessThanOrEqual(PluginFact::MOST_OWN, count($first));
         foreach ($first as $fact) {
             $this->assertNotSame('', trim($fact->label.$fact->value), 'Each line says something.');
         }

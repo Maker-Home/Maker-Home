@@ -14,7 +14,7 @@ use App\Contracts\Capabilities\AccountingScope;
 use App\Contracts\Capabilities\AccountingVoided;
 use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
-use App\Contracts\Capabilities\PluginDetail;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestResult;
@@ -182,12 +182,12 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
     }
 
     /**
-     * No details of itself.
+     * No facts of itself.
      *
-     * @return list<PluginDetail>
+     * @return list<PluginFact>
      */
     #[\Override]
-    public function details(): array
+    public function facts(): array
     {
         return [];
     }

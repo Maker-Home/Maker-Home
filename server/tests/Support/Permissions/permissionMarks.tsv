@@ -508,6 +508,7 @@ system.logEntry.view
 system.plugin.disable	
 system.plugin.connect	
 system.plugin.enable	
+system.plugin.invoke	
 system.plugin.view	
 system.pluginFault.view	
 system.pluginSetting.edit	

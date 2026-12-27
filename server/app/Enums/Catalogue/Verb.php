@@ -203,6 +203,8 @@ enum Verb: string
 
     case Sign = 'sign';
 
+    case Invoke = 'invoke';
+
     /**
      * The words a screen shows for the verb: its name split into words, the first capitalized, or its
      * written label where splitting the name gives the wrong words.
