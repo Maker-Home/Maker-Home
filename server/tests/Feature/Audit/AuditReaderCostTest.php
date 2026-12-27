@@ -9,6 +9,8 @@ use App\Enums\AuditEntryType;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
+use App\Services\Memberships\MembershipService;
+use App\Support\ActedBy;
 use App\Support\Api\PageRequest;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
@@ -43,7 +45,7 @@ final class AuditReaderCostTest extends TestCase
     }
 
     /**
-     * A new person holding some memberships, each with its paid period.
+     * A new person who held some memberships, each with its paid period, one of them still.
      *
      * @param  int  $memberships  How many.
      */
@@ -51,8 +53,13 @@ final class AuditReaderCostTest extends TestCase
     {
         $actors = $this->app->make(ActorContext::class);
         $holder = $actors->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
+        $service = $this->app->make(MembershipService::class);
         for ($n = 0; $n < $memberships; $n++) {
-            $actors->actingAs(FakeActorContext::person(), fn (): Membership => $this->app->make(MembershipFixture::class)->inGoodStanding(null, $holder));
+            $membership = $actors->actingAs(FakeActorContext::person(), fn (): Membership => $this->app->make(MembershipFixture::class)->inGoodStanding(null, $holder));
+            // All but the first end yesterday: a person is covered by few memberships at once, and many over time.
+            if ($n > 0) {
+                $actors->actingAs(FakeActorContext::person(), fn (): mixed => $service->end($membership, null, 'Ended.', ActedBy::person($holder)));
+            }
         }
 
         return $holder;
