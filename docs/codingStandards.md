@@ -415,9 +415,10 @@ mh lint [pint|larastan|standards|dependencies] [--fix]
 
 - **During development a change runs what it touches:** `mh lint`, the unit tests, the frontend's suites and the integration test files it touched or that script what it changed, by folder or `--filter`. Nothing wider gates a landing. `mh test rules` is for a change that adds an operation, a kit component or a permission.
 - **The whole set runs each night** (`dev/nightlyTests.sh`), and a failure it finds is the first work of the next day.
-- **A push that production will take follows a pass of the whole set but the browser tests:** `mh lint`, `mh test phpunit`, the groups `slow` and `races`, `mh test rules` and `mh test go`.
+- **A push to `master` follows a pass of the whole set but the browser tests:** `mh lint`, `mh test phpunit`, the groups `slow` and `races`, `mh test rules` and `mh test go`.
   - A pass before the work landed counts, where nothing has landed after it without one.
   - A set that has passed on the commit pushed is not run a second time.
+- **A push to any other branch needs no run first.** Its pull request runs the checks (`.github/workflows/checks.yml`), and it is merged once they pass.
 - **The rule tests are the group `rules`.** A rule test holds one rule over the whole contract or the whole code; a test of one feature is not one, though it reads the contract. One that takes more than two seconds is in `slow` as well.
 - **The integration suite runs as several runs beside each other,** each a world of its own, so no test depends on another class having run before it. How the classes are dealt out, timed and logged is the headers of `FeatureRuns.php`, `TestDealer.php` and `TestTimings.php` beside the command.
 
