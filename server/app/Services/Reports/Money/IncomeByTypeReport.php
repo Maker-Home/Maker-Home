@@ -6,6 +6,7 @@ namespace App\Services\Reports\Money;
 
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\Reports\RowPermissionReport;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -17,6 +18,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\System\SystemSettings;
 
 /**
  * Income by type and month (REP-4, REP-1): for each month of a period and each account, a type of line, a tax by
@@ -32,8 +34,12 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
 {
     /**
      * @param  LedgerPeriods  $periods  The ledger over a period.
+     * @param  SettingsReader  $settings  The organization's currency, which the totals are in.
      */
-    public function __construct(private LedgerPeriods $periods) {}
+    public function __construct(
+        private LedgerPeriods $periods,
+        private SettingsReader $settings,
+    ) {}
 
     /**
      * Its key.
@@ -184,10 +190,11 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
     }
 
     /**
-     * What was received, refunded and the net over the whole period, each currency apart.
+     * What was received, refunded and the net over the whole period, in the organization's currency; null
+     * for none. A sale read in another currency is listed with its own and added to no total.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -199,12 +206,15 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
             $amounts['net'][] = $movement->net();
         }
 
-        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+
+        return array_map(static fn (array $ofColumn): ?Money => MoneyReportWords::addedIn($ofColumn, $currency), $amounts);
     }
 
     /**
-     * A row for each month, currency and account that money moved in, in the order of the months, then
-     * the currencies, then the accounts.
+     * A row for each month, currency and account that money moved in, in the order of the months, then the
+     * currencies, then the accounts: a sale read in another currency than the organization's is a row of its
+     * own.
      *
      * @param  ReportQuery  $query  The period.
      * @param  int  $limit  The most rows a run keeps.
@@ -217,7 +227,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
         foreach ($this->periods->movements($query->from, $query->to) as $movement) {
             $month = substr($movement->day, 0, 7);
             $key = implode("\0", [$month, $movement->currency, ...MoneyReportWords::accountOrder($movement)]);
-            $groups[$key] ??= ['month' => $month, 'currency' => $movement->currency, 'account' => MoneyReportWords::account($movement), 'shownWith' => MoneyReportWords::shownWith($movement), 'received' => new Money(0, $movement->currency), 'refunded' => new Money(0, $movement->currency)];
+            $groups[$key] ??= ['month' => $month, 'account' => MoneyReportWords::account($movement), 'shownWith' => MoneyReportWords::shownWith($movement), 'received' => new Money(0, $movement->currency), 'refunded' => new Money(0, $movement->currency)];
             $groups[$key]['received'] = $groups[$key]['received']->plus($movement->amountReceived());
             $groups[$key]['refunded'] = $groups[$key]['refunded']->plus($movement->amountGivenBack());
         }

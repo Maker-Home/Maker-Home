@@ -195,10 +195,10 @@ final readonly class RecurringItemListReport implements ListReport
     }
 
     /**
-     * The total of Amount over every holding the query finds, each currency apart.
+     * The total of Amount over every holding the query finds; null for none.
      *
      * @param  ReportQuery  $query  The day, and the list's filters.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

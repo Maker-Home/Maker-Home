@@ -153,7 +153,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $this->assertCount(1, $this->definition(PayoutReconciliationReport::class)->rows($now, 10));
     }
 
-    public function test_the_totals_are_each_currencys_over_every_payout_and_a_run_writes_nothing(): void
+    public function test_the_totals_are_over_every_payout_and_a_run_writes_nothing(): void
     {
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
@@ -166,9 +166,9 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $this->rows(ReconciliationDifferencesReport::class, $plugin);
 
         $this->assertCount(2, $rows);
-        $this->assertEquals([new Money(2200, 'USD')], $totals['gross']);
-        $this->assertEquals([new Money(1800, 'USD')], $totals['onLedger']);
-        $this->assertEquals([new Money(400, 'USD')], $totals['difference']);
+        $this->assertEquals(new Money(2200, 'USD'), $totals['gross']);
+        $this->assertEquals(new Money(1800, 'USD'), $totals['onLedger']);
+        $this->assertEquals(new Money(400, 'USD'), $totals['difference']);
         $this->assertSame($counts, $this->counts(), 'Nothing is stored and nothing is written to the ledger.');
     }
 

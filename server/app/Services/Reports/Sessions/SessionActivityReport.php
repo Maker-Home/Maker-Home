@@ -258,7 +258,7 @@ final readonly class SessionActivityReport implements ReportDefinition
      * The total income over every session the query finds, in the organization's currency.
      *
      * @param  ReportQuery  $query  The period and the parameters.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -271,7 +271,7 @@ final readonly class SessionActivityReport implements ReportDefinition
             }
         }
 
-        return $total === null ? [] : [self::INCOME => [$total]];
+        return [self::INCOME => $total];
     }
 
     /**

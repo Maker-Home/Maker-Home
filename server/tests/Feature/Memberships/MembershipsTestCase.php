@@ -33,6 +33,7 @@ use App\Support\Audit\Actor;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
@@ -101,6 +102,8 @@ abstract class MembershipsTestCase extends ApiTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
+        // Every amount is in the organization's one currency, the run's, as the lines other tests leave are.
+        $values[SystemSettings::ORGANIZATION_CURRENCY] = self::RUN_CURRENCY;
         $this->settings = new StaticSettings($values);
         $this->swap(SettingsReader::class, $this->settings);
         $this->reauthentications = new ScriptedReauthentications;

@@ -89,11 +89,11 @@ final class ReportDefinitionsTest extends TestCase
     {
         $person = PublicId::fromBytes(str_repeat("\x01", 16));
         $result = new KeptReportResult(
-            [new ReportRowValues($person, ['name' => 'A', 'count' => 2, 'kept' => true, 'amount' => new Money(-250, 'EUR')]), new ReportRowValues(null, ['count' => null])],
+            [new ReportRowValues($person, ['name' => 'A', 'count' => 2, 'kept' => true, 'amount' => new Money(-250, 'USD')]), new ReportRowValues(null, ['count' => null])],
             true,
             [],
-            ['amount' => [new Money(1200, 'USD'), new Money(-250, 'EUR')]],
-            ['amount' => []],
+            ['amount' => new Money(-250, 'USD')],
+            ['amount' => null],
         );
 
         $read = KeptReportResult::fromStored(json_decode((string) json_encode($result->toStored()), true));

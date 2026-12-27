@@ -210,9 +210,9 @@ abstract class ReportsTestCase extends MembershipsTestCase
      * @param  ReportPeriodType  $period  What it is run for.
      * @param  bool  $heavy  Whether it is heavy.
      * @param  bool  $personal  Whether it holds personal data.
-     * @param  ?Closure(ReportQuery): array<string, list<Money>>  $moneyTotals  Its money totals for a
-     *                                                                          query, which give it a
-     *                                                                          money column; null for none.
+     * @param  ?Closure(ReportQuery): array<string, ?Money>  $moneyTotals  Its money totals for a
+     *                                                                     query, which give it a
+     *                                                                     money column; null for none.
      * @param  list<Permission>  $rowPermissions  The permissions its rows may ask.
      */
     protected function sample(Closure $rows, Permission $permission = Permission::MembersPersonListView, ReportPeriodType $period = ReportPeriodType::Day, bool $heavy = false, bool $personal = true, ?Closure $moneyTotals = null, array $rowPermissions = []): SampleReport

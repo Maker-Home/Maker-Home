@@ -13,7 +13,6 @@ use App\Models\Ledger\Invoice;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Recovery\RecoveryReader;
-use App\Services\Reports\Money\MoneyReportWords;
 use App\Support\Memberships\Money;
 use App\Support\Recovery\RecoveryReportCase;
 use App\Support\Reports\ReportColumn;
@@ -189,14 +188,14 @@ final readonly class RecoveryCaseListReport implements ReportDefinition
      * What every open case owed at the day's end: the amount at risk.
      *
      * @param  ReportQuery  $query  The day.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
         $owed = array_sum(array_map(static fn (RecoveryReportCase $one): int => $one->details->owedTogether(), $this->open($query)));
 
-        return ['owed' => MoneyReportWords::totals([$this->ledger->currency() => $owed])];
+        return ['owed' => new Money($owed, $this->ledger->currency())];
     }
 
     /**

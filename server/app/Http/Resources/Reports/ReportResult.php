@@ -12,7 +12,7 @@ use App\Support\Reports\ReportView;
  * A run's result as the caller may see it (REP-7, REP-9): only the rows of people the caller may be given,
  * and of nobody, each person's field shown only where the caller sees its class on them, grouped where the
  * run asked, each group with how many rows it holds; the counts added up over those rows alone, and each
- * money column's total in each currency, as its report gives it, where it is over no row the caller is not
+ * money column's total, as its report gives it, where it is over no row the caller is not
  * given; and the same totals of the period just before, where asked.
  */
 #[Example(['rowCount' => 4, 'truncated' => false])]
@@ -23,7 +23,7 @@ final readonly class ReportResult
      * @param  list<ReportRow>  $rows  The rows.
      * @param  int  $rowCount  How many rows.
      * @param  list<ReportCell>  $totals  Each column of counts that is added up, with its sum; then each
-     *                                    money column's total, one cell for each currency, where the
+     *                                    money column's total, one cell a column, where the
      *                                    caller is given every row it is over.
      * @param  ?list<ReportCell>  $previousTotals  The same over the period before; null where not asked.
      * @param  bool  $truncated  Whether the run found more rows than one run keeps, so some are not here.
@@ -61,10 +61,10 @@ final readonly class ReportResult
     }
 
     /**
-     * Totals as cells: the counts, then each money column's amounts, one for each currency.
+     * Totals as cells: the counts, then each money column's amount, one cell a column that holds one.
      *
      * @param  array<string, ?int>  $totals  The counts, by column; null for a column whose cells are all empty.
-     * @param  array<string, list<Money>>  $money  The money totals, by column.
+     * @param  array<string, ?Money>  $money  The money totals, by column.
      * @return list<ReportCell>
      */
     private static function totals(array $totals, array $money): array
@@ -73,8 +73,8 @@ final readonly class ReportResult
         foreach ($totals as $column => $sum) {
             $cells[] = new ReportCell($column, $sum);
         }
-        foreach ($money as $column => $amounts) {
-            foreach ($amounts as $amount) {
+        foreach ($money as $column => $amount) {
+            if ($amount !== null) {
                 $cells[] = new ReportCell($column, $amount->amount, $amount->currency);
             }
         }

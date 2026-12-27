@@ -27,7 +27,7 @@ use App\Support\Reports\ReportRowValues;
  * so that a run for a past day gives what was true at that day's end (REP-2), and computes each thing it
  * counts as its written definition says, the same way wherever it appears (REP-1). A report over the
  * ledger reads the ledger's reader and adds nothing up a second way: its money columns carry their
- * currency, and their totals, each currency apart, are the definition's own ({@see moneyTotals()}). The
+ * currency, and their totals are the definition's own ({@see moneyTotals()}). The
  * engine adds up only counts.
  *
  * What a run tells besides its cells is declared too, so the engine can refuse or leave it out: the class
@@ -114,13 +114,13 @@ interface ReportDefinition
     public function pastDayClass(): ?VisibilityClass;
 
     /**
-     * The totals of its totaled money columns for a query, each currency apart, by the column's key, read
-     * from the ledger's reader over every row the query finds, so a total is neither short when a run
-     * is cut nor added across currencies. Asked only where it has a totaled money column; a report with
-     * none answers an empty array.
+     * The totals of its totaled money columns for a query, one amount a column, by the column's key, read
+     * from the ledger's reader over every row the query finds, so a total is not short when a run is cut;
+     * null for a column no row holds an amount in. Asked only where it has a totaled money column; a
+     * report with none answers an empty array.
      *
      * @param  ReportQuery  $query  The days, the moment and the parameters.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     public function moneyTotals(ReportQuery $query): array;
 

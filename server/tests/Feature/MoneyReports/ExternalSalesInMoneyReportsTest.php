@@ -118,7 +118,7 @@ final class ExternalSalesInMoneyReportsTest extends PaymentReportsTestCase
             $net = $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($from, $to))['net'];
             $this->assertEquals($net, $this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($from, $to))['amount'], $from.' to '.$to);
         }
-        $this->assertEquals([new Money(5000 + 2000 - 800, 'USD')], $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $later))['net']);
+        $this->assertEquals(new Money(5000 + 2000 - 800, 'USD'), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $later))['net']);
         $byAccount = [];
         foreach ($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $later), 1000) as $row) {
             $day = $row->cells['day'];
@@ -176,8 +176,8 @@ final class ExternalSalesInMoneyReportsTest extends PaymentReportsTestCase
         $this->assertSame(['Invoices paid elsewhere' => -1000, 'Tax collected on invoices elsewhere' => -70], $this->fileByAccount($later, $later));
 
         foreach ([[$first, $first, 2000 + 5350], [$later, $later, -1070], [$first, $later, 2000 + 5350 - 1070]] as [$from, $to, $net]) {
-            $this->assertEquals([new Money($net, 'USD')], $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($from, $to))['net'], 'Income by type counts both channels, '.$from.' to '.$to);
-            $this->assertEquals([new Money($net, 'USD')], $this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($from, $to))['amount'], 'The accounting file counts both channels, '.$from.' to '.$to);
+            $this->assertEquals(new Money($net, 'USD'), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($from, $to))['net'], 'Income by type counts both channels, '.$from.' to '.$to);
+            $this->assertEquals(new Money($net, 'USD'), $this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($from, $to))['amount'], 'The accounting file counts both channels, '.$from.' to '.$to);
         }
     }
 
@@ -256,7 +256,7 @@ final class ExternalSalesInMoneyReportsTest extends PaymentReportsTestCase
         $this->assertSame([[$month, 'Fee', 2000, 0, 2000]], $this->table(IncomeByTypeReport::class, $first, $first), 'The money is the ledger\'s, counted once.');
         $this->assertSame([['No class', false, 2000, 0, null, null, null, null]], $this->table(SalesTaxReport::class, $first, $first));
         $this->assertSame([], $this->rowsOf(ExternalSalesReport::class, $first, $first));
-        $this->assertEquals([new Money(2000, 'USD')], $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $first))['net']);
+        $this->assertEquals(new Money(2000, 'USD'), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $first))['net']);
     }
 
     public function test_a_later_reading_that_gives_back_tax_alone_nets_to_nothing_in_its_month_and_every_report_agrees(): void
@@ -288,10 +288,49 @@ final class ExternalSalesInMoneyReportsTest extends PaymentReportsTestCase
         $this->assertSame([0], array_map(static fn (ReportRowValues $row): ?int => self::cents($row->cells['refunded']), $refunds), 'No more money went back.');
 
         foreach ([[$first, $first, 0], [$later, $later, 0], [$first, $later, 0]] as [$from, $to, $net]) {
-            $this->assertEquals([new Money($net, 'USD')], $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($from, $to))['net'], $from.' to '.$to);
-            $this->assertEquals([new Money($net, 'USD')], $this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($from, $to))['amount'], $from.' to '.$to);
+            $this->assertEquals(new Money($net, 'USD'), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($from, $to))['net'], $from.' to '.$to);
+            $this->assertEquals(new Money($net, 'USD'), $this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($from, $to))['amount'], $from.' to '.$to);
         }
         $this->assertSame(['Sales at a register' => 80, 'Tax collected at a register' => -80], $this->fileByAccount($later, $later));
+    }
+
+    public function test_income_by_type_lists_a_sale_read_in_another_currency_with_its_own_and_totals_the_organizations_alone(): void
+    {
+        $first = $this->startAfresh();
+        $plugin = $this->fakePlugin();
+        $this->sell($plugin, 2000, tax: 140);
+        $this->sell($plugin, 3000, currency: 'EUR');
+
+        $rows = array_map(static fn (ReportRowValues $row): array => [$row->cells['account'], $row->cells['net'] instanceof Money ? [$row->cells['net']->currency, $row->cells['net']->amount] : null], $this->rowsOf(IncomeByTypeReport::class, $first, $first));
+        $this->assertContains(['Sales at a register', ['EUR', 3000]], $rows, 'The sale read in euros is a row of its own, in its own currency.');
+        $this->assertContains(['Sales at a register', ['USD', 1860]], $rows);
+        $this->assertEquals(new Money(2000, 'USD'), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $first))['net'], 'The total is over the dollars alone.');
+    }
+
+    public function test_sales_tax_lists_a_sale_read_in_another_currency_with_its_own_and_totals_the_organizations_alone(): void
+    {
+        $first = $this->startAfresh();
+        $plugin = $this->fakePlugin();
+        $this->sell($plugin, 2000, tax: 140);
+        $this->sell($plugin, 3000, currency: 'EUR');
+
+        $sales = array_values(array_filter(array_map(static fn (ReportRowValues $row): ?array => $row->cells['sales'] instanceof Money ? [$row->cells['sales']->currency, $row->cells['sales']->amount] : null, $this->rowsOf(SalesTaxReport::class, $first, $first))));
+        $this->assertEqualsCanonicalizing([['USD', 1860], ['EUR', 3000]], $sales, 'The sale read in euros is a row of its own, in its own currency.');
+        $totals = $this->app->make(SalesTaxReport::class)->moneyTotals($this->periodQuery($first, $first));
+        $this->assertEquals([new Money(1860, 'USD'), new Money(140, 'USD')], [$totals['sales'], $totals['taxCollected']], 'The totals are over the dollars alone.');
+    }
+
+    public function test_the_accounting_file_lists_a_sale_read_in_another_currency_with_its_own_and_totals_the_organizations_alone(): void
+    {
+        $first = $this->startAfresh();
+        $plugin = $this->fakePlugin();
+        $this->sell($plugin, 2000, tax: 140);
+        $euros = $this->sell($plugin, 3000, currency: 'EUR');
+
+        $file = $this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000);
+        $ofEuros = array_values(array_filter($file, static fn (ReportRowValues $row): bool => $row->cells['providerReference'] === $euros));
+        $this->assertEquals([new Money(3000, 'EUR')], array_map(static fn (ReportRowValues $row): mixed => $row->cells['amount'], $ofEuros), 'The sale read in euros is listed in its own currency.');
+        $this->assertEquals(new Money(2000, 'USD'), $this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($first, $first))['amount'], 'The total is over the dollars alone.');
     }
 
     public function test_while_the_tables_of_the_sales_are_not_there_yet_the_money_reports_count_the_ledger_alone(): void
@@ -344,15 +383,16 @@ final class ExternalSalesInMoneyReportsTest extends PaymentReportsTestCase
      * @param  ?int  $givenBackDonation  What of the donation was given back.
      * @param  ?string  $id  The company's id for it; a new one when not given.
      * @param  ExternalSaleChannel  $channel  The channel it was taken on: the register unless given.
+     * @param  string  $currency  The currency the company read it in: the organization's unless given.
      * @return string The company's id for it.
      */
-    private function sell(InstalledPlugin $plugin, int $amount, ?int $tax = null, ?int $donation = null, ?string $address = null, ?\DateTimeImmutable $at = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?string $id = null, ExternalSaleChannel $channel = ExternalSaleChannel::Register): string
+    private function sell(InstalledPlugin $plugin, int $amount, ?int $tax = null, ?int $donation = null, ?string $address = null, ?\DateTimeImmutable $at = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?string $id = null, ExternalSaleChannel $channel = ExternalSaleChannel::Register, string $currency = 'USD'): string
     {
         $this->assertNotNull($plugin->recordId);
         $id ??= 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
-        $money = static fn (?int $cents): ?Money => $cents === null ? null : new Money($cents, 'USD');
+        $money = static fn (?int $cents): ?Money => $cents === null ? null : new Money($cents, $currency);
         $now = CarbonImmutable::now()->toDateTimeImmutable();
-        $payment = new ExternalPayment($id, null, new Money($amount, 'USD'), $money($tax), $at ?? $now, 'Front desk', $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $givenBack === null ? null : $now, $channel);
+        $payment = new ExternalPayment($id, null, new Money($amount, $currency), $money($tax), $at ?? $now, 'Front desk', $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $givenBack === null ? null : $now, $channel);
         $this->assertNotSame([], $this->app->make(ExternalSales::class)->record($plugin->recordId, $payment), 'The reading writes it.');
 
         return $id;

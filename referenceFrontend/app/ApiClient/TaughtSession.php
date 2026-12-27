@@ -21,9 +21,9 @@ final readonly class TaughtSession
      * @param  \DateTimeImmutable  $scheduledEndsAt  When it was scheduled to end.
      * @param  \DateTimeImmutable|null  $startedAt  When this instructor really started it, for a session paid by the hours taught; null for not recorded, and for any other session. Another instructor's times are never given.
      * @param  \DateTimeImmutable|null  $stoppedAt  When this instructor really stopped it, for a session paid by the hours taught; null for not recorded, and for any other session.
-     * @param  list<Money>  $earned  All of this instructor's lines for it, added up for each currency. Derived.
-     * @param  list<Money>  $approved  Those of the lines the treasurer approved, paid ones among them, added up for each currency. Derived.
-     * @param  list<Money>  $paid  Those of the lines on a payment that stands, added up for each currency. Derived.
+     * @param  Money|null  $earned  All of this instructor's lines for it, added up, or null where there is none. Derived.
+     * @param  Money|null  $approved  Those of the lines the treasurer approved, paid ones among them, added up, or null where there is none. Derived.
+     * @param  Money|null  $paid  Those of the lines on a payment that stands, added up, or null where there is none. Derived.
      */
     public function __construct(
         public string $etag,
@@ -33,9 +33,9 @@ final readonly class TaughtSession
         public \DateTimeImmutable $scheduledEndsAt,
         public ?\DateTimeImmutable $startedAt,
         public ?\DateTimeImmutable $stoppedAt,
-        public array $earned,
-        public array $approved,
-        public array $paid,
+        public ?Money $earned,
+        public ?Money $approved,
+        public ?Money $paid,
     ) {}
 
     /**
@@ -55,9 +55,9 @@ final readonly class TaughtSession
             scheduledEndsAt: Decode::asMoment(Decode::field($data, 'scheduledEndsAt')),
             startedAt: (Decode::field($data, 'startedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startedAt')),
             stoppedAt: (Decode::field($data, 'stoppedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'stoppedAt')),
-            earned: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earned'))),
-            approved: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'approved'))),
-            paid: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'paid'))),
+            earned: (Decode::field($data, 'earned')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'earned'))),
+            approved: (Decode::field($data, 'approved')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'approved'))),
+            paid: (Decode::field($data, 'paid')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'paid'))),
         );
     }
 
@@ -76,9 +76,9 @@ final readonly class TaughtSession
         $fields['scheduledEndsAt'] = Decode::moment($this->scheduledEndsAt);
         $fields['startedAt'] = $this->startedAt === null ? null : Decode::moment($this->startedAt);
         $fields['stoppedAt'] = $this->stoppedAt === null ? null : Decode::moment($this->stoppedAt);
-        $fields['earned'] = array_map(static fn (Money $item): array => $item->toArray(), $this->earned);
-        $fields['approved'] = array_map(static fn (Money $item): array => $item->toArray(), $this->approved);
-        $fields['paid'] = array_map(static fn (Money $item): array => $item->toArray(), $this->paid);
+        $fields['earned'] = $this->earned === null ? null : $this->earned->toArray();
+        $fields['approved'] = $this->approved === null ? null : $this->approved->toArray();
+        $fields['paid'] = $this->paid === null ? null : $this->paid->toArray();
 
         return $fields;
     }

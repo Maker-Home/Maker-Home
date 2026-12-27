@@ -208,7 +208,7 @@ final readonly class ViolationsReport implements WholeReport
      * It has no money column.
      *
      * @param  ReportQuery  $query  The query.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

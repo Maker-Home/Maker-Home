@@ -112,6 +112,22 @@ final class PlanOperationsTest extends MembershipsTestCase
         DB::transaction(static fn (): bool => $stored->save());
     }
 
+    public function test_a_price_in_another_currency_than_the_organizations_is_refused_when_a_plan_is_made_and_when_it_is_changed(): void
+    {
+        $plan = $this->fixture->plan();
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
+        $name = 'Other money '.$this->ids->next()->value;
+
+        $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody($name), 'price' => ['amount' => 2500, 'currency' => 'EUR']], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['price']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => 2500, 'currency' => 'EUR']], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused')->assertJsonStructure(['error' => ['fields' => ['price']]]);
+
+        $this->assertFalse($this->stored(Plan::class)->where('name', $name)->exists(), 'No plan is made.');
+        $stored = $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail();
+        $this->assertSame([$plan->price_amount, $plan->price_currency], [$stored->price_amount, $stored->price_currency], 'The plan keeps its price.');
+    }
+
     public function test_a_price_above_the_largest_amount_is_refused_when_a_plan_is_made_and_when_it_is_changed(): void
     {
         $plan = $this->fixture->plan();

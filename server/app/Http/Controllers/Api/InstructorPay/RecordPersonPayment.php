@@ -46,9 +46,8 @@ final readonly class RecordPersonPayment
      * @param  RecordPersonPaymentRequest  $request  The person, the lines and how it was paid.
      * @return PersonPaymentResource|Refusal The payment, or a refusal: `unknownReference` for a person not on file and
      *                                       naming each line not found; `earningNotPayable` naming each line that waits, is
-     *                                       another person's or is paid already; `invalidArgument` for lines in two
-     *                                       currencies; `nothingOwed` for lines that total nothing or less; `unavailable`
-     *                                       while the update that adds the payments has not run.
+     *                                       another person's or is paid already; `nothingOwed` for lines that total
+     *                                       nothing or less; `unavailable` while the update that adds the payments has not run.
      */
     public function __invoke(RecordPersonPaymentRequest $request): PersonPaymentResource|Refusal
     {

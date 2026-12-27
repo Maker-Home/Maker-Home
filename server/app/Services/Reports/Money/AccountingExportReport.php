@@ -6,6 +6,7 @@ namespace App\Services\Reports\Money;
 
 use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\RowPermissionReport;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -32,6 +33,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\System\SystemSettings;
 
 /**
  * The accounting file (PAY-15, PAY-69, REP-1): one row for each amount of a payment, a refund, a payout of credit
@@ -54,10 +56,12 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     /**
      * @param  LedgerPeriods  $periods  The ledger over a period.
      * @param  PayerLegalNames  $legalNames  The payer's legal name each invoice and payment keeps.
+     * @param  SettingsReader  $settings  The organization's currency, which the totals are in.
      */
     public function __construct(
         private LedgerPeriods $periods,
         private PayerLegalNames $legalNames,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -215,15 +219,17 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     }
 
     /**
-     * What every row adds up to, each currency apart: the period's payments less its refunds and payouts of credit.
+     * What every row adds up to: the period's payments less its refunds and payouts of credit, in the
+     * organization's currency; null for none. A sale read in another currency is listed with its own and added
+     * to no total.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        return ['amount' => MoneyReportWords::added(array_map(static fn (LedgerMovement $movement): Money => $movement->net(), $this->periods->movements($query->from, $query->to)))];
+        return ['amount' => MoneyReportWords::addedIn(array_map(static fn (LedgerMovement $movement): Money => $movement->net(), $this->periods->movements($query->from, $query->to)), $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY))];
     }
 
     /**

@@ -14,7 +14,6 @@ use App\Models\InstructorPay\PersonPaymentVoid;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -50,7 +49,7 @@ final readonly class PersonPayments
     /**
      * Record a person payment against some of their approved lines; those lines are then paid. Each line
      * must be the person's, approved, and on no payment that stands, and no reimbursement line voided or
-     * that voids one (PAY-77), since the two net to nothing. The lines are in one currency, and their total
+     * that voids one (PAY-77), since the two net to nothing. Their total
      * is above nothing: a line below nothing, a correction after a payment, is netted against the others.
      *
      * @param  Person  $instructor  Whom it was paid to.
@@ -63,8 +62,8 @@ final readonly class PersonPayments
      * @return PersonPayment|Refusal A refusal: `unavailable` while the tables are not there;
      *                               `unknownReference` naming each id that names no line;
      *                               `earningNotPayable` naming each line that waits, is another
-     *                               person's or is paid already; `invalidArgument` for lines in two
-     *                               currencies; `nothingOwed` where the lines total nothing or less.
+     *                               person's or is paid already; `nothingOwed` where the lines total
+     *                               nothing or less.
      */
     public function record(Person $instructor, array $earningIds, LedgerExternalMethod $method, ?string $reference, string $paidOn, ?string $note, ActedBy $by): PersonPayment|Refusal
     {
@@ -107,10 +106,6 @@ final readonly class PersonPayments
             }
             if ($notPayable !== []) {
                 return new Refusal(RefusalCode::EarningNotPayable, self::NOT_PAYABLE, 'A line of earningIds is not approved, is not the person\'s, or is on a payment that is not voided.', $notPayable);
-            }
-            $currencies = array_values(array_unique(array_map(static fn (PersonEarning $line): string => $line->currency, $lines)));
-            if (count($currencies) > 1) {
-                return StandardRefusals::invalidArgument(['earningIds' => 'A payment covers lines of one currency.']);
             }
             if (array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $lines)) <= 0) {
                 return new Refusal(RefusalCode::NothingOwed, 'These lines total nothing, so there is nothing to pay.', 'The lines named total nothing or less.');

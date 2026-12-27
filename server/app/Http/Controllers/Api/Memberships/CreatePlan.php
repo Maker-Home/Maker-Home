@@ -31,7 +31,8 @@ final readonly class CreatePlan
      * Make it.
      *
      * @param  CreatePlanRequest  $request  The plan's facts.
-     * @return Plan|Refusal A refusal with code `invalidArgument` naming `price` for a price below nothing, the
+     * @return Plan|Refusal A refusal with code `currencyRefused` naming `price` for a price in another currency
+     *                      than the organization's; or `invalidArgument` naming `price` for a price below nothing, the
      *                      period's field at fault under `hours`, or `areaIds` for more than twenty-five areas
      *                      or one given twice; or `unknownReference` naming `areaIds.<its place>` for an id
      *                      that is no area or a retired one, or naming `firstTermStartsAfterProgramId` for an id

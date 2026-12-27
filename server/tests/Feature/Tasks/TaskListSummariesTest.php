@@ -18,6 +18,7 @@ use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskListPosting;
@@ -106,6 +107,8 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
+        // Every amount is in the organization's one currency, the run's, as the lines other tests leave are.
+        $values[SystemSettings::ORGANIZATION_CURRENCY] = self::RUN_CURRENCY;
         $this->swap(SettingsReader::class, new StaticSettings($values));
         $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org');
         $said = new class implements TaskListSummary
@@ -317,6 +320,8 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
+        // Every amount is in the organization's one currency, the run's, as the lines other tests leave are.
+        $values[SystemSettings::ORGANIZATION_CURRENCY] = self::RUN_CURRENCY;
         $this->swap(SettingsReader::class, new StaticSettings([...$values, TaskSettingNames::POSTS_PER_RUN => 2]));
         $transport = $this->transport();
         $destination = 'placeholderChannel'.$this->ids->next()->value;
@@ -354,6 +359,8 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
+        // Every amount is in the organization's one currency, the run's, as the lines other tests leave are.
+        $values[SystemSettings::ORGANIZATION_CURRENCY] = self::RUN_CURRENCY;
         $this->swap(SettingsReader::class, new StaticSettings($values));
         $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org/');
         $transport = $this->transport();

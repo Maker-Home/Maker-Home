@@ -27,7 +27,7 @@ final readonly class ReportColumn
      *                                        that shows nothing of a person.
      * @param  bool  $totaled  Whether it is totaled: a column of whole numbers is added up by the engine,
      *                         over the rows and over each group; a column of money is totaled by its
-     *                         report, each currency apart ({@see ReportDefinition::moneyTotals()}).
+     *                         report ({@see ReportDefinition::moneyTotals()}).
      * @param  ?Permission  $shownWith  The permission a reader holds for every record to be given its
      *                                  cells, as a list asks it before it shows the field; null for none.
      *

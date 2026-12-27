@@ -9,18 +9,14 @@ use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\SubscriptionReportType;
-use App\Enums\Memberships\PlanTerm;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Billing\RenewalsByInvoice;
-use App\Services\Memberships\PlanService;
 use App\Services\People\SignInAddressService;
 use App\Services\Reports\Money\RenewalsExpectedReport;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Memberships\Money;
-use App\Support\Memberships\NewPlan;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
@@ -87,37 +83,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $this->assertSame(['A subscription at the payment company still pays for it', 0], [$heldRow['held'], $heldRow['listTotal']], 'A held renewal is listed with its reasons and left out of its total.');
 
         $totals = array_column((array) $response->json('result.totals'), 'value', 'column');
-        $this->assertSame(array_sum(array_column($rows, 'listTotal')), $totals['listTotal'], 'The list totals are added up by currency, a held renewal left out.');
-    }
-
-    #[Group('slow')]
-    public function test_an_item_in_another_currency_than_the_organizations_is_listed_and_left_out_of_the_total(): void
-    {
-        $today = $this->billingToday();
-        $due = MembershipTermDays::after($today, 5);
-        $payer = $this->namedPayer('Ostrander');
-        $this->renewing($payer, $due);
-        $otherPlan = $this->app->make(PlanService::class)->create(new NewPlan(
-            name: 'Sample Plan '.$this->ids->next()->value,
-            price: new Money(4000, 'EUR'),
-            term: PlanTerm::Monthly,
-            peopleCovered: 1,
-            gracePeriodSeconds: 7 * Plan::SECONDS_A_DAY,
-            needsApproval: false,
-            publicCanBuy: true,
-        ));
-        $this->assertInstanceOf(Plan::class, $otherPlan);
-        $this->paidMembership($payer, $otherPlan, MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
-        [, $as] = $this->signedIn(self::READER);
-
-        $listed = $this->upcomingRenewals(['from' => $due, 'until' => $due], $as);
-        $mine = array_values(array_filter($listed, fn (array $item): bool => $item['payer']['id'] === $this->publicIdOf($payer->id)));
-        $this->assertCount(1, $mine);
-        $this->assertCount(2, $mine[0]['things'], 'Both items are listed.');
-        $this->assertSame([2500, self::CURRENCY], [$mine[0]['listTotal']['amount'], $mine[0]['listTotal']['currency']], 'The total is the organization\'s currency alone.');
-
-        $row = $this->rowOf($this->rowsOf($this->ran(['parameters' => ['weeks' => '1']], $as)), $payer->id);
-        $this->assertSame(2500, $row['listTotal']);
+        $this->assertSame(array_sum(array_column($rows, 'listTotal')), $totals['listTotal'], 'The list totals are added up, a held renewal left out.');
     }
 
     #[Group('slow')]

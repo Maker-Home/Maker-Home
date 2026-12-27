@@ -128,13 +128,12 @@ final class RecurringItemListReportTest extends ReportsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view');
     }
 
-    public function test_amount_is_totaled_each_currency_apart(): void
+    public function test_amount_is_totaled_over_every_holding(): void
     {
         $item = $this->items->item(numbered: false);
         $yearly = $this->items->term($item, PlanTerm::Yearly);
-        $other = $yearly->price_currency === 'EUR' ? 'CAD' : 'EUR';
-        $monthly = DB::transaction(static function () use ($item, $other): ItemPrice {
-            $price = new ItemPrice(['item_id' => $item->id, 'term' => ItemPriceTerm::Monthly, 'price_amount' => 700, 'price_currency' => $other, 'offered' => true]);
+        $monthly = DB::transaction(static function () use ($item, $yearly): ItemPrice {
+            $price = new ItemPrice(['item_id' => $item->id, 'term' => ItemPriceTerm::Monthly, 'price_amount' => 700, 'price_currency' => $yearly->price_currency, 'offered' => true]);
             $price->save();
 
             return $price;
@@ -145,9 +144,7 @@ final class RecurringItemListReportTest extends ReportsTestCase
         [, $admin] = $this->signedIn(self::READS_ALL);
 
         $totals = array_values(array_filter((array) $this->runReport(['itemId' => $item->public_id], $admin)->json('result.totals'), static fn (array $total): bool => $total['column'] === 'amount'));
-        $expected = [[$yearly->price_currency, 12000], [$other, 700]];
-        usort($expected, static fn (array $a, array $b): int => strcmp($a[0], $b[0]));
-        $this->assertSame($expected, array_map(static fn (array $total): array => [$total['currency'], $total['value']], $totals));
+        $this->assertSame([[$yearly->price_currency, 12000 + 700]], array_map(static fn (array $total): array => [$total['currency'], $total['value']], $totals));
     }
 
     public function test_a_run_gives_every_holding_and_its_limit_and_one_row_past_it(): void

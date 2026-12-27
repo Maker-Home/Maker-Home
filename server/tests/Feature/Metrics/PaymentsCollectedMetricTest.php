@@ -144,7 +144,7 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         }
         $after = $periods->totalsByMonth($first, $next);
         foreach ([substr($first, 0, 7), substr($next, 0, 7)] as $month) {
-            $this->assertSame($byMonth[$month] ?? 0, ($after[$month][self::CURRENCY]['refunded'] ?? 0) - ($before[$month][self::CURRENCY]['refunded'] ?? 0), "The month {$month}.");
+            $this->assertSame($byMonth[$month] ?? 0, ($after[$month]['refunded'] ?? 0) - ($before[$month]['refunded'] ?? 0), "The month {$month}.");
         }
     }
 
@@ -185,22 +185,6 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         $this->assertSame([6000, -1000], [$this->collected($first)->value - $before[0], $this->collected($next)->value - $before[1]]);
     }
 
-    public function test_money_of_another_currency_is_left_out_and_never_added(): void
-    {
-        [$first] = $this->month();
-        $this->at($first.' 12:00:00');
-        $before = $this->collected($first)->value;
-
-        $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'CAD');
-        $other = $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [9000]));
-        $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
-        $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [500]));
-
-        $this->assertSame('CAD', $other->currency);
-        $after = $this->collected($first);
-        $this->assertSame([500, self::CURRENCY], [$after->value - $before, $after->currency]);
-    }
-
     public function test_the_value_is_the_net_income_by_type_gives_for_the_same_days(): void
     {
         [$first, $last, $next] = $this->month();
@@ -223,9 +207,9 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         $this->assertInstanceOf(Refund::class, $this->ledger()->recordExternalRefund($payment, $this->ledgerRows->money(400), $next, 'Cash handed back.', null, ActedBy::system()));
 
         foreach ([[$first, $last], [$next, $lastOfNext]] as [$from, $to]) {
-            $net = array_values(array_filter($this->app->make(IncomeByTypeReport::class)->moneyTotals(new ReportQuery($from, $to, $this->app->make(MembershipDays::class)->momentOf($to)))['net'], static fn (Money $money): bool => $money->currency === self::CURRENCY));
-            $this->assertCount(1, $net);
-            $this->assertSame($net[0]->amount, $this->collected($from)->value, "The month of {$from}.");
+            $net = $this->app->make(IncomeByTypeReport::class)->moneyTotals(new ReportQuery($from, $to, $this->app->make(MembershipDays::class)->momentOf($to)))['net'];
+            $this->assertInstanceOf(Money::class, $net);
+            $this->assertSame([self::CURRENCY, $net->amount], [$net->currency, $this->collected($from)->value], "The month of {$from}.");
         }
     }
 

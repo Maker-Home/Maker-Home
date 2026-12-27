@@ -25,7 +25,6 @@ use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 
@@ -72,25 +71,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
 
         $this->assertSame(self::sorted([[$item->name, 'USD', 6000, 0, 6000], [$once->name, 'USD', 2500, 0, 2500]]), $this->rowsOf($day, $day, [$once, $item]), 'The price before tax of each, and no row for the fee of no item.');
         $totals = $this->report()->moneyTotals($this->periodQuery($day, $day));
-        $this->assertSame(['received' => [8500], 'refunded' => [0], 'net' => [8500]], ApiTestCase::withoutTags(array_map(self::amounts(...), $totals)), 'Neither the taxes (595), the fee of no item (1000) nor the credit the payment left (700).');
-    }
-
-    public function test_each_currency_is_a_row_and_a_total_of_its_own(): void
-    {
-        $day = $this->startAfresh();
-        [$item, $holding] = $this->holding();
-        $payer = $this->people->person();
-        $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::ItemTerm, $holding->public_id, 6000, []]]));
-        $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'EUR');
-        try {
-            $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::ItemTerm, $holding->public_id, 3000, []]]));
-        } finally {
-            $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
-        }
-
-        $this->assertSame([[$item->name, 'EUR', 3000, 0, 3000], [$item->name, 'USD', 6000, 0, 6000]], $this->rowsOf($day, $day, [$item]));
-        $net = array_map(static fn (Money $money): array => [$money->currency, $money->amount], $this->report()->moneyTotals($this->periodQuery($day, $day))['net']);
-        $this->assertSame([['EUR', 3000], ['USD', 6000]], $net);
+        $this->assertSame(['received' => 8500, 'refunded' => 0, 'net' => 8500], ApiTestCase::withoutTags(array_map(self::amount(...), $totals)), 'Neither the taxes (595), the fee of no item (1000) nor the credit the payment left (700).');
     }
 
     public function test_the_net_is_what_income_by_type_counts_of_the_lines_of_items(): void
@@ -123,7 +104,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         }
         // Of the refund's 1070, 1000 is of the term's price and 70 of its tax.
         $this->assertSame(6000 - 1000 + 2500 + 1200, $byType - 800 - 1000, 'Income by type counts the donation and the fee of no item too, and the item paid once as a fee.');
-        $this->assertSame([6000 - 1000 + 2500 + 1200], self::amounts($this->report()->moneyTotals($this->periodQuery($first, $last))['net']));
+        $this->assertSame(6000 - 1000 + 2500 + 1200, self::amount($this->report()->moneyTotals($this->periodQuery($first, $last))['net']));
     }
 
     public function test_it_is_refused_without_the_permission_that_lists_the_payments_and_given_with_it(): void
@@ -290,14 +271,17 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
     }
 
     /**
-     * The amounts of a list of totals in the tests' currency.
+     * The amount of a total, which is in the tests' currency; null for none.
      *
-     * @param  list<Money>  $totals  The totals.
-     * @return list<int>
+     * @param  ?Money  $total  The total.
      */
-    private static function amounts(array $totals): array
+    private static function amount(?Money $total): ?int
     {
-        return array_values(array_map(static fn (Money $money): int => $money->amount, array_filter($totals, static fn (Money $money): bool => $money->currency === self::CURRENCY)));
+        if ($total !== null) {
+            self::assertSame(self::CURRENCY, $total->currency);
+        }
+
+        return $total?->amount;
     }
 
     /**

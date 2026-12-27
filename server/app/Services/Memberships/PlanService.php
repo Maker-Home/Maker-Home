@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\People\HouseholdRepository;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipStatus;
 use App\Http\Middleware\ResolveInputIds;
@@ -27,6 +28,7 @@ use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChange;
 use App\Support\Memberships\PlanRefused;
 use App\Support\Refusal;
+use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,6 +64,7 @@ final readonly class PlanService
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      * @param  PlanAccessLimits  $limits  Writes the areas a plan grants and its hours.
      * @param  Dispatcher  $jobs  Pushes the start of the first terms that waited for a program the plan has cleared.
+     * @param  SettingsReader  $settings  The organization's currency, which every price is in.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -72,19 +75,21 @@ final readonly class PlanService
         private MembershipPlans $plans,
         private PlanAccessLimits $limits,
         private Dispatcher $jobs,
+        private SettingsReader $settings,
     ) {}
 
     /**
      * Make a plan, its grace applying from today, with the areas it grants and its hours. The caller has its
      * actor set.
      *
-     * @return Plan|Refusal A refusal with code `invalidArgument` naming `price` for a price below nothing, or as
-     *                      {@see PlanAccessLimits::areasRefused()} and {@see PlanAccessLimits::writeAreas()}
+     * @return Plan|Refusal A refusal with code `invalidArgument` naming `price` for a price below nothing,
+     *                      `currencyRefused` naming `price` for a price in another currency than the
+     *                      organization's, or as {@see PlanAccessLimits::areasRefused()} and {@see PlanAccessLimits::writeAreas()}
      *                      give one; no plan is made.
      */
     public function create(NewPlan $plan): Plan|Refusal
     {
-        $refusal = self::priceRefusal($plan->price) ?? $this->limits->areasRefused($plan->areaIds);
+        $refusal = $this->priceRefusal($plan->price) ?? $this->limits->areasRefused($plan->areaIds);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -120,13 +125,14 @@ final readonly class PlanService
      *
      * @param  Plan  $plan  The plan; it is given the stored values after the change.
      * @return Plan|Refusal A refusal: `invalidArgument` naming `price` for a price below nothing,
-     *                      `stillDependedOn` naming `peopleCovered` for fewer people than a household a
+     *                      `currencyRefused` naming `price` for a price in another currency than the
+     *                      organization's, `stillDependedOn` naming `peopleCovered` for fewer people than a household a
      *                      membership on it covers, or as {@see PlanAccessLimits::areasRefused()} and
      *                      {@see PlanAccessLimits::writeAreas()} give one; nothing is changed.
      */
     public function change(Plan $plan, PlanChange $change): Plan|Refusal
     {
-        $refusal = ($change->price === null ? null : self::priceRefusal($change->price))
+        $refusal = ($change->price === null ? null : $this->priceRefusal($change->price))
             ?? ($change->areaIds === null ? null : $this->limits->areasRefused($change->areaIds));
         if ($refusal !== null) {
             return $refusal;
@@ -335,10 +341,17 @@ final readonly class PlanService
     }
 
     /**
-     * The refusal of a price below nothing, if it is one.
+     * The refusal of a price below nothing, or in another currency than the organization's, if it is one.
+     *
+     * @param  Money  $price  The price sent.
      */
-    private static function priceRefusal(Money $price): ?Refusal
+    private function priceRefusal(Money $price): ?Refusal
     {
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        if ($price->currency !== $currency) {
+            return new Refusal(RefusalCode::CurrencyRefused, "Prices here are in {$currency}.", "price is in {$price->currency}; the organization charges in {$currency}.", ['price' => "Prices here are in {$currency}."]);
+        }
+
         return $price->amount < 0 ? StandardRefusals::invalidArgument(['price' => 'A price is zero or more.']) : null;
     }
 }

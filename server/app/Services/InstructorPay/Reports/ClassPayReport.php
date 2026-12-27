@@ -32,7 +32,7 @@ use App\Support\Reports\ReportRowValues;
  */
 final readonly class ClassPayReport implements WholeReport
 {
-    /** The money columns, each totaled by currency. */
+    /** The money columns, each totaled. */
     private const array TOTALED = ['tookIn', 'earned', 'reimbursed', 'left'];
 
     /**
@@ -82,7 +82,7 @@ final readonly class ClassPayReport implements WholeReport
         return [
             ...InstructorPayReportWords::numbers(),
             new ReportNumber('Took in', 'What the class\'s seats and materials fees were paid less what was given back by the end of the period, before tax.'),
-            new ReportNumber('Earned', 'Every line of pay of every instructor of the class on file at the end of the period, corrections included, approved or not; reimbursements are not counted. Empty, with what was left, where a line is in another currency than the fees.'),
+            new ReportNumber('Earned', 'Every line of pay of every instructor of the class on file at the end of the period, corrections included, approved or not; reimbursements are not counted.'),
             new ReportNumber('Reimbursed', 'Every reimbursement line of every instructor of the class on file at the end of the period, approved as made, a void netting its line: what was paid back for supplies against a receipt.'),
             new ReportNumber('Left', 'What it took in less what its instructors earned and what was reimbursed to them.'),
         ];
@@ -183,10 +183,10 @@ final readonly class ClassPayReport implements WholeReport
     }
 
     /**
-     * The totals of what was taken in, earned and left over every class, each currency apart.
+     * The totals of what was taken in, earned and left over every class; null for a column of none.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -229,27 +229,24 @@ final readonly class ClassPayReport implements WholeReport
                 continue;
             }
             if ($line->type === PersonEarningType::Reimbursement) {
-                $reimbursed[$line->session_id][$line->currency] = ($reimbursed[$line->session_id][$line->currency] ?? 0) + $line->amount;
+                $reimbursed[$line->session_id] = ($reimbursed[$line->session_id] ?? 0) + $line->amount;
             } else {
-                $earned[$line->session_id][$line->currency] = ($earned[$line->session_id][$line->currency] ?? 0) + $line->amount;
+                $earned[$line->session_id] = ($earned[$line->session_id] ?? 0) + $line->amount;
             }
         }
         $names = $this->sessions->names($sessions);
         $rows = [];
         foreach ($sessions as $session) {
-            $byCurrency = $earned[$session->id] ?? [$currency => 0];
-            $backByCurrency = $reimbursed[$session->id] ?? [$currency => 0];
-            $sameCurrency = array_keys($byCurrency) === [$currency] && array_keys($backByCurrency) === [$currency];
             $took = new Money($tookIn[$session->id] ?? 0, $currency);
-            $pay = new Money($byCurrency[$currency] ?? 0, $currency);
-            $back = new Money($backByCurrency[$currency] ?? 0, $currency);
+            $pay = new Money($earned[$session->id] ?? 0, $currency);
+            $back = new Money($reimbursed[$session->id] ?? 0, $currency);
             $rows[] = new ReportRowValues(null, [
                 'class' => $names[$session->id][0],
                 'program' => $names[$session->id][1],
                 'tookIn' => $took,
-                'earned' => $sameCurrency ? $pay : null,
-                'reimbursed' => $sameCurrency ? $back : null,
-                'left' => $sameCurrency ? $took->minus($pay)->minus($back) : null,
+                'earned' => $pay,
+                'reimbursed' => $back,
+                'left' => $took->minus($pay)->minus($back),
             ]);
         }
 

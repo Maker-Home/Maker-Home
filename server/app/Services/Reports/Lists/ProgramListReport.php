@@ -238,7 +238,7 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
     /**
      * Its money is not totaled: a price is not a sum.
      *
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

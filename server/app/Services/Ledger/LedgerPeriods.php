@@ -277,10 +277,10 @@ final readonly class LedgerPeriods
     }
 
     /**
-     * What money came in and went out on the days of a period, by month and currency, summed in the
+     * What money came in and went out on the days of a period, by month, summed in the
      * database in three statements, whatever the period holds: what payments were received on their days;
      * what refunds gave back on their days, each whole, by the one rule of {@see refunds()}, of lines, of
-     * credit and what neither could take, in the payment's currency, which is its lines' too; and what
+     * credit and what neither could take; and what
      * payouts of credit paid out on the days they were confirmed (PAY-41). It reads no row into PHP. Over
      * any month's days it counts exactly what {@see movements()} nets over the same days of the ledger's
      * own rows: what was received, less what was refunded and paid out, since every other movement is from
@@ -289,12 +289,11 @@ final readonly class LedgerPeriods
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $to  The last day, `Y-m-d`, not before the first.
-     * @return array<string, array<string, array{received: int, refunded: int, paidOut: int}>> By month,
-     *                                                                                         `Y-m`, then by
-     *                                                                                         currency; one
-     *                                                                                         where nothing
-     *                                                                                         moved is left
-     *                                                                                         out.
+     * @return array<string, array{received: int, refunded: int, paidOut: int}> By month, `Y-m`, in minor
+     *                                                                          units of the organization's
+     *                                                                          currency, which every row of
+     *                                                                          the ledger is in; a month
+     *                                                                          where nothing moved is left out.
      */
     public function totalsByMonth(string $from, string $to): array
     {
@@ -314,14 +313,14 @@ final readonly class LedgerPeriods
         $sums = ['received' => [], 'refunded' => [], 'paidOut' => []];
         $add = static function (iterable $rows, string $field) use (&$sums): void {
             foreach ($rows as $row) {
-                /** @var object{month: string, currency: string, amount: int|string|null} $row */
-                $sums[$field][(string) $row->month][(string) $row->currency] = (int) $row->amount;
+                /** @var object{month: string, amount: int|string|null} $row */
+                $sums[$field][(string) $row->month] = (int) $row->amount;
             }
         };
 
         $add($this->connections->connection()->table('payments')->whereBetween('received_on', [$from, $to])
-            ->selectRaw("to_char(received_on, 'YYYY-MM') as month, currency, sum(amount) as amount")
-            ->groupByRaw('1, 2')->get(), 'received');
+            ->selectRaw("to_char(received_on, 'YYYY-MM') as month, sum(amount) as amount")
+            ->groupByRaw('1')->get(), 'received');
 
         $lines = $this->connections->connection()->table('refund_lines')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
         $credits = $this->connections->connection()->table('refund_credits')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
@@ -332,27 +331,24 @@ final readonly class LedgerPeriods
             ->leftJoinSub($credits, 'refunded_credits', 'refunded_credits.refund_id', '=', 'refunds.id')
             ->whereNested(self::givenBackWithin($from, $to, $after, $until))
             ->selectRaw('left('.self::refundDay('(select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where refunds.created_at < bounds.ends order by bounds.ends limit 1)').', 7) as month,'
-                .' payments.currency as currency,'
                 .' sum(refunds.unapplied_amount + coalesce(refunded_lines.amount, 0) + coalesce(refunded_credits.amount, 0)) as amount', $monthBounds)
-            ->groupByRaw('1, 2')->get(), 'refunded');
+            ->groupByRaw('1')->get(), 'refunded');
 
         $add($this->connections->connection()->table('credit_payouts')
             ->join('credit_payout_orders', 'credit_payout_orders.id', '=', 'credit_payouts.credit_payout_order_id')
             ->where('credit_payouts.created_at', '>', $after)->where('credit_payouts.created_at', '<=', $until)
             ->selectRaw('(select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where credit_payouts.created_at < bounds.ends order by bounds.ends limit 1) as month,'
-                .' credit_payout_orders.currency as currency, sum(credit_payout_orders.amount) as amount', $monthBounds)
-            ->groupByRaw('1, 2')->get(), 'paidOut');
+                .' sum(credit_payout_orders.amount) as amount', $monthBounds)
+            ->groupByRaw('1')->get(), 'paidOut');
 
         $totals = [];
         foreach ($sums as $byMonth) {
-            foreach ($byMonth as $month => $byCurrency) {
-                foreach (array_keys($byCurrency) as $currency) {
-                    $totals[(string) $month][(string) $currency] = [
-                        'received' => $sums['received'][$month][$currency] ?? 0,
-                        'refunded' => $sums['refunded'][$month][$currency] ?? 0,
-                        'paidOut' => $sums['paidOut'][$month][$currency] ?? 0,
-                    ];
-                }
+            foreach (array_keys($byMonth) as $month) {
+                $totals[(string) $month] = [
+                    'received' => $sums['received'][$month] ?? 0,
+                    'refunded' => $sums['refunded'][$month] ?? 0,
+                    'paidOut' => $sums['paidOut'][$month] ?? 0,
+                ];
             }
         }
         ksort($totals, SORT_STRING);

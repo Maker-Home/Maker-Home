@@ -35,6 +35,7 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Closure;
 use Database\Fixtures\CallerFixture;
@@ -91,6 +92,8 @@ abstract class PermissionsTestCase extends ApiTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
+        // Every amount is in the organization's one currency, the run's, as the lines other tests leave are.
+        $values[SystemSettings::ORGANIZATION_CURRENCY] = self::RUN_CURRENCY;
         $this->settings = new StaticSettings($values);
         $this->swap(SettingsReader::class, $this->settings);
         $this->fixture = $this->app->make(PersonFixture::class);

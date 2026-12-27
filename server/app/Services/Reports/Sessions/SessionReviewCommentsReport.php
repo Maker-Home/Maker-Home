@@ -194,7 +194,7 @@ final readonly class SessionReviewCommentsReport implements ReportDefinition
      * It counts no money.
      *
      * @param  ReportQuery  $query  The period and the parameters.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

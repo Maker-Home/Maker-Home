@@ -181,23 +181,6 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->assertSame($this->sorted([$this->nameOf($first) => -1000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $this->today()), 'The correction after the payment is owed back, below nothing.');
     }
 
-    public function test_a_line_in_a_second_currency_is_given_and_totaled_apart(): void
-    {
-        $teacher = $this->people->withSignIn();
-        [$session, $line] = $this->taughtLine($teacher, 5000);
-        $this->later(5);
-        $other = $this->foreignLine($session, $line);
-        $from = $this->submittedOn($session);
-
-        $owed = $this->cellsOf('instructorPayOwed', $this->today(), $this->today(), [$teacher]);
-        $this->assertEqualsCanonicalizing([[5000, $line->currency], [500, $other->currency]], array_map(static fn (array $cells): array => [$cells['amount']->amount, $cells['amount']->currency], $owed));
-        $totals = $this->definition('instructorPayOwed')->moneyTotals($this->reportQuery($this->today(), $this->today()))['amount'];
-        $this->assertSame(array_values(array_unique(array_map(static fn (Money $total): string => $total->currency, $totals))), array_map(static fn (Money $total): string => $total->currency, $totals), 'Each currency once.');
-        $this->assertContains($other->currency, array_map(static fn (Money $total): string => $total->currency, $totals));
-        $this->assertCount(2, $this->cellsOf('instructorActivity', $from, $this->today(), [$teacher]), 'A row in each currency.');
-        $this->assertSame([null, null], [$this->classPayRow($session, $from, $this->today())['earned'], $this->classPayRow($session, $from, $this->today())['left']], 'What was earned and left is not added across currencies.');
-    }
-
     public function test_by_year_counts_a_payment_recorded_after_the_period_and_leaves_out_one_voided_since(): void
     {
         $teacher = $this->people->withSignIn();
@@ -338,46 +321,6 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     }
 
     /**
-     * The row Class pay gives a class, as given.
-     *
-     * @param  Session  $session  The class.
-     * @param  string  $from  The first day.
-     * @param  string  $to  The last day.
-     * @return array<string, mixed>
-     */
-    private function classPayRow(Session $session, string $from, string $to): array
-    {
-        $name = $this->nameOf($session);
-        foreach ($this->rowsOf('classPay', $from, $to) as $row) {
-            if ($row->cells['class'] === $name) {
-                return $row->cells;
-            }
-        }
-
-        return [];
-    }
-
-    /**
-     * An approved correction of the instructor's class in another currency than the line's, written past
-     * the part's writer, which never makes one.
-     *
-     * @param  Session  $session  The class.
-     * @param  PersonEarning  $line  The instructor's line of it.
-     */
-    private function foreignLine(Session $session, PersonEarning $line): PersonEarning
-    {
-        [$treasurer] = $this->treasurer();
-
-        return DB::transaction(static function () use ($session, $line, $treasurer): PersonEarning {
-            $other = new PersonEarning(['person_id' => $line->person_id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction, 'amount' => 500, 'currency' => $line->currency === 'EUR' ? 'USD' : 'EUR', 'corrects_earning_id' => $line->id, 'reason' => 'A sample bonus.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false]);
-            $other->save();
-            new PersonEarningApproval(['person_earning_id' => $other->id, 'approved_by_person_id' => $treasurer->id])->save();
-
-            return $other;
-        });
-    }
-
-    /**
      * An approved reimbursement line of the instructor's whose request names no class.
      *
      * @param  Person  $teacher  The instructor.
@@ -512,21 +455,19 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     }
 
     /**
-     * Owed now's total on a day in the organization's currency, over every row.
+     * Owed now's total on a day, over every row, in the organization's currency.
      *
      * @param  string  $day  The day.
      */
     private function ownTotal(string $day): int
     {
-        $definition = $this->definition('instructorPayOwed');
-        $currency = $this->money(0)->currency;
-        foreach ($definition->moneyTotals($this->reportQuery($day, $day))['amount'] ?? [] as $total) {
-            if ($total->currency === $currency) {
-                return $total->amount;
-            }
+        $total = $this->definition('instructorPayOwed')->moneyTotals($this->reportQuery($day, $day))['amount'] ?? null;
+        if ($total === null) {
+            return 0;
         }
+        $this->assertSame($this->money(0)->currency, $total->currency);
 
-        return 0;
+        return $total->amount;
     }
 
     /**

@@ -196,10 +196,10 @@ final readonly class RenewalsExpectedReport implements ReportDefinition
     }
 
     /**
-     * The list totals over every payer, each currency apart, a held renewal left out as its total leaves it.
+     * The list totals over every payer, a held renewal left out as its total leaves it; null for none.
      *
      * @param  ReportQuery  $query  Today and the weeks.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

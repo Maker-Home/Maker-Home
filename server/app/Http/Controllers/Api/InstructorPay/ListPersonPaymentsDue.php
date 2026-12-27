@@ -13,9 +13,9 @@ use App\Support\Refusal;
 
 /**
  * List what each instructor is owed and not paid yet (INS-5, INS-6): for each instructor with an
- * approved line on no payment that stands whose amount is not nothing, one item for each currency, with
+ * approved line on no payment that stands whose amount is not nothing, one item, with
  * those lines in full and their total, and whether a payment can be recorded for it, which it can only
- * where the total is above nothing. By the instructor's name, then the currency, read in a fixed number of
+ * where the total is above nothing. By the instructor's name, read in a fixed number of
  * statements, held whole and paged by the shared pager. Given to a role that sees money.
  */
 final readonly class ListPersonPaymentsDue

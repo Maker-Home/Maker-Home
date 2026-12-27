@@ -13,7 +13,7 @@ use App\Support\Memberships\Money;
  * permission function gives the caller and of nobody, each cell of a person's field empty where the
  * caller does not see its class on that person, grouped where the run asked, each group with how many
  * rows it holds, the counts added up over those rows alone, and the totals of the period before over the
- * same rule. A money column's total in each currency is its report's own, shown only where the caller
+ * same rule. A money column's total is its report's own, shown only where the caller
  * is given every row it is over, whole. It says which people it shows, and in which classes, so that the
  * reading can be recorded.
  */
@@ -32,10 +32,10 @@ final readonly class ReportView
      *                                                                                       with the
      *                                                                                       classes of
      *                                                                                       what was shown.
-     * @param  array<string, list<Money>>  $moneyTotals  Each totaled money column's total in each
-     *                                                   currency, by key, where the caller sees it.
-     * @param  ?array<string, list<Money>>  $previousMoneyTotals  The same of the period before; null
-     *                                                            where not asked.
+     * @param  array<string, ?Money>  $moneyTotals  Each totaled money column's total, by key, where the
+     *                                              caller sees it; null where no row holds an amount.
+     * @param  ?array<string, ?Money>  $previousMoneyTotals  The same of the period before; null where not
+     *                                                       asked.
      */
     public function __construct(
         public array $columns,

@@ -61,11 +61,11 @@ final class ReportWordsTest extends TestCase
         $this->assertSame('1234', ReportWords::cell('aTypeThisFrontendDoesNotKnow', 1234, null), 'A type a newer server sends is written as it came.');
     }
 
-    public function test_a_money_columns_totals_stand_side_by_side_one_for_each_currency(): void
+    public function test_each_columns_total_is_written_as_its_type_writes_a_cell(): void
     {
-        $totals = ReportWords::totals([new ReportCell('payments', 12, null), new ReportCell('received', 1000, 'USD'), new ReportCell('received', 500, 'EUR')], ['payments' => ReportColumnType::Integer, 'received' => ReportColumnType::Money]);
+        $totals = ReportWords::totals([new ReportCell('payments', 12, null), new ReportCell('received', 1000, 'USD')], ['payments' => ReportColumnType::Integer, 'received' => ReportColumnType::Money]);
 
-        $this->assertSame(['payments' => '12', 'received' => '$10.00, €5.00'], $totals);
+        $this->assertSame(['payments' => '12', 'received' => '$10.00'], $totals);
     }
 
     public function test_reports_stand_under_the_area_of_their_permission_in_the_order_of_the_areas(): void

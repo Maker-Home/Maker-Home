@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ReadIn;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\ReadIn\ExternalSaleChannel;
@@ -20,6 +21,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\System\SystemSettings;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -37,13 +39,17 @@ final readonly class ExternalSalesReport implements ReportDefinition
     /** The parameter that keeps the rows to one channel. */
     private const string CHANNEL = 'channel';
 
-    /** The columns of money, each totaled, each currency apart. */
+    /** The columns of money, each totaled. */
     private const array MONEY_COLUMNS = ['amount', 'tax', 'donation'];
 
     /**
      * @param  ExternalSalesTable  $table  Whether the sales' tables are there yet.
+     * @param  SettingsReader  $settings  The organization's currency, which the totals are in.
      */
-    public function __construct(private ExternalSalesTable $table) {}
+    public function __construct(
+        private ExternalSalesTable $table,
+        private SettingsReader $settings,
+    ) {}
 
     /**
      * Its key.
@@ -188,30 +194,30 @@ final readonly class ExternalSalesReport implements ReportDefinition
     }
 
     /**
-     * The totals of its columns of money over every sale and refund of the period, each currency apart.
+     * The totals of its columns of money over every sale and refund of the period, in the organization's
+     * currency; null for a column of none. A sale read in another currency is listed with its own and is
+     * added to no total.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = [];
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        $sums = array_fill_keys(self::MONEY_COLUMNS, null);
         foreach ($this->found($query, null) as $row) {
+            if ($row['currency'] !== $currency) {
+                continue;
+            }
             foreach (self::MONEY_COLUMNS as $column) {
                 if ($row[$column] !== null) {
-                    $sums[$column][$row['currency']] = ($sums[$column][$row['currency']] ?? 0) + $row[$column];
+                    $sums[$column] = ($sums[$column] ?? 0) + $row[$column];
                 }
             }
         }
-        $totals = [];
-        foreach (self::MONEY_COLUMNS as $column) {
-            $byCurrency = $sums[$column] ?? [];
-            ksort($byCurrency);
-            $totals[$column] = array_map(static fn (string $currency, int $amount): Money => new Money($amount, $currency), array_keys($byCurrency), array_values($byCurrency));
-        }
 
-        return $totals;
+        return array_map(static fn (?int $amount): ?Money => $amount === null ? null : new Money($amount, $currency), $sums);
     }
 
     /**

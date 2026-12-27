@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ReadIn;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -16,6 +17,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\System\SystemSettings;
 
 /**
  * The reconciliation of payouts, declared as a report (PAY-14, REP-1, REP-3): each payout
@@ -25,13 +27,17 @@ use App\Support\Reports\ReportRowValues;
  */
 final readonly class PayoutReconciliationReport implements ReportDefinition
 {
-    /** The columns of money, each totaled, each currency apart. */
+    /** The columns of money, each totaled. */
     private const array MONEY_COLUMNS = ['gross', 'onLedger', 'difference', 'returned', 'fees', 'adjustments', 'net'];
 
     /**
      * @param  Reconciliation  $reconciliation  Sets the payouts beside the ledger.
+     * @param  SettingsReader  $settings  The organization's currency, which the totals are in.
      */
-    public function __construct(private Reconciliation $reconciliation) {}
+    public function __construct(
+        private Reconciliation $reconciliation,
+        private SettingsReader $settings,
+    ) {}
 
     /**
      * Its key.
@@ -181,28 +187,28 @@ final readonly class PayoutReconciliationReport implements ReportDefinition
     }
 
     /**
-     * The totals of its columns of money over every payout the query finds, each currency apart.
+     * The totals of its columns of money over every payout the query finds, in the organization's
+     * currency; null for a column of none. A payout read in another currency is listed with its own and
+     * is added to no total.
      *
      * @param  ReportQuery  $query  The period, and the plugin to keep to.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $sums = [];
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        $sums = array_fill_keys(self::MONEY_COLUMNS, null);
         foreach ($this->reconciliation->payouts($query) as $reconciled) {
+            if ($reconciled->payout->currency !== $currency) {
+                continue;
+            }
             foreach (self::amounts($reconciled) as $key => $amount) {
-                $sums[$key][$reconciled->payout->currency] = ($sums[$key][$reconciled->payout->currency] ?? 0) + $amount;
+                $sums[$key] = ($sums[$key] ?? 0) + $amount;
             }
         }
-        $totals = [];
-        foreach (self::MONEY_COLUMNS as $key) {
-            $byCurrency = $sums[$key] ?? [];
-            ksort($byCurrency);
-            $totals[$key] = array_map(static fn (string $currency, int $amount): Money => new Money($amount, $currency), array_keys($byCurrency), array_values($byCurrency));
-        }
 
-        return $totals;
+        return array_map(static fn (?int $amount): ?Money => $amount === null ? null : new Money($amount, $currency), $sums);
     }
 
     /**

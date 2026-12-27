@@ -124,9 +124,9 @@ final readonly class TaughtSessionReader
                 $session->ends_at,
                 $entry?->started_at,
                 $entry?->stopped_at,
-                self::totals($ofSession),
-                self::totals(array_values(array_filter($ofSession, static fn (PersonEarning $line): bool => isset($approved[$line->id])))),
-                self::totals(array_values(array_filter($ofSession, static fn (PersonEarning $line): bool => isset($paid[$line->id])))),
+                self::total($ofSession),
+                self::total(array_values(array_filter($ofSession, static fn (PersonEarning $line): bool => isset($approved[$line->id])))),
+                self::total(array_values(array_filter($ofSession, static fn (PersonEarning $line): bool => isset($paid[$line->id])))),
             );
         }, $sessions);
     }
@@ -152,23 +152,19 @@ final readonly class TaughtSessionReader
     }
 
     /**
-     * What some lines come to, added up for each currency, by the currency's code.
+     * What some lines come to, added up, or null where there is none. Every line is in the organization's
+     * currency, since a line in another is refused when it is written.
      *
      * @param  list<PersonEarning>  $lines  The lines.
-     * @return list<Money>
      */
-    private static function totals(array $lines): array
+    private static function total(array $lines): ?Money
     {
-        $totals = [];
+        $total = null;
         foreach ($lines as $line) {
-            $totals[$line->currency] = ($totals[$line->currency] ?? 0) + $line->amount;
-        }
-        ksort($totals, SORT_STRING);
-        $answers = [];
-        foreach ($totals as $currency => $amount) {
-            $answers[] = Money::of(new Amount($amount, (string) $currency));
+            $amount = new Amount($line->amount, $line->currency);
+            $total = $total === null ? $amount : $total->plus($amount);
         }
 
-        return $answers;
+        return $total === null ? null : Money::of($total);
     }
 }

@@ -1,7 +1,7 @@
 {{--
     The To pay tab of the treasurer's page Reimbursements
     (App\Http\Controllers\Admin\Reimbursements\ShowReimbursementsToPay, PAY-75, PAY-78, INS-6): one card for each
-    person and currency owed approved reimbursement lines not paid yet ($cards, in the API's order), titled with the
+    person owed approved reimbursement lines not paid yet ($cards, in the API's order), titled with the
     person, leading to their admin page. Each line is its own anchor (`earning-` and its id): its class, or what it
     was for where it names none, and its amount. Where the server says what the person is owed can be paid, each
     line has a box, ticked to start with, and Record payment opens the payment's form in a modal

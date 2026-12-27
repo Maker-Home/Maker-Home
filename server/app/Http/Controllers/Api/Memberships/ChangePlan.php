@@ -34,7 +34,8 @@ final readonly class ChangePlan
      *
      * @param  ChangePlanRequest  $request  What changes.
      * @param  PlanRecord  $planId  The plan the path named.
-     * @return Plan|Refusal A refusal: `invalidArgument` naming `price` for a price below nothing, the period's
+     * @return Plan|Refusal A refusal: `currencyRefused` naming `price` for a price in another currency than the
+     *                      organization's; `invalidArgument` naming `price` for a price below nothing, the period's
      *                      field at fault under `hours`, or `areaIds` for more than twenty-five areas or one
      *                      given twice; `unknownReference` naming `areaIds.<its place>` for an id that is no
      *                      area, or a retired area the plan does not grant already; or `stillDependedOn`

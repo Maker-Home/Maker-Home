@@ -10,31 +10,26 @@ use App\Http\Controllers\Admin\Sessions\SessionTimeCard;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * What the instructor's page of their pay says (INS-7): a figure the server added up, each
- * currency apart and in the server's order, never added to another; a class's day, its scheduled times
+ * What the instructor's page of their pay says (INS-7): a figure the server added up; a class's day, its scheduled times
  * and the times this instructor recorded, in the organization's time zone. Nothing here adds, subtracts or
  * works anything out.
  */
 final class PayWords
 {
-    /** What a figure says where the server gives no amount in any currency. */
+    /** What a figure says where the server gives no amount. */
     public const string NOTHING = 'Nothing';
 
     /** What a time this instructor did not record says. */
     public const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';
 
     /**
-     * Amounts the server gave, one for each currency, each as a page shows it, joined in the order given.
+     * An amount the server gave, as a page shows it, or that there is none.
      *
-     * @param  list<Money>  $amounts  The amounts.
+     * @param  ?Money  $money  The amount; null for none.
      */
-    public static function amounts(array $amounts): string
+    public static function amount(?Money $money): string
     {
-        if ($amounts === []) {
-            return self::NOTHING;
-        }
-
-        return implode(', ', array_map(static fn (Money $money): string => MoneyAmount::shown($money->amount, $money->currency), $amounts));
+        return $money === null ? self::NOTHING : MoneyAmount::shown($money->amount, $money->currency);
     }
 
     /**

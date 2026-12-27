@@ -55,27 +55,23 @@ final class InstructorPayReportWords
     }
 
     /**
-     * Amounts added up by column, each currency apart, in the order of the currencies.
+     * Amounts added up by column, one sum a column; null for a column no row holds money in. Every
+     * amount is in the organization's currency, and one in another throws as a caller's mistake.
      *
      * @param  list<array<string, Money|mixed>>  $rows  The rows, each a money cell by column.
      * @param  list<string>  $columns  The columns to add up.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     public static function totals(array $rows, array $columns): array
     {
-        $sums = [];
+        $totals = array_fill_keys($columns, null);
         foreach ($rows as $row) {
             foreach ($columns as $column) {
                 $money = $row[$column] ?? null;
                 if ($money instanceof Money) {
-                    $sums[$column][$money->currency] = ($sums[$column][$money->currency] ?? 0) + $money->amount;
+                    $totals[$column] = $totals[$column] === null ? $money : $totals[$column]->plus($money);
                 }
             }
-        }
-        $totals = [];
-        foreach ($sums as $column => $byCurrency) {
-            ksort($byCurrency);
-            $totals[$column] = array_map(static fn (string|int $currency, int $amount): Money => new Money($amount, (string) $currency), array_keys($byCurrency), array_values($byCurrency));
         }
 
         return $totals;

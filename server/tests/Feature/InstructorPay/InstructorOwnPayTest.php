@@ -37,13 +37,13 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $as)->assertStatus(200);
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
-        $this->assertSame([['amount' => 1000, 'currency' => $currency]], ApiTestCase::withoutTags($read->json('waiting')));
-        $this->assertSame([['amount' => 2000 + 8000, 'currency' => $currency]], ApiTestCase::withoutTags($read->json('due')), 'A line whose payment is voided is due again.');
-        $this->assertSame([['amount' => 3000, 'currency' => $currency]], ApiTestCase::withoutTags($read->json('paidInYear')), 'A payment of last year is left out of this year\'s.');
+        $this->assertSame(['amount' => 1000, 'currency' => $currency], ApiTestCase::withoutTags($read->json('waiting')));
+        $this->assertSame(['amount' => 2000 + 8000, 'currency' => $currency], ApiTestCase::withoutTags($read->json('due')), 'A line whose payment is voided is due again.');
+        $this->assertSame(['amount' => 3000, 'currency' => $currency], ApiTestCase::withoutTags($read->json('paidInYear')), 'A payment of last year is left out of this year\'s.');
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year='.($year - 1), headers: $as)->assertStatus(200)
-            ->assertJsonPath('paidInYear', [['amount' => 4000, 'currency' => $currency]]);
+            ->assertJsonPath('paidInYear', ['amount' => 4000, 'currency' => $currency]);
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year='.($year - 2), headers: $as)->assertStatus(200)
-            ->assertJsonPath('paidInYear', [])->assertJsonPath('waiting', [['amount' => 1000, 'currency' => $currency]]);
+            ->assertJsonPath('paidInYear', null)->assertJsonPath('waiting', ['amount' => 1000, 'currency' => $currency]);
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year=last', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
@@ -59,15 +59,15 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $as = $this->asInstructor($teacher);
 
         $pay = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $as)->assertStatus(200);
-        $this->assertSame([['amount' => -2000, 'currency' => $currency]], ApiTestCase::withoutTags($pay->json('due')), 'The correction below nothing is due back.');
-        $this->assertSame([], ApiTestCase::withoutTags($pay->json('waiting')));
-        $this->assertSame([['amount' => 5000, 'currency' => $currency]], ApiTestCase::withoutTags($pay->json('paidInYear')));
+        $this->assertSame(['amount' => -2000, 'currency' => $currency], ApiTestCase::withoutTags($pay->json('due')), 'The correction below nothing is due back.');
+        $this->assertNull($pay->json('waiting'));
+        $this->assertSame(['amount' => 5000, 'currency' => $currency], ApiTestCase::withoutTags($pay->json('paidInYear')));
 
         $taught = $this->taughtOf($teacher, $as, $this->yearOf($session));
         $this->assertCount(1, $taught);
-        $this->assertSame([['amount' => 3000, 'currency' => $currency]], ApiTestCase::withoutTags($taught[0]['earned']), 'The correction is netted.');
-        $this->assertSame([['amount' => 3000, 'currency' => $currency]], ApiTestCase::withoutTags($taught[0]['approved']));
-        $this->assertSame([['amount' => 5000, 'currency' => $currency]], ApiTestCase::withoutTags($taught[0]['paid']));
+        $this->assertSame(['amount' => 3000, 'currency' => $currency], ApiTestCase::withoutTags($taught[0]['earned']), 'The correction is netted.');
+        $this->assertSame(['amount' => 3000, 'currency' => $currency], ApiTestCase::withoutTags($taught[0]['approved']));
+        $this->assertSame(['amount' => 5000, 'currency' => $currency], ApiTestCase::withoutTags($taught[0]['paid']));
     }
 
     public function test_the_taught_classes_give_the_persons_own_times_and_never_a_co_instructors(): void
@@ -96,7 +96,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->assertSame($theirStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $theirsListed[0]['startedAt']))->format(DATE_RFC3339), 'The other instructor reads their own start.');
         $currency = $this->money(0)->currency;
         // Started twenty minutes in, stopped by the submission at thirty: ten minutes at 3600 an hour.
-        $this->assertSame([[['amount' => 600, 'currency' => $currency]], [], []], ApiTestCase::withoutTags([$listed[0]['earned'], $listed[0]['approved'], $listed[0]['paid']]));
+        $this->assertSame([['amount' => 600, 'currency' => $currency], null, null], ApiTestCase::withoutTags([$listed[0]['earned'], $listed[0]['approved'], $listed[0]['paid']]));
     }
 
     public function test_a_class_not_timed_has_no_times_and_a_class_with_no_arrangement_is_listed_with_the_totals_by_status(): void
@@ -114,10 +114,10 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
 
         $listed = $this->taughtOf($teacher, $this->asInstructor($teacher), $this->yearOf($flat));
         $this->assertSame([$unpaid->public_id, $flat->public_id], array_map(static fn (array $item): string => $item['session']['id'], $listed), 'The latest submitted first.');
-        $this->assertSame([false, []], [$listed[0]['timed'], $listed[0]['earned']], 'A class with no arrangement is listed, with nothing earned.');
+        $this->assertSame([false, null], [$listed[0]['timed'], $listed[0]['earned']], 'A class with no arrangement is listed, with nothing earned.');
         $this->assertFalse($listed[1]['timed']);
         $this->assertSame([null, null], [$listed[1]['startedAt'], $listed[1]['stoppedAt']], 'A class not timed has no times.');
-        $paid = [['amount' => 5000, 'currency' => $currency]];
+        $paid = ['amount' => 5000, 'currency' => $currency];
         $this->assertSame([$paid, $paid, $paid], [$listed[1]['earned'], $listed[1]['approved'], $listed[1]['paid']]);
         $this->assertSame([], $this->taughtOf($teacher, $this->asInstructor($teacher), $this->yearOf($flat) - 1), 'Another year lists none.');
         $submitted = $this->fresh($flat)->attendance_submitted_at;
@@ -143,7 +143,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
             $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.$read, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertCount(1, $this->taughtOf($teacher, $viewer, $year));
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $viewer)->assertStatus(200)->assertJsonPath('due.0.amount', 5000);
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $viewer)->assertStatus(200)->assertJsonPath('due.amount', 5000);
         [, $token] = $this->signedInWithPersonalToken(person: $teacher);
         $this->assertCount(1, $this->taughtOf($teacher, $token, $year));
     }

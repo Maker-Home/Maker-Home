@@ -1,7 +1,6 @@
 {{--
     Your pay (App\Http\Controllers\Portal\Teaching\Pay\ShowPay, INS-7): the signed-in instructor's own pay.
-    Every amount is one the server answered, each currency apart (PayWords::amounts()), and nothing is
-    added up here.
+    Every amount is one the server answered (PayWords::amount()), and nothing is added up here.
 
     The part #payFigures: "Waiting for approval", "Approved, not paid" and "Paid in {year}" ($figures,
     readPersonInstructorPay), under it "of which reimbursements" where any of it reimbursed supplies (PAY-78), and the year chooser ($years, this year first; $year chosen), a form sent with
@@ -62,14 +61,14 @@
         @elseif ($figures !== null)
             <dl class="row mb-0">
                 <dt class="col-7 col-md-4">Waiting for approval</dt>
-                <dd class="col-5 col-md-8" data-testid="payWaiting">{{ PayWords::amounts($figures->waiting) }}</dd>
+                <dd class="col-5 col-md-8" data-testid="payWaiting">{{ PayWords::amount($figures->waiting) }}</dd>
                 <dt class="col-7 col-md-4">Approved, not paid</dt>
-                <dd class="col-5 col-md-8" data-testid="payDue">{{ PayWords::amounts($figures->due) }}</dd>
+                <dd class="col-5 col-md-8" data-testid="payDue">{{ PayWords::amount($figures->due) }}</dd>
                 <dt class="col-7 col-md-4">Paid in {{ $year }}</dt>
-                <dd @class(['col-5 col-md-8', 'mb-0' => $figures->reimbursedInYear === []]) data-testid="payPaidInYear">{{ PayWords::amounts($figures->paidInYear) }}</dd>
-                @if ($figures->reimbursedInYear !== [])
+                <dd @class(['col-5 col-md-8', 'mb-0' => $figures->reimbursedInYear === null]) data-testid="payPaidInYear">{{ PayWords::amount($figures->paidInYear) }}</dd>
+                @if ($figures->reimbursedInYear !== null)
                     <dt class="col-7 col-md-4 fw-normal text-secondary">of which reimbursements</dt>
-                    <dd class="col-5 col-md-8 mb-0 text-secondary" data-testid="payReimbursedInYear">{{ PayWords::amounts($figures->reimbursedInYear) }}</dd>
+                    <dd class="col-5 col-md-8 mb-0 text-secondary" data-testid="payReimbursedInYear">{{ PayWords::amount($figures->reimbursedInYear) }}</dd>
                 @endif
             </dl>
         @endif
@@ -118,11 +117,11 @@
                     </x-table>
                     <dl class="row mt-2 mb-0">
                         <dt class="col-5 col-md-3">Earned</dt>
-                        <dd class="col-7 col-md-9" data-testid="taughtEarned">{{ PayWords::amounts($class->earned) }}</dd>
+                        <dd class="col-7 col-md-9" data-testid="taughtEarned">{{ PayWords::amount($class->earned) }}</dd>
                         <dt class="col-5 col-md-3">Approved so far</dt>
-                        <dd class="col-7 col-md-9" data-testid="taughtApproved">{{ PayWords::amounts($class->approved) }}</dd>
+                        <dd class="col-7 col-md-9" data-testid="taughtApproved">{{ PayWords::amount($class->approved) }}</dd>
                         <dt class="col-5 col-md-3">Paid so far</dt>
-                        <dd class="col-7 col-md-9 mb-0" data-testid="taughtPaid">{{ PayWords::amounts($class->paid) }}</dd>
+                        <dd class="col-7 col-md-9 mb-0" data-testid="taughtPaid">{{ PayWords::amount($class->paid) }}</dd>
                     </dl>
                 </section>
             @endforeach

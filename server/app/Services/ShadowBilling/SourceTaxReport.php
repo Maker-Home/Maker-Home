@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ShadowBilling;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\InvoiceLineType;
@@ -21,6 +22,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\System\SystemSettings;
 
 /**
  * What the import source taxes, declared as a report (MIG-40, REP-3): for the invoices an
@@ -36,8 +38,12 @@ final readonly class SourceTaxReport implements ReportDefinition
 
     /**
      * @param  MembershipDays  $days  The organization's days.
+     * @param  SettingsReader  $settings  The organization's currency, which every brought invoice is in.
      */
-    public function __construct(private MembershipDays $days) {}
+    public function __construct(
+        private MembershipDays $days,
+        private SettingsReader $settings,
+    ) {}
 
     /**
      * Its key.
@@ -177,25 +183,20 @@ final readonly class SourceTaxReport implements ReportDefinition
     }
 
     /**
-     * The tax over the period, each currency apart.
+     * The tax over the period; null where no line was brought.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $byCurrency = [];
+        $total = null;
         foreach ($this->groups($query) as $group) {
-            $byCurrency[$group['currency']] = ($byCurrency[$group['currency']] ?? 0) + $group['tax'];
-        }
-        ksort($byCurrency);
-        $totals = [];
-        foreach ($byCurrency as $currency => $amount) {
-            $totals[] = new Money($amount, (string) $currency);
+            $total = $total === null ? $group['tax'] : $total->plus($group['tax']);
         }
 
-        return ['tax' => $totals];
+        return ['tax' => $total];
     }
 
     /**
@@ -216,8 +217,8 @@ final readonly class SourceTaxReport implements ReportDefinition
                 'taxName' => $group['name'],
                 'rate' => $group['rate'] === null ? null : self::rateWords($group['rate']),
                 'lines' => $group['lines'],
-                'beforeTax' => new Money($group['beforeTax'], $group['currency']),
-                'tax' => new Money($group['tax'], $group['currency']),
+                'beforeTax' => $group['beforeTax'],
+                'tax' => $group['tax'],
             ]);
             if (count($rows) > $limit) {
                 break;
@@ -228,19 +229,20 @@ final readonly class SourceTaxReport implements ReportDefinition
     }
 
     /**
-     * The lines of the period's brought invoices, grouped by type, currency, tax name and rate.
+     * The lines of the period's brought invoices, grouped by type, tax name and rate, each added from nothing in the organization's currency, so a line in another throws.
      *
      * @param  ReportQuery  $query  The period.
-     * @return list<array{type: InvoiceLineType, currency: string, name: ?string, rate: ?int, lines: int, beforeTax: int, tax: int}>
+     * @return list<array{type: InvoiceLineType, name: ?string, rate: ?int, lines: int, beforeTax: Money, tax: Money}>
      */
     private function groups(ReportQuery $query): array
     {
         $groups = [];
+        $nothing = new Money(0, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY));
         Invoice::query()->where('brought_by_import', true)
             ->where('raised_at', '>', $this->days->momentOf(Term::addDays($query->from, -1)))
             ->where('raised_at', '<=', $this->days->momentOf($query->to))
             ->orderBy('id')->select(['id', 'currency'])
-            ->chunkById(self::CHUNK, function (iterable $invoices) use (&$groups): void {
+            ->chunkById(self::CHUNK, static function (iterable $invoices) use (&$groups, $nothing): void {
                 $currencies = [];
                 foreach ($invoices as $invoice) {
                     $currencies[$invoice->id] = $invoice->currency;
@@ -253,17 +255,17 @@ final readonly class SourceTaxReport implements ReportDefinition
                 foreach ($lines as $line) {
                     $currency = $currencies[$line->invoice_id];
                     foreach ($taxes[$line->id] ?? [null] as $tax) {
-                        $key = implode("\0", [$line->type->value, $currency, $tax->name ?? '', $tax === null ? '' : (string) $tax->rate_millionths]);
-                        $groups[$key] ??= ['type' => $line->type, 'currency' => $currency, 'name' => $tax?->name, 'rate' => $tax?->rate_millionths, 'lines' => 0, 'beforeTax' => 0, 'tax' => 0];
+                        $key = implode("\0", [$line->type->value, $tax->name ?? '', $tax === null ? '' : (string) $tax->rate_millionths]);
+                        $groups[$key] ??= ['type' => $line->type, 'name' => $tax?->name, 'rate' => $tax?->rate_millionths, 'lines' => 0, 'beforeTax' => $nothing, 'tax' => $nothing];
                         $groups[$key]['lines']++;
-                        $groups[$key]['beforeTax'] += $line->amount;
-                        $groups[$key]['tax'] += $tax === null ? 0 : $tax->amount;
+                        $groups[$key]['beforeTax'] = $groups[$key]['beforeTax']->plus(new Money($line->amount, $currency));
+                        $groups[$key]['tax'] = $groups[$key]['tax']->plus(new Money($tax === null ? 0 : $tax->amount, $currency));
                     }
                 }
             });
         $order = array_map(static fn (InvoiceLineType $type): string => $type->value, InvoiceLineType::cases());
-        usort($groups, static fn (array $one, array $other): int => [array_search($one['type']->value, $order, true), $one['currency'], $one['name'] ?? '', $one['rate'] ?? -1]
-            <=> [array_search($other['type']->value, $order, true), $other['currency'], $other['name'] ?? '', $other['rate'] ?? -1]);
+        usort($groups, static fn (array $one, array $other): int => [array_search($one['type']->value, $order, true), $one['name'] ?? '', $one['rate'] ?? -1]
+            <=> [array_search($other['type']->value, $order, true), $other['name'] ?? '', $other['rate'] ?? -1]);
 
         return $groups;
     }

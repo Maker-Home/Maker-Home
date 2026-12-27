@@ -21,6 +21,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Sessions\SessionPlaceInput;
 use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\Samples\CertificationSamples;
@@ -288,6 +289,8 @@ final class CertificationExpiryTest extends CertificationsTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
+        // Every amount is in the organization's one currency, the run's, as the lines other tests leave are.
+        $values[SystemSettings::ORGANIZATION_CURRENCY] = self::RUN_CURRENCY;
 
         return $this->app->make(HolderOfCertificationMoment::class, ['settings' => new StaticSettings($values)]);
     }

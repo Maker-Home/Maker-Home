@@ -22,7 +22,7 @@ use Tests\Support\Files\LocalStorageInTest;
 
 /**
  * The report of the sales taken outside this system: each sale on the day it was taken and each refund on the day it
- * went back, by company, place, channel and member, totalled each currency apart (PAY-61, PAY-63, REP-1).
+ * went back, by company, place, channel and member, totalled (PAY-61, PAY-63, REP-1).
  */
 final class ExternalSalesReportTest extends PaymentReportsTestCase
 {
@@ -59,7 +59,7 @@ final class ExternalSalesReportTest extends PaymentReportsTestCase
         );
         $this->assertSame([$member->public_id, null, $member->public_id], array_map(static fn (ReportRowValues $row): ?string => $row->personId?->value, $rows), 'A row of a member\'s sale is about them, and one of nobody is about nobody.');
         $this->assertSame([$plugin->name(), 'Front desk'], [$rows[0]->cells['company'], $rows[0]->cells['location']]);
-        $this->assertEquals(['amount' => [new Money(1_900, 'USD')], 'tax' => [new Money(84, 'USD')], 'donation' => [new Money(0, 'USD')]], $totals);
+        $this->assertEquals(['amount' => new Money(1_900, 'USD'), 'tax' => new Money(84, 'USD'), 'donation' => new Money(0, 'USD')], $totals);
         $this->assertTrue($report->holdsPersonalData());
 
         $past = new ReportQuery($days->dayOf($this->onDay(-6, 0)), $days->today(), $this->onDay(-4, 0));

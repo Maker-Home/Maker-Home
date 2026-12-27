@@ -6,6 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\RandomSource;
+use App\Contracts\SettingsReader;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Memberships\Membership;
@@ -20,6 +21,7 @@ use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
 use App\Support\Refusal;
+use App\Support\System\SystemSettings;
 
 /**
  * Plans and memberships for tests and for sample data, built through the memberships part's services as
@@ -41,6 +43,7 @@ final readonly class MembershipFixture
      * @param  PersonFixture  $people  Makes the people who hold them.
      * @param  MembershipDays  $days  Today.
      * @param  RandomSource  $random  The tail of every name.
+     * @param  SettingsReader  $settings  The organization's currency, which a plan is priced in.
      */
     public function __construct(
         private PlanService $plans,
@@ -48,6 +51,7 @@ final readonly class MembershipFixture
         private PersonFixture $people,
         private MembershipDays $days,
         private RandomSource $random,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -59,7 +63,7 @@ final readonly class MembershipFixture
     {
         return $this->accepted($this->plans->create(new NewPlan(
             name: 'Sample Plan '.bin2hex($this->random->bytes(4)),
-            price: new Money(2500 * $peopleCovered, 'USD'),
+            price: new Money(2500 * $peopleCovered, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)),
             term: PlanTerm::Monthly,
             peopleCovered: $peopleCovered,
             gracePeriodSeconds: $graceDays * Plan::SECONDS_A_DAY,

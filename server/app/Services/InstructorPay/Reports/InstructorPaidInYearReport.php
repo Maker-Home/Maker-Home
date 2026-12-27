@@ -24,7 +24,7 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * What each instructor was paid over a period, run for a year for the organization's tax reporting
- * (INS-8, INS-6): a row for each instructor and currency with a payment whose day paid
+ * (INS-8, INS-6): a row for each instructor with a payment whose day paid
  * falls in the period and that stands when the report is run, as the part's reader keeps them
  * ({@see PersonPaymentReader::standingAt()}). Unlike the other reports it reads what is known now and
  * not what was known at the period's end, since it is the total handed on for tax: a payment recorded
@@ -188,10 +188,10 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     }
 
     /**
-     * The total paid over every instructor, each currency apart.
+     * The total paid over every instructor; null for none.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -204,7 +204,7 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     }
 
     /**
-     * A row for each instructor and currency paid, by legal name.
+     * A row for each instructor paid, by legal name.
      *
      * @param  ReportQuery  $query  The period.
      * @param  int  $limit  The most rows a run keeps.
@@ -222,7 +222,7 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
             if ($person === null) {
                 continue;
             }
-            $found[] = [[$person->legal_name, $person->id, $one['currency']], new ReportRowValues($person->publicId(), [
+            $found[] = [[$person->legal_name, $person->id], new ReportRowValues($person->publicId(), [
                 'legalName' => $person->legal_name,
                 'email' => ($emails[$person->id] ?? null)?->value,
                 'payments' => $one['payments'],
@@ -237,8 +237,8 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     }
 
     /**
-     * How many payments each instructor had in each currency, what they came to, and what of that their
-     * `reimbursement` lines came to, of the payments that stand now, in two statements.
+     * How many payments each instructor had, what they came to, and what of that their `reimbursement`
+     * lines came to, of the payments that stand now, in two statements, in the organization's currency.
      *
      * @param  ReportQuery  $query  The period.
      * @return list<array{personKey: int, currency: string, payments: int, amount: int, reimbursed: int}>
@@ -256,17 +256,17 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
         }
         $amounts = PersonPaymentLine::query()->join('person_earnings', 'person_earnings.id', '=', 'person_payment_lines.person_earning_id')
             ->whereIn('person_payment_lines.person_payment_id', array_keys($personOf))
-            ->groupBy('person_payment_lines.person_payment_id', 'person_earnings.currency')
-            ->selectRaw('person_payment_lines.person_payment_id as payment_id, person_earnings.currency, sum(person_earnings.amount) as amount, sum(case when person_earnings.type = ? then person_earnings.amount else 0 end) as reimbursed', [PersonEarningType::Reimbursement->value])->toBase()->get()->all();
+            ->groupBy('person_payment_lines.person_payment_id')
+            ->selectRaw('person_payment_lines.person_payment_id as payment_id, sum(person_earnings.amount) as amount, sum(case when person_earnings.type = ? then person_earnings.amount else 0 end) as reimbursed', [PersonEarningType::Reimbursement->value])->toBase()->get()->all();
+        $currency = $this->sessions->currency();
         $sums = [];
         foreach ($amounts as $row) {
-            /** @var object{payment_id: int|string, currency: string, amount: int|string, reimbursed: int|string} $row */
+            /** @var object{payment_id: int|string, amount: int|string, reimbursed: int|string} $row */
             $personKey = $personOf[(int) $row->payment_id];
-            $key = "{$personKey}\0{$row->currency}";
-            $sums[$key] ??= ['personKey' => $personKey, 'currency' => $row->currency, 'payments' => 0, 'amount' => 0, 'reimbursed' => 0];
-            $sums[$key]['payments']++;
-            $sums[$key]['amount'] += (int) $row->amount;
-            $sums[$key]['reimbursed'] += (int) $row->reimbursed;
+            $sums[$personKey] ??= ['personKey' => $personKey, 'currency' => $currency, 'payments' => 0, 'amount' => 0, 'reimbursed' => 0];
+            $sums[$personKey]['payments']++;
+            $sums[$personKey]['amount'] += (int) $row->amount;
+            $sums[$personKey]['reimbursed'] += (int) $row->reimbursed;
         }
 
         return array_values($sums);

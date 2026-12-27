@@ -12,7 +12,7 @@ use App\Support\Refusal;
 /**
  * What a run found, as kept (REP-7, REP-9): every row its definition gave, up to the most
  * a run keeps, whether there were more, the rows of the period before where they were asked for, and the
- * totals of its money columns as its definition gave them, each currency apart, for the run and for the
+ * totals of its money columns as its definition gave them, one amount a column, for the run and for the
  * period before. It is written to the run's row as JSON and read back the same way. A row that asks a
  * permission keeps it; a row kept with none asks none.
  */
@@ -22,10 +22,10 @@ final readonly class KeptReportResult
      * @param  list<ReportRowValues>  $rows  The rows, in order.
      * @param  bool  $truncated  Whether the definition found more than the run keeps.
      * @param  ?list<ReportRowValues>  $previous  The rows of the period before; null where not asked.
-     * @param  array<string, list<Money>>  $moneyTotals  Each totaled money column's total in each
-     *                                                   currency, by the column's key.
-     * @param  ?array<string, list<Money>>  $previousMoneyTotals  The same of the period before; null
-     *                                                            where not asked.
+     * @param  array<string, ?Money>  $moneyTotals  Each totaled money column's total, by the column's key;
+     *                                              null where no row holds an amount.
+     * @param  ?array<string, ?Money>  $previousMoneyTotals  The same of the period before; null where not
+     *                                                       asked.
      */
     public function __construct(
         public array $rows,
@@ -38,7 +38,7 @@ final readonly class KeptReportResult
     /**
      * The result as the JSON value its row keeps.
      *
-     * @return array{rows: list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>, s?: string}>, truncated: bool, previous: ?list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>, s?: string}>, money: array<string, list<array{a: int, c: string}>>, previousMoney: ?array<string, list<array{a: int, c: string}>>}
+     * @return array{rows: list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>, s?: string}>, truncated: bool, previous: ?list<array{p: ?string, c: array<string, string|int|bool|array{a: int, c: string}|null>, s?: string}>, money: array<string, array{a: int, c: string}|null>, previousMoney: ?array<string, array{a: int, c: string}|null>}
      */
     public function toStored(): array
     {
@@ -134,30 +134,30 @@ final readonly class KeptReportResult
     /**
      * Money totals as kept.
      *
-     * @param  array<string, list<Money>>  $totals  By column.
-     * @return array<string, list<array{a: int, c: string}>>
+     * @param  array<string, ?Money>  $totals  By column.
+     * @return array<string, array{a: int, c: string}|null>
      */
     private static function totalsToStored(array $totals): array
     {
-        return array_map(static fn (array $amounts): array => array_map(self::moneyToStored(...), $amounts), $totals);
+        return array_map(static fn (?Money $amount): ?array => $amount === null ? null : self::moneyToStored($amount), $totals);
     }
 
     /**
      * Money totals from what was kept.
      *
      * @param  array<array-key, mixed>  $stored  By column.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      *
      * @throws \UnexpectedValueException For a total that is not as kept.
      */
     private static function totalsFromStored(array $stored): array
     {
         $totals = [];
-        foreach ($stored as $column => $amounts) {
-            if (! is_array($amounts)) {
-                throw new \UnexpectedValueException('A kept report total holds no amounts.');
+        foreach ($stored as $column => $amount) {
+            if ($amount !== null && ! is_array($amount)) {
+                throw new \UnexpectedValueException('A kept report total holds no amount.');
             }
-            $totals[(string) $column] = array_values(array_map(static fn (mixed $amount): Money => is_array($amount) ? self::moneyFromStored($amount) : throw new \UnexpectedValueException('A kept amount is not an amount.'), $amounts));
+            $totals[(string) $column] = $amount === null ? null : self::moneyFromStored($amount);
         }
 
         return $totals;

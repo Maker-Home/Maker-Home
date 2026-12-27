@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\InstructorPay\PersonEarningType;
 use App\Models\InstructorPay\PersonEarning;
-use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\InstructorPay\PersonPayment;
 use App\Models\InstructorPay\PersonPaymentLine;
 use App\Models\People\Person;
-use App\Models\Sessions\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -94,17 +91,6 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->assertSame($before + 1, $this->stored(PersonPayment::class)->count(), 'A line paid is not paid twice.');
     }
 
-    public function test_lines_in_two_currencies_are_refused(): void
-    {
-        $teacher = $this->people->withSignIn();
-        [$session, $line] = $this->taughtLine($teacher);
-        $other = $this->foreignLine($session, $line);
-        [, $as] = $this->treasurer();
-
-        $this->assertFieldRefused($this->record($teacher, [$line, $other], $as), 'invalidArgument', 'earningIds');
-        $this->assertSame(0, $this->stored(PersonPaymentLine::class)->whereIn('person_earning_id', [$line->id, $other->id])->count());
-    }
-
     public function test_cash_needs_no_reference_and_a_repeat_with_the_same_key_answers_the_first_payment(): void
     {
         $teacher = $this->people->withSignIn();
@@ -148,7 +134,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->assertSame([], $this->dueOf($teacher, $as));
     }
 
-    public function test_payments_due_are_grouped_by_instructor_and_currency_by_name(): void
+    public function test_payments_due_are_grouped_by_instructor_by_name(): void
     {
         $later = $this->people->withSignIn();
         $later->display_name = 'Zed Payee '.$this->unknownId()->value;
@@ -225,26 +211,6 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         } while (is_string($cursor));
 
         return $items;
-    }
-
-    /**
-     * An approved correction of the instructor's class in another currency than the line's, written past the
-     * part's writer, which never makes one.
-     *
-     * @param  Session  $session  The class.
-     * @param  PersonEarning  $line  The instructor's line of it.
-     */
-    private function foreignLine(Session $session, PersonEarning $line): PersonEarning
-    {
-        [$treasurer] = $this->treasurer();
-
-        return DB::transaction(static function () use ($session, $line, $treasurer): PersonEarning {
-            $other = new PersonEarning(['person_id' => $line->person_id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction, 'amount' => 500, 'currency' => $line->currency === 'EUR' ? 'USD' : 'EUR', 'corrects_earning_id' => $line->id, 'reason' => 'A sample bonus.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false]);
-            $other->save();
-            new PersonEarningApproval(['person_earning_id' => $other->id, 'approved_by_person_id' => $treasurer->id])->save();
-
-            return $other;
-        });
     }
 
     /**

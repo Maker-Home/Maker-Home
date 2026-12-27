@@ -23881,6 +23881,7 @@
                     "422": {
                         "description": "Refused by a rule.",
                         "x-refusalCodes": [
+                            "currencyRefused",
                             "unknownReference",
                             "programGrantsNothing"
                         ],
@@ -24176,6 +24177,7 @@
                     "422": {
                         "description": "Refused by a rule.",
                         "x-refusalCodes": [
+                            "currencyRefused",
                             "unknownReference",
                             "programGrantsNothing"
                         ],
@@ -63901,7 +63903,7 @@
                     "instructorPay"
                 ],
                 "summary": "Read what one instructor is owed and was paid",
-                "description": "What waits for the treasurer's approval, what is approved and not paid yet, and what was paid in a calendar year, this year by default, each added up for each currency. A person reads their own; a role that sees money reads anyone's. A person the caller may not be given is refused exactly as an id that names nobody is refused them.",
+                "description": "What waits for the treasurer's approval, what is approved and not paid yet, and what was paid in a calendar year, this year by default, each added up. A person reads their own; a role that sees money reads anyone's. A person the caller may not be given is refused exactly as an id that names nobody is refused them.",
                 "operationId": "readPersonInstructorPay",
                 "x-permission": "money.personEarning.view",
                 "x-builtIn": {
@@ -65729,7 +65731,7 @@
                     "instructorPay"
                 ],
                 "summary": "List what each instructor is owed and not paid yet",
-                "description": "For each instructor with an approved line on no payment that stands whose amount is not nothing, one item for each currency, with those lines in full and their total, and whether a payment can be recorded for it, which it can only where the total is above nothing. By the instructor's name, then the currency, read in a fixed number of statements, held whole and paged by the shared pager. Given to a role that sees money.",
+                "description": "For each instructor with an approved line on no payment that stands whose amount is not nothing, one item, with those lines in full and their total, and whether a payment can be recorded for it, which it can only where the total is above nothing. By the instructor's name, read in a fixed number of statements, held whole and paged by the shared pager. Given to a role that sees money.",
                 "operationId": "listPersonPaymentsDue",
                 "x-permission": "money.personPayment.view",
                 "x-rateLimitClass": "admin",
@@ -181521,65 +181523,69 @@
                         "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
                     },
                     "waiting": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/money"
-                        },
-                        "maxItems": 1,
-                        "description": "The lines that wait for approval, added up. Derived."
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "The lines that wait for approval, added up, or null where none waits. Derived."
                     },
                     "due": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/money"
-                        },
-                        "maxItems": 1,
-                        "description": "The approved lines on no payment that stands, added up: what is owed and not paid yet. Derived."
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "The approved lines on no payment that stands, added up: what is owed and not paid yet, or null where none is. Derived."
                     },
                     "paidInYear": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/money"
-                        },
-                        "maxItems": 1,
-                        "description": "The lines of the payments that stand whose day paid falls in the year, added up. Derived."
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "The lines of the payments that stand whose day paid falls in the year, added up, or null where none was paid. Derived."
                     },
                     "reimbursedInYear": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/money"
-                        },
-                        "maxItems": 1,
-                        "description": "Of those, the `reimbursement` lines, added up: what was paid back and is not pay. Derived."
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "Of those, the `reimbursement` lines, added up: what was paid back and is not pay, or null where none was. Derived."
                     }
                 },
                 "examples": [
                     {
                         "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                        "waiting": [
-                            {
-                                "amount": 2500,
-                                "currency": "USD"
-                            }
-                        ],
-                        "due": [
-                            {
-                                "amount": 2500,
-                                "currency": "USD"
-                            }
-                        ],
-                        "paidInYear": [
-                            {
-                                "amount": 2500,
-                                "currency": "USD"
-                            }
-                        ],
-                        "reimbursedInYear": [
-                            {
-                                "amount": 2500,
-                                "currency": "USD"
-                            }
-                        ]
+                        "waiting": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        },
+                        "due": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        },
+                        "paidInYear": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        },
+                        "reimbursedInYear": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        }
                     }
                 ]
             },
@@ -182218,7 +182224,7 @@
                     "payable",
                     "earnings"
                 ],
-                "description": "What one instructor is owed in one currency and not paid yet, as the API gives it: their approved lines on no payment that stands whose amount is not nothing, in full, and their total.",
+                "description": "What one instructor is owed and not paid yet, as the API gives it: their approved lines on no payment that stands whose amount is not nothing, in full, and their total.",
                 "examples": [
                     {
                         "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
@@ -200514,7 +200520,7 @@
                     "boolean",
                     "money"
                 ],
-                "description": "What a column of a report holds: how each of its cells is written.\n\n- `text`: Text, as written.\n- `integer`: A whole number, such as a count.\n- `date`: A day, written `Y-m-d` in the organization's time zone.\n- `boolean`: Yes or no.\n- `money`: An amount of money: a cell's value is a whole count of minor units, and its `currency` the ISO 4217 code, each currency being totaled apart, by the report from the ledger's reader, never by adding cells."
+                "description": "What a column of a report holds: how each of its cells is written.\n\n- `text`: Text, as written.\n- `integer`: A whole number, such as a count.\n- `date`: A day, written `Y-m-d` in the organization's time zone.\n- `boolean`: Yes or no.\n- `money`: An amount of money: a cell's value is a whole count of minor units, and its `currency` the ISO 4217 code, totaled by the report from the ledger's reader, never by adding cells."
             },
             "reportList": {
                 "type": "object",
@@ -200718,7 +200724,7 @@
                     "previousTotals",
                     "truncated"
                 ],
-                "description": "A run's result as the caller may see it: only the rows of people the caller may be given, and of nobody, each person's field shown only where the caller sees its class on them, grouped where the run asked, each group with how many rows it holds; the counts added up over those rows alone, and each money column's total in each currency, as its report gives it, where it is over no row the caller is not given; and the same totals of the period just before, where asked.",
+                "description": "A run's result as the caller may see it: only the rows of people the caller may be given, and of nobody, each person's field shown only where the caller sees its class on them, grouped where the run asked, each group with how many rows it holds; the counts added up over those rows alone, and each money column's total, as its report gives it, where it is over no row the caller is not given; and the same totals of the period just before, where asked.",
                 "examples": [
                     {
                         "columns": [
@@ -200786,7 +200792,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reportCell"
                         },
-                        "description": "Each column of counts that is added up, with its sum; then each money column's total, one cell for each currency, where the caller is given every row it is over."
+                        "description": "Each column of counts that is added up, with its sum; then each money column's total, one cell a column, where the caller is given every row it is over."
                     },
                     "previousTotals": {
                         "type": [
@@ -216212,24 +216218,18 @@
                         "scheduledEndsAt": "2030-05-11T21:00:00Z",
                         "startedAt": "2030-05-11T18:04:00Z",
                         "stoppedAt": "2030-05-11T21:10:00Z",
-                        "earned": [
-                            {
-                                "amount": 2500,
-                                "currency": "USD"
-                            }
-                        ],
-                        "approved": [
-                            {
-                                "amount": 2500,
-                                "currency": "USD"
-                            }
-                        ],
-                        "paid": [
-                            {
-                                "amount": 2500,
-                                "currency": "USD"
-                            }
-                        ]
+                        "earned": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        },
+                        "approved": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        },
+                        "paid": {
+                            "amount": 2500,
+                            "currency": "USD"
+                        }
                     }
                 ],
                 "properties": {
@@ -216273,25 +216273,37 @@
                         "description": "When this instructor really stopped it, for a session paid by the hours taught; null for not recorded, and for any other session."
                     },
                     "earned": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/money"
-                        },
-                        "description": "All of this instructor's lines for it, added up for each currency. Derived."
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "All of this instructor's lines for it, added up, or null where there is none. Derived."
                     },
                     "approved": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/money"
-                        },
-                        "description": "Those of the lines the treasurer approved, paid ones among them, added up for each currency. Derived."
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "Those of the lines the treasurer approved, paid ones among them, added up, or null where there is none. Derived."
                     },
                     "paid": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/money"
-                        },
-                        "description": "Those of the lines on a payment that stands, added up for each currency. Derived."
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/money"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "Those of the lines on a payment that stands, added up, or null where there is none. Derived."
                     }
                 }
             },
@@ -216350,24 +216362,18 @@
                                 "scheduledEndsAt": "2030-05-11T21:00:00Z",
                                 "startedAt": "2030-05-11T18:04:00Z",
                                 "stoppedAt": "2030-05-11T21:10:00Z",
-                                "earned": [
-                                    {
-                                        "amount": 2500,
-                                        "currency": "USD"
-                                    }
-                                ],
-                                "approved": [
-                                    {
-                                        "amount": 2500,
-                                        "currency": "USD"
-                                    }
-                                ],
-                                "paid": [
-                                    {
-                                        "amount": 2500,
-                                        "currency": "USD"
-                                    }
-                                ]
+                                "earned": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                },
+                                "approved": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                },
+                                "paid": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                }
                             }
                         ],
                         "nextCursor": null,

@@ -177,19 +177,19 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     }
 
     /**
-     * The total owed over every row, each currency apart.
+     * The total owed over every row; null for none.
      *
      * @param  ReportQuery  $query  The day.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        return InstructorPayReportWords::totals(array_map(static fn (array $owed): array => ['amount' => new Money($owed['amount'], $owed['currency'])], $this->owed($query)), ['amount']);
+        return InstructorPayReportWords::totals(array_map(static fn (array $owed): array => ['amount' => $owed['amount']], $this->owed($query)), ['amount']);
     }
 
     /**
-     * A row for each instructor, class, type and currency owed something, by instructor and then by class.
+     * A row for each instructor, class and type owed something, by instructor and then by class.
      *
      * @param  ReportQuery  $query  The day.
      * @param  int  $limit  The most rows a run keeps.
@@ -210,12 +210,12 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
                 continue;
             }
             $session = $names[$one['sessionKey']][0] ?? '';
-            $found[] = [[$person->display_name, $person->id, $session, $one['sessionKey'], $one['type'], $one['currency']], new ReportRowValues($person->publicId(), [
+            $found[] = [[$person->display_name, $person->id, $session, $one['sessionKey'], $one['type']], new ReportRowValues($person->publicId(), [
                 'instructor' => $person->display_name,
                 'class' => $session,
                 'type' => $one['type'],
                 'classDate' => $days[$one['sessionKey']] ?? null,
-                'amount' => new Money($one['amount'], $one['currency']),
+                'amount' => $one['amount'],
             ])];
         }
         usort($found, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
@@ -224,26 +224,27 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     }
 
     /**
-     * What each instructor was owed for each class at the query's moment, as pay and as reimbursements, in
-     * each currency, where it is not nothing; a reimbursement line that names no class under a class key of
+     * What each instructor was owed for each class at the query's moment, as pay and as reimbursements,
+     * where it is not nothing; a reimbursement line that names no class under a class key of
      * nothing.
      *
      * @param  ReportQuery  $query  The day.
-     * @return list<array{personKey: int, sessionKey: int, type: string, currency: string, amount: int}>
+     * @return list<array{personKey: int, sessionKey: int, type: string, amount: Money}>
      */
     private function owed(ReportQuery $query): array
     {
+        $nothing = new Money(0, $this->sessions->currency());
         $sums = [];
         $lines = $this->earnings->ofStatusAt(PersonEarningState::Approved, $query->at, $query->to)->where('amount', '<>', 0)->toBase()->get(['person_id', 'session_id', 'type', 'currency', 'amount'])->all();
         foreach ($lines as $line) {
             /** @var object{person_id: int|string, session_id: int|string|null, type: string, currency: string, amount: int|string} $line */
             $type = $line->type === PersonEarningType::Reimbursement->value ? PersonEarningType::Reimbursement->value : PersonEarningType::Pay->value;
             $sessionKey = $line->session_id === null ? 0 : (int) $line->session_id;
-            $key = "{$line->person_id}\0{$sessionKey}\0{$type}\0{$line->currency}";
-            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'sessionKey' => $sessionKey, 'type' => $type, 'currency' => $line->currency, 'amount' => 0];
-            $sums[$key]['amount'] += (int) $line->amount;
+            $key = "{$line->person_id}\0{$sessionKey}\0{$type}";
+            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'sessionKey' => $sessionKey, 'type' => $type, 'amount' => $nothing];
+            $sums[$key]['amount'] = $sums[$key]['amount']->plus(new Money((int) $line->amount, $line->currency));
         }
 
-        return array_values(array_filter($sums, static fn (array $one): bool => $one['amount'] !== 0));
+        return array_values(array_filter($sums, static fn (array $one): bool => ! $one['amount']->isZero()));
     }
 }

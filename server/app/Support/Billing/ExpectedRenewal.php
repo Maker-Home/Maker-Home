@@ -19,7 +19,7 @@ final readonly class ExpectedRenewal
      * @param  string  $dueOn  The day it falls due, `Y-m-d`.
      * @param  list<BillingDueThing>  $things  What falls due, then what is held, in the order it would be invoiced.
      * @param  Money  $listTotal  What falls due at list price in the organization's currency, before any discount or tax, a held
-     *                            renewal and an item in another currency left out.
+     *                            renewal left out.
      */
     public function __construct(
         public string $payerId,

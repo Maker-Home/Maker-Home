@@ -165,7 +165,7 @@ final readonly class SecurityEventsReport implements WholeReport
     /**
      * It has no money column.
      *
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

@@ -246,7 +246,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     /**
      * It totals no column: its lines are not added up.
      *
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

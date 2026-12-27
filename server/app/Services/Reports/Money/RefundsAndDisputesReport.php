@@ -209,10 +209,10 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
     }
 
     /**
-     * What was refunded, and what the open disputes name, over the period, each currency apart.
+     * What was refunded, and what the open disputes name, over the period; null for a column of none.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -226,7 +226,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
             }
         }
 
-        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
+        return array_map(static fn (array $ofColumn): ?Money => MoneyReportWords::added($ofColumn), $amounts);
     }
 
     /**

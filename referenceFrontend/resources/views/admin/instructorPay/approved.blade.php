@@ -1,6 +1,6 @@
 {{--
-    The Approved tab of the treasurer's page of instructor pay (INS-6): one card for each instructor and
-    currency owed approved lines not paid yet ($due, in the API's order), titled with the instructor, leading to
+    The Approved tab of the treasurer's page of instructor pay (INS-6): one card for each instructor
+    owed approved lines not paid yet ($due, in the API's order), titled with the instructor, leading to
     their admin page, and the amount the server answers. Each line is its own anchor (`earning-` and its id), so
     a task leads to it: its class, leading to the class's page, what it was worked from and its amount. Where
     the server says the total can be paid, each line has a box, ticked to start with, and Record payment opens

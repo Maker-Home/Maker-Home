@@ -146,7 +146,7 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         [, $own] = $this->signedIn(person: $teacher);
         $year = (int) substr($this->today(), 0, 4);
         $pay = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year='.$year, headers: $own)->assertStatus(200);
-        $this->assertSame([[6250], [1250]], [array_column((array) $pay->json('paidInYear'), 'amount'), array_column((array) $pay->json('reimbursedInYear'), 'amount')]);
+        $this->assertSame([6250, 1250], [$pay->json('paidInYear.amount'), $pay->json('reimbursedInYear.amount')]);
         $this->assertSame([], $this->dueOf($teacher, $as), 'Nothing is owed once both are paid.');
         $this->assertNotNull($payment->json('id'));
         $this->assertSame($treasurer->id, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $reimbursed->id)->sole()->approved_by_person_id);

@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class InstructorActivityReport implements ReportDefinition
 {
-    /** The money columns, each totaled by currency. */
+    /** The money columns, each totaled. */
     private const array TOTALED = ['earned', 'approved', 'paid', 'owed', 'reimbursed'];
 
     /**
@@ -214,10 +214,10 @@ final readonly class InstructorActivityReport implements ReportDefinition
     }
 
     /**
-     * The totals of what was earned, approved, paid, owed and reimbursed over every row, each currency apart.
+     * The totals of what was earned, approved, paid, owed and reimbursed over every row; null for a column of none.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -266,10 +266,10 @@ final readonly class InstructorActivityReport implements ReportDefinition
                 continue;
             }
             $teachers[$line->session_id][$line->person_id] = true;
-            $sum = $sums[$line->session_id][$line->person_id][$line->currency] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
+            $sum = $sums[$line->session_id][$line->person_id] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
             if ($line->type === PersonEarningType::Reimbursement) {
                 $sum['reimbursed'] += $line->amount;
-                $sums[$line->session_id][$line->person_id][$line->currency] = $sum;
+                $sums[$line->session_id][$line->person_id] = $sum;
 
                 continue;
             }
@@ -284,7 +284,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
             if ($status === PersonEarningState::Approved) {
                 $sum['owed'] += $line->amount;
             }
-            $sums[$line->session_id][$line->person_id][$line->currency] = $sum;
+            $sums[$line->session_id][$line->person_id] = $sum;
         }
         $people = $this->sessions->people(array_merge([], ...array_map(static fn (array $byPerson): array => array_keys($byPerson), array_values($teachers))));
         $names = $this->sessions->names($sessions);
@@ -320,24 +320,22 @@ final readonly class InstructorActivityReport implements ReportDefinition
                 if ($person === null) {
                     continue;
                 }
-                $byCurrency = $sums[$session->id][$personKey] ?? [$terms?->amount->currency ?? $currency => ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0]];
-                foreach ($byCurrency as $lineCurrency => $sum) {
-                    $cells = [
-                        'instructor' => $person->display_name,
-                        'class' => $names[$session->id][0],
-                        'arrangement' => InstructorPayReportWords::arrangement($terms),
-                        'hoursScheduled' => InstructorPayReportWords::hours($scheduled),
-                        'hoursTaught' => isset($taught[$session->id][$personKey]) ? InstructorPayReportWords::hours($taught[$session->id][$personKey]) : null,
-                        'registered' => $registered[$session->id] ?? 0,
-                        'showedUp' => $heads[$session->id] ?? 0,
-                        'passed' => $passed[$session->id] ?? 0,
-                        'feesCollected' => new Money($fees[$session->id] ?? 0, $currency),
-                    ];
-                    foreach (self::TOTALED as $column) {
-                        $cells[$column] = new Money($sum[$column], (string) $lineCurrency);
-                    }
-                    $found[] = [[$person->display_name, $person->id, $names[$session->id][0], $session->id, (string) $lineCurrency], new ReportRowValues($person->publicId(), $cells)];
+                $sum = $sums[$session->id][$personKey] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
+                $cells = [
+                    'instructor' => $person->display_name,
+                    'class' => $names[$session->id][0],
+                    'arrangement' => InstructorPayReportWords::arrangement($terms),
+                    'hoursScheduled' => InstructorPayReportWords::hours($scheduled),
+                    'hoursTaught' => isset($taught[$session->id][$personKey]) ? InstructorPayReportWords::hours($taught[$session->id][$personKey]) : null,
+                    'registered' => $registered[$session->id] ?? 0,
+                    'showedUp' => $heads[$session->id] ?? 0,
+                    'passed' => $passed[$session->id] ?? 0,
+                    'feesCollected' => new Money($fees[$session->id] ?? 0, $currency),
+                ];
+                foreach (self::TOTALED as $column) {
+                    $cells[$column] = new Money($sum[$column], $currency);
                 }
+                $found[] = [[$person->display_name, $person->id, $names[$session->id][0], $session->id], new ReportRowValues($person->publicId(), $cells)];
             }
         }
         usort($found, static fn (array $one, array $other): int => $one[0] <=> $other[0]);

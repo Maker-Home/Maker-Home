@@ -198,7 +198,7 @@ final readonly class RecoveryResultsReport implements WholeReport
      * It totals no column: its row for all causes is its total, since a rate and a median do not add up.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

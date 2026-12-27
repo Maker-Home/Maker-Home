@@ -11,7 +11,6 @@ use App\Enums\Recovery\RecoveryFixStep;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Reports\Money\MoneyReportWords;
 use App\Support\Memberships\Money;
 use App\Support\Recovery\RecoveryReportCase;
 use App\Support\Reports\ReportColumn;
@@ -179,14 +178,14 @@ final readonly class RecoveryByStepReport implements WholeReport
      * What the cases recovered in the period had failed, of every step.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
         $amount = array_sum(array_map(static fn (RecoveryReportCase $one): int => $one->failed, $this->cases->recoveredIn($query->from, $query->at)));
 
-        return ['amount' => MoneyReportWords::totals([$this->ledger->currency() => $amount])];
+        return ['amount' => new Money($amount, $this->ledger->currency())];
     }
 
     /**

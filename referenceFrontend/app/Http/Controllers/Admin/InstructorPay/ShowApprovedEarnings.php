@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/instructor-pay/approved`: the Approved tab of the treasurer's page of instructor pay, one card
- * for each instructor and currency owed approved lines still unpaid, in the API's order, with those lines
+ * for each instructor owed approved lines still unpaid, in the API's order, with those lines
  * and the total the server answers (INS-6).
  *
  * A person owed reimbursements that name no class alone is left to the To pay tab of the page

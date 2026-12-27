@@ -40,9 +40,9 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
      * @param  bool  $personal  Whether it holds personal data: without it, no column shows a person's field.
      * @param  ?bool  $saysPersonal  What it says of holding personal data, where that is not what it holds.
      * @param  VisibilityClass  $rowClass  The class a row tells by being there.
-     * @param  ?Closure(ReportQuery): array<string, list<Money>>  $moneyTotals  Its money totals for a
-     *                                                                          query; null for a report
-     *                                                                          with no money column.
+     * @param  ?Closure(ReportQuery): array<string, ?Money>  $moneyTotals  Its money totals for a
+     *                                                                     query; null for a report
+     *                                                                     with no money column.
      * @param  ?VisibilityClass  $colourFilters  The class of a person's field its one parameter filters on.
      * @param  list<Permission>  $rowPermissions  The permissions its rows may ask.
      * @param  int  $moreColumns  How many columns of a count it has beside its own.
@@ -212,7 +212,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
      * The money totals the test gives.
      *
      * @param  ReportQuery  $query  The query.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

@@ -187,10 +187,10 @@ final readonly class AgedReceivablesReport implements ReportDefinition
     }
 
     /**
-     * Each band's total and the whole over every payer, each currency apart.
+     * Each band's total and the whole over every payer; null for none.
      *
      * @param  ReportQuery  $query  The day.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -202,11 +202,11 @@ final readonly class AgedReceivablesReport implements ReportDefinition
             }
         }
 
-        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
+        return array_map(static fn (array $ofColumn): ?Money => MoneyReportWords::added($ofColumn), $amounts);
     }
 
     /**
-     * A row for each payer and currency that owed something, the most owed first.
+     * A row for each payer that owed something, the most owed first.
      *
      * @param  ReportQuery  $query  The day.
      * @param  int  $limit  The most rows a run keeps.
@@ -238,17 +238,17 @@ final readonly class AgedReceivablesReport implements ReportDefinition
      * What each payer owed at the day's end, by band, the most owed first, then by payer.
      *
      * @param  ReportQuery  $query  The day.
-     * @return list<array{payerKey: int, currency: string, invoiceKeys: list<int>, notDue: Money, days1To30: Money, days31To60: Money, days61To90: Money, over90: Money, total: Money}>
+     * @return list<array{payerKey: int, invoiceKeys: list<int>, notDue: Money, days1To30: Money, days31To60: Money, days61To90: Money, over90: Money, total: Money}>
      */
     private function payers(ReportQuery $query): array
     {
         $day = new \DateTimeImmutable($query->to);
         $payers = [];
         foreach ($this->periods->owedAt($query->to) as $line) {
-            $key = "{$line->payerKey}\0{$line->currency}";
+            $key = $line->payerKey;
             $nothing = new Money(0, $line->currency);
             $owed = new Money($line->owed, $line->currency);
-            $payers[$key] ??= ['payerKey' => $line->payerKey, 'currency' => $line->currency, 'invoiceKeys' => [], 'notDue' => $nothing, 'days1To30' => $nothing, 'days31To60' => $nothing, 'days61To90' => $nothing, 'over90' => $nothing, 'total' => $nothing];
+            $payers[$key] ??= ['payerKey' => $line->payerKey, 'invoiceKeys' => [], 'notDue' => $nothing, 'days1To30' => $nothing, 'days31To60' => $nothing, 'days61To90' => $nothing, 'over90' => $nothing, 'total' => $nothing];
             $late = $line->dueOn >= $query->to ? 0 : (int) (new \DateTimeImmutable($line->dueOn))->diff($day)->days;
             foreach (self::BANDS as $column => [$first, $last]) {
                 if (($first === null || $late >= $first) && ($last === null || $late <= $last)) {
@@ -260,7 +260,7 @@ final readonly class AgedReceivablesReport implements ReportDefinition
                 $payers[$key]['invoiceKeys'][] = $line->invoiceKey;
             }
         }
-        usort($payers, static fn (array $one, array $other): int => [$other['total']->amount, $one['payerKey'], $one['currency']] <=> [$one['total']->amount, $other['payerKey'], $other['currency']]);
+        usort($payers, static fn (array $one, array $other): int => [$other['total']->amount, $one['payerKey']] <=> [$one['total']->amount, $other['payerKey']]);
 
         return $payers;
     }

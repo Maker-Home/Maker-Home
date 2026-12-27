@@ -18,8 +18,8 @@ use App\Support\Metrics\MetricValue;
  * over the calendar month of today, in the organization's days, less what was refunded and what credit was
  * paid out over it, each counted on the day the money moved, as the ledger read over a period sums them
  * ({@see LedgerPeriods::totalsByMonth()}): the ledger's payments alone. Income by type gives the same net
- * for the same days over the ledger's accounts, and counts the sales read in from a register beside them. Only
- * money of the organization's currency counts, and no two currencies are added. The month before is read
+ * for the same days over the ledger's accounts, and counts the sales read in from a register beside them. It is
+ * in the organization's currency, which every row of the ledger is in. The month before is read
  * in the same statements, for the value before. It is asked with `money.payment.view`, as the money
  * reports are.
  */
@@ -88,8 +88,8 @@ final readonly class PaymentsCollectedMetric implements MetricSource
         $before = $first->modify('first day of previous month');
         $totals = $this->periods->totalsByMonth($before->format('Y-m-d'), $first->format('Y-m-t'));
         $currency = $this->reader->currency();
-        $net = static function (\DateTimeImmutable $month) use ($totals, $currency): int {
-            $moved = $totals[$month->format('Y-m')][$currency] ?? null;
+        $net = static function (\DateTimeImmutable $month) use ($totals): int {
+            $moved = $totals[$month->format('Y-m')] ?? null;
 
             return $moved === null ? 0 : $moved['received'] - $moved['refunded'] - $moved['paidOut'];
         };

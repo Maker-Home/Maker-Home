@@ -197,7 +197,7 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
      * It totals no column: the amounts of different types do not add up.
      *
      * @param  ReportQuery  $query  The query.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

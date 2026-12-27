@@ -150,36 +150,38 @@ final class MoneyReportWords
     }
 
     /**
-     * Amounts added up, each currency apart, in the order of the currencies.
+     * Amounts added together, or null for none. Every amount is in the organization's currency, and one
+     * in another throws as a caller's mistake.
      *
-     * @param  array<string, int>  $byCurrency  What each currency comes to, in minor units, by currency.
-     * @return list<Money>
+     * @param  iterable<Money>  $amounts  The amounts.
      */
-    public static function totals(array $byCurrency): array
+    public static function added(iterable $amounts): ?Money
     {
-        ksort($byCurrency);
-        $totals = [];
-        foreach ($byCurrency as $currency => $amount) {
-            $totals[] = new Money($amount, (string) $currency);
+        $total = null;
+        foreach ($amounts as $amount) {
+            $total = $total === null ? $amount : $total->plus($amount);
         }
 
-        return $totals;
+        return $total;
     }
 
     /**
-     * Amounts added together, each currency apart, in the order of the currencies.
+     * The amounts in one currency added together, or null for none: a sale read in from a payment company
+     * keeps the currency it was read in, and one in another than the organization's is listed with its own
+     * and added to no total.
      *
-     * @param  iterable<Money>  $amounts  The amounts, of any currencies.
-     * @return list<Money>
+     * @param  iterable<Money>  $amounts  The amounts.
+     * @param  string  $currency  The organization's currency.
      */
-    public static function added(iterable $amounts): array
+    public static function addedIn(iterable $amounts, string $currency): ?Money
     {
-        $byCurrency = [];
+        $total = null;
         foreach ($amounts as $amount) {
-            $byCurrency[$amount->currency] = ($byCurrency[$amount->currency] ?? new Money(0, $amount->currency))->plus($amount);
+            if ($amount->currency === $currency) {
+                $total = $total === null ? $amount : $total->plus($amount);
+            }
         }
-        ksort($byCurrency);
 
-        return array_values($byCurrency);
+        return $total;
     }
 }

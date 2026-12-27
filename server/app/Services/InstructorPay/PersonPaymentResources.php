@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The answers of the person payments (INS-6, P6): each payment with its amount, the total of the lines it covers in
  * full, who recorded it and its void, and a page of those lines; and what each instructor is owed and not
- * paid yet, by currency. Each is read in a fixed number of statements however many payments or lines it
+ * paid yet. Each is read in a fixed number of statements however many payments or lines it
  * holds.
  */
 final readonly class PersonPaymentResources
@@ -145,7 +145,7 @@ final readonly class PersonPaymentResources
     }
 
     /**
-     * What each instructor is owed and not paid yet: one item for each instructor and currency whose
+     * What each instructor is owed and not paid yet: one item for each instructor whose
      * approved lines on no payment that stands are not of nothing, by the instructor's name.
      *
      * @return list<PersonPaymentDue>
@@ -161,7 +161,7 @@ final readonly class PersonPaymentResources
         $resources = $this->earningResources->of($lines);
         $groups = [];
         foreach ($lines as $index => $line) {
-            $groups[$line->person_id.':'.$line->currency][] = ['line' => $line, 'answer' => $resources[$index]];
+            $groups[$line->person_id][] = ['line' => $line, 'answer' => $resources[$index]];
         }
         $people = [];
         foreach (Person::query()->whereKey(array_values(array_unique(array_map(static fn (PersonEarning $line): int => $line->person_id, $lines))))->get()->all() as $person) {
@@ -172,25 +172,32 @@ final readonly class PersonPaymentResources
             $first = $group[0]['line'];
             $person = $people[$first->person_id] ?? throw new \LogicException('An instructor of a line of earnings is never removed.');
             $total = self::totalOf(array_map(static fn (array $one): PersonEarning => $one['line'], $group));
-            $items[] = ['person' => $person, 'currency' => $first->currency, 'due' => new PersonPaymentDue(
+            $items[] = ['person' => $person, 'due' => new PersonPaymentDue(
                 Reference::of($person),
                 Money::of($total),
                 $total->amount > 0,
                 array_map(static fn (array $one): EarningResource => $one['answer'], $group),
             )];
         }
-        usort($items, static fn (array $one, array $other): int => [$one['person']->display_name, $one['person']->id, $one['currency']] <=> [$other['person']->display_name, $other['person']->id, $other['currency']]);
+        usort($items, static fn (array $one, array $other): int => [$one['person']->display_name, $one['person']->id] <=> [$other['person']->display_name, $other['person']->id]);
 
         return array_map(static fn (array $item): PersonPaymentDue => $item['due'], $items);
     }
 
     /**
-     * What some lines of one currency total.
+     * What some lines total, each line's amount added in its own currency, which is the organization's.
      *
      * @param  non-empty-list<PersonEarning>  $lines  The lines.
+     *
+     * @throws \InvalidArgumentException For a line in another currency than the first's, which the write refuses.
      */
     private static function totalOf(array $lines): Amount
     {
-        return new Amount(array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $lines)), $lines[0]->currency);
+        $total = new Amount($lines[0]->amount, $lines[0]->currency);
+        foreach (array_slice($lines, 1) as $line) {
+            $total = $total->plus(new Amount($line->amount, $line->currency));
+        }
+
+        return $total;
     }
 }

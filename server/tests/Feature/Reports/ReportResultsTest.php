@@ -89,16 +89,16 @@ final class ReportResultsTest extends ReportsTestCase
         $this->travelBack();
     }
 
-    public function test_money_carries_its_currency_and_its_totals_are_the_reports_own_each_currency_apart(): void
+    public function test_money_carries_its_currency_and_its_totals_are_the_reports_own(): void
     {
         [$member, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $stranger = $this->people->person();
         $rows = [
             new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => 1, 'amount' => new Money(200, 'USD')]),
-            new ReportRowValues(null, ['group' => 'b', 'count' => 2, 'amount' => new Money(300, 'EUR')]),
+            new ReportRowValues(null, ['group' => 'b', 'count' => 2, 'amount' => new Money(300, 'USD')]),
         ];
         // The ledger's reader's own totals, which the engine does not add up again.
-        $totals = static fn (ReportQuery $query): array => ['amount' => [new Money(900, 'USD'), new Money(300, 'EUR')]];
+        $totals = static fn (ReportQuery $query): array => ['amount' => new Money(1_200, 'USD')];
         $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, moneyTotals: $totals);
         $withStranger = $this->sample(static fn (ReportQuery $query): array => [
             ...$rows,
@@ -110,8 +110,7 @@ final class ReportResultsTest extends ReportsTestCase
         $this->assertSame(['column' => 'amount', 'value' => 200, 'currency' => 'USD'], ApiTestCase::withoutTags($response->json('result.rows.0.cells.4')));
         $this->assertSame([
             ['column' => 'count', 'value' => 3, 'currency' => null],
-            ['column' => 'amount', 'value' => 900, 'currency' => 'USD'],
-            ['column' => 'amount', 'value' => 300, 'currency' => 'EUR'],
+            ['column' => 'amount', 'value' => 1_200, 'currency' => 'USD'],
         ], ApiTestCase::withoutTags($response->json('result.totals')));
 
         $hidden = $this->callOperation('POST', '/api/v1/reports/'.$withStranger->key().'/runs', [], $caller)->assertStatus(202);
@@ -130,7 +129,7 @@ final class ReportResultsTest extends ReportsTestCase
             new ReportRowValues(null, ['group' => 'c', 'count' => 1, 'amount' => new Money(400, 'USD')], shownWith: Permission::MoneyExternalSaleView),
         ];
         $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, personal: false,
-            moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(700, 'USD')]], rowPermissions: [Permission::MoneyExternalSaleView]);
+            moneyTotals: static fn (ReportQuery $query): array => ['amount' => new Money(700, 'USD')], rowPermissions: [Permission::MoneyExternalSaleView]);
         $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
         $without = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key($held))->assertStatus(202);

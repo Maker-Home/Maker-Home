@@ -15,17 +15,17 @@ final readonly class PersonInstructorPay
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  list<Money>  $waiting  The lines that wait for approval, added up. Derived.
-     * @param  list<Money>  $due  The approved lines on no payment that stands, added up: what is owed and not paid yet. Derived.
-     * @param  list<Money>  $paidInYear  The lines of the payments that stand whose day paid falls in the year, added up. Derived.
-     * @param  list<Money>  $reimbursedInYear  Of those, the `reimbursement` lines, added up: what was paid back and is not pay. Derived.
+     * @param  Money|null  $waiting  The lines that wait for approval, added up, or null where none waits. Derived.
+     * @param  Money|null  $due  The approved lines on no payment that stands, added up: what is owed and not paid yet, or null where none is. Derived.
+     * @param  Money|null  $paidInYear  The lines of the payments that stand whose day paid falls in the year, added up, or null where none was paid. Derived.
+     * @param  Money|null  $reimbursedInYear  Of those, the `reimbursement` lines, added up: what was paid back and is not pay, or null where none was. Derived.
      */
     public function __construct(
         public string $etag,
-        public array $waiting,
-        public array $due,
-        public array $paidInYear,
-        public array $reimbursedInYear,
+        public ?Money $waiting,
+        public ?Money $due,
+        public ?Money $paidInYear,
+        public ?Money $reimbursedInYear,
     ) {}
 
     /**
@@ -39,10 +39,10 @@ final readonly class PersonInstructorPay
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            waiting: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'waiting'))),
-            due: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'due'))),
-            paidInYear: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'paidInYear'))),
-            reimbursedInYear: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'reimbursedInYear'))),
+            waiting: (Decode::field($data, 'waiting')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'waiting'))),
+            due: (Decode::field($data, 'due')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'due'))),
+            paidInYear: (Decode::field($data, 'paidInYear')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'paidInYear'))),
+            reimbursedInYear: (Decode::field($data, 'reimbursedInYear')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'reimbursedInYear'))),
         );
     }
 
@@ -55,10 +55,10 @@ final readonly class PersonInstructorPay
     {
         $fields = [];
         $fields['etag'] = $this->etag;
-        $fields['waiting'] = array_map(static fn (Money $item): array => $item->toArray(), $this->waiting);
-        $fields['due'] = array_map(static fn (Money $item): array => $item->toArray(), $this->due);
-        $fields['paidInYear'] = array_map(static fn (Money $item): array => $item->toArray(), $this->paidInYear);
-        $fields['reimbursedInYear'] = array_map(static fn (Money $item): array => $item->toArray(), $this->reimbursedInYear);
+        $fields['waiting'] = $this->waiting === null ? null : $this->waiting->toArray();
+        $fields['due'] = $this->due === null ? null : $this->due->toArray();
+        $fields['paidInYear'] = $this->paidInYear === null ? null : $this->paidInYear->toArray();
+        $fields['reimbursedInYear'] = $this->reimbursedInYear === null ? null : $this->reimbursedInYear->toArray();
 
         return $fields;
     }

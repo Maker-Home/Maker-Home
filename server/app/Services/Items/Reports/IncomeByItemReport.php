@@ -23,7 +23,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Income by item (SVC-7, REP-1, REP-4): for each item and currency that money moved for over a period,
+ * Income by item (SVC-7, REP-1, REP-4): for each item that money moved for over a period,
  * what was received, what was refunded and the net of the price of the item's lines before tax, as the
  * ledger read over the period gives them ({@see LedgerPeriods::movements()}), so it counts exactly what
  * income by type counts, on the day the money moved. A line is the item's where it is for a holding of the
@@ -151,10 +151,10 @@ final readonly class IncomeByItemReport implements WholeReport
     }
 
     /**
-     * What was received, refunded and the net of every item over the whole period, each currency apart.
+     * What was received, refunded and the net of every item over the whole period; null for none.
      *
      * @param  ReportQuery  $query  The period.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
@@ -166,11 +166,11 @@ final readonly class IncomeByItemReport implements WholeReport
             $amounts['net'][] = $group['received']->minus($group['refunded']);
         }
 
-        return array_map(static fn (array $ofColumn): array => MoneyReportWords::added($ofColumn), $amounts);
+        return array_map(static fn (array $ofColumn): ?Money => MoneyReportWords::added($ofColumn), $amounts);
     }
 
     /**
-     * A row for each item and currency that money moved for, by the item's name, then the currency.
+     * A row for each item that money moved for, by the item's name.
      *
      * @param  ReportQuery  $query  The period.
      * @param  int  $limit  The most rows a run keeps.
@@ -196,7 +196,7 @@ final readonly class IncomeByItemReport implements WholeReport
     }
 
     /**
-     * The price moved for each item and currency over the period, in the order of the rows: the ledger's
+     * The price moved for each item over the period, in the order of the rows: the ledger's
      * movements read once, and the items of their lines in three statements whatever their number (the
      * lines, the holdings, the items).
      *
@@ -233,12 +233,12 @@ final readonly class IncomeByItemReport implements WholeReport
             if (! $item instanceof Item) {
                 continue;
             }
-            $key = $item->id."\0".$movement->currency;
-            $groups[$key] ??= ['item' => $item->id, 'name' => $item->name, 'currency' => $movement->currency, 'received' => new Money(0, $movement->currency), 'refunded' => new Money(0, $movement->currency)];
+            $key = $item->id;
+            $groups[$key] ??= ['item' => $item->id, 'name' => $item->name, 'received' => new Money(0, $movement->currency), 'refunded' => new Money(0, $movement->currency)];
             $groups[$key]['received'] = $groups[$key]['received']->plus($movement->amountReceived());
             $groups[$key]['refunded'] = $groups[$key]['refunded']->plus($movement->amountGivenBack());
         }
-        usort($groups, static fn (array $one, array $other): int => [$one['name'], $one['item'], $one['currency']] <=> [$other['name'], $other['item'], $other['currency']]);
+        usort($groups, static fn (array $one, array $other): int => [$one['name'], $one['item']] <=> [$other['name'], $other['item']]);
 
         return array_map(static fn (array $group): array => ['name' => $group['name'], 'received' => $group['received'], 'refunded' => $group['refunded']], $groups);
     }

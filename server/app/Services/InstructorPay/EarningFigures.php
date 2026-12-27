@@ -73,7 +73,7 @@ final readonly class EarningFigures
         $taught = $this->times->getSecondsTaught($session, array_map(static fn (array $share): int => $share[0]->id, $shares));
         $heads = $this->headCounts([$session])[$session->id];
         $fees = $this->feesCollected([$session], $terms->type === PayArrangementType::FeePercent && $terms->materialsFeeCounts === true)[$session->id];
-        $currency = $terms->amount->currency ?? $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $percents = [];
         foreach ($shares as [$person, $percent]) {
             $percents[$person->id] = $percent;

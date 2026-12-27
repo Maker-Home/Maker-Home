@@ -50,7 +50,7 @@ final class ReportWords
     }
 
     /**
-     * Each column's total, by its key: a money column's totals, one for each currency, side by side.
+     * Each column's total, by its key, one cell a column.
      *
      * @param  list<ReportCell>  $totals  The totals as a result gives them.
      * @param  array<string, ReportColumnType|string>  $types  Each column's type, by its key.
@@ -60,8 +60,7 @@ final class ReportWords
     {
         $shown = [];
         foreach ($totals as $total) {
-            $text = self::cell($types[$total->column] ?? ReportColumnType::Text, $total->value, $total->currency);
-            $shown[$total->column] = isset($shown[$total->column]) ? $shown[$total->column].', '.$text : $text;
+            $shown[$total->column] = self::cell($types[$total->column] ?? ReportColumnType::Text, $total->value, $total->currency);
         }
 
         return $shown;

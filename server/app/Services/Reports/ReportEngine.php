@@ -319,10 +319,10 @@ final readonly class ReportEngine
      * the reader does not hold for every record and whose cell of that column holds an amount, since the
      * total would tell what the row does not.
      *
-     * @param  array<string, list<Money>>  $totals  The totals the reader would be given, by column.
+     * @param  array<string, ?Money>  $totals  The totals the reader would be given, by column.
      * @param  list<ReportRowValues>  $rows  The rows kept.
      * @param  array<string, true>  $unheld  The permissions rows ask that the reader does not hold.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     private static function overRowsGiven(array $totals, array $rows, array $unheld): array
     {
@@ -703,12 +703,12 @@ final readonly class ReportEngine
      * the run was not cut and every row the run kept is given, with the column's cell shown. Otherwise
      * the column's total is left out, since a total over a row withheld would tell what the row does not.
      *
-     * @param  array<string, list<Money>>  $totals  The definition's totals, by column.
+     * @param  array<string, ?Money>  $totals  The definition's totals, by column.
      * @param  list<ReportRowValues>  $rows  The rows they are over, as kept.
      * @param  bool  $truncated  Whether the run was cut.
      * @param  array<string, list<VisibilityClass>>  $given  The people the caller is given, with the classes seen.
      * @param  bool  $everyRecord  Whether the caller holds the report's permission for every record.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     private function getVisibleMoneyTotals(Caller $caller, ReportDefinition $definition, array $totals, array $rows, bool $truncated, array $given, bool $everyRecord): array
     {

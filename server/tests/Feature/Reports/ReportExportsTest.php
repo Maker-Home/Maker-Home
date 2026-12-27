@@ -126,7 +126,7 @@ final class ReportExportsTest extends ReportsTestCase
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => 'a', 'count' => 2]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 3, 'amount' => new Money(300, 'USD')], shownWith: Permission::MoneyPaymentView),
-        ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(300, 'USD')]]);
+        ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => new Money(300, 'USD')]);
         [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData]);
         [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::ReportsReportRunExportPersonalData]);
         $read = [];
@@ -152,12 +152,12 @@ final class ReportExportsTest extends ReportsTestCase
         [, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData]);
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => 'a', 'count' => 1, 'amount' => new Money(1250, 'USD')]),
-            new ReportRowValues(null, ['group' => '=b', 'count' => 2, 'amount' => new Money(300, 'EUR')]),
-        ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(1250, 'USD'), new Money(300, 'EUR')]]);
+            new ReportRowValues(null, ['group' => '=b', 'count' => 2, 'amount' => new Money(300, 'USD')]),
+        ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => new Money(1550, 'USD')]);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
         $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exportPersonalData', null, $caller)->assertStatus(200)->streamedContent();
 
-        $this->assertSame("Name,Group,Count,\"Date of birth\",Amount\n,a,1,,\"1250 USD\"\n,'=b,2,,\"300 EUR\"\nTotal,,3,,\n", $csv, 'An amount is written in minor units with its currency, a text that would run is escaped, and the total line adds up counts alone.');
+        $this->assertSame("Name,Group,Count,\"Date of birth\",Amount\n,a,1,,\"1250 USD\"\n,'=b,2,,\"300 USD\"\nTotal,,3,,\n", $csv, 'An amount is written in minor units with its currency, a text that would run is escaped, and the total line adds up counts alone.');
     }
 }

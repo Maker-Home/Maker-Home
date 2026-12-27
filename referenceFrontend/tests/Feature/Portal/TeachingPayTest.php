@@ -56,7 +56,7 @@ final class TeachingPayTest extends PortalTestCase
      */
     private function scriptPage(array $figures = [], array $earnings = [], array $taught = [], array $payments = [], ?string $nextLines = null, array $requests = []): void
     {
-        $this->api->respond('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], 'reimbursedInYear' => [], ...$figures]);
+        $this->api->respond('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => null, 'due' => null, 'paidInYear' => null, 'reimbursedInYear' => null, ...$figures]);
         $this->api->respond('GET', $this->path('reimbursementRequests'), 200, A::list($requests));
         $this->api->respond('GET', $this->path('personEarnings'), 200, A::list($earnings, $nextLines));
         $this->api->respond('GET', $this->path('taughtSessions'), 200, A::list($taught));
@@ -138,16 +138,16 @@ final class TeachingPayTest extends PortalTestCase
         return $last['query'];
     }
 
-    public function test_the_three_figures_are_the_servers_each_currency_apart_and_the_year_chooser_redraws_them_and_the_classes_in_place(): void
+    public function test_the_three_figures_are_the_servers_and_the_year_chooser_redraws_them_and_the_classes_in_place(): void
     {
         $year = (int) $this->now->format('Y');
         $this->signInAsMember();
-        $this->scriptPage(['waiting' => [self::money(5000), self::money(700, 'EUR')], 'due' => [self::money(-2000)], 'paidInYear' => []]);
+        $this->scriptPage(['waiting' => self::money(5000), 'due' => self::money(-2000), 'paidInYear' => null]);
 
         $page = $this->get(self::PAGE);
 
         self::assertPortalPage($page);
-        $page->assertSeeInOrder(['Your pay', 'Waiting for approval', '$50.00, €7.00', 'Approved, not paid', '-$20.00', 'Paid in '.$year, 'Nothing']);
+        $page->assertSeeInOrder(['Your pay', 'Waiting for approval', '$50.00', 'Approved, not paid', '-$20.00', 'Paid in '.$year, 'Nothing']);
         $this->assertSame((string) $year, (string) $this->lastQuery('instructorPay')['year']);
         $html = (string) $page->getContent();
         preg_match_all('/<option value="(\d{4})"/', $html, $offered);
@@ -156,7 +156,7 @@ final class TeachingPayTest extends PortalTestCase
 
         $this->drawAfresh();
         $this->signInAsMember();
-        $this->scriptPage(['paidInYear' => [self::money(12500)]]);
+        $this->scriptPage(['paidInYear' => self::money(12500)]);
         $redrawn = (string) $this->get(self::PAGE.'?year='.($year - 2), InPlace::read(ShowPay::YEAR))->assertOk()->getContent();
         $parts = InPlace::parts($redrawn, ShowPay::YEAR);
         $this->assertStringContainsString('Paid in '.($year - 2), $parts[ShowPay::FIGURES]);
@@ -195,9 +195,9 @@ final class TeachingPayTest extends PortalTestCase
         $this->scriptPage([], [], [
             ['etag' => '"rcad7c305acafed1b278a96e1c267037a"', 'session' => ['id' => A::id('hourly'), 'etag' => '"ra6e25ca21c1a81951d9a548748d0fd89"', 'name' => 'Welding one'], 'timed' => true,
                 ...$this->times('+5 minutes'),
-                'earned' => [self::money(7500)], 'approved' => [self::money(7500)], 'paid' => [self::money(5000)]],
+                'earned' => self::money(7500), 'approved' => self::money(7500), 'paid' => self::money(5000)],
             ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'session' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
-                ...$this->times(), 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
+                ...$this->times(), 'earned' => self::money(5000), 'approved' => null, 'paid' => null],
         ]);
 
         $page = $this->get(self::PAGE);
@@ -255,11 +255,11 @@ final class TeachingPayTest extends PortalTestCase
             'amount' => self::money(4250), 'description' => 'Plywood and glue', 'method' => 'paidOut', 'receipts' => [], 'state' => 'declined', 'createdAt' => A::MOMENT, 'endedAt' => A::MOMENT,
             'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
         ];
-        $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
+        $this->scriptPage(['paidInYear' => self::money(6250), 'reimbursedInYear' => self::money(1250)], [
             $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'details' => null, 'state' => 'approved']),
         ], [
             ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'session' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
-                ...$this->times(), 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
+                ...$this->times(), 'earned' => self::money(5000), 'approved' => null, 'paid' => null],
         ], [], null, [$request]);
 
         $page = $this->get(self::PAGE);

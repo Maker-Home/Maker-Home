@@ -268,7 +268,7 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
      * It has no money column.
      *
      * @param  ReportQuery  $query  The query.
-     * @return array<string, list<Money>>
+     * @return array<string, ?Money>
      */
     #[\Override]
     public function moneyTotals(ReportQuery $query): array

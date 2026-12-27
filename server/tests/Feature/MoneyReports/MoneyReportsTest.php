@@ -113,7 +113,7 @@ final class MoneyReportsTest extends LedgerTestCase
             [$month, 'Credit', 1000, 0, 1000],
             [$later, 'Credit', 0, 1000, -1000],
         ], $this->table(IncomeByTypeReport::class, $first, $confirmed));
-        $this->assertSame([5000], self::amounts($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $confirmed))['net']));
+        $this->assertSame(5000, self::amount($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $confirmed))['net']));
 
         $rows = array_map(static fn (ReportRowValues $row): array => [$row->personId?->value, $row->cells['day'], $row->cells['method'], $row->cells['reference'], $row->cells['account'], $row->cells['words'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $this->app->make(AccountingExportReport::class)->rows($this->periodQuery($confirmed, $confirmed), 1000));
         $this->assertSame([[$payer->public_id, $confirmed, 'Check', $order->public_id, 'Credit', 'Credit paid out', -1000]], $rows, 'The file has the payout too, so it still adds up to income by type.');
@@ -147,7 +147,7 @@ final class MoneyReportsTest extends LedgerTestCase
             [$month, self::SECOND_TAX, 99, 0, 99],
             [$month, self::TAX, 696, 0, 696],
         ], $this->table(IncomeByTypeReport::class, $third, $third));
-        $this->assertSame([10800], self::amounts($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $third))['net']));
+        $this->assertSame(10800, self::amount($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $third))['net']));
     }
 
     public function test_a_void_of_a_taxed_line_after_payment_moves_its_price_and_tax_to_credit_on_the_voids_day(): void
@@ -292,7 +292,7 @@ final class MoneyReportsTest extends LedgerTestCase
         ], $this->table(IncomeByTypeReport::class, $first, $second));
 
         $totals = $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $second));
-        $this->assertSame(['received' => [15000], 'refunded' => [5300], 'net' => [9700]], ApiTestCase::withoutTags(array_map(self::amounts(...), $totals)), 'The payments, the refunds, and one less the other.');
+        $this->assertSame(['received' => 15000, 'refunded' => 5300, 'net' => 9700], ApiTestCase::withoutTags(array_map(self::amount(...), $totals)), 'The payments, the refunds, and one less the other.');
     }
 
     public function test_a_line_paid_in_parts_gives_each_tax_its_share_to_the_minor_unit(): void
@@ -332,10 +332,10 @@ final class MoneyReportsTest extends LedgerTestCase
             [null, null, null, null, self::TAX, '6%', 600, 0],
             [null, null, null, null, self::TAX, '7%', 700, 234],
         ], $this->table(SalesTaxReport::class, $day, $day));
-        $totals = array_map(self::amounts(...), $this->app->make(SalesTaxReport::class)->moneyTotals($this->periodQuery($day, $day)));
-        $this->assertSame(['sales' => [25000], 'salesRefunded' => [3336], 'taxCollected' => [1300], 'taxRefunded' => [234]], ApiTestCase::withoutTags($totals));
-        $income = array_map(self::amounts(...), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($day, $day)));
-        $this->assertSame([26300 - 3570], $income['net'], 'Sales and tax less what went back are income by type\'s net: no credit was left.');
+        $totals = array_map(self::amount(...), $this->app->make(SalesTaxReport::class)->moneyTotals($this->periodQuery($day, $day)));
+        $this->assertSame(['sales' => 25000, 'salesRefunded' => 3336, 'taxCollected' => 1300, 'taxRefunded' => 234], ApiTestCase::withoutTags($totals));
+        $income = array_map(self::amount(...), $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($day, $day)));
+        $this->assertSame(26300 - 3570, $income['net'], 'Sales and tax less what went back are income by type\'s net: no credit was left.');
     }
 
     public function test_the_accounting_file_adds_up_to_income_by_type_for_the_same_period(): void
@@ -377,8 +377,8 @@ final class MoneyReportsTest extends LedgerTestCase
         ksort($income);
         ksort($file);
         $this->assertSame(array_filter($income), array_filter($file), 'Each account\'s rows of the file add up to its net in income by type.');
-        $this->assertSame([8850], self::amounts($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $second))['net']));
-        $this->assertSame([8850], self::amounts($this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($first, $second))['amount']), 'The file\'s total is income by type\'s net.');
+        $this->assertSame(8850, self::amount($this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($first, $second))['net']));
+        $this->assertSame(8850, self::amount($this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($first, $second))['amount']), 'The file\'s total is income by type\'s net.');
 
         $month = substr($first, 0, 7);
         // Worked by hand. The plan's charge, 10700, is paid 5350 by the line that gives back and 5350 by
@@ -546,14 +546,17 @@ final class MoneyReportsTest extends LedgerTestCase
     }
 
     /**
-     * The amounts of a list of totals, each in the tests' currency.
+     * The amount of a total, which is in the tests' currency; null for none.
      *
-     * @param  list<Money>  $totals  The totals.
-     * @return list<int>
+     * @param  ?Money  $total  The total.
      */
-    private static function amounts(array $totals): array
+    private static function amount(?Money $total): ?int
     {
-        return array_values(array_map(static fn (Money $money): int => $money->amount, array_filter($totals, static fn (Money $money): bool => $money->currency === self::CURRENCY)));
+        if ($total !== null) {
+            self::assertSame(self::CURRENCY, $total->currency);
+        }
+
+        return $total?->amount;
     }
 
     /**
