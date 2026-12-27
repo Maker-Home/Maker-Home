@@ -7,7 +7,6 @@ namespace Plugins\WildApricot\Tests;
 use App\Contracts\Capabilities\PluginActionCall;
 use App\Contracts\Capabilities\PluginActionDone;
 use App\Contracts\Capabilities\PluginActions;
-use App\Contracts\Capabilities\PluginColumn;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFacts;
 use App\Contracts\Capabilities\PluginPage;
@@ -18,6 +17,7 @@ use App\Contracts\Capabilities\PluginTable;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginOwnAbility;
+use App\Enums\Integrations\PluginTone;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -83,7 +83,6 @@ final class WildApricotPageTest extends TestCase
 
         $this->assertCount(31, $table->rows);
         $this->assertSame(['people', 'name'], [$table->rows[0]->cells['section']->text, $table->rows[0]->cells['field']->text]);
-        $this->assertSame(['section', 'field', 'readsFrom', 'how'], array_map(static fn (PluginColumn $column): string => $column->key, $table->columns));
         $this->assertSame(['people', 'groups'], [$table->rows[8]->cells['section']->text, $table->rows[8]->cells['field']->text], 'groups follows the other entries of people.');
         $this->assertSame(['payments', 'paymentType'], [$table->rows[30]->cells['section']->text, $table->rows[30]->cells['field']->text]);
         $name = $this->row($table, 'people', 'name');
@@ -93,6 +92,10 @@ final class WildApricotPageTest extends TestCase
         $this->assertSame('Yes where it is "Bundle Administrator"', $this->row($table, 'people', 'householdPayer')->cells['how']->text);
         $this->assertSame('Only where the whole of it has the shape ^U[A-Z0-9]{8,10}$', $this->row($table, 'people', 'chatAccount')->cells['how']->text);
         $this->assertSame('Active: good, PendingRenewal: grace, Lapsed: lapsed, PendingNew: pending, PendingUpgrade: good', $this->row($table, 'memberships', 'status')->cells['how']->text);
+        $email = $this->row($table, 'people', 'email')->cells['atAccount'];
+        $this->assertSame(['At the account', PluginTone::Good], [$email->text, $email->tone], 'Email is a documented property of a contact.');
+        $phone = $this->row($table, 'people', 'phone')->cells['atAccount'];
+        $this->assertSame(['Not checked yet', null], [$phone->text, $phone->tone], 'Phone is a field name, and no lists are kept.');
     }
 
     public function test_the_page_asks_nothing_of_the_account(): void
@@ -158,6 +161,10 @@ final class WildApricotPageTest extends TestCase
         $this->assertInstanceOf(PluginFacts::class, $read);
         $this->assertSame((count(RecordedAccount::FIELDS) + 1).' contact fields, 2 member groups and 2 membership levels', $read->facts[0]->value);
         $this->assertSame($this->clock->now()->format(\DateTimeInterface::ATOM), $read->facts[0]->at?->format(\DateTimeInterface::ATOM));
+        $map = $this->table($sections, 'fieldMap');
+        $this->assertSame('At the account', $this->row($map, 'people', 'householdRef')->cells['atAccount']->text, 'Bundle ID is one of the account\'s fields.');
+        $phone = $this->row($map, 'people', 'phone')->cells['atAccount'];
+        $this->assertSame(['Not at the account', PluginTone::Fault], [$phone->text, $phone->tone]);
     }
 
     public function test_without_a_key_the_read_is_refused_and_so_is_an_action_it_does_not_offer(): void

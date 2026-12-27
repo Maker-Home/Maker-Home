@@ -147,6 +147,16 @@ final readonly class AccountLists
     }
 
     /**
+     * The names and system codes of the contact fields kept, as the check of the field map's names takes them.
+     *
+     * @return list<string>
+     */
+    public function listFieldNames(): array
+    {
+        return array_map(strval(...), array_keys($this->contactFields));
+    }
+
+    /**
      * The section that says when the lists were read and how many of each the account gave.
      *
      * @param  ?self  $lists  The lists kept; null for none.
