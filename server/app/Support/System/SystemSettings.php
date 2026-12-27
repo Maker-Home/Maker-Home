@@ -45,6 +45,9 @@ final class SystemSettings
     /** The code until it is set: ISO 4217's code for no currency. */
     public const string DEFAULT_ORGANIZATION_CURRENCY = 'XXX';
 
+    /** Why the currency is not changed: money is on file, and each amount keeps the currency it was made in. */
+    public const string CURRENCY_FIXED = 'You can\'t change the currency once money is on file.';
+
     /** The lowest level the stored log keeps (LOG-4). */
     public const string STORED_LOG_LEVEL = 'storedLogLevel';
 

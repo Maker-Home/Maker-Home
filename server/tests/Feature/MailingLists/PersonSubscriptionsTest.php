@@ -10,8 +10,9 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's own subscriptions: read and chosen by the person for the address known to be theirs, with no email to
- * confirm, and anyone else's answered as an id that names nobody (MSG-5, POR-9, SEC-10).
+ * A person's own subscriptions: listed a page at a time, kept to those sent where asked, and chosen by the person for
+ * the address known to be theirs, with no email to confirm, and anyone else's answered as an id that names nobody (MSG-5,
+ * POR-9, SEC-10).
  */
 final class PersonSubscriptionsTest extends MailingListsTestCase
 {
@@ -22,14 +23,23 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $members = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $newsletter = $this->lists->subscribed();
 
-        $read = $this->callOperation('GET', "/api/v1/people/{$member->public_id}/mailingListSubscriptions", headers: $as)->assertStatus(200);
-        $this->assertSame(['etag', 'addressKnown', 'unsubscribedFromEveryList', 'lists'], array_keys((array) $read->json()));
+        $path = "/api/v1/people/{$member->public_id}/mailingListSubscriptions";
+        $read = $this->callOperation('GET', $path.'?limit=200', headers: $as)->assertStatus(200);
+        $this->assertSame(['addressKnown', 'unsubscribedFromEveryList', 'items', 'nextCursor', 'previousCursor'], array_keys((array) $read->json()));
         $read->assertJsonPath('addressKnown', true);
-        $this->assertSame(['mailingListId', 'name', 'description', 'type', 'subscribed', 'changeable'], array_keys((array) $read->json('lists.0')));
-        $shown = array_column((array) $read->json('lists'), 'subscribed', 'mailingListId');
+        $this->assertSame(['etag', 'mailingListId', 'name', 'description', 'type', 'subscribed', 'changeable'], array_keys((array) $read->json('items.0')));
+        $shown = array_column((array) $read->json('items'), 'subscribed', 'mailingListId');
         $this->assertTrue($shown[$members->public_id]);
         $this->assertFalse($shown[$newsletter->public_id]);
         $this->assertSame(0, DB::table('message_addresses')->where('address', $address)->count(), 'Reading writes nothing.');
+        $sent = array_column((array) $this->callOperation('GET', $path.'?limit=200&subscribed=true', headers: $as)->assertStatus(200)->json('items'), 'subscribed', 'mailingListId');
+        $this->assertSame([true], array_values(array_unique($sent)), 'The filter keeps the lists the person is sent.');
+        $this->assertArrayHasKey($members->public_id, $sent);
+        $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('addressKnown', true);
+        $next = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->assertNotSame($first->json('items.0.mailingListId'), $next->json('items.0.mailingListId'), 'A page goes on from the one before.');
+        [, $other] = $this->signedIn(person: $this->people->person());
+        $this->callOperation('GET', $path, headers: $other)->assertStatus(403);
 
         $this->callOperationFromRead('PUT', "/api/v1/people/{$member->public_id}/mailingListSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $as)
             ->assertStatus(200)->assertJsonPath('subscribed', true)->assertJsonPath('mailingListId', $newsletter->public_id);
@@ -62,7 +72,7 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
 
         [$typed, $typedAs] = $this->signedIn(person: $this->people->person());
         $this->callOperation('GET', "/api/v1/people/{$typed->public_id}/mailingListSubscriptions", headers: $typedAs)->assertStatus(200)
-            ->assertJsonPath('addressKnown', false)->assertJsonPath('lists', []);
+            ->assertJsonPath('addressKnown', false)->assertJsonPath('items', []);
         $open = $this->lists->subscribed();
         $this->callOperationFromRead('PUT', "/api/v1/people/{$typed->public_id}/mailingListSubscriptions/{$open->public_id}", ['subscribed' => true], $typedAs)
             ->assertStatus(422)->assertJsonPath('error.code', 'channelNeeded');

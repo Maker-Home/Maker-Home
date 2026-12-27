@@ -175,8 +175,9 @@ final readonly class ProgramResources
         $documents = $this->documents->ofPrograms($keys, $caller, $this->permissions->checkAllRecords($caller, Permission::EventsProgramEdit) === true ? $keys : []);
         $levels = $this->levels->ofPrograms($keys);
         $items = $this->items->ofPrograms($keys);
-        // A retired level is shown to whoever manages programs alone (EVT-43).
         $managed = $this->permissions->checkAllRecords($caller, Permission::EventsProgramEdit) === true;
+        // A read gives the levels in force alone; a retired one is its list's, and the registration's that names it (EVT-43).
+        $inForce = array_map(static fn (array $each): array => array_values(array_filter($each, static fn (PricingLevelDetails $level): bool => ! $level->retired)), $levels);
         // The links each lists of its own are given to whoever manages programs, who sets them, and to nobody else (EVT-11).
         $links = $managed ? $this->links->of($keys) : [];
         $resources = [];
@@ -208,7 +209,7 @@ final readonly class ProgramResources
                 new WhoCanCome($program->audience, $everyBand),
                 description: $program->description,
                 descriptionText: MarkdownText::plain($program->description),
-                pricingLevels: array_map(static fn (PricingLevelDetails $level): PricingLevel => PricingLevel::of($level), array_values(array_filter($levels[$program->id], static fn (PricingLevelDetails $level): bool => $managed || ! $level->retired))),
+                pricingLevels: array_map(static fn (PricingLevelDetails $level): PricingLevel => PricingLevel::of($level), $inForce[$program->id]),
                 lengthSeconds: $program->length_seconds,
                 seats: $program->seats,
                 access: $access[$index],
@@ -234,7 +235,7 @@ final readonly class ProgramResources
                 documents: $documents[$program->id] ?? [],
                 links: $managed ? $links[$program->id] ?? [] : null,
                 record: $everyProgram || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($program->id, $taught, true) ? $program : null,
-                taxClasses: LineTypeTaxClass::setApart($levels[$program->id]),
+                taxClasses: LineTypeTaxClass::setApart($inForce[$program->id]),
                 pricingLevelChangeSecondsBefore: $program->pricing_level_change_seconds_before,
                 pricingLevelChangeAllowed: $program->pricing_level_change_allowed,
                 itemIds: array_map(static fn (Item $item): string => $item->public_id, $items[$program->id] ?? []),

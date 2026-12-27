@@ -21,7 +21,8 @@ use App\Support\Refusal;
  * grace, and for an item that hands out numbered units how many it has and how many are free. Anyone may
  * read an item that is offered now; any other caller is refused one that is not, naming
  * `members.item.edit`; an id that names no item is not found. A caller who may manage items reads any
- * item, with every term it is or was offered on and the tax class its lines are set apart in. Each price
+ * item, with the tax class its lines are set apart in. Every caller is given the terms it is offered on
+ * now: a price taken off is listItemPrices'. Each price
  * offered says what the checkout of a purchase at it will ask, for the person signed in, or for a visitor
  * where nobody is.
  *

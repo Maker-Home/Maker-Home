@@ -10,8 +10,8 @@ use App\Support\Contract\QueryBoolean;
 
 /**
  * The fields that say which certifications the list of them keeps (CERT-1, MEM-22, ADM-1): words to
- * search for in the name, only those that are, or are not, required to enter, and only those that carry any
- * permission, or none, each optional.
+ * search for in the name, only those that are, or are not, required to enter, only those that carry any
+ * permission, or none, and only those that carry a document, each optional.
  */
 trait CertificationListFields
 {
@@ -26,6 +26,7 @@ trait CertificationListFields
             'search' => ['sometimes', 'string', 'min:2', 'max:100'],
             'requiredToEnter' => ['sometimes', new QueryBoolean],
             'carriesPermissions' => ['sometimes', new QueryBoolean],
+            'documentId' => ['sometimes', 'string', CertificationFields::ID_PATTERN],
             ...RetiredFilter::rules(),
         ];
     }
@@ -43,6 +44,7 @@ trait CertificationListFields
             $this->has('requiredToEnter') ? $this->boolean('requiredToEnter') : null,
             $this->has('carriesPermissions') ? $this->boolean('carriesPermissions') : null,
             RetiredFilter::of($this),
+            is_string($this->validated('documentId')) ? (string) $this->validated('documentId') : null,
         );
     }
 }

@@ -57,12 +57,12 @@ final readonly class AddTaxClass
         if ($this->access->knownNotPermitted('setTaxClass')) {
             return $this->outcome->notPermitted($request, ShowAddTaxClass::FORM, $backTo);
         }
-        $table = $this->forms->table('Add a tax class');
-        if ($table instanceof Response) {
-            return $table;
+        $classes = $this->forms->classes('Add a tax class');
+        if ($classes instanceof Response) {
+            return $classes;
         }
         $name = trim(FormInput::text($request, 'name'));
-        $key = TaxForms::keyFor($name, array_map(static fn (TaxClass $class): string => $class->key, $table->classes));
+        $key = TaxForms::keyFor($name, array_map(static fn (TaxClass $class): string => $class->key, $classes));
         if ($name === '' || $key === null) {
             return $this->fields->notSent($request, ShowAddTaxClass::FORM, $backTo, ['name' => 'Enter a name that begins with a letter.']);
         }

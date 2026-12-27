@@ -28,16 +28,15 @@
             @if ($subscriptions->unsubscribedFromEveryList)
                 <p class="text-secondary" data-testid="addressListsLeftAll">This address left every list. Tick one to get it again.</p>
             @endif
-            @if ($subscriptions->lists === [])
+            @if ($subscriptions->items === [])
                 <x-empty testid="addressListsNone">There are no lists for this address.</x-empty>
             @else
                 <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" data-mh-target="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}" data-testid="addressListsForm">
                     @csrf
                     @method('PUT')
-                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::FORM, $subscriptions->etag)" />
                     <fieldset class="mb-3">
                         <legend class="form-label">Send this address</legend>
-                        @foreach ($subscriptions->lists as $list)
+                        @foreach ($subscriptions->items as $list)
                             <div class="form-check" data-testid="addressList">
                                 <input class="form-check-input" type="checkbox" id="list-{{ $list->mailingListId }}" name="{{ ChangeAddressSubscriptions::LISTS_FIELD }}[]" value="{{ $list->mailingListId }}"
                                        @if ($list->subscribed) checked @endif @if (! $list->changeable) disabled @endif
@@ -62,7 +61,6 @@
                 <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" class="mt-3" data-mh-target="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}" data-testid="leaveAllForm">
                     @csrf
                     @method('PUT')
-                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::FORM, $subscriptions->etag)" />
                     <input type="hidden" name="{{ ChangeAddressSubscriptions::LEAVE_ALL_FIELD }}" value="1">
                     <x-button>Leave every list</x-button>
                 </form>

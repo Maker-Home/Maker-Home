@@ -76,8 +76,8 @@ final readonly class ItemResources
      * The answers for items, in the order given.
      *
      * @param  list<Item>  $items  The items; for an answer that is not whole, only offered ones.
-     * @param  bool  $whole  Whether each is answered whole, every term and the tax class with it, or with
-     *                       only the terms it is offered on and no tax class.
+     * @param  bool  $whole  Whether each is answered whole, with the tax class; either way with the terms it
+     *                       is offered on now alone, a term taken off being its list's.
      * @param  ?ItemBuyer  $buyer  Who each price offered answers its checkout for; null where the answer
      *                             says nothing of checkouts.
      * @param  ?Caller  $caller  Who is calling: how many units of each item stand in each state is worked out
@@ -101,7 +101,7 @@ final readonly class ItemResources
 
             return ItemResource::of(
                 $item,
-                $whole ? $terms[$item->id] : array_values(array_filter($terms[$item->id], static fn (ItemPrice $term): bool => $term->offered)),
+                array_values(array_filter($terms[$item->id], static fn (ItemPrice $term): bool => $term->offered)),
                 $count === null ? null : ['units' => $count['units'], 'free' => max(0, $count['free'] - ($asked[$item->id] ?? 0)), 'waiting' => $lengths[$item->id] ?? 0],
                 $whole,
                 array_map(fn (array $picture): ItemPicture => ItemPicture::of($picture[0], $this->addresses->ofItemPicture($item->publicId(), $picture[0]->publicId())), $pictures[$item->id] ?? []),

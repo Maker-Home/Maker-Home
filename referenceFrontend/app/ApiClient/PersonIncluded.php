@@ -29,7 +29,7 @@ final readonly class PersonIncluded
      * @param  PersonNoShowList|null  $noShows  The person's no-shows, the newest session first, fifty to a page, as listPersonNoShows lists them.
      * @param  PersonNote|null  $note  The admins' note about the person, one object, as readPersonNote reads it.
      * @param  ViolationList|null  $violations  The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them.
-     * @param  PersonRequirements|null  $requirements  What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, one object, as readPersonRequirements answers it naming no certification.
+     * @param  PersonRequirementList|null  $requirements  What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, fifty to a page, as listPersonRequirements lists them naming no certification.
      * @param  RegistrationBlockList|null  $registrationBlocks  The person's registration blocks, of every status, fifty to a page, as listRegistrationBlocks lists them with the person as its filter.
      */
     public function __construct(
@@ -48,7 +48,7 @@ final readonly class PersonIncluded
         public ?PersonNoShowList $noShows,
         public ?PersonNote $note,
         public ?ViolationList $violations,
-        public ?PersonRequirements $requirements,
+        public ?PersonRequirementList $requirements,
         public ?RegistrationBlockList $registrationBlocks,
     ) {}
 
@@ -77,7 +77,7 @@ final readonly class PersonIncluded
             noShows: ($data['noShows'] ?? null) === null ? null : PersonNoShowList::fromArray(Decode::asObject($data['noShows'] ?? null)),
             note: ($data['note'] ?? null) === null ? null : PersonNote::fromArray(Decode::asObject($data['note'] ?? null)),
             violations: ($data['violations'] ?? null) === null ? null : ViolationList::fromArray(Decode::asObject($data['violations'] ?? null)),
-            requirements: ($data['requirements'] ?? null) === null ? null : PersonRequirements::fromArray(Decode::asObject($data['requirements'] ?? null)),
+            requirements: ($data['requirements'] ?? null) === null ? null : PersonRequirementList::fromArray(Decode::asObject($data['requirements'] ?? null)),
             registrationBlocks: ($data['registrationBlocks'] ?? null) === null ? null : RegistrationBlockList::fromArray(Decode::asObject($data['registrationBlocks'] ?? null)),
         );
     }

@@ -132,7 +132,7 @@
   "liftClosure": {"announcement": {"title": "Open again", "body": "The storm has passed and the space is open again.", "endsAt": "2030-09-19T00:00:00Z", "websiteVisibility": "everyone", "channels": ["email"]}},
   "linkImportedRecord": {"pluginId": "@pluginId", "sourceReference": "Holders sourceReference"},
   "listBillingRuns": {"_query": "datePreset=thisMonth"},
-  "readPersonRequirements#certifications": {"_query": "certificationId=@certificationId"},
+  "listPersonRequirements#certifications": {"_query": "certificationId=@certificationId"},
   "listSearchGroups": {"_query": "search=Sample"},
   "listSearchResults": {"_query": "search=Sample"},
   "listUpcomingRenewals": {"_query": "datePreset=thisMonth"},

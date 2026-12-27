@@ -12,6 +12,7 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationDocument;
 use App\Models\Items\ItemIncludedUnit;
 use App\Models\Programs\Program;
 use App\Models\Programs\ProgramRequiredCertification;
@@ -411,9 +412,10 @@ final readonly class Certifications
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
      * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
      * @param  bool  $retired  Only those deleted; false for only those not deleted.
+     * @param  ?int  $documentKey  Only those that carry the document of this row key; null for any.
      * @return Builder<Certification>
      */
-    public function listQuery(?CertificationAuthorization $authorization, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, bool $retired = false): Builder
+    public function listQuery(?CertificationAuthorization $authorization, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, bool $retired = false, ?int $documentKey = null): Builder
     {
         $query = $this->queryAuthorized($authorization);
         $retired ? $query->whereNotNull('certifications.retired_at') : $query->whereNull('certifications.retired_at');
@@ -425,6 +427,9 @@ final readonly class Certifications
         }
         if ($carries !== null) {
             $query->whereRaw($carries);
+        }
+        if ($documentKey !== null) {
+            $query->whereExists(CertificationDocument::query()->whereColumn('certification_documents.certification_id', 'certifications.id')->where('certification_documents.document_id', $documentKey)->toBase());
         }
 
         $query->leftJoin('areas as certification_area', 'certification_area.id', '=', 'certifications.area_id')

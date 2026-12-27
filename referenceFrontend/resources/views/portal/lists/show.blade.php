@@ -26,14 +26,14 @@
                     <x-slot:action><x-button small :href="route('portal.profile')">Go to your profile</x-button></x-slot:action>
                 </x-empty>
             </div>
-        @elseif ($subscriptions->lists === [])
+        @elseif ($subscriptions->items === [])
             <div class="card-body"><x-empty icon="inbox" testid="listsNone">There are no lists for you to join.</x-empty></div>
         @else
             @if ($subscriptions->unsubscribedFromEveryList)
                 <div class="card-body pb-0"><p class="text-secondary" data-testid="listsLeftAll">You left every list. Join one again to get it.</p></div>
             @endif
             <x-table :headings="['List', 'Description', 'You get it', 'Join or leave']" label="Mailing lists" actions>
-                @foreach ($subscriptions->lists as $list)
+                @foreach ($subscriptions->items as $list)
                     <tr data-testid="mailingList">
                         <td>{{ $list->name }}</td>
                         <td>

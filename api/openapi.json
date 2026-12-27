@@ -12100,14 +12100,16 @@
                         "listOperationId": "listPersonViolations"
                     },
                     "requirements": {
-                        "type": "object",
+                        "type": "list",
                         "permission": "members.personList.view",
                         "reauthentication": "none",
                         "scopes": [
                             "everything",
                             "rolePowers"
                         ],
-                        "statements": 16
+                        "statements": 16,
+                        "size": 50,
+                        "listOperationId": "listPersonRequirements"
                     },
                     "registrationBlocks": {
                         "type": "list",
@@ -15664,9 +15666,9 @@
                 "tags": [
                     "people"
                 ],
-                "summary": "Read what some certifications require of a person, and whether they meet each now",
-                "description": "Each requirement of each certification's joined list, the one the grant judges, with what it comes from, the certification or an area, and whether the person meets it, worked out from their records at the read. Nothing of the records behind it is given. It is read in two ways and no other.\n\nNaming the certifications, one to ten, it is given to a caller who may grant each to the person, as granting asks it: by a role, within its limit, or through a certification that carries the permission, within its program. Each certification's list comes under it, in the order named, and a certification the caller may not grant is answered as one not found.\n\nNaming none, it is the onboarding tool's: given to a caller who may act on the person in one of the tool's steps, for what the tool grants alone, the certifications that entering requires or, with a program the caller reaches the person through, those the program grants. Each requirement comes once, under the certifications whose lists hold it, and whether it is met is left out for a caller who reaches the person only through a program and may not act on its step.\n\nEither way a person the caller may not see is refused as one that does not exist is, and the answer names the certifications read. No relationship gives the read: an instructor reaches their student, whom they may see, and is then asked what their program carries, as anyone is.",
-                "operationId": "readPersonRequirements",
+                "summary": "List what some certifications require of a person, and whether they meet each now, a page at a time, the person and the certifications read beside every page",
+                "description": "Each requirement of each certification's joined list, the one the grant judges, with what it comes from, the certification or an area, and whether the person meets it, worked out from their records at the read. Nothing of the records behind it is given. The onboarding tool and the page that grants a certification call it when they open. It is read in two ways and no other.\n\nNaming the certifications, one to ten, it is given to a caller who may grant each to the person, as granting asks it: by a role, within its limit, or through a certification that carries the permission, within its program. Each certification's list comes under it, in the order named, and a certification the caller may not grant is answered as one not found.\n\nNaming none, it is the onboarding tool's: given to a caller who may act on the person in one of the tool's steps, for what the tool grants alone, the certifications that entering requires or, with a program the caller reaches the person through, those the program grants. Each requirement comes once, under the certifications whose lists hold it, and whether it is met is left out for a caller who reaches the person only through a program and may not act on its step.\n\nEither way a person the caller may not see is refused as one that does not exist is, and the answer names the certifications read. No relationship gives the read: an instructor reaches their student, whom they may see, and is then asked what their program carries, as anyone is.",
+                "operationId": "listPersonRequirements",
                 "x-permission": "members.personList.view",
                 "x-builtIn": {
                     "for": [
@@ -15730,6 +15732,15 @@
                             "pattern": "^[A-Za-z0-9]{8}$",
                             "minLength": 1
                         }
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
                     }
                 ],
                 "responses": {
@@ -15741,15 +15752,12 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/personRequirements"
+                                    "$ref": "#/components/schemas/personRequirementList"
                                 }
                             }
                         }
@@ -28446,7 +28454,7 @@
                     "items"
                 ],
                 "summary": "Read an item",
-                "description": "The terms it is offered on and their prices, who may take it, its grace, and for an item that hands out numbered units how many it has and how many are free. Anyone may read an item that is offered now; any other caller is refused one that is not, naming `members.item.edit`; an id that names no item is not found. A caller who may manage items reads any item, with every term it is or was offered on and the tax class its lines are set apart in. Each price offered says what the checkout of a purchase at it will ask, for the person signed in, or for a visitor where nobody is.\n\nA caller names in `include` what to give beside it: its numbered units and the entries on its waitlist, each the first page of its own list under the item, which goes on from the page's `nextCursor`. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.",
+                "description": "The terms it is offered on and their prices, who may take it, its grace, and for an item that hands out numbered units how many it has and how many are free. Anyone may read an item that is offered now; any other caller is refused one that is not, naming `members.item.edit`; an id that names no item is not found. A caller who may manage items reads any item, with the tax class its lines are set apart in. Every caller is given the terms it is offered on now: a price taken off is listItemPrices'. Each price offered says what the checkout of a purchase at it will ask, for the person signed in, or for a visitor where nobody is.\n\nA caller names in `include` what to give beside it: its numbered units and the entries on its waitlist, each the first page of its own list under the item, which goes on from the page's `nextCursor`. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.",
                 "operationId": "readItem",
                 "x-permission": "public",
                 "x-alsoAsks": [
@@ -29271,6 +29279,124 @@
                             "secondFactorNeeded",
                             "addressBlocked",
                             "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
+        "/api/v1/items/{itemId}/prices": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/itemId"
+                }
+            ],
+            "get": {
+                "tags": [
+                    "items"
+                ],
+                "summary": "List an item's prices, once before monthly before yearly",
+                "description": "Those it is offered at now, which its read gives too, and those taken off, which a recurring item that names one keeps. A client that shows what an item is or was offered at reads it. Anyone may list the prices of an item that is offered now, and is given those offered; a caller who may manage items lists any item's, those taken off among them. Any other caller is refused an item not offered, naming `members.item.edit`, as its read refuses it. Held whole and paged by the shared pager: an item's prices are read in one statement.",
+                "operationId": "listItemPrices",
+                "x-permission": "public",
+                "x-alsoAsks": [
+                    "members.item.edit"
+                ],
+                "x-rateLimitClass": "publicReading",
+                "x-reauthentication": "none",
+                "x-scopes": [],
+                "security": [
+                    {},
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "name": "offered",
+                        "in": "query",
+                        "required": false,
+                        "description": "`true` for only the prices the item may be taken at now, `false` for only those taken off, which only a caller who may manage items is given. Left out for both.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/itemPriceList"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "addressBlocked",
+                            "addressNotAllowed",
+                            "permissionMissing"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -49314,6 +49440,116 @@
                 }
             }
         },
+        "/api/v1/taxClasses": {
+            "get": {
+                "tags": [
+                    "pricing"
+                ],
+                "summary": "List the tax classes",
+                "description": "Each class, by its key, with whether its lines are taxed, on whose advice it was set and every rate of its taxes. The admin's page of the tax table and the forms that choose a class read it when they open. Whoever reads the tax table reads it. The rates of a page are read in one statement however many classes it holds.",
+                "operationId": "listTaxClasses",
+                "x-permission": "money.taxTable.view",
+                "x-rateLimitClass": "admin",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "moneyRead",
+                    "moneyChange"
+                ],
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/taxClassList"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
         "/api/v1/taxClasses/{taxClassKey}": {
             "parameters": [
                 {
@@ -49666,7 +49902,7 @@
                     "pricing"
                 ],
                 "summary": "Read the tax table",
-                "description": "Every tax class with every rate of its taxes, and the class each type of invoice line is in. A type in no class is not taxed, and every type starts so.",
+                "description": "The class each type of invoice line is in. A type in no class is not taxed, and every type starts so. The admin's page of the tax table reads it when it opens.",
                 "operationId": "readTaxTable",
                 "x-permission": "money.taxTable.view",
                 "x-rateLimitClass": "admin",
@@ -68017,11 +68253,12 @@
                     "programs"
                 ],
                 "summary": "List the programs",
-                "description": "The programs not retired, by name or by when their last session started, as asked, each with its prices and seats, a line for every age band as the bands are set now, its last session and its next session and what it is to the caller. The order is taken from anyone, since every reader is given both sessions. A retired program is listed no more, and is read by its id. A caller who holds the permission for every program lists them all; anyone else lists the programs they can come to, as the permission function answers once for each audience, and the filter is in the query, so a page is whole whatever it leaves out. A search keeps to the programs whose name holds every word, taken from anyone. The filters on demand, whether a program needs a teacher and whether it has unmet demand, are taken only from a caller who reads the demand for every program, and from anyone else are refused as a missing permission is, and counted as one. The filter on whether a program needs more instructors is taken from anyone. The filter on whose list of instructors a program has a person on takes the caller's own person from anyone, and another person only from a caller who sees the instructors of every program, refused and counted so before anything is read; an id that names nobody lists nothing. The filter on a category it names is taken from anyone, and an id that names no category lists nothing. The filter on its type, Class or Event, is taken from anyone.\n\nAnyone may read it, a visitor too. A caller nobody signed in is listed every program not retired, whatever its audience, with nothing that concerns a program's instructors, and every filter keeps the programs for members as it keeps the rest.",
+                "description": "The programs not retired, by name or by when their last session started, as asked, each with its prices and seats, a line for every age band as the bands are set now, its last session and its next session and what it is to the caller. The order is taken from anyone, since every reader is given both sessions. A retired program is listed no more, and is read by its id. A caller who holds the permission for every program lists them all; anyone else lists the programs they can come to, as the permission function answers once for each audience, and the filter is in the query, so a page is whole whatever it leaves out. A search keeps to the programs whose name holds every word, taken from anyone. The filters on demand, whether a program needs a teacher and whether it has unmet demand, are taken only from a caller who reads the demand for every program, and from anyone else are refused as a missing permission is, and counted as one. The filter on whether a program needs more instructors is taken from anyone. The filter on whose list of instructors a program has a person on takes the caller's own person from anyone, and another person only from a caller who sees the instructors of every program, refused and counted so before anything is read; an id that names nobody lists nothing. The filter on a category it names is taken from anyone, and an id that names no category lists nothing. The filter on its type, Class or Event, is taken from anyone. The filter on the certification its instructors hold is taken only from a caller who reads or manages every program, as a program gives that certification, refused and counted so; the filter on a document it carries is taken from anyone and kept to a document the caller reads; an id of either that names nothing, or a document the caller may not read, lists nothing.\n\nAnyone may read it, a visitor too. A caller nobody signed in is listed every program not retired, whatever its audience, with nothing that concerns a program's instructors, and every filter keeps the programs for members as it keeps the rest.",
                 "operationId": "listPrograms",
                 "x-permission": "public",
                 "x-alsoAsks": [
                     "events.program.view",
+                    "events.program.edit",
                     "events.program.mine.view",
                     "events.demand.view",
                     "events.demand.mine.view",
@@ -68140,6 +68377,32 @@
                         "description": "Only the programs of this type: `class` or `event`. Left out for both.",
                         "schema": {
                             "$ref": "#/components/schemas/programType"
+                        }
+                    },
+                    {
+                        "name": "instructorCertificationId",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only the programs whose instructors hold this certification, by its id. Taken only from a caller who reads or manages every program. An id that names no certification lists nothing.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9]{8}$",
+                            "minLength": 1
+                        },
+                        "x-shownWith": [
+                            "events.program.view",
+                            "events.program.edit"
+                        ]
+                    },
+                    {
+                        "name": "documentId",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only the programs that carry this document, by its id. An id that names no document, or one the caller may not read, lists nothing.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9]{8}$",
+                            "minLength": 1
                         }
                     },
                     {
@@ -69765,7 +70028,8 @@
                     "events.demand.view",
                     "events.demand.mine.view",
                     "events.programInstructor.view",
-                    "events.program.mine.view"
+                    "events.program.mine.view",
+                    "events.program.edit"
                 ],
                 "x-rateLimitClass": "signedInMember",
                 "x-reauthentication": "none",
@@ -69890,6 +70154,28 @@
                         "description": "Only the programs of this type: `class` or `event`. Left out for both.",
                         "schema": {
                             "$ref": "#/components/schemas/programType"
+                        }
+                    },
+                    {
+                        "name": "instructorCertificationId",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only the programs whose instructors hold this certification, by its id. Taken only from a caller who reads or manages every program. An id that names no certification lists nothing.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9]{8}$",
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "documentId",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only the programs that carry this document, by its id. An id that names no document, or one the caller may not read, lists nothing.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9]{8}$",
+                            "minLength": 1
                         }
                     },
                     {
@@ -70480,6 +70766,143 @@
                 }
             }
         },
+        "/api/v1/programs/{programId}/pricingLevels": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/programId"
+                }
+            ],
+            "get": {
+                "tags": [
+                    "programs"
+                ],
+                "summary": "List a program's pricing levels, in their order",
+                "description": "Those in force, which its read gives too, or the retired ones alone, which a person registered at one keeps and nobody new is offered. A client that shows a retired level beside those in force reads it. A caller who reads the program reads those in force; the retired ones are given only to a caller who holds the permission to manage every program, and list nothing for anyone else. Held whole and paged by the shared pager: the levels of a program are read in one statement.",
+                "operationId": "listProgramPricingLevels",
+                "x-permission": "events.program.view",
+                "x-builtIn": {
+                    "for": [
+                        "audience"
+                    ]
+                },
+                "x-alsoAsks": [
+                    "events.program.edit"
+                ],
+                "x-rateLimitClass": "signedInMember",
+                "x-reauthentication": "none",
+                "x-scopes": [
+                    "everything",
+                    "eventsRead",
+                    "eventsChange"
+                ],
+                "security": [
+                    {
+                        "personToken": []
+                    },
+                    {
+                        "personToken": [],
+                        "integrationKey": []
+                    },
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "name": "retired",
+                        "in": "query",
+                        "required": false,
+                        "description": "`true` for only the retired ones. Left out or `false`, only those not retired.",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/pricingLevelList"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "permissionMissing",
+                            "scopeExcludes",
+                            "secondFactorNeeded",
+                            "addressBlocked",
+                            "addressNotAllowed",
+                            "audienceExcludes"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
+                    }
+                }
+            }
+        },
         "/api/v1/programs/{programId}/text": {
             "parameters": [
                 {
@@ -70772,7 +71195,7 @@
                 }
             }
         },
-        "/api/v1/people/{personId}/sessionScheduling": {
+        "/api/v1/people/{personId}/schedulablePrograms": {
             "parameters": [
                 {
                     "$ref": "#/components/parameters/personId"
@@ -70782,9 +71205,9 @@
                 "tags": [
                     "sessions"
                 ],
-                "summary": "Read what scheduling a session needs, in one read",
-                "description": "The programs the person is an instructor of and may schedule, not retired, each with its id, its name and its length where it states one, and the areas a session may be held in, not retired. A person on no program's list is given neither. A person reads their own alone: another person's id is answered as an id that names nobody.",
-                "operationId": "readSessionScheduling",
+                "summary": "List the programs a person may schedule a session of",
+                "description": "Those whose list of instructors names them, not retired, by name, each with its id, its name and its length where it states one. The member's page to schedule a session calls it when it opens. A person on no program's list is given none. A person lists their own alone: another person's id is answered as an id that names nobody. Held whole and paged by the shared pager.",
+                "operationId": "listPersonSchedulablePrograms",
                 "x-builtIn": {
                     "for": [
                         "own"
@@ -70816,6 +71239,15 @@
                     },
                     {
                         "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
                     }
                 ],
                 "responses": {
@@ -70827,15 +71259,12 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/sessionSchedulingOptions"
+                                    "$ref": "#/components/schemas/schedulableProgramList"
                                 }
                             }
                         }
@@ -92463,6 +92892,17 @@
                         }
                     },
                     {
+                        "name": "documentId",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only the certifications that carry this document, by its id. An id that names no document, or one the caller may not read, lists none.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9]{8}$",
+                            "minLength": 1
+                        }
+                    },
+                    {
                         "name": "retired",
                         "in": "query",
                         "required": false,
@@ -92718,7 +93158,7 @@
                     "certifications"
                 ],
                 "summary": "Read a certification",
-                "description": "Its figures, its programs, the area it belongs to, and the tools, areas and programs that require it, those the caller may see; and, to a caller who reads or manages every program, the programs whose instructors hold it.\n\nA caller names in `include` what to give beside it: who holds it, the first page of the list of holdings kept to it, which listCertificationHoldings goes on from. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.",
+                "description": "Its figures, its programs, the area it belongs to, and the tools, areas and programs that require it, those the caller may see. The programs whose instructors hold it are listPrograms' filter `instructorCertificationId`.\n\nA caller names in `include` what to give beside it: who holds it, the first page of the list of holdings kept to it, which listCertificationHoldings goes on from. The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.",
                 "operationId": "readCertification",
                 "x-permission": "certifications.certification.view",
                 "x-rateLimitClass": "admin",
@@ -93482,6 +93922,17 @@
                         "description": "`true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.",
                         "schema": {
                             "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "documentId",
+                        "in": "query",
+                        "required": false,
+                        "description": "Only the certifications that carry this document, by its id. An id that names no document, or one the caller may not read, lists none.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9]{8}$",
+                            "minLength": 1
                         }
                     },
                     {
@@ -106866,9 +107317,9 @@
                 "tags": [
                     "mailingLists"
                 ],
-                "summary": "Read what an address is sent",
-                "description": "Called with the token a link to manage an address's subscriptions was exchanged for, which may name no person: the address is the token's subject, and the answer holds no field of any person. Whether it left every list, and each list that concerns it, with whether it is sent it now. Reading it changes nothing.",
-                "operationId": "readAddressSubscriptions",
+                "summary": "List the mailing lists that concern an address, the first made first, each with whether it is sent it now, kept to those it is sent or not where asked, and beside every page the address and whether it left every list",
+                "description": "The page a link to manage an address's subscriptions opens calls it. Called with the token that link was exchanged for, which may name no person: the address is the token's subject, and the answer holds no field of any person. Reading it changes nothing.",
+                "operationId": "listAddressSubscriptions",
                 "x-builtIn": {
                     "for": [
                         "own",
@@ -106899,6 +107350,24 @@
                     },
                     {
                         "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "name": "subscribed",
+                        "in": "query",
+                        "required": false,
+                        "description": "`true` for only the lists the address is sent now, `false` for only those it is not. Left out for both.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
                     }
                 ],
                 "responses": {
@@ -106910,15 +107379,12 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/mailingListAddressSubscriptions"
+                                    "$ref": "#/components/schemas/mailingListAddressOptionList"
                                 }
                             }
                         }
@@ -106976,7 +107442,7 @@
                     "mailingLists"
                 ],
                 "summary": "Set what an address is sent",
-                "description": "Called with the token a link to manage an address's subscriptions was exchanged for, which may name no person. The lists named are chosen and every other list shown is left, or the address leaves every list, a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would change nothing writes nothing. A list the import source is in charge of is not changed here. Where the link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.",
+                "description": "Called with the token a link to manage an address's subscriptions was exchanged for, which may name no person. The lists named are chosen and every other list shown is left, or the address leaves every list, the last write winning, a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would change nothing writes nothing. A list the import source is in charge of is not changed here. Where the link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.",
                 "operationId": "setAddressSubscriptions",
                 "x-builtIn": {
                     "for": [
@@ -106991,8 +107457,7 @@
                 ],
                 "x-ownRecords": true,
                 "x-ifMatch": {
-                    "of": "addressSubscriptions",
-                    "readOperationId": "readAddressSubscriptions"
+                    "none": "lastWriteWins"
                 },
                 "security": [
                     {
@@ -107007,16 +107472,6 @@
                     }
                 ],
                 "parameters": [
-                    {
-                        "name": "If-Match",
-                        "in": "header",
-                        "required": true,
-                        "description": "The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.",
-                        "schema": {
-                            "type": "string",
-                            "pattern": "^\"[rl][0-9a-f]{32}\"$"
-                        }
-                    },
                     {
                         "$ref": "#/components/parameters/callerAddress"
                     },
@@ -107035,24 +107490,14 @@
                     }
                 },
                 "responses": {
-                    "200": {
-                        "description": "The answer.",
+                    "204": {
+                        "description": "Done. No content.",
                         "headers": {
                             "Cache-Control": {
                                 "$ref": "#/components/headers/noStore"
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/mailingListAddressSubscriptions"
-                                }
                             }
                         }
                     },
@@ -107090,27 +107535,6 @@
                     "404": {
                         "$ref": "#/components/responses/notFound"
                     },
-                    "412": {
-                        "description": "The caller is given the record, and it changed since they read the version tag they sent, in If-Match or in the body, so nothing was written. Read it again, and make the change there.",
-                        "x-refusalCodes": [
-                            "changedSinceRead"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
                     "413": {
                         "$ref": "#/components/responses/requestTooLarge"
                     },
@@ -107119,27 +107543,6 @@
                         "x-refusalCodes": [
                             "inChargeElsewhere",
                             "unknownReference"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "428": {
-                        "description": "The write changes a record the caller is given, and came without its version tag in If-Match.",
-                        "x-refusalCodes": [
-                            "ifMatchNeeded"
                         ],
                         "headers": {
                             "Cache-Control": {
@@ -108626,9 +109029,9 @@
                 "tags": [
                     "mailingLists"
                 ],
-                "summary": "Read what a person is sent of the mailing lists",
-                "description": "At the email address known to be theirs, whether it left every list, and each list that concerns them, with whether they are sent it now. Only the person reads it, signed in or by their personal token. A person with no address known to be theirs is sent nothing, and is shown no list.",
-                "operationId": "readPersonMailingListSubscriptions",
+                "summary": "List the mailing lists that concern a person, the first made first",
+                "description": "At the email address known to be theirs, each with whether they are sent it now, kept to those they are sent or not where asked, and beside every page whether they have such an address and whether it left every list. The portal's page of the person's lists calls it when it opens. Only the person reads it, signed in or by their personal token. A person with no address known to be theirs is sent nothing, and is given no list.",
+                "operationId": "listPersonMailingListSubscriptions",
                 "x-builtIn": {
                     "for": [
                         "own",
@@ -108661,6 +109064,24 @@
                     },
                     {
                         "$ref": "#/components/parameters/callerKey"
+                    },
+                    {
+                        "name": "subscribed",
+                        "in": "query",
+                        "required": false,
+                        "description": "`true` for only the lists the person is sent now, `false` for only those they are not. Left out for both.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/cursor"
+                    },
+                    {
+                        "$ref": "#/components/parameters/limit"
+                    },
+                    {
+                        "$ref": "#/components/parameters/returnTotalSize"
                     }
                 ],
                 "responses": {
@@ -108672,15 +109093,12 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/mailingListPersonSubscriptions"
+                                    "$ref": "#/components/schemas/mailingListOptionList"
                                 }
                             }
                         }
@@ -108805,6 +109223,9 @@
                             },
                             "MH-Request-Id": {
                                 "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
                             }
                         },
                         "content": {
@@ -145419,13 +145840,6 @@
                                 }
                             ]
                         },
-                        "instructorPrograms": [
-                            {
-                                "id": "Kq7m8sHd",
-                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                                "name": "Example Name"
-                            }
-                        ],
                         "includable": [
                             "holdings"
                         ],
@@ -145572,18 +145986,6 @@
                     "requiredBy": {
                         "$ref": "#/components/schemas/certificationRequiredBy",
                         "description": "The tools, the areas and the programs that require it, those the caller may see. Given by the read alone.",
-                        "x-readAlone": true
-                    },
-                    "instructorPrograms": {
-                        "type": [
-                            "array",
-                            "null"
-                        ],
-                        "items": {
-                            "$ref": "#/components/schemas/reference"
-                        },
-                        "description": "The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer.",
-                        "x-references": "program",
                         "x-readAlone": true
                     },
                     "included": {
@@ -155945,20 +156347,6 @@
                                 "putAt": "2030-05-04T18:30:00Z"
                             }
                         ],
-                        "programs": [
-                            {
-                                "id": "Kq7m8sHd",
-                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                                "name": "Example Name"
-                            }
-                        ],
-                        "certifications": [
-                            {
-                                "id": "Kq7m8sHd",
-                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                                "name": "Example Name"
-                            }
-                        ],
                         "includable": [
                             "versions"
                         ],
@@ -156072,24 +156460,6 @@
                         },
                         "maxItems": 20,
                         "description": "Its files, in the order they were first put. Given by the read alone.",
-                        "x-readAlone": true
-                    },
-                    "programs": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/reference"
-                        },
-                        "description": "The programs it goes with, by name: a handout of a session goes with its program. Given by the read alone.",
-                        "x-references": "program",
-                        "x-readAlone": true
-                    },
-                    "certifications": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/reference"
-                        },
-                        "description": "The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone.",
-                        "x-references": "certification",
                         "x-readAlone": true
                     },
                     "included": {
@@ -162122,7 +162492,8 @@
                         "items": {
                             "$ref": "#/components/schemas/itemPrice"
                         },
-                        "description": "The prices it is or was offered at, once first, then monthly; to a caller who may not manage items, only those it is offered at now."
+                        "maxItems": 20,
+                        "description": "The prices it is offered at now, once first, then monthly: a price taken off is read through the recurring item that names it, and in listItemPrices."
                     },
                     "pictures": {
                         "type": "array",
@@ -162593,6 +162964,67 @@
                         "description": "Whether that purchase saves the card entered, so only a plugin that saves one is offered: a recurring price saves it, unless the caller signed in has a saved method, which they keep. Given where checkoutUse is."
                     }
                 }
+            },
+            "itemPriceList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/itemPrice"
+                        },
+                        "description": "The rows of this page, in the list's order."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the next page. Null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the page before. Null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
+                    }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "term": "monthly",
+                                "price": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                },
+                                "offered": true,
+                                "checkoutUse": "recurringCharges",
+                                "savesMethod": false
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
             },
             "itemPriceTerm": {
                 "type": "string",
@@ -167499,23 +167931,24 @@
                     }
                 }
             },
-            "mailingListAddressSubscriptions": {
+            "mailingListAddressOptionList": {
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                    "etag",
                     "address",
                     "unsubscribedFromEveryList",
-                    "lists"
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
                 ],
-                "description": "What an address is sent, as the page a link to manage its subscriptions shows it: the address, whether it left every list, and each list that concerns it.",
+                "description": "One page of the mailing lists that concern an address, the first made first, as the page a link to manage its subscriptions shows them, with, beside it on every page, the address and whether it left every list.",
                 "examples": [
                     {
-                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                         "address": "member@example.org",
                         "unsubscribedFromEveryList": false,
-                        "lists": [
+                        "items": [
                             {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                                 "mailingListId": "Hn6bT2sW",
                                 "name": "Newsletter",
                                 "description": "News of the shop, once a month.",
@@ -167523,14 +167956,12 @@
                                 "subscribed": true,
                                 "changeable": true
                             }
-                        ]
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
                     }
                 ],
                 "properties": {
-                    "etag": {
-                        "type": "string",
-                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
-                    },
                     "address": {
                         "type": "string",
                         "description": "The address, in lower case."
@@ -167539,12 +167970,34 @@
                         "type": "boolean",
                         "description": "Whether its last act was to leave every list."
                     },
-                    "lists": {
+                    "items": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/mailingListOption"
                         },
-                        "description": "The lists that concern it, the first made first."
+                        "description": "The lists, the first made first."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the next page; null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the page before; null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "description": "How many lists the list holds under the filter sent; left out unless `returnTotalSize` is sent."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped short and the list holds more; given with `totalSize`."
                     }
                 }
             },
@@ -167682,6 +168135,7 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
+                    "etag",
                     "mailingListId",
                     "name",
                     "description",
@@ -167692,6 +168146,7 @@
                 "description": "One mailing list as an address's owner sees it: the list, whether the address is sent it now, and whether it may be changed here.",
                 "examples": [
                     {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                         "mailingListId": "Hn6bT2sW",
                         "name": "Newsletter",
                         "description": "News of the shop, once a month.",
@@ -167701,6 +168156,10 @@
                     }
                 ],
                 "properties": {
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
+                    },
                     "mailingListId": {
                         "$ref": "#/components/schemas/id",
                         "description": "The list."
@@ -167724,6 +168183,76 @@
                     "changeable": {
                         "type": "boolean",
                         "description": "Whether that may be changed here; false while the import source is in charge of the list."
+                    }
+                }
+            },
+            "mailingListOptionList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "addressKnown",
+                    "unsubscribedFromEveryList",
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "description": "One page of the mailing lists that concern a person, the first made first, with, beside it on every page, whether they have an email address known to be theirs and whether it left every list.",
+                "examples": [
+                    {
+                        "addressKnown": true,
+                        "unsubscribedFromEveryList": false,
+                        "items": [
+                            {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "mailingListId": "Hn6bT2sW",
+                                "name": "Newsletter",
+                                "description": "News of the shop, once a month.",
+                                "type": "subscribed",
+                                "subscribed": true,
+                                "changeable": true
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ],
+                "properties": {
+                    "addressKnown": {
+                        "type": "boolean",
+                        "description": "Whether the person has an email address known to be theirs, which is what lists are sent to; without one nothing is sent, nothing can be chosen and no list is given."
+                    },
+                    "unsubscribedFromEveryList": {
+                        "type": "boolean",
+                        "description": "Whether that address's last act was to leave every list."
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/mailingListOption"
+                        },
+                        "description": "The lists, the first made first."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the next page; null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the page before; null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "description": "How many lists the list holds for this caller under the filter sent; left out unless `returnTotalSize` is sent."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped short and the list holds more; given with `totalSize`."
                     }
                 }
             },
@@ -167825,55 +168354,6 @@
                         "previousCursor": null
                     }
                 ]
-            },
-            "mailingListPersonSubscriptions": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "etag",
-                    "addressKnown",
-                    "unsubscribedFromEveryList",
-                    "lists"
-                ],
-                "description": "What a person is sent of the mailing lists, at the email address known to be theirs: whether they have such an address, whether it left every list, and each list that concerns them.",
-                "examples": [
-                    {
-                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                        "addressKnown": true,
-                        "unsubscribedFromEveryList": false,
-                        "lists": [
-                            {
-                                "mailingListId": "Hn6bT2sW",
-                                "name": "Newsletter",
-                                "description": "News of the shop, once a month.",
-                                "type": "subscribed",
-                                "subscribed": true,
-                                "changeable": true
-                            }
-                        ]
-                    }
-                ],
-                "properties": {
-                    "etag": {
-                        "type": "string",
-                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
-                    },
-                    "addressKnown": {
-                        "type": "boolean",
-                        "description": "Whether the person has an email address known to be theirs, which is what lists are sent to; without one nothing is sent and nothing can be chosen."
-                    },
-                    "unsubscribedFromEveryList": {
-                        "type": "boolean",
-                        "description": "Whether that address's last act was to leave every list."
-                    },
-                    "lists": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/mailingListOption"
-                        },
-                        "description": "The lists that concern them, the first made first."
-                    }
-                }
             },
             "mailingListSet": {
                 "type": "object",
@@ -176886,7 +177366,7 @@
                     "requirements",
                     "registrationBlocks"
                 ],
-                "description": "The includes of a person's read: what a caller may ask for by name in `include`, answered beside the person under `included`.\n\n- `messages`: The messages sent to the person, newest first, ten to a page, as listPersonMessages lists them.\n- `agreements`: Where the person stands in each agreement, by the title each stands at, fifty to a page, as listPersonAgreements lists them.\n- `identityChecks`: The identity checks recorded for the person, newest first, fifty to a page, as listIdentityChecks lists them.\n- `affiliations`: The person's affiliations for a lower price, ended ones included, newest first, fifty to a page, as listPersonAffiliations lists them.\n- `accessCards`: The person's access cards, newest first, unassigned ones included, fifty to a page, as listAccessCards lists them.\n- `certificationHoldings`: The person's certifications the caller may see, revoked ones included, by the certification's name, fifty to a page, as listPersonCertificationHoldings lists them.\n- `signatureRequests`: The signature requests made for the person at onboarding, newest first, fifty to a page, as listPersonSignatureRequests lists them.\n- `recurringItems`: The person's holdings of extra items and those they are billed for, ended ones included, the oldest first, fifty to a page, as listPersonRecurringItems lists them.\n- `signInSessions`: The person's sign-in sessions, fifty to a page, as listSignInSessions lists them. Given only to a caller shown the person's private class.\n- `personalTokens`: The person's personal tokens, newest first, fifty to a page, as listPersonalTokens lists them. Given only to a caller shown the person's private class.\n- `badgeEnrollments`: The person's phones enrolled for the badge, newest first, revoked ones included, fifty to a page, as listBadgeEnrollments lists them.\n- `registrations`: The person's registrations for sessions, canceled ones included, newest first, ten to a page, as listPersonRegistrations lists them.\n- `noShows`: The person's no-shows, the newest session first, fifty to a page, as listPersonNoShows lists them.\n- `note`: The admins' note about the person, one object, as readPersonNote reads it.\n- `violations`: The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them.\n- `requirements`: What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, one object, as readPersonRequirements answers it naming no certification.\n- `registrationBlocks`: The person's registration blocks, of every status, fifty to a page, as listRegistrationBlocks lists them with the person as its filter."
+                "description": "The includes of a person's read: what a caller may ask for by name in `include`, answered beside the person under `included`.\n\n- `messages`: The messages sent to the person, newest first, ten to a page, as listPersonMessages lists them.\n- `agreements`: Where the person stands in each agreement, by the title each stands at, fifty to a page, as listPersonAgreements lists them.\n- `identityChecks`: The identity checks recorded for the person, newest first, fifty to a page, as listIdentityChecks lists them.\n- `affiliations`: The person's affiliations for a lower price, ended ones included, newest first, fifty to a page, as listPersonAffiliations lists them.\n- `accessCards`: The person's access cards, newest first, unassigned ones included, fifty to a page, as listAccessCards lists them.\n- `certificationHoldings`: The person's certifications the caller may see, revoked ones included, by the certification's name, fifty to a page, as listPersonCertificationHoldings lists them.\n- `signatureRequests`: The signature requests made for the person at onboarding, newest first, fifty to a page, as listPersonSignatureRequests lists them.\n- `recurringItems`: The person's holdings of extra items and those they are billed for, ended ones included, the oldest first, fifty to a page, as listPersonRecurringItems lists them.\n- `signInSessions`: The person's sign-in sessions, fifty to a page, as listSignInSessions lists them. Given only to a caller shown the person's private class.\n- `personalTokens`: The person's personal tokens, newest first, fifty to a page, as listPersonalTokens lists them. Given only to a caller shown the person's private class.\n- `badgeEnrollments`: The person's phones enrolled for the badge, newest first, revoked ones included, fifty to a page, as listBadgeEnrollments lists them.\n- `registrations`: The person's registrations for sessions, canceled ones included, newest first, ten to a page, as listPersonRegistrations lists them.\n- `noShows`: The person's no-shows, the newest session first, fifty to a page, as listPersonNoShows lists them.\n- `note`: The admins' note about the person, one object, as readPersonNote reads it.\n- `violations`: The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them.\n- `requirements`: What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, fifty to a page, as listPersonRequirements lists them naming no certification.\n- `registrationBlocks`: The person's registration blocks, of every status, fifty to a page, as listRegistrationBlocks lists them with the person as its filter."
             },
             "personIncluded": {
                 "type": "object",
@@ -176954,8 +177434,8 @@
                         "description": "The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them."
                     },
                     "requirements": {
-                        "$ref": "#/components/schemas/personRequirements",
-                        "description": "What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, one object, as readPersonRequirements answers it naming no certification."
+                        "$ref": "#/components/schemas/personRequirementList",
+                        "description": "What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, fifty to a page, as listPersonRequirements lists them naming no certification."
                     },
                     "registrationBlocks": {
                         "$ref": "#/components/schemas/registrationBlockList",
@@ -177800,7 +178280,6 @@
                             "previousCursor": null
                         },
                         "requirements": {
-                            "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                             "person": {
                                 "id": "Kq7m8sHd",
                                 "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
@@ -177814,8 +178293,9 @@
                                     "name": "Example Name"
                                 }
                             ],
-                            "requirements": [
+                            "items": [
                                 {
+                                    "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                                     "certification": {
                                         "id": "Kq7m8sHd",
                                         "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
@@ -177848,7 +178328,9 @@
                                         "name": "CNC router"
                                     }
                                 }
-                            ]
+                            ],
+                            "nextCursor": null,
+                            "previousCursor": null
                         },
                         "registrationBlocks": {
                             "items": [
@@ -177930,28 +178412,32 @@
                         "items": {
                             "$ref": "#/components/schemas/money"
                         },
-                        "description": "The lines that wait for approval, added up for each currency. Derived."
+                        "maxItems": 1,
+                        "description": "The lines that wait for approval, added up. Derived."
                     },
                     "due": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/money"
                         },
-                        "description": "The approved lines on no payment that stands, added up for each currency: what is owed and not paid yet. Derived."
+                        "maxItems": 1,
+                        "description": "The approved lines on no payment that stands, added up: what is owed and not paid yet. Derived."
                     },
                     "paidInYear": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/money"
                         },
-                        "description": "The lines of the payments that stand whose day paid falls in the year, added up for each currency. Derived."
+                        "maxItems": 1,
+                        "description": "The lines of the payments that stand whose day paid falls in the year, added up. Derived."
                     },
                     "reimbursedInYear": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/money"
                         },
-                        "description": "Of those, the `reimbursement` lines, added up for each currency: what was paid back and is not pay. Derived."
+                        "maxItems": 1,
+                        "description": "Of those, the `reimbursement` lines, added up: what was paid back and is not pay. Derived."
                     }
                 },
                 "examples": [
@@ -179368,6 +179854,7 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
+                    "etag",
                     "certification",
                     "certifications",
                     "type",
@@ -179379,6 +179866,7 @@
                 "description": "One requirement as it stands for one person: the certifications whose joined lists it is of, the requirement, as its holder's answer names it, what it comes from, the certification or an area, and whether the person meets it now, worked out from their records at each read.",
                 "examples": [
                     {
+                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                         "certification": {
                             "id": "Kq7m8sHd",
                             "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
@@ -179413,6 +179901,10 @@
                     }
                 ],
                 "properties": {
+                    "etag": {
+                        "type": "string",
+                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
+                    },
                     "certification": {
                         "$ref": "#/components/schemas/reference",
                         "description": "The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each; read for the onboarding tool, where each requirement is given once, the first of them.",
@@ -179465,46 +179957,20 @@
                     }
                 }
             },
-            "personRequirements": {
+            "personRequirementList": {
                 "type": "object",
                 "additionalProperties": false,
                 "x-personRecord": true,
                 "required": [
-                    "etag",
                     "person",
                     "certifications",
-                    "requirements"
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
                 ],
-                "description": "What some certifications require of one person: the person, the certifications read, and each requirement of them with whether the person meets it now.",
-                "properties": {
-                    "etag": {
-                        "type": "string",
-                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
-                    },
-                    "person": {
-                        "$ref": "#/components/schemas/personReference",
-                        "description": "The person.",
-                        "x-references": "person"
-                    },
-                    "certifications": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/reference"
-                        },
-                        "description": "The certifications read, in order: those named, or those the onboarding tool grants; empty where it grants none.",
-                        "x-references": "certification"
-                    },
-                    "requirements": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/personRequirement"
-                        },
-                        "description": "Each requirement, with what it comes from and whether the person meets it now; empty where nothing asked for requires anything."
-                    }
-                },
+                "description": "One page of what some certifications require of one person: each requirement with whether the person meets it now, and beside every page the person and the certifications read.",
                 "examples": [
                     {
-                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                         "person": {
                             "id": "Kq7m8sHd",
                             "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
@@ -179518,8 +179984,9 @@
                                 "name": "Example Name"
                             }
                         ],
-                        "requirements": [
+                        "items": [
                             {
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                                 "certification": {
                                     "id": "Kq7m8sHd",
                                     "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
@@ -179552,9 +180019,61 @@
                                     "name": "CNC router"
                                 }
                             }
-                        ]
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
                     }
-                ]
+                ],
+                "properties": {
+                    "person": {
+                        "$ref": "#/components/schemas/personReference",
+                        "description": "The person.",
+                        "x-references": "person"
+                    },
+                    "certifications": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/reference"
+                        },
+                        "description": "The certifications read, in order: those named, or those the onboarding tool grants; empty where it grants none.",
+                        "x-references": "certification"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/personRequirement"
+                        },
+                        "description": "The requirements, each with what it comes from and whether the person meets it now; empty where nothing asked for requires anything."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the next page; null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor of the page before; null on the first page."
+                    },
+                    "totalSize": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How many requirements the list holds; left out unless `returnTotalSize` is sent."
+                    },
+                    "totalSizeIsMore": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether the count stopped short and the list holds more; given with `totalSize`."
+                    }
+                }
             },
             "personSort": {
                 "type": "string",
@@ -183250,6 +183769,76 @@
                     }
                 }
             },
+            "pricingLevelList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/pricingLevel"
+                        },
+                        "description": "The rows of this page, in the list's order."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the next page. Null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the page before. Null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
+                    }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Standard",
+                                "description": "A seat and the materials for one project.",
+                                "memberPrice": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                },
+                                "nonmemberPrice": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                },
+                                "materialsFee": {
+                                    "amount": 2500,
+                                    "currency": "USD"
+                                },
+                                "limit": null,
+                                "retired": false,
+                                "soldOut": false
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
+            },
             "pricingLineTax": {
                 "type": "object",
                 "additionalProperties": false,
@@ -184227,7 +184816,8 @@
                         "items": {
                             "$ref": "#/components/schemas/pricingLevel"
                         },
-                        "description": "The pricing levels of every session of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every program."
+                        "maxItems": 8,
+                        "description": "The pricing levels of every session of it, in order, each with its prices before tax and any discount (EVT-43), those in force alone: a retired level is read through the registration that names it, and in listProgramPricingLevels."
                     },
                     "grantedCertifications": {
                         "type": "array",
@@ -184399,7 +184989,8 @@
                         "items": {
                             "$ref": "#/components/schemas/lineTypeTaxClass"
                         },
-                        "description": "The lines of every session of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.",
+                        "maxItems": 16,
+                        "description": "The lines of every session of it set apart in a tax class of their own (PAY-67), level by level, those in force alone, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.",
                         "x-shownWith": [
                             "money.taxTable.view",
                             "money.taxClass.edit"
@@ -198333,6 +198924,61 @@
                     }
                 }
             },
+            "schedulableProgramList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/schedulableProgram"
+                        },
+                        "description": "The rows of this page, in the list's order."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the next page. Null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the page before. Null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
+                    }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "id": "Bs5kD8tL",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "CNC router basics",
+                                "lengthSeconds": 10800
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
+            },
             "schedule": {
                 "type": "string",
                 "enum": [
@@ -200478,7 +201124,8 @@
                         "items": {
                             "$ref": "#/components/schemas/pricingLevel"
                         },
-                        "description": "Its pricing levels, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a session's its program's. A retired level is answered only to a caller who reads every session. Where there is one, no page names it."
+                        "maxItems": 8,
+                        "description": "Its pricing levels in force, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a session's its program's. A retired level is read through the registration that names it, and in listProgramPricingLevels. Where there is one, no page names it."
                     },
                     "priceFor": {
                         "$ref": "#/components/schemas/sessionPriceFor",
@@ -204787,57 +205434,6 @@
                         "description": "The pictures its reviews' people took at it, approved or not, the newest first, whatever its count of answers; apart from the words, so no picture is tied to an answer."
                     }
                 }
-            },
-            "sessionSchedulingOptions": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "etag",
-                    "programs",
-                    "areas"
-                ],
-                "description": "What scheduling a session needs, in one read: the programs the person is an instructor of and may schedule, and the areas a session may be held in.",
-                "properties": {
-                    "etag": {
-                        "type": "string",
-                        "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
-                    },
-                    "programs": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/schedulableProgram"
-                        },
-                        "description": "The programs the person is on the list of instructors of, not retired, by name; empty for none."
-                    },
-                    "areas": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/reference"
-                        },
-                        "description": "The areas a session may be held in, not retired, by name; empty where there is no program.",
-                        "x-references": "area"
-                    }
-                },
-                "examples": [
-                    {
-                        "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                        "programs": [
-                            {
-                                "id": "Bs5kD8tL",
-                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                                "name": "CNC router basics",
-                                "lengthSeconds": 10800
-                            }
-                        ],
-                        "areas": [
-                            {
-                                "id": "Kq7m8sHd",
-                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                                "name": "Example Name"
-                            }
-                        ]
-                    }
-                ]
             },
             "sessionSeats": {
                 "type": "object",
@@ -211579,6 +212175,70 @@
                     }
                 }
             },
+            "taxClassList": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "items",
+                    "nextCursor",
+                    "previousCursor"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/taxClass"
+                        },
+                        "description": "The rows of this page, in the list's order."
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the next page. Null on the last page."
+                    },
+                    "previousCursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The cursor for the page before. Null on the first page."
+                    },
+                    "totalSize": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time."
+                    },
+                    "totalSizeIsMore": {
+                        "type": "boolean",
+                        "description": "Whether the count stopped at 10,000 and the list holds more. Given with totalSize."
+                    }
+                },
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "key": "standard",
+                                "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
+                                "name": "Standard",
+                                "taxed": true,
+                                "advisedBy": "The treasurer, after the accountant's review",
+                                "taxes": [
+                                    {
+                                        "name": "Sales tax",
+                                        "rateMillionths": 75000,
+                                        "startsOn": "2030-01-01"
+                                    }
+                                ],
+                                "updatedAt": "2030-03-02T19:40:00Z"
+                            }
+                        ],
+                        "nextCursor": null,
+                        "previousCursor": null
+                    }
+                ]
+            },
             "taxRate": {
                 "type": "object",
                 "additionalProperties": false,
@@ -211616,21 +212276,13 @@
                 "additionalProperties": false,
                 "required": [
                     "etag",
-                    "classes",
                     "lineTypes"
                 ],
-                "description": "The tax table, as the API gives it: every class with its taxes, and the class every type of invoice line is in.",
+                "description": "The tax table, as the API gives it: the class every type of invoice line is in.",
                 "properties": {
                     "etag": {
                         "type": "string",
                         "description": "The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match."
-                    },
-                    "classes": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/taxClass"
-                        },
-                        "description": "Every class, by its key."
                     },
                     "lineTypes": {
                         "type": "array",
@@ -211644,23 +212296,6 @@
                 "examples": [
                     {
                         "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                        "classes": [
-                            {
-                                "key": "standard",
-                                "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                                "name": "Standard",
-                                "taxed": true,
-                                "advisedBy": "The treasurer, after the accountant's review",
-                                "taxes": [
-                                    {
-                                        "name": "Sales tax",
-                                        "rateMillionths": 75000,
-                                        "startsOn": "2030-01-01"
-                                    }
-                                ],
-                                "updatedAt": "2030-03-02T19:40:00Z"
-                            }
-                        ],
                         "lineTypes": [
                             {
                                 "lineType": "membershipTerm",

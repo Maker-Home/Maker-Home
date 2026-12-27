@@ -34,6 +34,7 @@ use App\Http\Resources\Sessions\SessionRecurrence;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Items\ListedItems;
 use App\Services\Programs\ProgramCertifications;
+use App\Services\Sessions\PricingLevels;
 use App\Services\Sessions\ProgramAudiences;
 use App\Services\Sessions\SessionInstructors;
 use App\Support\Contract\AtMost;
@@ -94,7 +95,7 @@ final readonly class Session
      * @param  ?list<CalendarArea>  $areas  The areas it books, in the order named, each with its part; none for a place that is no area.
      * @param  ?SessionRegistration  $registration  How a person comes: registration none is a thing to simply come to, and free.
      * @param  ?SessionSeats  $seats  How its seats stand.
-     * @param  ?list<PricingLevel>  $pricingLevels  Its pricing levels, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a session's its program's. A retired level is answered only to a caller who reads every session. Where there is one, no page names it.
+     * @param  ?list<PricingLevel>  $pricingLevels  Its pricing levels in force, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a session's its program's. A retired level is read through the registration that names it, and in listProgramPricingLevels. Where there is one, no page names it.
      * @param  ?SessionPriceFor  $priceFor  Which of each level's two prices the caller would pay today.
      * @param  ?Money  $lowestPrice  The least the caller would pay for a seat with its materials, across the levels not retired and not sold out, which a list shows as "from" that amount where there are several; null where every level is sold out.
      * @param  ?bool  $severalPricingLevels  Whether it offers several levels, so a person chooses one.
@@ -168,7 +169,7 @@ final readonly class Session
         #[MayBeLeftOut] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $areas = null,
         #[MayBeLeftOut] public ?SessionRegistration $registration = null,
         #[MayBeLeftOut] #[Derived] public ?SessionSeats $seats = null,
-        #[MayBeLeftOut] public ?array $pricingLevels = null,
+        #[MayBeLeftOut] #[AtMost(PricingLevels::MOST)] public ?array $pricingLevels = null,
         #[MayBeLeftOut] #[Derived] public ?SessionPriceFor $priceFor = null,
         #[MayBeLeftOut] #[Derived] public ?Money $lowestPrice = null,
         #[MayBeLeftOut] public ?bool $severalPricingLevels = null,

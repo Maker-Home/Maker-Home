@@ -10,6 +10,8 @@ use App\Http\Requests\Programs\ReadProgramNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Programs\Program;
+use App\Services\Certifications\Certifications;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Programs\ProgramListVisibility;
 use App\Services\Programs\Programs;
 use App\Support\Api\Caller;
@@ -34,12 +36,16 @@ final readonly class ReadProgramNeighbors
      * @param  ProgramListVisibility  $visibility  Which filters the caller may use, and which programs the list shows them.
      * @param  PersonRepository  $people  The person a list is filtered by.
      * @param  CategoryRepository  $categories  The category a list is filtered by.
+     * @param  Certifications  $certifications  The certification a list is filtered by.
+     * @param  DocumentRepository  $documents  The document a list is filtered by.
      */
     public function __construct(
         private Programs $programs,
         private ProgramListVisibility $visibility,
         private PersonRepository $people,
         private CategoryRepository $categories,
+        private Certifications $certifications,
+        private DocumentRepository $documents,
     ) {}
 
     /**
@@ -50,7 +56,8 @@ final readonly class ReadProgramNeighbors
      * @return ListNeighbors|Refusal A refusal with code `permissionMissing` for a filter on demand from a
      *                               caller who does not read the demand for every program, or for a person
      *                               other than the caller's own from one who does not see the instructors
-     *                               of every program; or `secondFactorNeeded` where only their roles would
+     *                               of every program, or for the certification its instructors hold from one
+     *                               who does not read every program; or `secondFactorNeeded` where only their roles would
      *                               let them and those powers are not live.
      */
     public function __invoke(ReadProgramNeighborsRequest $request, Program|ProgramForAudience $programId): ListNeighbors|Refusal
@@ -60,18 +67,25 @@ final readonly class ReadProgramNeighbors
         $unmetDemand = $request->unmetDemand();
         $hasDemand = $request->hasDemand();
         $instructorId = $request->instructorId();
-        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $unmetDemand !== null || $hasDemand !== null, $instructorId);
+        $certificationId = $request->instructorCertificationId();
+        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $unmetDemand !== null || $hasDemand !== null, $instructorId, $certificationId !== null);
         if ($refused !== null) {
             return $refused;
         }
         $instructor = $instructorId === null ? null : $this->people->find($instructorId);
         $categoryId = $request->categoryId();
         $category = $categoryId === null ? null : $this->categories->find($categoryId);
-        if (($instructorId !== null && $instructor === null) || ($categoryId !== null && $category === null)) {
+        $certification = $certificationId === null ? null : $this->certifications->record($certificationId);
+        $documentId = $request->documentId();
+        $found = $documentId === null ? null : $this->documents->find($documentId);
+        // Held to a document the caller reads, as a program's documents are cut to the caller (CNT-7).
+        $document = $found === null || $this->documents->refusalToRead($caller, $found) !== null ? null : $found;
+        if (($instructorId !== null && $instructor === null) || ($categoryId !== null && $category === null) || ($certificationId !== null && $certification === null) || ($documentId !== null && $document === null)) {
             return ListNeighbors::of(Neighbors::none());
         }
-        $neighbors = $this->programs->neighbors(ProgramForAudience::programOf($programId), $this->visibility->audiencesOf($caller), $request->scheduled(), $needsTeacher, $unmetDemand,
-            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key, $request->type(), $hasDemand);
+        // The filter is taken only from a caller who reads or manages every program, who steps through every one (CERT-11).
+        $neighbors = $this->programs->neighbors(ProgramForAudience::programOf($programId), $certificationId !== null ? null : $this->visibility->audiencesOf($caller), $request->scheduled(), $needsTeacher, $unmetDemand,
+            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key, $request->type(), $hasDemand, $certification?->id, $document?->id);
 
         return ListNeighbors::of($neighbors->map(static fn (Program $program): ListNeighbor => new ListNeighbor($program->publicId(), $program->name)));
     }

@@ -126,18 +126,4 @@ final readonly class SessionAreas implements AreaRepository
 
         return $areas->withItems(array_map(static fn (Area $area): Reference => Reference::of($area), $items));
     }
-
-    /**
-     * Every area not retired, by name then id, read in one statement.
-     *
-     * @return list<Reference>
-     */
-    #[\Override]
-    public function listAllOffered(): array
-    {
-        return array_values(array_map(
-            static fn (Area $area): Reference => Reference::of($area),
-            Area::query()->select(['id', 'public_id', 'name'])->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all(),
-        ));
-    }
 }

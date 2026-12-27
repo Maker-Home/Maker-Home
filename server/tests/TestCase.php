@@ -4,27 +4,36 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Authorizer;
 use App\Contracts\Notifications\NotificationSwitches;
 use App\Contracts\People\GravatarLookup;
 use App\Contracts\Permissions\RecordAuthorization;
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Models\Areas\Area;
 use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\Sessions\SessionRepository;
+use App\Services\Settings\SettingsStore;
 use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PlainHttp;
 use App\Support\Api\RecordTag;
+use App\Support\Audit\Actor;
 use App\Support\Contract\OutgoingWebhooks;
 use App\Support\Imports\ReadPause;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Uri;
 use Illuminate\Testing\TestResponse;
@@ -70,6 +79,34 @@ use Tests\Support\Permissions\GrantsOneKey;
  */
 abstract class TestCase extends LaravelTestCase
 {
+    /** The organization's currency in a run's database, the one the tests' own settings give. */
+    public const string RUN_CURRENCY = 'USD';
+
+    /**
+     * Set the organization's currency on a database just migrated, before any test writes a line, as an
+     * install sets it first: once money is on file it is fixed. It is a setting every test shares, put back
+     * as each ends.
+     *
+     * @param  Application  $app  The application that migrated it.
+     *
+     * @throws \RuntimeException When the setting refuses it.
+     */
+    public static function setRunCurrency(Application $app): void
+    {
+        $store = $app->make(SettingsStore::class);
+        $currency = $store->declared(SystemSettings::ORGANIZATION_CURRENCY);
+        if ($currency === null) {
+            return;
+        }
+        $set = $app->make(ActorContext::class)->actingAs(
+            new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'testRun'),
+            static fn (): mixed => $app->make('db')->connection()->transaction(static fn (): mixed => $store->set($currency, self::RUN_CURRENCY)),
+        );
+        if ($set instanceof Refusal) {
+            throw new \RuntimeException('The run database did not take its currency: '.$set->devMessage);
+        }
+    }
+
     /**
      * Commands run for real: Laravel's console expectations need Mockery, which the server does not
      * carry. A test runs a command with {@see runCommand()} and asserts on what it printed.
@@ -300,6 +337,7 @@ abstract class TestCase extends LaravelTestCase
             if ($this->app->make(MigrationWindow::class)->during(static fn (): int => $console->call('migrate', ['--force' => true])) !== 0) {
                 throw new \RuntimeException('The run database did not migrate: '.$console->output());
             }
+            self::setRunCurrency($this->app);
             // Migrating made services with the real collaborators, which a test then puts fakes in place
             // of; the test is given an application that has made none yet, as every later test is. What is
             // set on an application below is set on that one, and the one that migrated closes its

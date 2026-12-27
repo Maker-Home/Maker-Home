@@ -5,18 +5,21 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Enums\Requirements\RequirementHolderType;
-use App\Http\Requests\People\ReadPersonRequirementsRequest;
+use App\Http\Requests\People\ListPersonRequirementsRequest;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\PersonRequirement;
-use App\Http\Resources\Requirements\PersonRequirements;
+use App\Http\Resources\Requirements\PersonRequirementList;
 use App\Http\Resources\Requirements\Requirement;
 use App\Http\Resources\Requirements\RequirementFrom;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Requirements\Requirement as RequirementRow;
 use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
+use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use App\Support\Requirements\JoinedRequirement;
+use App\Support\Requirements\PersonRequirementsRead;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -24,8 +27,8 @@ use Psr\Clock\ClockInterface;
  * certification's joined list, the one the grant judges, read once, and the onboarding tool's read, which names
  * no certification.
  *
- * The read of a person's requirements and the include of a person's read are both built here, so the two never
- * disagree.
+ * The list of a person's requirements and the include of a person's read are both built and paged here, so the
+ * two never disagree.
  */
 final readonly class PersonRequirementsReader
 {
@@ -34,13 +37,33 @@ final readonly class PersonRequirementsReader
      * @param  CertificationRequirements  $requirements  Each certification's list, and whether the person meets each.
      * @param  CertificationResources  $resources  Each requirement, as its certification's answer names it.
      * @param  ClockInterface  $clock  The moment the person's records are read at.
+     * @param  CursorPager  $pager  Pages what is read.
      */
     public function __construct(
         private OnboardingReads $onboarding,
         private CertificationRequirements $requirements,
         private CertificationResources $resources,
         private ClockInterface $clock,
+        private CursorPager $pager,
     ) {}
+
+    /**
+     * One page of what was read, its requirements in their order: the whole is worked out first and the page cut
+     * from it (API-5), and the person and the certifications read come beside every page.
+     *
+     * @param  PersonRequirementsRead  $read  The whole read.
+     * @param  PageRequest  $page  The page asked for.
+     * @return PersonRequirementList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     */
+    public function page(PersonRequirementsRead $read, PageRequest $page): PersonRequirementList|Refusal
+    {
+        $sliced = $this->pager->slice($read->requirements, $page, static fn (PersonRequirement $requirement): string => $requirement->certification->id->value.':'.$requirement->type->value.':'.($requirement->document->id->value ?? '').':'.($requirement->accepts->value ?? ''), boundTo: 'personRequirements:'.$read->person->id->value.':'.implode(',', array_map(static fn (Reference $certification): string => $certification->id->value, $read->certifications)));
+        if ($sliced instanceof Refusal) {
+            return $sliced;
+        }
+
+        return new PersonRequirementList($read->person, $read->certifications, $sliced->items, $sliced->nextCursor, $sliced->previousCursor, $sliced->totalSize, $sliced->totalSizeIsMore);
+    }
 
     /**
      * The onboarding tool's read, for a caller the tool opens for: the certifications that entering requires or,
@@ -51,12 +74,12 @@ final readonly class PersonRequirementsReader
      * @param  Person  $person  The person.
      * @param  ?string  $programId  The program the tool is opened for; null for entering.
      * @param  bool  $everyone  Whether the caller holds a step for every person ({@see OnboardingReads::opener()}).
-     * @return PersonRequirements|Refusal A refusal with code `unknownReference` naming `programId` for a program
-     *                                    not in use or one through which the caller does not reach the person.
+     * @return PersonRequirementsRead|Refusal A refusal with code `unknownReference` naming `programId` for a program
+     *                                        not in use or one through which the caller does not reach the person.
      */
-    public function onboarding(Caller $caller, Person $person, ?string $programId, bool $everyone): PersonRequirements|Refusal
+    public function onboarding(Caller $caller, Person $person, ?string $programId, bool $everyone): PersonRequirementsRead|Refusal
     {
-        $certifications = $this->onboarding->granted($caller, $person, $programId, ReadPersonRequirementsRequest::PROGRAM, $everyone);
+        $certifications = $this->onboarding->granted($caller, $person, $programId, ListPersonRequirementsRequest::PROGRAM, $everyone);
         if ($certifications instanceof Refusal) {
             return $certifications;
         }
@@ -78,7 +101,7 @@ final readonly class PersonRequirementsReader
             $items[] = PersonRequirement::of($each['certifications'], $each['answer'], $shown ? $each['met'] : null, $each['from']);
         }
 
-        return new PersonRequirements(Reference::of($person), $summaries, $items);
+        return new PersonRequirementsRead(Reference::of($person), $summaries, $items);
     }
 
     /**

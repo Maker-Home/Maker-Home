@@ -11,17 +11,19 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
-use App\Http\Resources\Requirements\PersonRequirements;
+use App\Http\Resources\Requirements\PersonRequirementList;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 
 /**
  * What the certifications that entering requires ask of a person, and whether they meet each, as an include of
  * their read (API-25, CERT-15, MEM-22): the onboarding tool's read, naming no certification and no program.
  *
- * It is one object, the record as the read of a person's requirements answers it naming nothing. The include and
- * the read are both built in {@see PersonRequirementsReader}, so the two never disagree. A caller the tool does not
+ * It is the first page of the list of a person's requirements naming nothing, at the list's own default size,
+ * which listPersonRequirements goes on from. The include and the list are both built and paged in
+ * {@see PersonRequirementsReader}, so the two never disagree. A caller the tool does not
  * open for is not given it, as the read refuses them.
  */
 final readonly class PersonRequirementsInclude implements GrantedToSome, RecordInclude
@@ -106,32 +108,30 @@ final readonly class PersonRequirementsInclude implements GrantedToSome, RecordI
     }
 
     /**
-     * None: it is one object.
+     * The list that goes on from its cursor.
      */
     #[\Override]
-    public function getListOperationId(): ?string
+    public function getListOperationId(): string
     {
-        return null;
+        return 'listPersonRequirements';
     }
 
     /**
-     * None: it is one object.
+     * The list's own default page.
      */
     #[\Override]
-    public function size(): ?int
+    public function size(): int
     {
-        return null;
+        return PageRequest::DEFAULT_LIMIT;
     }
 
     /**
-     * The answer of its read.
-     *
-     * @return class-string<PersonRequirements>
+     * None: it is a list.
      */
     #[\Override]
-    public function resource(): string
+    public function resource(): ?string
     {
-        return PersonRequirements::class;
+        return null;
     }
 
     /**
@@ -139,18 +139,20 @@ final readonly class PersonRequirementsInclude implements GrantedToSome, RecordI
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
-     * @return PersonRequirements|Refusal A refusal where the tool does not open for the caller, which leaves it out.
+     * @return PersonRequirementList|Refusal The first page, with the list's total; a refusal where the tool does not open for the caller, which leaves it out.
      *
      * @throws \LogicException When the record is not a person.
      */
     #[\Override]
-    public function resolve(object $record, Caller $caller): PersonRequirements|Refusal
+    public function resolve(object $record, Caller $caller): PersonRequirementList|Refusal
     {
         if (! $record instanceof Person) {
             throw new \LogicException('The requirements are an include of a person.');
         }
         $everyone = $this->onboarding->opener($caller, $record);
 
-        return $everyone instanceof Refusal ? $everyone : $this->reader->onboarding($caller, $record, null, $everyone);
+        $read = $everyone instanceof Refusal ? $everyone : $this->reader->onboarding($caller, $record, null, $everyone);
+
+        return $read instanceof Refusal ? $read : $this->reader->page($read, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
     }
 }

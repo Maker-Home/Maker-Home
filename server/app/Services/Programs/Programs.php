@@ -18,6 +18,7 @@ use App\Models\Programs\ProgramAccessArea;
 use App\Models\Programs\ProgramAccessTool;
 use App\Models\Programs\ProgramAgeLine;
 use App\Models\Programs\ProgramCategory;
+use App\Models\Programs\ProgramDocument;
 use App\Models\Sessions\Session;
 use App\Services\Demand\Demand;
 use App\Services\SessionRequests\SessionRequestReader;
@@ -445,13 +446,15 @@ final readonly class Programs implements ProgramRepository
      * @param  ?int  $categoryKey  Only the programs that name the category of this row key; null for any (EVT-29).
      * @param  ?ProgramType  $type  Only the programs of this type; null for both (EVT-1).
      * @param  ?bool  $hasDemand  Only the programs with any demand, or only those with none; null for both (EVT-20).
+     * @param  ?int  $instructorCertificationKey  Only the programs whose instructors hold the certification of this row key; null for any (CERT-11).
+     * @param  ?int  $documentKey  Only the programs that carry the document of this row key; null for any (CNT-7).
      * @return Page<Program>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give,
      *                               one of another order's among them.
      */
-    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null, ?int $instructorCertificationKey = null, ?int $documentKey = null): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type, $hasDemand);
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type, $hasDemand, $instructorCertificationKey, $documentKey);
 
         /** @var Page<Program>|Refusal */
         return $this->pager->page($query, $page);
@@ -476,9 +479,11 @@ final readonly class Programs implements ProgramRepository
      * @param  ?int  $categoryKey  Only the programs that name the category of this row key; null for any (EVT-29).
      * @param  ?ProgramType  $type  Only the programs of this type; null for both (EVT-1).
      * @param  ?bool  $hasDemand  Only the programs with any demand, or only those with none; null for both (EVT-20).
+     * @param  ?int  $instructorCertificationKey  Only the programs whose instructors hold the certification of this row key; null for any (CERT-11).
+     * @param  ?int  $documentKey  Only the programs that carry the document of this row key; null for any (CNT-7).
      * @return Builder<Program>
      */
-    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null): Builder
+    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null, ?int $instructorCertificationKey = null, ?int $documentKey = null): Builder
     {
         $query = $retired ? Program::query()->whereNotNull('programs.retired_at') : Program::query()->whereNull('programs.retired_at');
         if ($retired && $audiences !== null) {
@@ -505,6 +510,12 @@ final readonly class Programs implements ProgramRepository
         if ($type !== null) {
             $query->where('programs.type', $type->value);
         }
+        if ($instructorCertificationKey !== null) {
+            $query->where('programs.instructor_certification_id', $instructorCertificationKey);
+        }
+        if ($documentKey !== null) {
+            $query->whereExists(ProgramDocument::query()->whereColumn('program_documents.program_id', 'programs.id')->where('program_documents.document_id', $documentKey)->toBase());
+        }
 
         return $this->ordered($query, $sort);
     }
@@ -528,12 +539,14 @@ final readonly class Programs implements ProgramRepository
      * @param  ?int  $categoryKey  Only the programs that name the category of this row key; null for any.
      * @param  ?ProgramType  $type  Only the programs of this type; null for both.
      * @param  ?bool  $hasDemand  Only the programs with any demand, or only those with none; null for both.
+     * @param  ?int  $instructorCertificationKey  Only the programs whose instructors hold the certification of this row key; null for any.
+     * @param  ?int  $documentKey  Only the programs that carry the document of this row key; null for any.
      * @return Neighbors<Program>
      */
-    public function neighbors(Program $program, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null): Neighbors
+    public function neighbors(Program $program, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null, ?int $instructorCertificationKey = null, ?int $documentKey = null): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type, $hasDemand);
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type, $hasDemand, $instructorCertificationKey, $documentKey);
         $row = $this->ordered(Program::query()->where('programs.id', $program->id), $sort)->firstOrFail();
 
         /** @var Neighbors<Program> */

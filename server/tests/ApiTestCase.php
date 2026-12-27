@@ -201,6 +201,33 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
+     * The row of a list whose field has the value, on whichever page of the list it stands, as the list gives
+     * it to the caller now; null where no row has it.
+     *
+     * @param  string  $listUri  The path of the list.
+     * @param  string  $field  The field of a row that names the record: `key`.
+     * @param  string  $value  Its value.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return ?array<array-key, mixed>
+     */
+    protected function listRowOf(string $listUri, string $field, string $value, array $headers): ?array
+    {
+        $server = $this->transformHeadersToServerVars($headers);
+        $cursor = null;
+        do {
+            $page = $this->call('GET', $cursor === null ? $listUri : $listUri.(str_contains($listUri, '?') ? '&' : '?').'cursor='.rawurlencode($cursor), [], [], [], $server)->json();
+            foreach (is_array($page['items'] ?? null) ? $page['items'] : [] as $item) {
+                if (is_array($item) && ($item[$field] ?? null) === $value) {
+                    return $item;
+                }
+            }
+            $cursor = is_string($page['nextCursor'] ?? null) ? $page['nextCursor'] : null;
+        } while ($cursor !== null);
+
+        return null;
+    }
+
+    /**
      * The headers of a write whose record has no read of one and takes the tag of its row of a list
      * (API-26): those given, with `If-Match` set to the `etag` of the row whose `id` is the one
      * given, on whichever page of the list it stands, as the list gives it to the same caller now. Where no

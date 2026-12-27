@@ -15,6 +15,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Role;
 use App\ApiClient\RoleList;
 use App\ApiClient\TaxClass;
+use App\Http\Controllers\Admin\Money\Taxes\TaxForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -56,17 +57,17 @@ final readonly class ItemFormChoices
         $classes = null;
         $classesRefusal = null;
         // The tax table and the lists the included units choose from, asked together.
-        $askedTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
+        $askedTable = $this->access->mayCall('listTaxClasses') ? $this->pool->listTaxClasses() : null;
         $choosesIncluded = ($item === null || $item->numbered) && $open;
         $askedPlans = $choosesIncluded ? $this->pool->listPlans(null, self::MOST) : null;
         $askedRoles = $choosesIncluded && $this->access->mayCall('listRoles') ? $this->pool->listRoles(null, self::MOST) : null;
         $askedCertifications = $choosesIncluded && $this->access->mayCall('listCertifications') ? $this->pool->listCertifications(limit: self::MOST) : null;
         if ($askedTable !== null) {
-            $table = $askedTable->answer();
+            $table = TaxForms::every($this->pool, $askedTable);
             if ($table instanceof Refusal) {
-                $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
-            } elseif (array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed)) {
-                $classes = $table->classes;
+                $classesRefusal = $this->refusals->forPerson($table, 'listTaxClasses');
+            } elseif (array_any($table, static fn (TaxClass $class): bool => $class->taxed)) {
+                $classes = $table;
             }
         } else {
             $classes = [];

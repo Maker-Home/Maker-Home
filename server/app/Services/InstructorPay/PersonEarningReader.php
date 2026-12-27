@@ -88,6 +88,15 @@ final readonly class PersonEarningReader
     }
 
     /**
+     * Whether any line of what an instructor is owed is on file, of any type and amount: a line keeps the
+     * currency it was made in, so the organization's currency is fixed from then on. One statement.
+     */
+    public function holdsAnyLine(): bool
+    {
+        return PersonEarning::query()->exists();
+    }
+
+    /**
      * The lines that wait for approval, the oldest first.
      *
      * @return Builder<PersonEarning>

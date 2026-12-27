@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Programs\ChangeProgramInstructor;
 use App\Http\Controllers\Api\Programs\ChangeProgramText;
 use App\Http\Controllers\Api\Programs\CreateProgram;
 use App\Http\Controllers\Api\Programs\ListProgramInstructors;
+use App\Http\Controllers\Api\Programs\ListProgramPricingLevels;
 use App\Http\Controllers\Api\Programs\ListPrograms;
 use App\Http\Controllers\Api\Programs\ListRosterTypes;
 use App\Http\Controllers\Api\Programs\ReadProgram;
@@ -50,7 +51,7 @@ use Illuminate\Support\Facades\Route;
 // Anyone reads the programs: a visitor every program not retired, a person the programs they can come to, and an
 // admin who holds the permission every program (POR-8, EVT-17).
 Route::get('/programs', [ListPrograms::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.program.view', AlsoAsks::builtIn('events.program.mine.view', Relationship::Audience), 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::ProgramInstructor), 'events.programInstructor.view'),
+    CheckPermission::public(), AlsoAsks::using('events.program.view', 'events.program.edit', AlsoAsks::builtIn('events.program.mine.view', Relationship::Audience), 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::ProgramInstructor), 'events.programInstructor.view'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -80,7 +81,15 @@ Route::get('/programs/{programId}', [ReadProgram::class, '__invoke'])->middlewar
 // A program's place in the list of programs, read as the list is: its search, filters and order, the filters on
 // demand and another person as the instructor refused as the list refuses them (ADM-1).
 Route::get('/programs/{programId}/neighbors', [ReadProgramNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'program', alsoFor: [Relationship::Audience]), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::ProgramInstructor), 'events.programInstructor.view', 'events.program.mine.view'),
+    CheckPermission::byPath(resource: 'program', alsoFor: [Relationship::Audience]), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::ProgramInstructor), 'events.programInstructor.view', 'events.program.mine.view', 'events.program.edit'),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes),
+]);
+// A program's pricing levels a page at a time: the read gives those in force, and a retired one is read here (EVT-43).
+Route::get('/programs/{programId}/pricingLevels', [ListProgramPricingLevels::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'program', alsoFor: [Relationship::Audience]), AlsoAsks::using('events.program.edit'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

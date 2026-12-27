@@ -159,23 +159,22 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $store = $this->app->make(SettingsStore::class);
         $declarations = [];
-        foreach (OrganizationDetail::cases() as $detail) {
+        // The currency is left as the run set it: once money is on file it is neither changed nor cleared.
+        foreach ([OrganizationDetail::Name, OrganizationDetail::TimeZone] as $detail) {
             $declaration = $store->declared($detail->setting());
             $this->assertNotNull($declaration);
             $declarations[$detail->value] = $declaration;
             DB::transaction(static fn (): bool|Refusal => $store->unset($declaration));
         }
 
-        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('notSet', ['name', 'timeZone', 'currency']);
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('notSet', ['name', 'timeZone']);
 
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): object => $store->set($declarations['timeZone'], $declarations['timeZone']->default)));
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)
             ->assertJsonPath('timeZone', 'Etc/UTC')
-            ->assertJsonPath('notSet', ['name', 'currency']);
+            ->assertJsonPath('notSet', ['name']);
 
-        foreach (['name' => 'A Sample Workshop', 'currency' => 'CAD'] as $detail => $value) {
-            $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): object => $store->set($declarations[$detail], $value)));
-        }
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): object => $store->set($declarations['name'], 'A Sample Workshop')));
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('notSet', []);
         foreach ($declarations as $declaration) {
             DB::transaction(static fn (): bool|Refusal => $store->unset($declaration));

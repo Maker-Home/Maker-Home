@@ -38,10 +38,10 @@ final class PersonPageIncludesTest extends PeopleOperationsTestCase
         $lists = $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersPersonListView]));
 
         $read = $this->read($person, $admin, 'requirements')->assertStatus(200);
-        $list = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/requirements', headers: $admin)->assertStatus(200);
+        $list = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/requirements?returnTotalSize=true', headers: $admin)->assertStatus(200);
         $refused = $this->read($person, $lists, 'requirements')->assertStatus(200);
 
-        $this->assertSame($list->json(), $read->json('included.requirements'), 'The include is the list as it answers naming no certification.');
+        $this->assertSame($list->json(), $read->json('included.requirements'), 'The include is the first page of the list as it answers naming no certification, with its total.');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/requirements', headers: $lists)->assertStatus(403);
         $this->assertSame([[], [], []], [$refused->json('includable'), (array) $refused->json('included'), $refused->json('includeWaiting')], 'A caller the tool does not open for is offered none, as its list refuses them.');
     }

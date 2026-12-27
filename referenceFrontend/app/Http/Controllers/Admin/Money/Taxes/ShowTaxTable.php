@@ -51,9 +51,16 @@ final readonly class ShowTaxTable
     public function __invoke(): Response
     {
         $this->access->token();
-        $table = $this->pool->readTaxTable()->answer();
+        $askedTable = $this->pool->readTaxTable();
+        $askedClasses = $this->pool->listTaxClasses();
+        $this->pool->send();
+        $table = $askedTable->answer();
         if ($table instanceof Refusal) {
             return $this->pages->refusedPage($table, 'readTaxTable', 'Tax rates');
+        }
+        $classes = TaxForms::every($this->pool, $askedClasses);
+        if ($classes instanceof Refusal) {
+            return $this->pages->refusedPage($classes, 'listTaxClasses', 'Tax rates');
         }
         $items = null;
         if ($this->access->mayCall('changeItem')) {
@@ -63,6 +70,7 @@ final readonly class ShowTaxTable
 
         return new Response($this->views->make('admin.money.taxes.index', [
             'table' => $table,
+            'classes' => $classes,
             'items' => $items,
             'today' => $this->days->today(),
         ])->render());

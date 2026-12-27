@@ -46,7 +46,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward')]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver')]));
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/units', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/waitlistEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/recurringItems', 200, A::list([]));
@@ -239,7 +239,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     public function test_the_new_item_form_asks_every_field_in_order_and_no_currency(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->respond('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'nextCursor' => null, 'previousCursor' => null]);
 
         $form = $this->get('/admin/store/new');
 
@@ -275,21 +275,21 @@ final class StoreScreensTest extends AdminScreenTestCase
     public function test_while_no_class_of_the_tax_table_is_taxed_the_form_asks_no_tax_class_and_sends_none(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, B::taxClasses());
 
         $form = $this->get('/admin/store/new')->assertOk();
 
         $form->assertSeeInOrder(['Grace period, in days', 'Offered in the Store', 'Prices']);
         $form->assertDontSee('Tax class')->assertDontSee('Advised by')->assertDontSee('name="taxClassKey"', false)->assertDontSee('name="advisedBy"', false)
             ->assertDontSee('data-testid="taxClassField"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxTable'));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxClasses'));
     }
 
     public function test_a_person_who_may_not_see_the_tax_table_is_drawn_the_tax_class_disabled_and_the_table_is_not_read(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $blind = $this->get('/admin/store/new')->assertOk();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxClasses'));
         $this->assertMatchesRegularExpression('/<select [^>]*name="taxClassKey"[^>]*data-testid="taxClass" disabled[^>]*>\s*<option value="" selected>Default<\/option>\s*<\/select>/', (string) $blind->getContent());
         $blind->assertSee(NoPermission::WORDS);
     }
@@ -297,7 +297,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_see_the_tax_table_and_not_set_it_is_drawn_its_classes_disabled(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit', 'money.taxTable.view']);
-        $this->api->respond('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'nextCursor' => null, 'previousCursor' => null]);
         $seen = (string) $this->get('/admin/store/new')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<select [^>]*name="taxClassKey"[^>]*data-testid="taxClass" disabled[^>]*>.*Supplies<\/option>/s', $seen);
         $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $seen);
@@ -392,7 +392,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
         $this->api->respond('PUT', '/api/v1/items/'.$toteId.'/taxClass', 400, A::refusal('invalidArgument', 'Say who advised a taxed class.', ['advisedBy' => 'Who advised it.']));
         $this->api->fallback('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable(['taxed' => true]));
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses(['taxed' => true]));
 
         $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Storage bin', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
             'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods']), '/admin/store/'.$toteId, 'Say who advised a taxed class.', 'item-advisedBy');
@@ -485,7 +485,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->respond('GET', '/api/v1/items/'.A::id('fund'), 200, self::donation());
-        $this->api->respond('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'nextCursor' => null, 'previousCursor' => null]);
 
         $form = $this->get('/admin/store/'.A::id('fund'));
 
@@ -1417,7 +1417,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         });
         $this->assertControlsDisabledNotLeftOut('/admin/store/'.$toteId, [PermissionKey::MembersItemCreate, PermissionKey::MembersItemEdit], function () use ($toteId): void {
             $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
-            $this->api->respond('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+            $this->api->respond('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'nextCursor' => null, 'previousCursor' => null]);
         }, ['discard', 'discardItem', 'addUnit', 'saveAsNewView', 'listForm', 'apply', 'tourStart']);
     }
 

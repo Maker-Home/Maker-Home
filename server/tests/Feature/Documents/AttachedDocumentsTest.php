@@ -168,7 +168,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         }
     }
 
-    public function test_a_document_s_read_names_what_carries_it_and_the_list_keeps_to_one_record_in_its_order(): void
+    public function test_the_lists_of_programs_and_certifications_keep_to_what_carries_a_document_and_the_documents_list_to_one_record_in_its_order(): void
     {
         $program = $this->program();
         $certification = $this->certificationIn(null);
@@ -176,14 +176,28 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->carriedByProgram($program, [$three, $one]);
         $this->carriedBy($certification, [$two, $one]);
         [, $member] = $this->signedIn();
+        [, $reader] = $this->signedIn([Permission::CertificationsCertificationView, Permission::EventsProgramView]);
 
-        $this->callOperation('GET', self::pathOf($one), headers: $member)->assertStatus(200)
-            ->assertJsonPath('programs', [['id' => $program->public_id, 'name' => $program->name]])
-            ->assertJsonPath('certifications', [['id' => $certification->public_id, 'name' => $certification->name]]);
+        $this->callOperation('GET', '/api/v1/programs?documentId='.$one->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('items.*.id', [$program->public_id]);
+        $this->callOperation('GET', '/api/v1/programs?documentId='.$two->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/certifications?documentId='.$one->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('items.*.id', [$certification->public_id]);
+        $this->callOperation('GET', '/api/v1/certifications?documentId='.$three->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/certifications?documentId='.$this->unknownId()->value, headers: $reader)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/programs?documentId='.$this->unknownId()->value, headers: $member)->assertStatus(200)->assertJsonPath('items', []);
+        $this->assertArrayNotHasKey('programs', (array) $this->callOperation('GET', self::pathOf($one), headers: $member)->assertStatus(200)->json());
         $this->callOperation('GET', '/api/v1/documents?programId='.$program->public_id, headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$three->public_id, $one->public_id]);
         $this->callOperation('GET', '/api/v1/documents?certificationId='.$certification->public_id, headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$two->public_id, $one->public_id]);
         $this->callOperation('GET', '/api/v1/documents?certificationId='.$certification->public_id.'&limit=1', headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$two->public_id]);
         $this->callOperation('GET', '/api/v1/documents?programId='.$this->unknownId()->value, headers: $member)->assertStatus(200)->assertJsonPath('items', []);
+        // A document the caller may not read lists nothing, as a program's documents are cut to the caller.
+        $holders = $this->procedure(self::holdersOf($certification));
+        $this->carriedByProgram($program, [$holders]);
+        $this->carriedBy($certification, [$holders]);
+        [, $everyDocument] = $this->signedIn([Permission::CertificationsCertificationView, Permission::EventsProgramView, Permission::MessagesDocumentView]);
+        $this->callOperation('GET', '/api/v1/programs?documentId='.$holders->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/certifications?documentId='.$holders->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/programs?documentId='.$holders->public_id, headers: $everyDocument)->assertStatus(200)->assertJsonPath('items.*.id', [$program->public_id]);
+        $this->callOperation('GET', '/api/v1/certifications?documentId='.$holders->public_id, headers: $everyDocument)->assertStatus(200)->assertJsonPath('items.*.id', [$certification->public_id]);
     }
 
     public function test_a_document_a_program_or_a_certification_carries_is_not_retired(): void

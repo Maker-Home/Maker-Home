@@ -1,6 +1,6 @@
 {{--
     The Tax rates page (App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable, PAY-65 to PAY-72): $table as
-    read, $items the services with the class each is set apart in, their refusal, or null for a person
+    read, $classes the tax classes as their list gives them, $items the services with the class each is set apart in, their refusal, or null for a person
     who may not manage services, $today the organization's day. Each action is drawn disabled where the
     person may not make the call its form makes. It leads with what is taxed now: nothing, until a class is taxed and a rate of it is
     in force. Each class is a card: taxed or not, on whose advice, and its rates, each with the day it
@@ -17,7 +17,7 @@
 @php
     $names = [];
     $taxedNow = [];
-    foreach ($table->classes as $class) {
+    foreach ($classes as $class) {
         $names[$class->key] = $class->name;
         if ($class->taxed && in_array('In force', BillingWords::rateStatuses($class->taxes, $today), true)) {
             $taxedNow[$class->key] = true;
@@ -40,12 +40,12 @@
                 Tax is charged now on the lines of: {{ implode(', ', array_map(static fn (string $key): string => $names[$key], array_keys($taxedNow))) }}.
             @endif
         </x-alert>
-        @if ($table->classes === [])
+        @if ($classes === [])
             <x-card title="Classes" id="classesTitle" testid="taxClasses">
                 <x-empty testid="noClasses">No tax class yet.</x-empty>
             </x-card>
         @endif
-        @foreach ($table->classes as $class)
+        @foreach ($classes as $class)
             @php($statuses = BillingWords::rateStatuses($class->taxes, $today))
             <x-card :title="$class->name" :id="'class'.$class->key" flush testid="taxClass">
                 <div class="card-body d-flex flex-wrap gap-2 align-items-center" data-testid="classHead">

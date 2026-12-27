@@ -12,9 +12,9 @@ use App\Services\Includes\IncludeReader;
 use App\Support\Api\Caller;
 
 /**
- * Read a certification (CERT-1, CERT-2, CERT-5, CERT-6, CERT-7, CERT-11): its figures, its programs,
- * the area it belongs to, and the tools, areas and programs that require it, those the caller may see; and,
- * to a caller who reads or manages every program, the programs whose instructors hold it.
+ * Read a certification (CERT-1, CERT-2, CERT-5, CERT-6, CERT-7): its figures, its programs,
+ * the area it belongs to, and the tools, areas and programs that require it, those the caller may see. The
+ * programs whose instructors hold it are listPrograms' filter `instructorCertificationId` (CERT-11).
  *
  * A caller names in `include` what to give beside it (API-25): who holds it, the first page of the list of
  * holdings kept to it, which listCertificationHoldings goes on from. The answer then carries `included`,
@@ -30,7 +30,7 @@ final readonly class ReadCertification
     public function __invoke(ReadCertificationRequest $request, CertificationRecord $certificationId): Certification
     {
         $caller = Caller::of($request);
-        $certification = $this->resources->certification($certificationId, $caller, true);
+        $certification = $this->resources->certification($certificationId, $caller);
 
         return $request->sentInclude() ? $certification->withIncluded($this->includes->read($caller, $certificationId, $certificationId->publicId(), $request->includes())) : $certification;
     }

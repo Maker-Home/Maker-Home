@@ -54,7 +54,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward')]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver')]));
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/units', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/waitlistEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/recurringItems', 200, A::list([]));
@@ -102,7 +102,7 @@ final class StorePageTest extends AdminScreenTestCase
             'GET /api/v1/items/totexxxx include',
             'GET /api/v1/savedViews limit,mine,reportKey',
             'GET /api/v1/items/totexxxx/neighbors',
-            'GET /api/v1/taxTable',
+            'GET /api/v1/taxClasses',
             'GET /api/v1/plans limit',
             'GET /api/v1/recurringItems itemId,limit',
             'GET /api/v1/recurringItems itemId,returnTotalSize',

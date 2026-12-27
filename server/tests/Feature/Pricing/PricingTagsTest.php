@@ -44,7 +44,7 @@ final class PricingTagsTest extends ItemsTestCase
         $stored = fn (): array => (array) DB::table('tax_classes')->where('key', $class->key)->first();
 
         $this->assertSame(428, $this->callOperation('PUT', $path, ['name' => 'Changed', 'taxed' => false], $as)->getStatusCode());
-        $stale = $this->withTagFoundIn('/api/v1/taxTable', $class->key, $as, 'key');
+        $stale = $this->withRowTagOf('/api/v1/taxClasses?limit=200', 'key', $class->key, $as);
         $this->assertArrayHasKey(RequireIfMatch::HEADER, $stale);
         $this->assertInstanceOf(TaxClass::class, $this->app->make(TaxTable::class)->setClass($class->key, 'Renamed meanwhile', false, null));
         $before = $stored();
@@ -54,8 +54,8 @@ final class PricingTagsTest extends ItemsTestCase
         $this->assertSame([412, 'changedSinceRead'], [$refused->getStatusCode(), $refused->json('error.code')]);
         $this->assertSame([$before, $entries], [$stored(), $this->auditEntries()], 'Nothing is written.');
 
-        $taken = $this->callOperation('PUT', $path, ['name' => 'Changed', 'taxed' => false], $this->withTagFoundIn('/api/v1/taxTable', $class->key, $as, 'key'))->assertStatus(200)->assertJsonPath('name', 'Changed');
-        $this->assertSame($this->withTagFoundIn('/api/v1/taxTable', $class->key, $as, 'key')[RequireIfMatch::HEADER] ?? null, $taken->json('etag'), 'It answers the class with the tag the table now gives it.');
+        $taken = $this->callOperation('PUT', $path, ['name' => 'Changed', 'taxed' => false], $this->withRowTagOf('/api/v1/taxClasses?limit=200', 'key', $class->key, $as))->assertStatus(200)->assertJsonPath('name', 'Changed');
+        $this->assertSame($this->withRowTagOf('/api/v1/taxClasses?limit=200', 'key', $class->key, $as)[RequireIfMatch::HEADER] ?? null, $taken->json('etag'), 'It answers the class with the tag the table now gives it.');
         $this->callOperation('PUT', '/api/v1/taxClasses/new'.bin2hex(random_bytes(3)), ['name' => 'New', 'taxed' => false], $as)->assertStatus(200);
     }
 

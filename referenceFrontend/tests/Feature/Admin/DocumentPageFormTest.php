@@ -72,7 +72,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'description' => '', 'body' => self::BODY, 'bodyFormat' => 'markdown',
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], 'programs' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /**
@@ -412,7 +412,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertSame(1, $chosen, 'Who can read a text is drawn to choose from, so its lists are read.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/roles'), 'Who can read it, drawn disabled, names the one it is for, so nothing more is read.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/plans'));
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/certifications'));
+        $this->assertCount(1, array_filter($this->api->callsTo('GET', '/api/v1/certifications'), static fn (array $call): bool => ! isset($call['query']['documentId'])), 'What carries it is read for each page, and the list to choose from once.');
     }
 
     public function test_the_old_edit_and_signing_addresses_are_gone(): void

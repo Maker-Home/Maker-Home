@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationInclude;
+use App\ApiClient\ProgramList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\AdminResponses;
@@ -139,14 +140,19 @@ final readonly class ShowCertification
         // neighbors and what its fields offer.
         $askedHolders = $query === null || $included !== null ? null : $this->holdings->ask($query);
         $steps = $this->stepping->ask($request, CertificationList::ROUTE, CertificationList::OPERATION, $certificationId, 'admin.certifications.show', 'certificationId');
+        // The programs whose instructors hold it are each program's own fact, read where the person reads every
+        // program, as stepping through them asks, since the list takes the filter from them alone (CERT-11).
+        $askedTeaches = $this->access->mayCall('readProgramNeighbors') ? $this->pool->listPrograms(instructorCertificationId: $certificationId) : null;
         $drawn = $this->screen->drawn($certification, $request);
         $this->pool->send();
+        $teaches = $askedTeaches?->answer();
         $listed = $included ?? $askedHolders?->answer();
         $holders = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCertificationHoldings') : $listed;
         $deleted = $certification->retiredAt !== null;
 
         return new Response($this->views->make('admin.certifications.show', [
             'certification' => $certification,
+            'teaches' => $teaches instanceof ProgramList ? $teaches->items : [],
             'steps' => $this->stepping->drawn($steps) ?? Steps::backAlone($this->urls->route(CertificationList::ROUTE), self::BACK_TO),
             'fromList' => $fromList,
             'etag' => RecordTags::forForm($request, CreateCertification::FORM, $certification->etag),

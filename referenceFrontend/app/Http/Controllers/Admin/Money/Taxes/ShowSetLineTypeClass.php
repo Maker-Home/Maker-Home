@@ -40,10 +40,11 @@ final readonly class ShowSetLineTypeClass
         if ($type === null) {
             return $this->pages->shownRefusedPage(new ShownRefusal('notFound', 'There is no such type of line.'), 'Tax class');
         }
-        $table = $this->forms->table('Tax class');
-        if ($table instanceof Response) {
-            return $table;
+        $read = $this->forms->tableAndClasses('Tax class');
+        if ($read instanceof Response) {
+            return $read;
         }
+        [$table, $classes] = $read;
         $current = null;
         foreach ($table->lineTypes as $row) {
             if ($row->lineType === $type) {
@@ -51,6 +52,6 @@ final readonly class ShowSetLineTypeClass
             }
         }
 
-        return $this->forms->page('admin.money.taxes.lineType', ['type' => $type, 'current' => $current, 'classes' => $table->classes, 'tableTag' => $table->etag]);
+        return $this->forms->page('admin.money.taxes.lineType', ['type' => $type, 'current' => $current, 'classes' => $classes, 'tableTag' => $table->etag]);
     }
 }

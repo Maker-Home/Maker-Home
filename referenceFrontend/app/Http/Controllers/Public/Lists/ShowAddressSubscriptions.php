@@ -20,13 +20,16 @@ use Psr\Clock\ClockInterface;
  * is sent, for a person who need not be signed in (MSG-5, SEC-32).
  *
  * It reads, with the link's token and never a signed-in person's, the address, whether it left every list, and each
- * list that concerns it with whether it is sent it (`readAddressSubscriptions`), one call. It shows the address and
+ * list that concerns it with whether it is sent it (`listAddressSubscriptions`), one call, a page that holds every list. It shows the address and
  * nothing of any person: a box for each list, ticked for the ones it gets, saved by one button, and Leave every
  * list, one press. Where this browser holds no token for the address, or the API does not take it, it says to open
  * the link from the email again.
  */
 final readonly class ShowAddressSubscriptions
 {
+    /** The most lists one page holds: as many as there can be, so the page draws them all. */
+    public const int MOST_LISTS = 200;
+
     /** The page's title. */
     public const string TITLE = 'Your mailing lists';
 
@@ -67,9 +70,9 @@ final readonly class ShowAddressSubscriptions
         if ($token === null) {
             return $this->page(['addressId' => $addressId, 'subscriptions' => null, 'readRefusal' => null]);
         }
-        $subscriptions = $this->links->client($token)->readAddressSubscriptions();
+        $subscriptions = $this->links->client($token)->listAddressSubscriptions(limit: self::MOST_LISTS);
         if ($subscriptions instanceof Refusal) {
-            return $this->page(['addressId' => $addressId, 'subscriptions' => null, 'readRefusal' => $this->refusals->forPerson($subscriptions, 'readAddressSubscriptions')]);
+            return $this->page(['addressId' => $addressId, 'subscriptions' => null, 'readRefusal' => $this->refusals->forPerson($subscriptions, 'listAddressSubscriptions')]);
         }
 
         return $this->page(['addressId' => $addressId, 'subscriptions' => $subscriptions, 'readRefusal' => null]);

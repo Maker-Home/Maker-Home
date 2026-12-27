@@ -20,7 +20,6 @@ use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Sessions\ProgramDetails;
 use Illuminate\Support\Facades\DB;
-use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MailingLists\QueuedJobWithId;
@@ -28,17 +27,15 @@ use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * What the form that schedules a class reads, the read of who is calling, and the notice to the events role:
- * `readSessionScheduling` answers a person's own programs and the areas, `schedulesSessions` says whether there is a
+ * `listPersonSchedulablePrograms` lists a person's own programs a page at a time, `schedulesSessions` says whether there is a
  * program to offer, and a class scheduled tells the events role and not the instructor (EVT-11, POR-12, NTF-5).
  */
 final class SessionSchedulingFormTest extends SessionSchedulingTestCase
 {
     private const string FRONTEND = 'https://members.example.org';
 
-    public function test_the_form_reads_the_programs_a_person_teaches_with_their_length_and_the_areas_and_nobody_else_s(): void
+    public function test_the_form_lists_the_programs_a_person_teaches_with_their_length_and_nobody_else_s(): void
     {
-        $shop = $this->ground->area('Wood shop');
-        $this->ground->area('Old room', retired: true);
         $first = $this->program();
         $second = $this->program();
         $retired = $this->program();
@@ -48,19 +45,19 @@ final class SessionSchedulingFormTest extends SessionSchedulingTestCase
         $this->app->make(Programs::class)->retire($this->programRecord($retired));
         $this->program();
 
-        $response = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/sessionScheduling', headers: $as)->assertStatus(200);
+        $listed = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/schedulablePrograms', headers: $as)->assertStatus(200);
 
         $expected = [$first, $second];
         usort($expected, static fn (ProgramDetails $one, ProgramDetails $other): int => [$one->name, $one->key] <=> [$other->name, $other->key]);
-        $this->assertSame(array_map(static fn (ProgramDetails $program): array => ['id' => $program->id, 'name' => $program->name, 'lengthSeconds' => 10800], $expected), self::withoutTags($response->json('programs')));
-        $this->assertContains(['id' => $shop->id, 'name' => $shop->name], ApiTestCase::withoutTags($response->json('areas')));
-        $this->assertNotContains('Old room', array_column((array) $response->json('areas'), 'name'));
-        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $this->assertSame(array_map(static fn (ProgramDetails $program): array => ['id' => $program->id, 'name' => $program->name, 'lengthSeconds' => 10800], $expected), self::withoutTags($listed->json('items')));
+        $page = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/schedulablePrograms?limit=1', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $expected[0]->id);
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/schedulablePrograms?limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $expected[1]->id)->assertJsonPath('nextCursor', null);
+        $this->assertSame('no-store', $listed->headers->get('Cache-Control'));
 
         $other = $this->people->withSignIn();
         $asOther = $this->live($other);
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/sessionScheduling', headers: $asOther)->assertStatus(200)->assertJsonPath('programs', [])->assertJsonPath('areas', []);
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/sessionScheduling', headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/schedulablePrograms', headers: $asOther)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/schedulablePrograms', headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_read_of_who_is_calling_says_whether_the_person_may_schedule_a_class(): void

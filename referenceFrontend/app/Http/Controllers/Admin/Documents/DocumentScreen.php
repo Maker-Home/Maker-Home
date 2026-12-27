@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\CertificationList;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentInclude;
 use App\ApiClient\DocumentVersionList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\ProgramList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\DocumentCarriers;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Api\ShownRefusal;
+use App\Support\Api\WholeList;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
@@ -85,7 +90,7 @@ final readonly class DocumentScreen
      * @param  string  $documentId  The document's id.
      * @param  string  $title  The screen's title.
      * @param  ?string  $cursor  The cursor of the page of the versions; null for the first.
-     * @return array{Document, DocumentVersionList|Refusal|ShownRefusal}|Response
+     * @return array{Document, DocumentVersionList|Refusal|ShownRefusal, DocumentCarriers}|Response
      */
     public function openedWithVersions(string $documentId, string $title, ?string $cursor): array|Response
     {
@@ -96,13 +101,23 @@ final readonly class DocumentScreen
         $this->organization->ask();
         $documentAsked = $this->pool->readDocument($documentId, $cursor === null ? DocumentInclude::Versions->value : null);
         $versionsAsked = $cursor === null ? null : $this->pool->listDocumentVersions($documentId, $cursor, returnTotalSize: true);
+        // What carries it is each carrier's own fact (CNT-7): each list kept to the document, its first page asked here.
+        $programsAsked = $this->pool->listPrograms(documentId: $documentId);
+        $certificationsAsked = $this->pool->listCertifications(documentId: $documentId);
         $this->pool->send();
         $document = $this->decided($documentAsked->answer(), $title, $unopened);
         if (! $document instanceof Document) {
             return $document;
         }
+        // Every carrier is drawn, each list read to its end.
+        $programs = WholeList::every($programsAsked, fn (string $cursor): PendingCall => $this->pool->listPrograms(documentId: $documentId, cursor: $cursor), static fn (ProgramList $page): array => [$page->items, $page->nextCursor]);
+        $certifications = WholeList::every($certificationsAsked, fn (string $cursor): PendingCall => $this->pool->listCertifications(documentId: $documentId, cursor: $cursor), static fn (CertificationList $page): array => [$page->items, $page->nextCursor]);
 
-        return [$document, $versionsAsked?->answer() ?? $document->included->versions ?? IncludeStatus::shownOf($document->includable, $document->includeWaiting, DocumentInclude::Versions, 'this document\'s versions')];
+        return [
+            $document,
+            $versionsAsked?->answer() ?? $document->included->versions ?? IncludeStatus::shownOf($document->includable, $document->includeWaiting, DocumentInclude::Versions, 'this document\'s versions'),
+            new DocumentCarriers($programs instanceof Refusal ? [] : $programs, $certifications instanceof Refusal ? [] : $certifications),
+        ];
     }
 
     /**
@@ -204,15 +219,15 @@ final readonly class DocumentScreen
     /**
      * Where the document's page leads back to, with its words: the list of every document for a person the
      * documents' screens open for; for anyone else, who opened it because the document says they may
-     * change it, the page of the first certification its read names among those that carry it; the list
+     * change it, the page of the first certification among those that carry it; the list
      * where it names none.
      *
-     * @param  Document  $document  The document, as it was read.
+     * @param  DocumentCarriers  $carriers  The programs and the certifications that carry it.
      * @return array{href: string, label: string}
      */
-    public function backTo(Document $document): array
+    public function backTo(DocumentCarriers $carriers): array
     {
-        $certification = $document->certifications[0] ?? null;
+        $certification = $carriers->certifications[0] ?? null;
         if ($certification === null || $this->readsEvery() || $this->person->mayCall('setDocumentSigning')) {
             return ['href' => $this->urls->route('admin.documents.index'), 'label' => 'Documents'];
         }

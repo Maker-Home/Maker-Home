@@ -27,9 +27,12 @@ use App\Models\System\OrganizationLogo;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Audit\WorkingStore;
 use App\Services\Files\StoredFiles;
+use App\Services\InstructorPay\PersonEarningReader;
 use App\Services\Integrations\PluginDependents;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Notifications\MessageTransports;
 use App\Services\RateLimits\AfterTransactions;
+use App\Services\Settings\SettingsStore;
 use App\Services\System\ChannelAlerts;
 use App\Services\System\ExpiredCacheEntries;
 use App\Services\System\Health;
@@ -208,6 +211,24 @@ final class SystemServiceProvider extends ServiceProvider
     }
 
     /**
+     * Whether a value of the organization's currency would change it while money is on file: it is another
+     * than the currency in force, stored or its starting value, and the ledger or instructor pay holds a line.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value sent, or the default it would go back to.
+     */
+    private function currencyChanges(string|int|bool|array $value): bool
+    {
+        $store = $this->app->make(SettingsStore::class);
+        $declaration = $store->declared(SystemSettings::ORGANIZATION_CURRENCY);
+        if ($declaration === null || $store->storedValue($declaration) === $value) {
+            return false;
+        }
+
+        // Unlocked against a ledger write: the first line and a change of currency at the same instant, by two admins, is no case an organization meets.
+        return $this->app->make(LedgerReader::class)->holdsAnyLine() || $this->app->make(PersonEarningReader::class)->holdsAnyLine();
+    }
+
+    /**
      * Declare the settings with their checks, serve the specification's page and the security contact,
      * and join the registries the part takes part in.
      */
@@ -223,9 +244,12 @@ final class SystemServiceProvider extends ServiceProvider
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (SystemSettings::checks() as $name => $check) {
-            $checks->add($name, $name === SystemSettings::ALERT_TRANSPORT
-                ? fn (string|int|bool|array $value): ?string => $check($value) ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel) : null)
-                : $check);
+            $checks->add($name, match ($name) {
+                SystemSettings::ALERT_TRANSPORT => fn (string|int|bool|array $value): ?string => $check($value) ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel) : null),
+                // A line keeps the currency it was made in, so the organization's is fixed once money is on file.
+                SystemSettings::ORGANIZATION_CURRENCY => fn (string|int|bool|array $value): ?string => $check($value) ?? ($this->currencyChanges($value) ? SystemSettings::CURRENCY_FIXED : null),
+                default => $check,
+            });
         }
         // Alerts go by the transport the setting names, so it cannot be disabled while the setting names it (INT-15).
         $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $this->app->make(SettingsReader::class)->storedText(SystemSettings::ALERT_TRANSPORT) === $plugin->id->value

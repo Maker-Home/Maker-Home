@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\People;
 
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Programs\ProgramFields;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Filter;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of reading what some certifications require of a person (CERT-15, MEM-22): the
+ * The input of listing what some certifications require of a person (CERT-15, MEM-22, API-5): the
  * certifications, by their ids with a comma between, one to ten, each once; or none, for what the onboarding
- * tool grants, with the program it is opened for where it is opened for one. Not both.
+ * tool grants, with the program it is opened for where it is opened for one. Not both. Then the page.
  */
 #[Describes('The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7m8sHd,Lr8nAy3O`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool\'s: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.', field: 'certificationId', checkedBeyondRules: true)]
 #[Describes('Only without certificationId: the program the onboarding tool is opened for, whose certifications are read. A program not in use, or one through which the caller does not reach the person, is refused with unknownReference.', field: 'programId', checkedBeyondRules: true)]
-final class ReadPersonRequirementsRequest extends ApiRequest
+#[Filter('certificationId', reads: 'certifications')]
+#[Filter('programId', shownWith: new ShownWith(Permission::MembersPersonListView, Permission::MembersPersonListMineView))]
+final class ListPersonRequirementsRequest extends ApiRequest
 {
+    use PagedRequest;
+
     /** The most certifications read at once. */
     public const int MOST = 10;
 
@@ -32,9 +40,9 @@ final class ReadPersonRequirementsRequest extends ApiRequest
     private const string ID = '[A-Za-z0-9]{'.PublicId::LENGTH.'}';
 
     /**
-     * The certifications.
+     * The certifications or the program, then the page.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
@@ -42,6 +50,7 @@ final class ReadPersonRequirementsRequest extends ApiRequest
         return [
             self::FIELD => ['sometimes', 'string', 'regex:/^'.self::ID.'(?:,'.self::ID.'){0,'.(self::MOST - 1).'}$/'],
             self::PROGRAM => ['sometimes', 'string', ProgramFields::ID_PATTERN],
+            ...$this->pageRules(),
         ];
     }
 

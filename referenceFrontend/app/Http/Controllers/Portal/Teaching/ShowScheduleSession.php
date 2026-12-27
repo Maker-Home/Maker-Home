@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PendingCall;
+use App\ApiClient\ReferenceList;
 use App\ApiClient\Refusal;
 use App\ApiClient\SchedulableProgram;
+use App\ApiClient\SchedulableProgramList;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\WholeList;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -22,7 +26,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/teaching/sessions/new`: the form an instructor schedules a class of a program they teach with,
- * on the member's side (EVT-11, POR-12, EVT-25), from what `readSessionScheduling` answers.
+ * on the member's side (EVT-11, POR-12, EVT-25), from what `listPersonSchedulablePrograms` and `listSessionAreas` answer, each read whole.
  * Program, a choice among the programs the person teaches; Date; Start time; End time, drawn where the program
  * chosen states no length, and otherwise the end worked out from its length and shown; Area, a choice
  * among the areas; and Schedule ({@see ScheduleSession}). The program chosen is the one the last sending of the form chose, or the one the address names,
@@ -47,7 +51,7 @@ final readonly class ShowScheduleSession
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalResponses $responses,
         private OrganizationTime $organization,
@@ -68,18 +72,27 @@ final readonly class ShowScheduleSession
         if (! $token instanceof CurrentToken) {
             return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $options = $this->api->readSessionScheduling($token->person->id);
-        if ($options instanceof Refusal) {
-            return $this->responses->refusedPage($options, 'readSessionScheduling', self::TITLE);
+        // Both lists are read whole, their first pages together: a form offers every program and every area.
+        $personId = $token->person->id;
+        $askedPrograms = $this->pool->listPersonSchedulablePrograms($personId);
+        $askedAreas = $this->pool->listSessionAreas();
+        $this->pool->send();
+        $programs = WholeList::every($askedPrograms, fn (string $cursor): PendingCall => $this->pool->listPersonSchedulablePrograms($personId, $cursor), static fn (SchedulableProgramList $page): array => [$page->items, $page->nextCursor]);
+        if ($programs instanceof Refusal) {
+            return $this->responses->refusedPage($programs, 'listPersonSchedulablePrograms', self::TITLE);
+        }
+        $areas = WholeList::every($askedAreas, fn (string $cursor): PendingCall => $this->pool->listSessionAreas($cursor), static fn (ReferenceList $page): array => [$page->items, $page->nextCursor]);
+        if ($areas instanceof Refusal) {
+            return $this->responses->refusedPage($areas, 'listSessionAreas', self::TITLE);
         }
         $faults = FormFaults::fromSession($this->session);
         $refused = $faults->form === ScheduleSession::FORM;
         $wanted = $refused ? $request->old('programId') : $request->query('programId');
-        $program = self::chosen($options->programs, is_string($wanted) ? $wanted : '');
+        $program = self::chosen($programs, is_string($wanted) ? $wanted : '');
 
         return new Response($this->views->make('portal.teaching.schedule', [
-            'programs' => $options->programs,
-            'areas' => $options->areas,
+            'programs' => $programs,
+            'areas' => $areas,
             'program' => $program,
             'ends' => $program?->lengthSeconds === null ? null : $this->endShown($program->lengthSeconds, $refused ? self::typed($request, 'date') : null, $refused ? self::typed($request, 'startTime') : null),
             'faults' => $faults,

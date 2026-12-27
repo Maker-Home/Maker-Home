@@ -650,17 +650,20 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what some certifications require of a person, and whether they meet each now.
+     * List what some certifications require of a person, and whether they meet each now, a page at a time, the person and the certifications read beside every page.
      *
      * `GET /api/v1/people/{personId}/requirements`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7m8sHd,Lr8nAy3O`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.
      * @param  string|null  $programId  Only without certificationId: the program the onboarding tool is opened for, whose certifications are read. A program not in use, or one through which the caller does not reach the person, is refused with unknownReference.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null): PersonRequirements|Refusal
+    public function listPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonRequirementList|Refusal
     {
         $query = [];
         if ($certificationId !== null) {
@@ -669,12 +672,21 @@ final readonly class ApiClient
         if ($programId !== null) {
             $query['programId'] = $programId;
         }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PersonRequirements::fromArray(Decode::asObject($response->object()));
+        return PersonRequirementList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2745,6 +2757,42 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * List an item's prices, once before monthly before yearly.
+     *
+     * `GET /api/v1/items/{itemId}/prices`, public.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  bool|null  $offered  `true` for only the prices the item may be taken at now, `false` for only those taken off, which only a caller who may manage items is given. Left out for both.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listItemPrices(string $itemId, ?bool $offered = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ItemPriceList|Refusal
+    {
+        $query = [];
+        if ($offered !== null) {
+            $query['offered'] = $offered ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/prices', ['{itemId}' => rawurlencode((string) $itemId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ItemPriceList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5297,6 +5345,37 @@ final readonly class ApiClient
         }
 
         return PricingQuoteWithCredit::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the tax classes.
+     *
+     * `GET /api/v1/taxClasses`, permission money.taxTable.view.
+     *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listTaxClasses(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TaxClassList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/taxClasses', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TaxClassList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -8326,6 +8405,8 @@ final readonly class ApiClient
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
      * @param  ProgramType|null  $type  Only the programs of this type: `class` or `event`. Left out for both.
+     * @param  string|null  $instructorCertificationId  Only the programs whose instructors hold this certification, by its id. Taken only from a caller who reads or manages every program. An id that names no certification lists nothing.
+     * @param  string|null  $documentId  Only the programs that carry this document, by its id. An id that names no document, or one the caller may not read, lists nothing.
      * @param  ProgramSort|null  $sort  The field to sort on: `name`, or `lastSession`, when its last session started. A leading minus sorts from last to first. A program never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -8334,7 +8415,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ProgramList|Refusal
+    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?string $instructorCertificationId = null, ?string $documentId = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ProgramList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -8363,6 +8444,12 @@ final readonly class ApiClient
         }
         if ($type !== null) {
             $query['type'] = $type->value;
+        }
+        if ($instructorCertificationId !== null) {
+            $query['instructorCertificationId'] = $instructorCertificationId;
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -8617,12 +8704,14 @@ final readonly class ApiClient
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
      * @param  ProgramType|null  $type  Only the programs of this type: `class` or `event`. Left out for both.
+     * @param  string|null  $instructorCertificationId  Only the programs whose instructors hold this certification, by its id. Taken only from a caller who reads or manages every program. An id that names no certification lists nothing.
+     * @param  string|null  $documentId  Only the programs that carry this document, by its id. An id that names no document, or one the caller may not read, lists nothing.
      * @param  ProgramSort|null  $sort  The field to sort on: `name`, or `lastSession`, when its last session started. A leading minus sorts from last to first. A program never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null): ListNeighbors|Refusal
+    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?string $instructorCertificationId = null, ?string $documentId = null, ?ProgramSort $sort = null, ?bool $retired = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -8651,6 +8740,12 @@ final readonly class ApiClient
         }
         if ($type !== null) {
             $query['type'] = $type->value;
+        }
+        if ($instructorCertificationId !== null) {
+            $query['instructorCertificationId'] = $instructorCertificationId;
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -8733,6 +8828,42 @@ final readonly class ApiClient
     }
 
     /**
+     * List a program's pricing levels, in their order.
+     *
+     * `GET /api/v1/programs/{programId}/pricingLevels`, permission events.program.view.
+     *
+     * @param  string  $programId  The program's id.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listProgramPricingLevels(string $programId, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PricingLevelList|Refusal
+    {
+        $query = [];
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/programs/{programId}/pricingLevels', ['{programId}' => rawurlencode((string) $programId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PricingLevelList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Change the text of a program.
      *
      * `PATCH /api/v1/programs/{programId}/text`, permission events.programText.edit.
@@ -8787,22 +8918,35 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what scheduling a session needs, in one read.
+     * List the programs a person may schedule a session of.
      *
-     * `GET /api/v1/people/{personId}/sessionScheduling`, built in for own.
+     * `GET /api/v1/people/{personId}/schedulablePrograms`, built in for own.
      *
      * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readSessionScheduling(string $personId): SessionSchedulingOptions|Refusal
+    public function listPersonSchedulablePrograms(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SchedulableProgramList|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/sessionScheduling', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/schedulablePrograms', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return SessionSchedulingOptions::fromArray(Decode::asObject($response->object()));
+        return SchedulableProgramList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -12346,6 +12490,7 @@ final readonly class ApiClient
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @param  string|null  $documentId  Only the certifications that carry this document, by its id. An id that names no document, or one the caller may not read, lists none.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
@@ -12353,7 +12498,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CertificationList|Refusal
+    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $documentId = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CertificationList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -12364,6 +12509,9 @@ final readonly class ApiClient
         }
         if ($carriesPermissions !== null) {
             $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
         }
         if ($retired !== null) {
             $query['retired'] = $retired ? 'true' : 'false';
@@ -12510,11 +12658,12 @@ final readonly class ApiClient
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @param  string|null  $documentId  Only the certifications that carry this document, by its id. An id that names no document, or one the caller may not read, lists none.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $retired = null): ListNeighbors|Refusal
+    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $documentId = null, ?bool $retired = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -12525,6 +12674,9 @@ final readonly class ApiClient
         }
         if ($carriesPermissions !== null) {
             $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
         }
         if ($retired !== null) {
             $query['retired'] = $retired ? 'true' : 'false';
@@ -14750,20 +14902,38 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what an address is sent.
+     * List the mailing lists that concern an address, the first made first, each with whether it is sent it now, kept to those it is sent or not where asked, and beside every page the address and whether it left every list.
      *
      * `GET /api/v1/addressSubscriptions`, built in for own and scopeSubject.
      *
+     * @param  bool|null  $subscribed  `true` for only the lists the address is sent now, `false` for only those it is not. Left out for both.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readAddressSubscriptions(): MailingListAddressSubscriptions|Refusal
+    public function listAddressSubscriptions(?bool $subscribed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MailingListAddressOptionList|Refusal
     {
-        $response = $this->transport->send('GET', '/api/v1/addressSubscriptions', [], null, []);
+        $query = [];
+        if ($subscribed !== null) {
+            $query['subscribed'] = $subscribed ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/addressSubscriptions', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return MailingListAddressSubscriptions::fromArray(Decode::asObject($response->object()));
+        return MailingListAddressOptionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -14772,20 +14942,17 @@ final readonly class ApiClient
      * `PUT /api/v1/addressSubscriptions`, built in for own and scopeSubject.
      *
      * @param  SetAddressSubscriptionsRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setAddressSubscriptions(SetAddressSubscriptionsRequest $body, string $ifMatch): MailingListAddressSubscriptions|Refusal
+    public function setAddressSubscriptions(SetAddressSubscriptionsRequest $body): true|Refusal
     {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', '/api/v1/addressSubscriptions', [], $body->toArray(), $headers);
+        $response = $this->transport->send('PUT', '/api/v1/addressSubscriptions', [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return MailingListAddressSubscriptions::fromArray(Decode::asObject($response->object()));
+        return true;
     }
 
     /**
@@ -15038,22 +15205,39 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what a person is sent of the mailing lists.
+     * List the mailing lists that concern a person, the first made first.
      *
      * `GET /api/v1/people/{personId}/mailingListSubscriptions`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
+     * @param  bool|null  $subscribed  `true` for only the lists the person is sent now, `false` for only those they are not. Left out for both.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonMailingListSubscriptions(string $personId): MailingListPersonSubscriptions|Refusal
+    public function listPersonMailingListSubscriptions(string $personId, ?bool $subscribed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MailingListOptionList|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/mailingListSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $query = [];
+        if ($subscribed !== null) {
+            $query['subscribed'] = $subscribed ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/mailingListSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return MailingListPersonSubscriptions::fromArray(Decode::asObject($response->object()));
+        return MailingListOptionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

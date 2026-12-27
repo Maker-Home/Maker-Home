@@ -6,9 +6,13 @@ namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PendingCall;
+use App\ApiClient\Reference;
+use App\ApiClient\ReferenceList;
 use App\ApiClient\Refusal;
+use App\ApiClient\SchedulableProgram;
+use App\ApiClient\SchedulableProgramList;
 use App\ApiClient\Session;
-use App\ApiClient\SessionSchedulingOptions;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalPerson;
@@ -16,6 +20,7 @@ use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Sessions\AreaRows;
+use App\Support\Api\WholeList;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session as SessionStore;
 use Illuminate\Contracts\View\Factory;
@@ -104,7 +109,7 @@ final readonly class ShowAskToMove
             'times' => $times,
             'endShown' => $length === null ? null : ($starts instanceof \DateTimeImmutable ? $starts->modify('+'.$length.' seconds')->format('g:i a') : ''),
             'areas' => is_array($typedAreas) ? AreaRows::typed($typedAreas) : AreaRows::ofEvent($session, $this->organization),
-            'areaChoices' => AreaRows::choices($options->areas ?? [], $session->areas ?? []),
+            'areaChoices' => AreaRows::choices($options['areas'] ?? [], $session->areas ?? []),
             'faults' => FormFaults::fromSession($this->sessionStore),
             'form' => RequestChange::MOVE_FORM,
             'action' => $this->urls->route('portal.teaching.changeRequests.send', ['sessionId' => $session->id]),
@@ -114,18 +119,25 @@ final readonly class ShowAskToMove
     }
 
     /**
-     * What the form that schedules a class reads for this person: the programs they teach, with their
-     * lengths, and the areas; null where no read gives it to them.
+     * What the form that schedules a class reads for this person, read together: the programs they teach,
+     * with their lengths, and the areas; null where no read gives them to them.
+     *
+     * @return ?array{programs: list<SchedulableProgram>, areas: list<Reference>}
      */
-    private function options(): ?SessionSchedulingOptions
+    private function options(): ?array
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken || ! $token->schedulesSessions) {
             return null;
         }
-        $options = $this->pool->readSessionScheduling($token->person->id)->answer();
+        $personId = $token->person->id;
+        $askedPrograms = $this->pool->listPersonSchedulablePrograms($personId);
+        $askedAreas = $this->pool->listSessionAreas();
+        $this->pool->send();
+        $programs = WholeList::every($askedPrograms, fn (string $cursor): PendingCall => $this->pool->listPersonSchedulablePrograms($personId, $cursor), static fn (SchedulableProgramList $page): array => [$page->items, $page->nextCursor]);
+        $areas = WholeList::every($askedAreas, fn (string $cursor): PendingCall => $this->pool->listSessionAreas($cursor), static fn (ReferenceList $page): array => [$page->items, $page->nextCursor]);
 
-        return $options instanceof SessionSchedulingOptions ? $options : null;
+        return ['programs' => $programs instanceof Refusal ? [] : $programs, 'areas' => $areas instanceof Refusal ? [] : $areas];
     }
 
     /**
@@ -133,11 +145,11 @@ final readonly class ShowAskToMove
      * states no length or the person's programs do not include it.
      *
      * @param  Session  $session  The class.
-     * @param  ?SessionSchedulingOptions  $options  The person's programs; null where none can be read.
+     * @param  ?array{programs: list<SchedulableProgram>, areas: list<Reference>}  $options  The person's programs; null where none can be read.
      */
-    private static function lengthOf(Session $session, ?SessionSchedulingOptions $options): ?int
+    private static function lengthOf(Session $session, ?array $options): ?int
     {
-        foreach ($options->programs ?? [] as $program) {
+        foreach ($options['programs'] ?? [] as $program) {
             if ($program->id === $session->program->id) {
                 return $program->lengthSeconds;
             }

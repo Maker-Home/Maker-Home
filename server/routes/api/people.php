@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\People\ChangePersonProgramFields;
 use App\Http\Controllers\Api\People\CreatePerson;
 use App\Http\Controllers\Api\People\IdentifyPerson;
 use App\Http\Controllers\Api\People\ListPeople;
+use App\Http\Controllers\Api\People\ListPersonRequirements;
 use App\Http\Controllers\Api\People\ListPossibleDuplicates;
 use App\Http\Controllers\Api\People\MergePeople;
 use App\Http\Controllers\Api\People\MergePeopleWithSignIn;
@@ -29,7 +30,6 @@ use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Controllers\Api\People\ReadPersonImportRefresh;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
 use App\Http\Controllers\Api\People\ReadPersonNote;
-use App\Http\Controllers\Api\People\ReadPersonRequirements;
 use App\Http\Controllers\Api\People\RefreshPersonFromImport;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\SendAdminMessage;
@@ -174,7 +174,7 @@ Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImport
 // requirement is met, the badge's by the list of people this route asks already. A narrowed personal token is admitted by the members' entries or by the admin work, which
 // granting asks, so one of the certifications without the admin work is refused here, and each way asks its own
 // of the token's choice.
-Route::get('/people/{personId}/requirements', [ReadPersonRequirements::class, '__invoke'])->middleware([
+Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], addressesPerson: []),
     AlsoAsks::using('certifications.certificationHolding.create', 'members.identityCheck.create', 'members.privatePhoto.edit', 'members.programField.edit', 'access.accessCard.create', 'members.paperSignature.create'),
     RateLimit::using(RateLimitClass::SignedInMember),

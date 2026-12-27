@@ -72,7 +72,7 @@ final class TaxTableTest extends PricingTestCase
         $this->assertSame([['Sales tax', 70000, 70]], $this->taxesOf($this->quote([$item])[0]));
         $this->assertSame([['Sales tax', 80000, 80]], $this->taxesOf($this->quote([$item], $this->fixture->day(1))[0]));
         [, $as] = $this->signedIn([Permission::MoneyTaxTableView]);
-        $read = collect((array) $this->callOperation('GET', '/api/v1/taxTable', headers: $as)->json('classes'))->firstWhere('key', $class->key);
+        $read = $this->listRowOf('/api/v1/taxClasses?limit=200', 'key', $class->key, $as);
         $this->assertIsArray($read);
         $this->assertSame([['name' => 'Sales tax', 'rateMillionths' => 70000, 'startsOn' => $this->fixture->day(0)], ['name' => 'Sales tax', 'rateMillionths' => 80000, 'startsOn' => $this->fixture->day(1)]], ApiTestCase::withoutTags($read['taxes']));
         $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));

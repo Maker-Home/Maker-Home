@@ -60,11 +60,8 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'schedulesSessions' => $schedules] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/sessionScheduling', 200, [
-            'etag' => '"rc60e249a364dcc90e9d02eb069ec61d6"',
-            'programs' => [['id' => A::id('program'), 'etag' => '"rbb18ece5cb4c19ccbefc1e8fefff6774"', 'name' => 'Sample program', 'lengthSeconds' => $lengthSeconds]],
-            'areas' => [['id' => A::id('area'), 'etag' => '"r785b68806ef49f750e8c1839ef77edb1"', 'name' => 'Area one'], ['id' => A::id('lab'), 'etag' => '"rff21b36a6875f899f9c4e91ebacffa69"', 'name' => 'Laser lab']],
-        ]);
+        $this->api->respond('GET', '/api/v1/sessionAreas', 200, A::list([['id' => A::id('area'), 'etag' => '"r785b68806ef49f750e8c1839ef77edb1"', 'name' => 'Area one'], ['id' => A::id('lab'), 'etag' => '"rff21b36a6875f899f9c4e91ebacffa69"', 'name' => 'Laser lab']]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/schedulablePrograms', 200, A::list([['id' => A::id('program'), 'etag' => '"rbb18ece5cb4c19ccbefc1e8fefff6774"', 'name' => 'Sample program', 'lengthSeconds' => $lengthSeconds]]));
     }
 
     /**
@@ -231,7 +228,8 @@ final class ChangeRequestsTest extends PortalTestCase
         $page = $this->get(self::card('/change-requests/move'))->assertOk();
 
         $page->assertSee('name="date"', false)->assertSee('name="areas[0][areaId]"', false)->assertSeeText('Area one')->assertDontSeeText('Laser lab');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/sessionScheduling'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessionAreas'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/schedulablePrograms'));
     }
 
     public function test_send_request_sends_the_times_and_areas_and_lands_on_the_card_which_says_so_once(): void

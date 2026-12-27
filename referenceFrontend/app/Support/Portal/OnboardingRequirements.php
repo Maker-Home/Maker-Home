@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CredentialAccepts;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PersonRequirement;
+use App\ApiClient\PersonRequirementList;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RequirementType;
+use App\Support\Api\WholeList;
 
 /**
  * What onboarding asks of a person before it grants (MEM-22, CERT-15, ACC-30): the joined list
- * of each certification the step Grant is for, as the server answers it (`readPersonRequirements`), what the
+ * of each certification the step Grant is for, as the server lists it (`listPersonRequirements`), what the
  * areas that mark it as required require first and then its own, each list in its order. A requirement two
  * certifications share, such as an agreement the area above both requires, is one step: an agreement by its
  * document, the ID check once, and a credential by what it accepts. Whether each is met is the server's
@@ -34,16 +37,17 @@ final readonly class OnboardingRequirements
      * @param  list<string>  $certificationIds  The certifications, in the order Grant grants them.
      * @return list<PersonRequirement>|Refusal The first refusal of a read.
      */
-    public static function of(ApiClient $api, string $personId, array $certificationIds): array|Refusal
+    public static function of(ApiPool $pool, string $personId, array $certificationIds): array|Refusal
     {
         $seen = [];
         $each = [];
         foreach (array_chunk($certificationIds, self::MOST) as $chunk) {
-            $read = $api->readPersonRequirements($personId, implode(',', $chunk));
+            $named = implode(',', $chunk);
+            $read = WholeList::every($pool->listPersonRequirements($personId, $named), static fn (string $cursor): PendingCall => $pool->listPersonRequirements($personId, $named, cursor: $cursor), static fn (PersonRequirementList $page): array => [$page->items, $page->nextCursor]);
             if ($read instanceof Refusal) {
                 return $read;
             }
-            foreach ($read->requirements as $requirement) {
+            foreach ($read as $requirement) {
                 $identity = self::identity($requirement);
                 if (! isset($seen[$identity])) {
                     $seen[$identity] = true;
@@ -63,16 +67,21 @@ final readonly class OnboardingRequirements
      * @param  ?string  $programId  The program the tool is opened for; null for none.
      * @return array{granted: list<array{id: string, name: string}>, requirements: list<PersonRequirement>}|Refusal
      */
-    public static function ofTheTool(ApiClient $api, string $personId, ?string $programId): array|Refusal
+    public static function ofTheTool(ApiPool $pool, string $personId, ?string $programId): array|Refusal
     {
-        $read = $api->readPersonRequirements($personId, null, $programId);
+        $first = $pool->listPersonRequirements($personId, null, $programId);
+        $read = $first->answer();
         if ($read instanceof Refusal) {
             return $read;
+        }
+        $requirements = WholeList::every($first, static fn (string $cursor): PendingCall => $pool->listPersonRequirements($personId, null, $programId, $cursor), static fn (PersonRequirementList $page): array => [$page->items, $page->nextCursor]);
+        if ($requirements instanceof Refusal) {
+            return $requirements;
         }
 
         return [
             'granted' => array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $read->certifications),
-            'requirements' => $read->requirements,
+            'requirements' => $requirements,
         ];
     }
 

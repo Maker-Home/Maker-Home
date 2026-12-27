@@ -8,7 +8,6 @@ use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\MailingLists\ListSubscriptionWay;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Http\Requests\MailingLists\SetAddressSubscriptionsRequest;
-use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
 use App\Services\Broadcasts\BroadcastRecipients;
 use App\Services\MailingLists\SubscriptionChoices;
 use App\Services\MailingLists\SubscriptionResources;
@@ -19,7 +18,7 @@ use App\Support\Refusal;
 /**
  * Set what an address is sent (MSG-5, SEC-32): called with the token a link to manage an address's
  * subscriptions was exchanged for, which may name no person. The lists named are chosen and every other
- * list shown is left, or the address leaves every list,
+ * list shown is left, or the address leaves every list, the last write winning (API-26),
  * a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would
  * change nothing writes nothing. A list the import source is in charge of is not changed here. Where the
  * link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.
@@ -44,13 +43,14 @@ final readonly class SetAddressSubscriptions
      * Choose.
      *
      * @param  SetAddressSubscriptionsRequest  $request  The choices.
-     * @return MailingListAddressSubscriptions|Refusal What the address is sent after; a refusal with code
-     *                                                 `notFound` where the token was issued for no
-     *                                                 address, `unknownReference` naming `subscribed` for
-     *                                                 a list not shown to it, and `inChargeElsewhere` for
-     *                                                 a change of a list the import source is in charge of.
+     * @return ?Refusal Null for the empty answer, the change made, which listAddressSubscriptions then gives;
+     *                  a refusal with code
+     *                  `notFound` where the token was issued for no
+     *                  address, `unknownReference` naming `subscribed` for
+     *                  a list not shown to it, and `inChargeElsewhere` for
+     *                  a change of a list the import source is in charge of.
      */
-    public function __invoke(SetAddressSubscriptionsRequest $request): MailingListAddressSubscriptions|Refusal
+    public function __invoke(SetAddressSubscriptionsRequest $request): ?Refusal
     {
         $address = $this->resources->addressOfToken(Caller::of($request));
         if ($address === null) {
@@ -61,6 +61,6 @@ final readonly class SetAddressSubscriptions
         $broadcastId = $linkId === null ? null : $this->recipients->broadcastOfLink($linkId->value);
         $choices = $this->choices->choose($address, $request->subscribed(), $request->everyListLeft(), ListSubscriptionWay::Link, ListUnsubscribeWay::Link, null, $broadcastId);
 
-        return $choices instanceof Refusal ? $choices : $this->resources->forAddress($address, $choices);
+        return $choices instanceof Refusal ? $choices : null;
     }
 }

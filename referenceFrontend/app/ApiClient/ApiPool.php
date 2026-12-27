@@ -303,16 +303,19 @@ final class ApiPool
     }
 
     /**
-     * Read what some certifications require of a person, and whether they meet each now.
+     * List what some certifications require of a person, and whether they meet each now, a page at a time, the person and the certifications read beside every page.
      *
      * `GET /api/v1/people/{personId}/requirements`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7m8sHd,Lr8nAy3O`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.
      * @param  string|null  $programId  Only without certificationId: the program the onboarding tool is opened for, whose certifications are read. A program not in use, or one through which the caller does not reach the person, is refused with unknownReference.
-     * @return PendingCall<PersonRequirements>
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PersonRequirementList>
      */
-    public function readPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null): PendingCall
+    public function listPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($certificationId !== null) {
@@ -321,9 +324,18 @@ final class ApiPool
         if ($programId !== null) {
             $query['programId'] = $programId;
         }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
 
-        return $this->waiting[] = new PendingCall('readPersonRequirements', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): PersonRequirements => PersonRequirements::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listPersonRequirements', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): PersonRequirementList => PersonRequirementList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -1081,6 +1093,38 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readItemPicture', strtr('/api/v1/items/{itemId}/pictures/{itemPictureId}', ['{itemId}' => rawurlencode((string) $itemId), '{itemPictureId}' => rawurlencode((string) $itemPictureId)]), [], [],
             static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
+     * List an item's prices, once before monthly before yearly.
+     *
+     * `GET /api/v1/items/{itemId}/prices`, public.
+     *
+     * @param  string  $itemId  The item's id.
+     * @param  bool|null  $offered  `true` for only the prices the item may be taken at now, `false` for only those taken off, which only a caller who may manage items is given. Left out for both.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ItemPriceList>
+     */
+    public function listItemPrices(string $itemId, ?bool $offered = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($offered !== null) {
+            $query['offered'] = $offered ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listItemPrices', strtr('/api/v1/items/{itemId}/prices', ['{itemId}' => rawurlencode((string) $itemId)]), $query, [],
+            static fn (Response $response): ItemPriceList => ItemPriceList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -1997,6 +2041,33 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readDiscountCodeNeighbors', strtr('/api/v1/discountCodes/{discountCodeId}/neighbors', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the tax classes.
+     *
+     * `GET /api/v1/taxClasses`, permission money.taxTable.view.
+     *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<TaxClassList>
+     */
+    public function listTaxClasses(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listTaxClasses', '/api/v1/taxClasses', $query, [],
+            static fn (Response $response): TaxClassList => TaxClassList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3379,6 +3450,8 @@ final class ApiPool
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
      * @param  ProgramType|null  $type  Only the programs of this type: `class` or `event`. Left out for both.
+     * @param  string|null  $instructorCertificationId  Only the programs whose instructors hold this certification, by its id. Taken only from a caller who reads or manages every program. An id that names no certification lists nothing.
+     * @param  string|null  $documentId  Only the programs that carry this document, by its id. An id that names no document, or one the caller may not read, lists nothing.
      * @param  ProgramSort|null  $sort  The field to sort on: `name`, or `lastSession`, when its last session started. A leading minus sorts from last to first. A program never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -3386,7 +3459,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ProgramList>
      */
-    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?string $instructorCertificationId = null, ?string $documentId = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -3415,6 +3488,12 @@ final class ApiPool
         }
         if ($type !== null) {
             $query['type'] = $type->value;
+        }
+        if ($instructorCertificationId !== null) {
+            $query['instructorCertificationId'] = $instructorCertificationId;
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -3499,11 +3578,13 @@ final class ApiPool
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
      * @param  ProgramType|null  $type  Only the programs of this type: `class` or `event`. Left out for both.
+     * @param  string|null  $instructorCertificationId  Only the programs whose instructors hold this certification, by its id. Taken only from a caller who reads or manages every program. An id that names no certification lists nothing.
+     * @param  string|null  $documentId  Only the programs that carry this document, by its id. An id that names no document, or one the caller may not read, lists nothing.
      * @param  ProgramSort|null  $sort  The field to sort on: `name`, or `lastSession`, when its last session started. A leading minus sorts from last to first. A program never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null): PendingCall
+    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?string $instructorCertificationId = null, ?string $documentId = null, ?ProgramSort $sort = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -3533,6 +3614,12 @@ final class ApiPool
         if ($type !== null) {
             $query['type'] = $type->value;
         }
+        if ($instructorCertificationId !== null) {
+            $query['instructorCertificationId'] = $instructorCertificationId;
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
+        }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
         }
@@ -3557,6 +3644,38 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readProgramPicture', strtr('/api/v1/programs/{programId}/pictures/{programPictureId}', ['{programId}' => rawurlencode((string) $programId), '{programPictureId}' => rawurlencode((string) $programPictureId)]), [], [],
             static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
+     * List a program's pricing levels, in their order.
+     *
+     * `GET /api/v1/programs/{programId}/pricingLevels`, permission events.program.view.
+     *
+     * @param  string  $programId  The program's id.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PricingLevelList>
+     */
+    public function listProgramPricingLevels(string $programId, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listProgramPricingLevels', strtr('/api/v1/programs/{programId}/pricingLevels', ['{programId}' => rawurlencode((string) $programId)]), $query, [],
+            static fn (Response $response): PricingLevelList => PricingLevelList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3587,17 +3706,31 @@ final class ApiPool
     }
 
     /**
-     * Read what scheduling a session needs, in one read.
+     * List the programs a person may schedule a session of.
      *
-     * `GET /api/v1/people/{personId}/sessionScheduling`, built in for own.
+     * `GET /api/v1/people/{personId}/schedulablePrograms`, built in for own.
      *
      * @param  string  $personId  The person's id.
-     * @return PendingCall<SessionSchedulingOptions>
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SchedulableProgramList>
      */
-    public function readSessionScheduling(string $personId): PendingCall
+    public function listPersonSchedulablePrograms(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readSessionScheduling', strtr('/api/v1/people/{personId}/sessionScheduling', ['{personId}' => rawurlencode((string) $personId)]), [], [],
-            static fn (Response $response): SessionSchedulingOptions => SessionSchedulingOptions::fromArray(Decode::asObject($response->object())), $this);
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonSchedulablePrograms', strtr('/api/v1/people/{personId}/schedulablePrograms', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): SchedulableProgramList => SchedulableProgramList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -5156,13 +5289,14 @@ final class ApiPool
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @param  string|null  $documentId  Only the certifications that carry this document, by its id. An id that names no document, or one the caller may not read, lists none.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationList>
      */
-    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $documentId = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -5173,6 +5307,9 @@ final class ApiPool
         }
         if ($carriesPermissions !== null) {
             $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
         }
         if ($retired !== null) {
             $query['retired'] = $retired ? 'true' : 'false';
@@ -5220,10 +5357,11 @@ final class ApiPool
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @param  string|null  $documentId  Only the certifications that carry this document, by its id. An id that names no document, or one the caller may not read, lists none.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $retired = null): PendingCall
+    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $documentId = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -5234,6 +5372,9 @@ final class ApiPool
         }
         if ($carriesPermissions !== null) {
             $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        if ($documentId !== null) {
+            $query['documentId'] = $documentId;
         }
         if ($retired !== null) {
             $query['retired'] = $retired ? 'true' : 'false';
@@ -6165,16 +6306,34 @@ final class ApiPool
     }
 
     /**
-     * Read what an address is sent.
+     * List the mailing lists that concern an address, the first made first, each with whether it is sent it now, kept to those it is sent or not where asked, and beside every page the address and whether it left every list.
      *
      * `GET /api/v1/addressSubscriptions`, built in for own and scopeSubject.
      *
-     * @return PendingCall<MailingListAddressSubscriptions>
+     * @param  bool|null  $subscribed  `true` for only the lists the address is sent now, `false` for only those it is not. Left out for both.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<MailingListAddressOptionList>
      */
-    public function readAddressSubscriptions(): PendingCall
+    public function listAddressSubscriptions(?bool $subscribed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readAddressSubscriptions', '/api/v1/addressSubscriptions', [], [],
-            static fn (Response $response): MailingListAddressSubscriptions => MailingListAddressSubscriptions::fromArray(Decode::asObject($response->object())), $this);
+        $query = [];
+        if ($subscribed !== null) {
+            $query['subscribed'] = $subscribed ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listAddressSubscriptions', '/api/v1/addressSubscriptions', $query, [],
+            static fn (Response $response): MailingListAddressOptionList => MailingListAddressOptionList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -6279,17 +6438,35 @@ final class ApiPool
     }
 
     /**
-     * Read what a person is sent of the mailing lists.
+     * List the mailing lists that concern a person, the first made first.
      *
      * `GET /api/v1/people/{personId}/mailingListSubscriptions`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
-     * @return PendingCall<MailingListPersonSubscriptions>
+     * @param  bool|null  $subscribed  `true` for only the lists the person is sent now, `false` for only those they are not. Left out for both.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<MailingListOptionList>
      */
-    public function readPersonMailingListSubscriptions(string $personId): PendingCall
+    public function listPersonMailingListSubscriptions(string $personId, ?bool $subscribed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readPersonMailingListSubscriptions', strtr('/api/v1/people/{personId}/mailingListSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), [], [],
-            static fn (Response $response): MailingListPersonSubscriptions => MailingListPersonSubscriptions::fromArray(Decode::asObject($response->object())), $this);
+        $query = [];
+        if ($subscribed !== null) {
+            $query['subscribed'] = $subscribed ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonMailingListSubscriptions', strtr('/api/v1/people/{personId}/mailingListSubscriptions', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): MailingListOptionList => MailingListOptionList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

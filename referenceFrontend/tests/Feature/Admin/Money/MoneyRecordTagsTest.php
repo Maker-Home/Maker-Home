@@ -110,6 +110,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $table = B::taxTable();
         $this->api->fallback('GET', '/api/v1/taxTable', 200, $table);
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $this->api->respond('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, $table);
         $this->api->respond('PUT', '/api/v1/taxClasses/tools', 200, B::taxClass(['key' => 'tools', 'name' => 'Tools']));
 

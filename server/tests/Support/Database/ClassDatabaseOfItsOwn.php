@@ -11,6 +11,7 @@ use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use PHPUnit\Framework\Attributes\AfterClass;
 use PHPUnit\Framework\Attributes\BeforeClass;
+use Tests\TestCase;
 use Tests\TestRun;
 
 /**
@@ -90,6 +91,9 @@ trait ClassDatabaseOfItsOwn
             $console->rerouteSymfonyCommandEvents();
             $migrated = $app->make(MigrationWindow::class)->during(static fn (): int => $console->call('migrate', ['--force' => true]));
             $output = $console->output();
+            if ($migrated === 0) {
+                TestCase::setRunCurrency($app);
+            }
             foreach ($app->make('db')->getConnections() as $connection) {
                 $connection->disconnect();
             }

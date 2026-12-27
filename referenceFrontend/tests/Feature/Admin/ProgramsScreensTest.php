@@ -319,7 +319,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', $this->programPath('members').'/sessions', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
-            $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
+            $this->api->fallback('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass()], 'nextCursor' => null, 'previousCursor' => null]);
             // Discard applies only once a field is changed, which a person who may change nothing cannot do.
         }, ['scheduleClass', 'addProgramDirectorySync', 'discard', 'discardItem']);
     }
@@ -978,7 +978,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', $this->programPath('members').'/sessions', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/directorySyncs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass()], 'nextCursor' => null, 'previousCursor' => null]);
 
         $this->get('/admin/programs/'.A::id('members'))->assertOk();
 
@@ -994,7 +994,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', $this->programPath('members').'/sessions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass()], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/programs/'.A::id('members'));
 

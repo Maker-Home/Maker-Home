@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PersonRequirement;
+use App\ApiClient\PersonRequirementList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminResponses;
@@ -15,6 +17,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\WholeList;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -31,7 +34,7 @@ use Illuminate\Http\Response;
  * in its query, that one is chosen and the form goes back to that page. The form carries an idempotency key
  * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press after
  * an unsure answer grants once. Drawn again after a grant was refused for requirements not met, it reads what
- * that certification requires of the person (readPersonRequirements) and warns of each they do not have, with
+ * that certification requires of the person (listPersonRequirements) and warns of each they do not have, with
  * what asks it, in place of the refusal, and its Save is Grant anyway, which sends the same form past them
  * ({@see GrantCertification::OVERRIDE}); drawing it leaves the offer in the session that lets that sending
  * carry the override ({@see GrantCertification::offer()}). After Grant anyway was sent with an outcome not
@@ -131,12 +134,12 @@ final readonly class ShowGrantCertification
         if ($code !== RefusalCode::RequirementsNotMet && ! $overrideRefused && ! $unsure) {
             return $none;
         }
-        $requirements = $this->pool->readPersonRequirements($personId, $certificationId)->answer();
+        $requirements = WholeList::every($this->pool->listPersonRequirements($personId, $certificationId), fn (string $cursor): PendingCall => $this->pool->listPersonRequirements($personId, $certificationId, cursor: $cursor), static fn (PersonRequirementList $page): array => [$page->items, $page->nextCursor]);
         $missing = null;
         if ($requirements instanceof Refusal) {
-            $this->refusals->forPerson($requirements, 'readPersonRequirements');
+            $this->refusals->forPerson($requirements, 'listPersonRequirements');
         } else {
-            $unmet = array_values(array_filter($requirements->requirements, static fn (PersonRequirement $one): bool => ! $one->met));
+            $unmet = array_values(array_filter($requirements, static fn (PersonRequirement $one): bool => ! $one->met));
             $missing = $unmet === [] ? null : $unmet;
         }
 

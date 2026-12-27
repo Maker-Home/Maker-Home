@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * The fields that say which programs a list of them keeps and in what order (ADM-1, API-5,
  * EVT-17, EVT-18, REP-10, EVT-41, CERT-11, EVT-29): words to search for in the name, whether a session is coming,
  * whether it needs a teacher, whether it has unmet demand, whether it has any demand, whether it needs more instructors, a person on
- * its list of instructors, a category it names, its type and the order, each optional, as a list of programs and a program's place in it
+ * its list of instructors, a category it names, the certification its instructors hold, a document it carries, its type and the order, each optional, as a list of programs and a program's place in it
  * both read them.
  */
 trait ProgramListFields
@@ -37,6 +37,8 @@ trait ProgramListFields
             'instructorId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'categoryId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'type' => ['sometimes', Rule::enum(ProgramType::class)],
+            'instructorCertificationId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
+            'documentId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'sort' => ['sometimes', Rule::enum(ProgramSort::class)],
             ...RetiredFilter::rules(),
         ];
@@ -111,6 +113,26 @@ trait ProgramListFields
     public function categoryId(): ?string
     {
         $id = $this->validated('categoryId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Only the programs whose instructors hold the certification of this public id; null for any (CERT-11).
+     */
+    public function instructorCertificationId(): ?string
+    {
+        $id = $this->validated('instructorCertificationId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Only the programs that carry the document of this public id; null for any (CNT-7).
+     */
+    public function documentId(): ?string
+    {
+        $id = $this->validated('documentId');
 
         return is_string($id) ? $id : null;
     }

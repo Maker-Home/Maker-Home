@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Programs;
 
 use App\ApiClient\ApiPool;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
+use App\Http\Controllers\Admin\Money\Taxes\TaxForms;
 use App\Http\Controllers\Admin\Sessions\SessionAccessChoices;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\CurrentPerson;
@@ -76,7 +77,7 @@ final readonly class ShowCreateProgram
         $fields = $this->editableFields->ask();
         $areas = $this->accessChoices->askAreas($this->pool);
         $tools = $this->accessChoices->askTools($this->pool);
-        $taxTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
+        $taxTable = $this->access->mayCall('listTaxClasses') ? $this->pool->listTaxClasses() : null;
         $documents = $this->documents->askFirstPage();
         $items = $this->items->askFirstPage($this->pool);
 
@@ -97,7 +98,7 @@ final readonly class ShowCreateProgram
             'mayManage' => $this->access->mayCall('createProgram'),
             'editableFields' => $this->editableFields->offered($fields),
             'accessChoices' => $this->accessChoices->aroundAnswered(null, null, $areas?->answer(), $tools?->answer()),
-            'taxChoices' => $this->taxClasses->choicesAnswered($taxTable?->answer()),
+            'taxChoices' => $this->taxClasses->choicesAnswered($taxTable === null ? null : TaxForms::every($this->pool, $taxTable)),
             'documentRows' => $this->documents->rows([], $request, $documents, requiredLeftOut: true),
             'links' => ProgramLinksInput::drawnNew($request),
             'linksWhyOff' => $this->access->mayCall('setProgramLinks') ? null : NoPermission::WORDS,

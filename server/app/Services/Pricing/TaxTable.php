@@ -16,6 +16,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Pricing\QuoteFacts;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The tax table (PAY-65 to PAY-67, PAY-72): the one place a tax class is set, a type
@@ -70,6 +71,17 @@ final readonly class TaxTable
     }
 
     /**
+     * The query of every tax class, by its key and then its row key, so the order is total: what the list of
+     * the classes pages.
+     *
+     * @return Builder<TaxClass>
+     */
+    public function classQuery(): Builder
+    {
+        return TaxClass::query()->orderBy('key')->orderBy('id');
+    }
+
+    /**
      * Every rate of a class that stands, by the tax's name and then its first day: for each tax and day the
      * newest rate, a rate a newer one corrected being left out.
      *
@@ -77,12 +89,27 @@ final readonly class TaxTable
      */
     public function ratesOf(TaxClass $class): array
     {
+        return $this->ratesOfEach([$class])[$class->id] ?? [];
+    }
+
+    /**
+     * The rates that stand of each of some classes, as {@see ratesOf()} gives one's, in one statement however
+     * many classes.
+     *
+     * @param  list<TaxClass>  $classes  The classes.
+     * @return array<int, list<Tax>> By the class's row key; a class with none is left out.
+     */
+    public function ratesOfEach(array $classes): array
+    {
+        if ($classes === []) {
+            return [];
+        }
         $standing = [];
-        foreach (Tax::query()->where('tax_class_id', $class->id)->orderBy('name')->orderBy('starts_on')->orderBy('id')->get() as $rate) {
-            $standing[$rate->name."\n".$rate->starts_on] = $rate;
+        foreach (Tax::query()->whereIn('tax_class_id', array_map(static fn (TaxClass $class): int => $class->id, $classes))->orderBy('name')->orderBy('starts_on')->orderBy('id')->get() as $rate) {
+            $standing[$rate->tax_class_id][$rate->name."\n".$rate->starts_on] = $rate;
         }
 
-        return array_values($standing);
+        return array_map(array_values(...), $standing);
     }
 
     /**

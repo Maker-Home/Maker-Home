@@ -6,6 +6,7 @@ namespace App\Services\Certifications;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
+use App\Services\Documents\DocumentRepository;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -31,12 +32,14 @@ final readonly class CertificationList
      * @param  CertificationLimits  $limits  What a limited caller reaches.
      * @param  CertificationSources  $sources  The condition of a certification that carries any permission.
      * @param  CursorPager  $pager  The page, and the neighbors.
+     * @param  DocumentRepository  $documents  Whether the caller reads the document a list is kept to.
      */
     public function __construct(
         private Certifications $certifications,
         private CertificationLimits $limits,
         private CertificationSources $sources,
         private CursorPager $pager,
+        private DocumentRepository $documents,
     ) {}
 
     /**
@@ -98,6 +101,25 @@ final readonly class CertificationList
             $filters->words,
             $carries,
             $filters->retired,
+            $this->documentKey($filters->documentId, $caller),
         );
+    }
+
+    /**
+     * The row key of the document a list is kept to, where the caller reads it, as a certification's documents
+     * are cut to the caller; 0, which names none, for a document of none or one the caller may not read, so
+     * the list keeps nothing; null for a list kept to no document.
+     *
+     * @param  ?string  $documentId  The document's public id, as sent.
+     * @param  Caller  $caller  Who is asking.
+     */
+    private function documentKey(?string $documentId, Caller $caller): ?int
+    {
+        if ($documentId === null) {
+            return null;
+        }
+        $document = $this->documents->find($documentId);
+
+        return $document === null || $this->documents->refusalToRead($caller, $document) !== null ? 0 : $document->id;
     }
 }

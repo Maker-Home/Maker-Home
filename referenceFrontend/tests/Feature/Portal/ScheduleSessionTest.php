@@ -52,14 +52,12 @@ final class ScheduleSessionTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching, 'schedulesSessions' => $schedules] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/sessionScheduling', 200, ! $withPrograms ? ['etag' => '"r4caf87ccb67fe7739f1c6972de77d990"', 'programs' => [], 'areas' => []] : [
-            'etag' => '"r9230e9f62cd3fcbdd8c2550e5ac010ca"',
-            'programs' => [
-                ['id' => A::id('laser'), 'etag' => '"rd7342b4c827144f1066490300f03de5e"', 'name' => 'Laser cutting', 'lengthSeconds' => 10800],
-                ['id' => A::id('weld'), 'etag' => '"refe0448ea69f4c18bcd6f1c5731b48c6"', 'name' => 'Welding', 'lengthSeconds' => null],
-            ],
-            'areas' => [['id' => A::id('shop'), 'etag' => '"rcbbf97f0c628343e570e20c314730e95"', 'name' => 'Wood shop'], ['id' => A::id('lab'), 'etag' => '"ra35e39983c2dcfd2162e496e3e42db12"', 'name' => 'Laser lab']],
-        ]);
+        $areas = ! $withPrograms ? [] : [['id' => A::id('shop'), 'etag' => '"rcbbf97f0c628343e570e20c314730e95"', 'name' => 'Wood shop'], ['id' => A::id('lab'), 'etag' => '"ra35e39983c2dcfd2162e496e3e42db12"', 'name' => 'Laser lab']];
+        $this->api->respond('GET', '/api/v1/sessionAreas', 200, A::list($areas));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/schedulablePrograms', 200, A::list(! $withPrograms ? [] : [
+            ['id' => A::id('laser'), 'etag' => '"rd7342b4c827144f1066490300f03de5e"', 'name' => 'Laser cutting', 'lengthSeconds' => 10800],
+            ['id' => A::id('weld'), 'etag' => '"refe0448ea69f4c18bcd6f1c5731b48c6"', 'name' => 'Welding', 'lengthSeconds' => null],
+        ]));
     }
 
     /**

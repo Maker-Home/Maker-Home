@@ -339,7 +339,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $text = $this->outbox->to($address->address)[0]->text;
         $this->assertSame(1, preg_match('#'.preg_quote(SubscriptionLinks::MANAGE_PATH, '#').'\?secret=([A-Za-z0-9_-]+)#', $text, $found));
 
-        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => []], $this->exchanged($found[1] ?? ''))->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => []], $this->exchanged($found[1] ?? ''))->assertStatus(204);
 
         $this->assertSame($broadcast->id, (int) DB::table('list_unsubscribes')->where('message_address_id', $address->id)->value('broadcast_id'));
     }

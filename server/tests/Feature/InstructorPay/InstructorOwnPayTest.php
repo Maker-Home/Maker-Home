@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\InstructorPay\PersonEarningType;
-use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\TaughtSessionReader;
-use App\Support\PublicId;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -51,7 +48,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year=last', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
-    public function test_a_correction_below_nothing_is_netted_and_each_currency_is_added_up_apart_in_both_reads(): void
+    public function test_a_correction_below_nothing_is_netted_in_both_reads_each_sum_one_amount_in_the_organizations_currency(): void
     {
         $teacher = $this->people->withSignIn();
         [$session, $line] = $this->taughtLine($teacher, 5000);
@@ -59,47 +56,19 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->record($teacher, [$line], $treasurerAs)->assertStatus(201);
         // Set lower after the payment: a correction of -2000, approved and owed back.
         $this->setTo($line, 3000, $treasurerAs)->assertStatus(201);
-        [$treasurer] = $this->treasurer();
-        $other = $this->money(0)->currency === 'EUR' ? 'GBP' : 'EUR';
-        // No class of the organization is priced in another currency, so the line is written past the audit
-        // path, in a migration's window.
-        DB::transaction(function () use ($teacher, $session, $line, $treasurer, $other): void {
-            $this->app->make(MigrationWindow::class)->during(static function () use ($teacher, $session, $line, $treasurer, $other): void {
-                DB::table('person_earnings')->insert(['public_id' => bin2hex(random_bytes(PublicId::LENGTH / 2)), 'person_id' => $teacher->id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction->value, 'amount' => 700, 'currency' => $other, 'corrects_earning_id' => $line->id, 'reason' => 'Paid in another currency.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false, 'created_at' => now(), 'updated_at' => now()]);
-            });
-        });
-        $foreign = $this->stored(PersonEarning::class)->where('session_id', $session->id)->where('currency', $other)->sole();
         $currency = $this->money(0)->currency;
-        // Each list is in the order of the currency's code.
-        $byCode = static function (array $amounts): array {
-            $codes = array_column($amounts, 'currency');
-            $sorted = $codes;
-            sort($sorted);
-            self::assertSame($sorted, $codes);
-
-            return array_column($amounts, 'amount', 'currency');
-        };
-        $ordered = static function (array $expected): array {
-            ksort($expected);
-
-            return $expected;
-        };
         $as = $this->asInstructor($teacher);
 
         $pay = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $as)->assertStatus(200);
-        $this->assertSame([$currency => -2000], $byCode((array) $pay->json('due')), 'The correction below nothing is due back.');
-        $this->assertSame([$other => 700], $byCode((array) $pay->json('waiting')), 'The other currency waits apart.');
-        $this->assertSame([$currency => 5000], $byCode((array) $pay->json('paidInYear')));
-        $this->approveLine($foreign);
-        $pay = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $as)->assertStatus(200);
-        $this->assertSame($ordered([$currency => -2000, $other => 700]), $byCode((array) $pay->json('due')), 'Each currency is added up apart, never together.');
-        $this->assertSame([], $pay->json('waiting'));
+        $this->assertSame([['amount' => -2000, 'currency' => $currency]], ApiTestCase::withoutTags($pay->json('due')), 'The correction below nothing is due back.');
+        $this->assertSame([], ApiTestCase::withoutTags($pay->json('waiting')));
+        $this->assertSame([['amount' => 5000, 'currency' => $currency]], ApiTestCase::withoutTags($pay->json('paidInYear')));
 
         $taught = $this->taughtOf($teacher, $as, $this->yearOf($session));
         $this->assertCount(1, $taught);
-        $this->assertSame($ordered([$currency => 3000, $other => 700]), $byCode($taught[0]['earned']), 'The correction is netted in its currency, the other added up apart.');
-        $this->assertSame($ordered([$currency => 3000, $other => 700]), $byCode($taught[0]['approved']));
-        $this->assertSame([$currency => 5000], $byCode($taught[0]['paid']));
+        $this->assertSame([['amount' => 3000, 'currency' => $currency]], ApiTestCase::withoutTags($taught[0]['earned']), 'The correction is netted.');
+        $this->assertSame([['amount' => 3000, 'currency' => $currency]], ApiTestCase::withoutTags($taught[0]['approved']));
+        $this->assertSame([['amount' => 5000, 'currency' => $currency]], ApiTestCase::withoutTags($taught[0]['paid']));
     }
 
     public function test_the_taught_classes_give_the_persons_own_times_and_never_a_co_instructors(): void

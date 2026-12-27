@@ -14,6 +14,7 @@ final readonly class MailingListOption
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $mailingListId  The list.
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for; empty where nothing is said.
@@ -22,6 +23,7 @@ final readonly class MailingListOption
      * @param  bool  $changeable  Whether that may be changed here; false while the import source is in charge of the list.
      */
     public function __construct(
+        public string $etag,
         public string $mailingListId,
         public string $name,
         public string $description,
@@ -40,6 +42,7 @@ final readonly class MailingListOption
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             mailingListId: Decode::asString(Decode::field($data, 'mailingListId')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
@@ -57,6 +60,7 @@ final readonly class MailingListOption
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['mailingListId'] = $this->mailingListId;
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;

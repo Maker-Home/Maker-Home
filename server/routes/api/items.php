@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Items\ChangeItem;
 use App\Http\Controllers\Api\Items\ChangeItemUnit;
 use App\Http\Controllers\Api\Items\ConfirmUnitEmpty;
 use App\Http\Controllers\Api\Items\CreateItem;
+use App\Http\Controllers\Api\Items\ListItemPrices;
 use App\Http\Controllers\Api\Items\ListItems;
 use App\Http\Controllers\Api\Items\ListItemUnits;
 use App\Http\Controllers\Api\Items\ReadItem;
@@ -127,6 +128,14 @@ Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])
     KeepIdempotency::class,
     SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// An item's prices a page at a time: its read gives those offered now, and a price taken off is read here.
+Route::get('/items/{itemId}/prices', [ListItemPrices::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('members.item.edit'),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 Route::get('/items/{itemId}/units', [ListItemUnits::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'itemUnit'),

@@ -48,11 +48,11 @@ final readonly class ShowAddTaxRate
     public function __invoke(Request $request, string $taxClassKey): Response
     {
         $this->access->token();
-        $table = $this->forms->table('Add a rate');
-        if ($table instanceof Response) {
-            return $table;
+        $classes = $this->forms->classes('Add a rate');
+        if ($classes instanceof Response) {
+            return $classes;
         }
-        $class = TaxForms::classOf($table, $taxClassKey);
+        $class = TaxForms::classOf($classes, $taxClassKey);
         if ($class === null) {
             return $this->pages->shownRefusedPage(new ShownRefusal('notFound', 'There is no such tax class.'), 'Add a rate');
         }

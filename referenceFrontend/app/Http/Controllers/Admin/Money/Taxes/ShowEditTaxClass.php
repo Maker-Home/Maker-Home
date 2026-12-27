@@ -39,11 +39,11 @@ final readonly class ShowEditTaxClass
     public function __invoke(string $taxClassKey): Response
     {
         $this->access->token();
-        $table = $this->forms->table('Edit the tax class');
-        if ($table instanceof Response) {
-            return $table;
+        $classes = $this->forms->classes('Edit the tax class');
+        if ($classes instanceof Response) {
+            return $classes;
         }
-        $class = TaxForms::classOf($table, $taxClassKey);
+        $class = TaxForms::classOf($classes, $taxClassKey);
         if ($class === null) {
             return $this->pages->shownRefusedPage(new ShownRefusal('notFound', 'There is no such tax class.'), 'Edit the tax class');
         }

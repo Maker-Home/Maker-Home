@@ -46,11 +46,11 @@ final readonly class ShowSetItemClass
         if ($item instanceof Refusal) {
             return $this->pages->refusedPage($item, 'readItem', 'Tax class');
         }
-        $table = $this->forms->table('Tax class');
-        if ($table instanceof Response) {
-            return $table;
+        $classes = $this->forms->classes('Tax class');
+        if ($classes instanceof Response) {
+            return $classes;
         }
 
-        return $this->forms->page('admin.money.taxes.item', ['item' => $item, 'classes' => $table->classes]);
+        return $this->forms->page('admin.money.taxes.item', ['item' => $item, 'classes' => $classes]);
     }
 }

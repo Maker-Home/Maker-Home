@@ -94,12 +94,12 @@ final class IncludesContractTest extends TestCase
             'noShows' => ['$ref' => '#/components/schemas/personNoShowList'],
             'note' => ['$ref' => '#/components/schemas/personNote'],
             'violations' => ['$ref' => '#/components/schemas/violationList'],
-            'requirements' => ['$ref' => '#/components/schemas/personRequirements'],
+            'requirements' => ['$ref' => '#/components/schemas/personRequirementList'],
             'registrationBlocks' => ['$ref' => '#/components/schemas/registrationBlockList'],
         ], self::references((array) ($schemas['personIncluded']['properties'] ?? null)), 'Each is its list\'s own answer, or the note\'s own.');
         $this->assertNotContains('', array_map(static fn (array $include): string => (string) ($include['description'] ?? ''), (array) $schemas['personIncluded']['properties']), 'Each says what it is, in the words of its case.');
         $this->assertSame(['type' => 'object', 'permission' => 'members.personNote.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1], $includable['note'], 'The note is one object.');
-        $this->assertSame('object', $includable['requirements']['type'] ?? null, 'What entering requires is one object, the record its read answers.');
+        $this->assertSame('list', $includable['requirements']['type'] ?? null, 'What entering requires is the first page of its list.');
         $this->assertArrayNotHasKey('required', $schemas['personIncluded']);
         $person = $schemas['person'];
         $this->assertIsArray($person);

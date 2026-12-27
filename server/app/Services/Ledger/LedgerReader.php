@@ -1467,4 +1467,13 @@ final readonly class LedgerReader
     {
         return $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
     }
+
+    /**
+     * Whether the ledger holds any amount of money: an invoice's line, a payment or a credit, in up to three
+     * statements. A line keeps the currency it was made in, so the organization's currency is fixed from then on.
+     */
+    public function holdsAnyLine(): bool
+    {
+        return InvoiceLine::query()->exists() || Payment::query()->exists() || Credit::query()->exists();
+    }
 }

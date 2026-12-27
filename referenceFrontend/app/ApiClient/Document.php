@@ -31,8 +31,6 @@ final readonly class Document
      * @param  string|null  $body  Its body, in its format, every line ended by a line feed. Given by the read alone.
      * @param  DocumentVersionPdf|null  $pdf  The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone.
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.
-     * @param  list<Reference>|null  $programs  The programs it goes with, by name: a handout of a session goes with its program. Given by the read alone.
-     * @param  list<Reference>|null  $certifications  The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone.
      * @param  DocumentIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<DocumentInclude|string>|null  $includable  Every include this caller may be given for this document, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
      * @param  list<DocumentInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (API-25). Given only by a read that sent `include`.
@@ -55,8 +53,6 @@ final readonly class Document
         public ?string $body,
         public ?DocumentVersionPdf $pdf,
         public ?array $files,
-        public ?array $programs,
-        public ?array $certifications,
         public ?DocumentIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -89,8 +85,6 @@ final readonly class Document
             body: ($data['body'] ?? null) === null ? null : Decode::asString($data['body'] ?? null),
             pdf: ($data['pdf'] ?? null) === null ? null : DocumentVersionPdf::fromArray(Decode::asObject($data['pdf'] ?? null)),
             files: ($data['files'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentFile => DocumentFile::fromArray(Decode::asObject($item)), Decode::asList($data['files'] ?? null)),
-            programs: ($data['programs'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['programs'] ?? null)),
-            certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : DocumentIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentInclude|string => Decode::caseOrValue(DocumentInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentInclude|string => Decode::caseOrValue(DocumentInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -122,8 +116,6 @@ final readonly class Document
         $fields['body'] = $this->body;
         $fields['pdf'] = $this->pdf === null ? null : $this->pdf->toArray();
         $fields['files'] = $this->files === null ? null : array_map(static fn (DocumentFile $item): array => $item->toArray(), $this->files);
-        $fields['programs'] = $this->programs === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->programs);
-        $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->certifications);
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (DocumentInclude|string $item): string => ($item instanceof DocumentInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (DocumentInclude|string $item): string => ($item instanceof DocumentInclude ? $item->value : $item), $this->includeWaiting);

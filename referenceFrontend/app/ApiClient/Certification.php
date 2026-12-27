@@ -34,7 +34,6 @@ final readonly class Certification
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
      * @param  CertificationRequiredBy|null  $requiredBy  The tools, the areas and the programs that require it, those the caller may see. Given by the read alone.
-     * @param  list<Reference>|null  $instructorPrograms  The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer.
      * @param  CertificationIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<CertificationInclude|string>|null  $includable  Every include this caller may be given for this certification, asked for or not, one that waits among them. Given only by a read that sent `include`.
      * @param  list<CertificationInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`.
@@ -60,7 +59,6 @@ final readonly class Certification
         public array $documents,
         public array $requirements,
         public ?CertificationRequiredBy $requiredBy,
-        public ?array $instructorPrograms,
         public ?CertificationIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -96,7 +94,6 @@ final readonly class Certification
             documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
             requirements: array_map(static fn (mixed $item): Requirement => Requirement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requirements'))),
             requiredBy: ($data['requiredBy'] ?? null) === null ? null : CertificationRequiredBy::fromArray(Decode::asObject($data['requiredBy'] ?? null)),
-            instructorPrograms: ($data['instructorPrograms'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['instructorPrograms'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : CertificationIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationInclude|string => Decode::caseOrValue(CertificationInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationInclude|string => Decode::caseOrValue(CertificationInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -131,7 +128,6 @@ final readonly class Certification
         $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['requirements'] = array_map(static fn (Requirement $item): array => $item->toArray(), $this->requirements);
         $fields['requiredBy'] = $this->requiredBy === null ? null : $this->requiredBy->toArray();
-        $fields['instructorPrograms'] = $this->instructorPrograms === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->instructorPrograms);
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (CertificationInclude|string $item): string => ($item instanceof CertificationInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (CertificationInclude|string $item): string => ($item instanceof CertificationInclude ? $item->value : $item), $this->includeWaiting);

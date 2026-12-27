@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Demand\DemandTabs;
 use App\Http\Controllers\Admin\Demand\ExpiringDemand;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
+use App\Http\Controllers\Admin\Money\Taxes\TaxForms;
 use App\Http\Controllers\Admin\Sessions\SessionAccessChoices;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminFeedback;
@@ -137,7 +138,7 @@ final readonly class ShowProgram
         $askedFields = $this->editableFields->ask();
         $askedAreas = $this->accessChoices->askAreas($this->pool);
         $askedTools = $this->accessChoices->askTools($this->pool);
-        $askedTaxTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
+        $askedTaxClasses = $this->access->mayCall('listTaxClasses') ? $this->pool->listTaxClasses() : null;
         $askedDocuments = $this->documents->askFirstPage();
         $askedItems = $this->items->askFirstPage($this->pool);
         $this->past->ask($programId);
@@ -168,7 +169,7 @@ final readonly class ShowProgram
             'editableFields' => $this->editableFields->offered($askedFields),
             'accessChoices' => $this->accessChoices->aroundAnswered($program->access, $program->lengthSeconds, $askedAreas?->answer(), $askedTools?->answer()),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
-            'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxTable?->answer()),
+            'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxClasses === null ? null : TaxForms::every($this->pool, $askedTaxClasses)),
             'documentRows' => $this->documents->rows($program->documents, $request, $askedDocuments, requiredLeftOut: true),
             'links' => ProgramLinksInput::drawn($request, $program),
             'linksWhyOff' => $this->access->mayCall('setProgramLinks') ? null : NoPermission::WORDS,

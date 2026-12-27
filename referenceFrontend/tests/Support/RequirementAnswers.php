@@ -7,7 +7,7 @@ namespace Tests\Support;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * What the server answers of what certifications require of a person (`readPersonRequirements`,
+ * What the server answers of what certifications require of a person (`listPersonRequirements`,
  * CERT-15, ACC-30), as the onboarding tool's tests script it: the record, and each requirement of
  * its three types, from a certification or an area, met or not.
  */
@@ -30,7 +30,7 @@ final class RequirementAnswers
      */
     public static function read(string $personId, array $requirements, ?array $certifications = null): array
     {
-        return ['etag' => self::tag('requirements'.$personId), 'person' => ['id' => $personId, 'etag' => self::tag('person'.$personId), 'name' => 'Sam'], 'certifications' => $certifications ?? [self::summary()], 'requirements' => $requirements];
+        return ['person' => ['id' => $personId, 'etag' => self::tag('person'.$personId), 'name' => 'Sam'], 'certifications' => $certifications ?? [self::summary()], 'items' => $requirements, 'nextCursor' => null, 'previousCursor' => null];
     }
 
     /**
@@ -108,6 +108,7 @@ final class RequirementAnswers
         $orientation = self::summary();
 
         return [
+            'etag' => '"r3129532011537e4fb03bed22d7523ffd"',
             'certification' => $orientation,
             'certifications' => [$orientation],
             'type' => $type,

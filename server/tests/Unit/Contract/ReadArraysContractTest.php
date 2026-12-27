@@ -22,9 +22,6 @@ final class ReadArraysContractTest extends TestCase
     /** The reason of most lines: the arrays the rule reached past the reads it settled first (X11). */
     private const string NOT_YET = 'Not yet settled: no cap is stated, and the part is no list of its own yet.';
 
-    /** The reason of the parts a cursor-paged list of their own is to take, which waits on the project lead. */
-    private const string A_LIST_OF_ITS_OWN = 'No rule keeps it short, and it is to become a cursor-paged list of its own.';
-
     /**
      * The list properties of reads that state no cap, as `operationId.property`, each with its reason. A census
      * that only shrinks.
@@ -32,19 +29,14 @@ final class ReadArraysContractTest extends TestCase
     public const array UNCAPPED = [
         'readAccount.legacySubscriptions' => self::NOT_YET,
         'readAccount.things' => self::NOT_YET,
-        'readAddressSubscriptions.lists' => self::A_LIST_OF_ITS_OWN,
         'readBroadcast.lists' => self::NOT_YET,
-        'readCertification.instructorPrograms' => self::NOT_YET,
         'readCharge.lines' => self::NOT_YET,
         'readDiscountCode.claims' => self::NOT_YET,
         'readDispute.events' => self::NOT_YET,
         'readDispute.notes' => self::NOT_YET,
-        'readDocument.certifications' => self::NOT_YET,
-        'readDocument.programs' => self::NOT_YET,
         'readImportRun.comparison' => self::NOT_YET,
         'readInvoice.lines' => self::NOT_YET,
         'readInvoice.payments' => self::NOT_YET,
-        'readItem.prices' => self::NOT_YET,
         'readMembership.invitations' => self::NOT_YET,
         'readNotification.roleIds' => self::NOT_YET,
         'readPayment.openRefundOrders' => self::NOT_YET,
@@ -53,16 +45,7 @@ final class ReadArraysContractTest extends TestCase
         'readPerson.contactPoints' => 'One for each chat account the person has, one a transport, and a transport stays on record when its folder goes, so the plugins installed do not bound it.',
         'readPerson.unlinkedChatAccounts' => 'One for each chat account untied by hand, and a transport can be untied from several accounts in turn, so no write bounds it.',
         'readPersonImportRefresh.comparison' => self::NOT_YET,
-        'readPersonInstructorPay.due' => 'One sum for each currency, and no rule says how many currencies the ledger holds: the organization\'s currency is a setting, and lines keep the one they were made in.',
-        'readPersonInstructorPay.paidInYear' => 'One sum for each currency, and no rule says how many currencies the ledger holds: the organization\'s currency is a setting, and lines keep the one they were made in.',
-        'readPersonInstructorPay.reimbursedInYear' => 'One sum for each currency, and no rule says how many currencies the ledger holds: the organization\'s currency is a setting, and lines keep the one they were made in.',
-        'readPersonInstructorPay.waiting' => 'One sum for each currency, and no rule says how many currencies the ledger holds: the organization\'s currency is a setting, and lines keep the one they were made in.',
-        'readPersonMailingListSubscriptions.lists' => self::A_LIST_OF_ITS_OWN,
         'readPersonPayment.earnings' => self::NOT_YET,
-        'readPersonRequirements.certifications' => 'The onboarding tool opened for no program reads every certification an area with none above it requires to enter, and no rule caps those areas, so the ten a caller may name and the most a program grants do not keep it short.',
-        'readPersonRequirements.requirements' => 'Each certification holds at most Requirements::MOST, and no rule caps the certifications that entering requires.',
-        'readProgram.pricingLevels' => self::NOT_YET,
-        'readProgram.taxClasses' => self::NOT_YET,
         'readProgramReviewSummary.figures' => 'One figure for each question met across the program\'s reviews, and each review keeps the questions it was asked: a change of the questions adds keys, so no rule keeps it to SessionReviewSettings::MOST_QUESTIONS.',
         'readProgramReviewSummary.sessions' => self::NOT_YET,
         'readRecoveryCase.charges' => self::NOT_YET,
@@ -71,10 +54,6 @@ final class ReadArraysContractTest extends TestCase
         'readRegistration.linked' => self::NOT_YET,
         'readRegistration.toSign' => self::NOT_YET,
         'readSession.agreements' => self::NOT_YET,
-        'readSession.pricingLevels' => self::NOT_YET,
-        'readSessionScheduling.areas' => self::A_LIST_OF_ITS_OWN,
-        'readSessionScheduling.programs' => self::A_LIST_OF_ITS_OWN,
-        'readTaxTable.classes' => self::A_LIST_OF_ITS_OWN,
         'readTool.requirements' => self::NOT_YET,
     ];
 
@@ -88,12 +67,12 @@ final class ReadArraysContractTest extends TestCase
         $contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
         $contract['components']['schemas']['taxTable']['properties']['sketches'] = ['type' => ['array', 'null'], 'items' => ['type' => 'string']];
         unset($contract['components']['schemas']['taxTable']['properties']['lineTypes']['maxItems']);
-        $contract['components']['schemas']['personInstructorPay']['properties']['due']['maxItems'] = 3;
+        $contract['components']['schemas']['person']['properties']['contactPoints']['maxItems'] = 3;
         unset($contract['components']['schemas']['registrationMatchList']['properties']['items']['maxItems']);
 
         $this->assertSame([
             'listSessionRegistrationMatches: a lookup a protection caps states its cap on items (maxItems)',
-            'readPersonInstructorPay.due: states its cap, so UNCAPPED names it no longer',
+            'readPerson.contactPoints: states its cap, so UNCAPPED names it no longer',
             'readTaxTable.lineTypes: a list of a read\'s answer states no cap (maxItems)',
             'readTaxTable.sketches: a list of a read\'s answer states no cap (maxItems)',
         ], self::findings($contract));

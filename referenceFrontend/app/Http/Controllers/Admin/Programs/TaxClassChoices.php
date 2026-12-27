@@ -12,7 +12,8 @@ use App\ApiClient\PricingLevel;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalError;
 use App\ApiClient\TaxClass;
-use App\ApiClient\TaxTable;
+use App\ApiClient\TaxClassList;
+use App\Http\Controllers\Admin\Money\Taxes\TaxForms;
 use App\Http\Controllers\Admin\Sessions\SessionInput;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -60,7 +61,7 @@ final readonly class TaxClassChoices
      */
     public function choices(): array
     {
-        return $this->choicesAnswered($this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable()->answer() : null);
+        return $this->choicesAnswered($this->access->mayCall('listTaxClasses') ? TaxForms::every($this->pool, $this->pool->listTaxClasses()) : null);
     }
 
     /**
@@ -78,29 +79,29 @@ final readonly class TaxClassChoices
      * Ask, in the request's pool, for the tax table the form offers, where the person may read it. It sends
      * nothing.
      *
-     * @return ?PendingCall<TaxTable> Null where the person may not read the table, and nothing was asked.
+     * @return ?PendingCall<TaxClassList> Null where the person may not read the table, and nothing was asked.
      */
     public function askChoices(ApiPool $pool): ?PendingCall
     {
-        return $this->access->mayCall('readTaxTable') ? $pool->readTaxTable() : null;
+        return $this->access->mayCall('listTaxClasses') ? $pool->listTaxClasses() : null;
     }
 
     /**
      * What the form draws, from the tax table as it was answered.
      *
-     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null where the person may not read it, so none was read.
+     * @param  list<TaxClass>|Refusal|null  $table  listTaxClasses' answer; null where the person may not read it, so none was read.
      * @return array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}
      */
-    public function choicesAnswered(TaxTable|Refusal|null $table): array
+    public function choicesAnswered(array|Refusal|null $table): array
     {
         if ($table === null) {
             return ['classes' => [], 'refusal' => null, 'mayTax' => $this->access->mayCall('setProgramTaxClass')];
         }
         if ($table instanceof Refusal) {
-            return ['classes' => null, 'refusal' => $this->refusals->forPerson($table, 'readTaxTable'), 'mayTax' => $this->access->mayCall('setProgramTaxClass')];
+            return ['classes' => null, 'refusal' => $this->refusals->forPerson($table, 'listTaxClasses'), 'mayTax' => $this->access->mayCall('setProgramTaxClass')];
         }
 
-        return ['classes' => array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed) ? $table->classes : null, 'refusal' => null, 'mayTax' => $this->access->mayCall('setProgramTaxClass')];
+        return ['classes' => array_any($table, static fn (TaxClass $class): bool => $class->taxed) ? $table : null, 'refusal' => null, 'mayTax' => $this->access->mayCall('setProgramTaxClass')];
     }
 
     /**

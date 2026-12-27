@@ -61,12 +61,4 @@ interface AreaRepository
      * @return Page<Reference>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function listOffered(PageRequest $page): Page|Refusal;
-
-    /**
-     * Every area an event can be held in, as {@see self::listOffered()} pages them, in one list: for a form
-     * that offers them all at once, as an instructor's scheduling of a class does (EVT-11).
-     *
-     * @return list<Reference>
-     */
-    public function listAllOffered(): array;
 }

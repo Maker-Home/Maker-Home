@@ -352,8 +352,8 @@ final readonly class SessionResources
             $area = $firstArea === null || $session->place_type !== SessionPlaceType::Area ? null : ($areas[$firstArea->areaKey] ?? null);
             // What the checkout of its seats asks, for anyone, given only where a seat at it can cost anything (PAY-4).
             $pays = self::seatCanCost($set);
-            // A retired level is shown to whoever manages the session alone (EVT-43).
-            $shownLevels = $details !== null ? $set->pricingLevels : $set->offered();
+            // A read gives the levels in force alone; a retired one is its list's, and the registration's that names it (EVT-43).
+            $shownLevels = $set->offered();
             $lowest = $set->lowest($viewer->priceFor(), $soldOut[$session->id])?->totalMoney($viewer->priceFor());
             $named = [];
             foreach ($set->categoryKeys as $key) {

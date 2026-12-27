@@ -36,7 +36,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $response = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Workshop rules', 'body' => "# Before you start\r\n\r\n- Sign in.", 'audience' => ['set' => 'goodStanding']], [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()]);
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'etag', 'title', 'description', 'version', 'changedAt', 'audience', 'inMenu', 'signing', 'retiredAt', 'yours', 'audienceInUse', 'linkUrl', 'bodyFormat', 'body', 'pdf', 'files', 'programs', 'certifications'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'title', 'description', 'version', 'changedAt', 'audience', 'inMenu', 'signing', 'retiredAt', 'yours', 'audienceInUse', 'linkUrl', 'bodyFormat', 'body', 'pdf', 'files'], array_keys((array) $response->json()));
         $response->assertJsonPath('title', 'Workshop rules')->assertJsonPath('body', "# Before you start\n\n- Sign in.")
             ->assertJsonPath('audience', ['set' => 'goodStanding', 'record' => null])->assertJsonPath('inMenu', true)->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', [])
             ->assertJsonPath('yours.mayChange', true)->assertJsonPath('audienceInUse', true);

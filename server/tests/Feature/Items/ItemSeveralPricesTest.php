@@ -61,9 +61,10 @@ final class ItemSeveralPricesTest extends ItemsTestCase
         $path = '/api/v1/items/'.$made->json('id');
 
         $changed = $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 300], ['term' => 'once', 'price' => 500], ['term' => 'once', 'price' => 100]]], $as)->assertStatus(200);
-        $this->assertSame([[$one, 100, true], [$oneFifty, 150, false], [null, 500, true], [$monthly, 300, true]], array_map(
+        $this->assertSame([[$one, 100, true], [null, 500, true], [$monthly, 300, true]], array_map(
             static fn (array $price): array => [in_array($price['id'], [$one, $oneFifty, $monthly], true) ? $price['id'] : null, $price['price']['amount'], $price['offered']],
-            (array) $changed->json('prices')), 'The prices named keep their ids, the one left out is kept off offer, the new one is added.');
+            (array) $changed->json('prices')), 'The prices named keep their ids and the new one is added.');
+        $this->callOperation('GET', $path.'/prices?offered=false', headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$oneFifty]);
 
         $entries = DB::table('audit_entries')->count();
         $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'once', 'price' => 100], ['term' => 'monthly', 'price' => 300], ['term' => 'once', 'price' => 500]]], $as)->assertStatus(200);

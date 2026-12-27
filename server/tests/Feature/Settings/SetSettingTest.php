@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Settings;
 
+use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SettingGroup;
 use App\Enums\SettingType;
+use App\Models\Ledger\Invoice;
+use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
+use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
+use Tests\Support\FakeActorContext;
 
 /**
  * The operation setSetting: a value replaces the setting's own through the audit path, a secret is stored encrypted and
@@ -89,6 +94,26 @@ final class SetSettingTest extends SystemTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
 
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
+    }
+
+    public function test_the_organizations_currency_is_neither_changed_nor_cleared_once_money_is_on_file(): void
+    {
+        $ledger = $this->app->make(LedgerFixture::class);
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($this->ids->next()->value), static fn (): Invoice => $ledger->invoice(amounts: [1200]));
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
+        $this->permissions->authorizeSetting($adminId, SystemSettings::ORGANIZATION_CURRENCY);
+        $uri = '/api/v1/settings/'.SystemSettings::ORGANIZATION_CURRENCY;
+        $store = $this->app->make(SettingsStore::class);
+        $declaration = $store->declared(SystemSettings::ORGANIZATION_CURRENCY);
+        $this->assertNotNull($declaration);
+        $before = DB::table('settings')->where('name', SystemSettings::ORGANIZATION_CURRENCY)->value('value');
+        $other = $store->storedValue($declaration) === 'EUR' ? 'GBP' : 'EUR';
+
+        $this->callOperation('PUT', $uri, ['value' => $other], $this->withTagOf($uri, $as))
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.value', SystemSettings::CURRENCY_FIXED);
+
+        $this->assertSame($before, DB::table('settings')->where('name', SystemSettings::ORGANIZATION_CURRENCY)->value('value'));
+        $this->callOperation('DELETE', $uri, headers: $this->withTagOf($uri, $as))->assertStatus(400)->assertJsonPath('error.fields.value', SystemSettings::CURRENCY_FIXED);
     }
 
     public function test_the_secret_flag_is_a_json_true_or_false_and_nothing_else_so_a_secret_is_never_stored_in_the_clear(): void

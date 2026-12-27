@@ -55,7 +55,8 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 
         [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200)
-            ->assertJsonPath('prices.1.price.amount', 500)->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.price', null)->assertJsonPath('prices.2.offered', true);
+            ->assertJsonCount(2, 'prices')->assertJsonPath('prices.1.price', null)->assertJsonPath('prices.1.offered', true);
+        $this->callOperation('GET', '/api/v1/items/'.$donation->public_id.'/prices?offered=false', headers: $admin)->assertStatus(200)->assertJsonPath('items.0.price.amount', 500);
         $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'itemNotOffered');
 

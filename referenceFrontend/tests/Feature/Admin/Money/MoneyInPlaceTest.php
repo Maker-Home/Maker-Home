@@ -474,7 +474,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/taxes';
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable(['taxed' => true]));
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses(['taxed' => true]));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([B::item('goods')]));
         $this->api->respond('PUT', '/api/v1/taxClasses/goods2', 200, B::taxClass(['key' => 'goods2', 'name' => 'Goods', 'taxes' => []]));
         $this->api->respond('POST', '/api/v1/taxClasses/goods/taxes', 201, ['name' => 'County tax', 'rateMillionths' => 12500, 'startsOn' => '2030-02-01']);
@@ -499,6 +500,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase(['included' => ['messages' => A::list([]), 'notes' => A::list([])]]));
         $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $this->scriptPayer([B::billedThing()]);
 
         $payment = (string) $this->get('/admin/payments/'.A::id('payment'), InPlace::read(ShowPayment::ACTS))->getContent();

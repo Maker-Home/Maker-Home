@@ -46,7 +46,7 @@ final class RetiredFilterRuleTest extends TestCase
         MailingList::class => ['listMailingLists', 'readMailingListNeighbors'],
         ItemUnit::class => ['listItemUnits', 'readItemUnitNeighbors'],
         Category::class => 'Its one list is the calendar\'s, open to anyone, which gives no retired category, and its row carries no retiredAt: a retired category is listed nowhere.',
-        PricingLevel::class => 'It has no list of its own: an event\'s and a program\'s pricing levels are a part of that record.',
+        PricingLevel::class => ['listProgramPricingLevels'],
         Role::class => 'A retired role is found by nothing: reading it answers notFound, so no list gives it.',
         ProfileField::class => 'A retired field is found by nothing but its key\'s being taken: reading it answers notFound, so no list gives it.',
     ];

@@ -777,8 +777,8 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'/versions/1').'"', $versions);
         $this->assertStringContainsString('href="'.url('/admin/people/'.A::id('writer')).'"', $versions);
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'?cursor=moreVersions').'" rel="next" data-testid="nextPage" data-mh-target="'.ShowDocument::VERSIONS.'"', $versions);
-        $this->assertSame([['readOrganization', 'readDocument'], ['listPlans', 'listRoles', 'listCertifications']], $this->api->sentTogether,
-            'The document is read with its versions included, and the lists Who can read it is chosen from in the next round.');
+        $this->assertSame([['readOrganization', 'readDocument', 'listPrograms', 'listCertifications'], ['listPlans', 'listRoles', 'listCertifications']], $this->api->sentTogether,
+            'The document is read with its versions included and what carries it, and the lists Who can read it is chosen from in the next round.');
         $this->assertSame('versions', $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page'))[0]['query']['include'] ?? null);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page').'/versions'), 'No list is read for the first page.');
     }

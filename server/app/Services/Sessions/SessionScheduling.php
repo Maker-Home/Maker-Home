@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Sessions;
 
 use App\Contracts\RateLimits\MadeLimit;
-use App\Contracts\Sessions\AreaRepository;
 use App\Contracts\Sessions\ProgramInstructorList;
 use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Sessions\SessionPlaceType;
-use App\Http\Resources\Reference;
 use App\Jobs\Sessions\SendSessionScheduledNotice;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -61,7 +59,6 @@ final readonly class SessionScheduling
      * @param  SessionInstructors  $instructors  Names its instructor.
      * @param  ProgramInstructorList  $programInstructors  The programs a person may schedule.
      * @param  ProgramRepository  $programs  Each program's name and length.
-     * @param  AreaRepository  $areas  The areas a class may be held in.
      * @param  SessionDays  $days  The moment now.
      * @param  Dispatcher  $jobs  Pushes the notice to the events role.
      * @param  MadeLimit  $made  Counts each class made against the person's number a day.
@@ -72,7 +69,6 @@ final readonly class SessionScheduling
         private SessionInstructors $instructors,
         private ProgramInstructorList $programInstructors,
         private ProgramRepository $programs,
-        private AreaRepository $areas,
         private SessionDays $days,
         private Dispatcher $jobs,
         private MadeLimit $made,
@@ -93,18 +89,6 @@ final readonly class SessionScheduling
         $found = $this->programs->getByKeys($keys);
 
         return array_values(array_filter(array_map(static fn (int $key): ?ProgramDetails => $found[$key] ?? null, $keys)));
-    }
-
-    /**
-     * The areas a class may be held in, by name; none for a person who may schedule no program, who is
-     * offered nothing to hold one in.
-     *
-     * @param  list<ProgramDetails>  $programs  The programs the person may schedule.
-     * @return list<Reference>
-     */
-    public function areasFor(array $programs): array
-    {
-        return $programs === [] ? [] : $this->areas->listAllOffered();
     }
 
     /**

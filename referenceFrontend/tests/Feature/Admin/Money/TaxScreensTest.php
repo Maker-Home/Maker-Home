@@ -25,7 +25,8 @@ final class TaxScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable(['taxes' => [
+        $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, B::taxClasses(['taxes' => [
             ['name' => 'State sales tax', 'rateMillionths' => 60000, 'startsOn' => '2000-01-01'],
             ['name' => 'State sales tax', 'rateMillionths' => 75000, 'startsOn' => '2030-02-01'],
         ]]));
@@ -44,7 +45,8 @@ final class TaxScreensTest extends AdminScreenTestCase
     public function test_a_class_switched_on_with_a_rate_in_force_is_named_as_taxed_now(): void
     {
         $this->signInHolding(['money.taxTable.view']);
-        $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable(['taxed' => true, 'advisedBy' => 'The accountant']));
+        $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, B::taxClasses(['taxed' => true, 'advisedBy' => 'The accountant']));
 
         $page = $this->get('/admin/taxes');
 
@@ -55,7 +57,8 @@ final class TaxScreensTest extends AdminScreenTestCase
         }
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/items'));
         $this->assertControlsDisabledNotLeftOut('/admin/taxes', [PermissionKey::MoneyTaxTableView], function (): void {
-            $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable(['taxed' => true, 'advisedBy' => 'The accountant']));
+            $this->api->respond('GET', '/api/v1/taxTable', 200, B::taxTable());
+            $this->api->respond('GET', '/api/v1/taxClasses', 200, B::taxClasses(['taxed' => true, 'advisedBy' => 'The accountant']));
             $this->api->respond('GET', '/api/v1/items', 200, A::list([]));
         });
     }
@@ -64,6 +67,7 @@ final class TaxScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([]);
         $this->api->respond('GET', '/api/v1/taxTable', 403, A::refusal('permissionMissing', 'You may not view the tax table. Ask for a role that holds the permission.', permission: 'money.taxTable.view'));
+        $this->api->respond('GET', '/api/v1/taxClasses', 403, A::refusal('permissionMissing', 'You may not view the tax table. Ask for a role that holds the permission.', permission: 'money.taxTable.view'));
 
         $page = $this->get('/admin/taxes');
 
@@ -75,6 +79,7 @@ final class TaxScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $this->api->respond('PUT', '/api/v1/taxClasses/goods2', 200, B::taxClass(['key' => 'goods2', 'name' => 'Goods', 'taxes' => []]));
 
         self::assertAdminPage($this->get('/admin/taxes/classes/new'));
@@ -101,6 +106,7 @@ final class TaxScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $this->api->respond('PUT', '/api/v1/taxClasses/goods', 422, A::refusal('taxRateNeeded', 'Add a rate to the class before switching it on.'));
 
         $this->assertBackWithRefusal($this->from('/admin/taxes/classes/goods/edit')->post('/admin/taxes/classes/goods', ['etag' => '"rTestTag"', 'name' => 'Goods', 'taxed' => '1', 'advisedBy' => 'The accountant']),
@@ -112,6 +118,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $this->api->respond('POST', '/api/v1/taxClasses/goods/taxes', 201, ['name' => 'County tax', 'rateMillionths' => 12500, 'startsOn' => '2030-02-01']);
 
         $form = $this->get('/admin/taxes/classes/goods/rates/new');
@@ -131,6 +138,7 @@ final class TaxScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $path = '/api/v1/lineTypes/materialsFee/taxClass';
         $this->api->respond('PUT', $path, 200, B::taxTable());
         $this->api->respond('PUT', $path, 200, ['etag' => '"rf6113d39143f4dd3b7db343bb21110b4"', ...B::taxTable(), 'lineTypes' => [['lineType' => 'membershipTerm', 'taxClassKey' => null], ['lineType' => 'materialsFee', 'taxClassKey' => null]]]);
@@ -153,6 +161,7 @@ final class TaxScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, B::taxClasses());
         $this->api->fallback('GET', '/api/v1/items/'.A::id('item'), 200, B::item());
         $this->api->respond('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, B::item('goods'));
 

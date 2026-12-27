@@ -199,7 +199,7 @@
                                 @if (! $fieldsOpen['audience'] && $open)
                                     <div class="form-hint mb-2" data-testid="audienceNoPermission">{{ NoPermission::WORDS }}</div>
                                 @endif
-                                @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByProgram' => ($document->programs ?? []) !== []])
+                                @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByProgram' => $documentCarriers->programs !== []])
                             </fieldset>
                         </x-card>
                         <x-card title="Where it is shown" id="documentMenuTitle" testid="documentMenu" :level="3">

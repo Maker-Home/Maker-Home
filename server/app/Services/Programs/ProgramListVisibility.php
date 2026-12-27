@@ -48,13 +48,22 @@ final readonly class ProgramListVisibility
      * @param  Caller  $caller  The caller.
      * @param  bool  $byDemand  Whether a filter on demand is sent: needing a teacher, or unmet demand.
      * @param  ?string  $instructorId  The public id of the person sent as the instructor; null where none is.
+     * @param  bool  $byInstructorCertification  Whether the filter on the certification a program's instructors hold is sent.
      * @return ?Refusal A refusal with code `permissionMissing` for a filter on demand from a caller who does
-     *                  not read the demand for every program, or for a person other than the caller's own
-     *                  from one who does not see the instructors of every program; or `secondFactorNeeded`
-     *                  where only their roles would let them and those powers are not live.
+     *                  not read the demand for every program, for a person other than the caller's own
+     *                  from one who does not see the instructors of every program, or for the certification
+     *                  its instructors hold from one who neither reads nor manages every program, as a program gives it
+     *                  (CERT-11); or `secondFactorNeeded` where only their roles would let them and those
+     *                  powers are not live.
      */
-    public function refusedFilter(Caller $caller, bool $byDemand, ?string $instructorId): ?Refusal
+    public function refusedFilter(Caller $caller, bool $byDemand, ?string $instructorId, bool $byInstructorCertification = false): ?Refusal
     {
+        if ($byInstructorCertification) {
+            $every = $this->permissions->checkAllRecords($caller, Permission::EventsProgramView);
+            if ($every !== true && $this->permissions->checkAllRecords($caller, Permission::EventsProgramEdit) !== true) {
+                return $this->counted($caller, $every);
+            }
+        }
         if ($byDemand) {
             $demand = $this->permissions->checkAllRecords($caller, Permission::EventsDemandView);
             if ($demand !== true) {

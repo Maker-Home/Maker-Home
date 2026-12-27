@@ -205,7 +205,7 @@ final class ProgramOperationsTest extends ProgramsTestCase
         $this->assertSame([0, null, null, 1500], [$stored->member_price_amount, $stored->nonmember_price_amount, $stored->nonmember_price_currency, $stored->materials_fee_amount]);
     }
 
-    public function test_a_programs_pricing_levels_are_given_whole_kept_by_id_made_new_and_retired_when_left_out(): void
+    public function test_a_programs_pricing_levels_are_given_whole_kept_by_id_made_new_and_retired_when_left_out_and_listed_by_state(): void
     {
         [, $as] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
         $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Kit class', 'pricingLevels' => [
@@ -226,12 +226,17 @@ final class ProgramOperationsTest extends ProgramsTestCase
             ['name' => 'Kit C', 'memberPrice' => self::money(3000), 'nonmemberPrice' => self::money(4000), 'materialsFee' => self::money(4000)],
         ]], $as)->assertStatus(200);
 
-        $changed->assertJsonCount(3, 'pricingLevels')
+        $changed->assertJsonCount(2, 'pricingLevels')
             ->assertJsonPath('pricingLevels.0.id', $b)->assertJsonPath('pricingLevels.0.memberPrice', self::money(3200))
-            ->assertJsonPath('pricingLevels.1.name', 'Kit C')->assertJsonPath('pricingLevels.2.id', $a)->assertJsonPath('pricingLevels.2.retired', true);
+            ->assertJsonPath('pricingLevels.1.name', 'Kit C');
         $this->assertNotNull($this->stored(PricingLevel::class)->where('public_id', $a)->sole()->retired_at, 'A level left out is retired, never deleted.');
+        $this->callOperation('GET', $path.'/pricingLevels', headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$b, (string) $changed->json('pricingLevels.1.id')]);
+        $this->callOperation('GET', $path.'/pricingLevels?limit=1', headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$b])->assertJsonPath('nextCursor', static fn (mixed $cursor): bool => is_string($cursor));
+        $this->callOperation('GET', $path.'/pricingLevels?retired=true', headers: $as)->assertStatus(200)->assertJsonPath('items.*.id', [$a])->assertJsonPath('items.0.retired', true);
         [, $reader] = $this->signedIn([Permission::EventsProgramView]);
         $this->callOperation('GET', $path, headers: $reader)->assertStatus(200)->assertJsonCount(2, 'pricingLevels');
+        $this->callOperation('GET', $path.'/pricingLevels?retired=true', headers: $reader)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', $path.'/pricingLevels')->assertStatus(401);
         $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['id' => $a, 'name' => 'Kit A', 'memberPrice' => self::money(3000)]]], $as)->assertStatus(200)
             ->assertJsonPath('pricingLevels.0.id', $a)->assertJsonPath('pricingLevels.0.retired', false);
     }

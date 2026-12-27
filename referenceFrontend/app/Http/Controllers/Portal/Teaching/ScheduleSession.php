@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CreateSessionRequest;
 use App\ApiClient\CreateSessionRequestAreas;
 use App\ApiClient\CreateSessionRequestPlace;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Omitted;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SchedulableProgram;
+use App\ApiClient\SchedulableProgramList;
 use App\ApiClient\SessionPlaceType;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -22,6 +25,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Sessions\AreaRows;
 use App\Support\Api\ShownRefusal;
+use App\Support\Api\WholeList;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -46,6 +50,7 @@ final readonly class ScheduleSession
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
     /**
+     * @param  ApiPool  $pool  Reads the person's programs, page after page.
      * @param  PortalPerson  $person  Who schedules it.
      * @param  OrganizationTime  $time  Reads the date and the times typed.
      * @param  FormOutcome  $outcome  Where the browser goes next.
@@ -53,6 +58,7 @@ final readonly class ScheduleSession
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private OrganizationTime $time,
         private FormOutcome $outcome,
@@ -69,11 +75,12 @@ final readonly class ScheduleSession
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $options = $this->api->readSessionScheduling($token->person->id);
-        if ($options instanceof Refusal) {
-            return $this->outcome->refused($request, $options, 'readSessionScheduling', self::FORM, $backTo);
+        $personId = $token->person->id;
+        $programs = WholeList::every($this->pool->listPersonSchedulablePrograms($personId), fn (string $cursor): PendingCall => $this->pool->listPersonSchedulablePrograms($personId, $cursor), static fn (SchedulableProgramList $page): array => [$page->items, $page->nextCursor]);
+        if ($programs instanceof Refusal) {
+            return $this->outcome->refused($request, $programs, 'listPersonSchedulablePrograms', self::FORM, $backTo);
         }
-        $program = self::program($options->programs, FormInput::text($request, 'programId'));
+        $program = self::program($programs, FormInput::text($request, 'programId'));
         $body = $this->body($request, $program);
         if ($body instanceof Refusal) {
             return $this->outcome->refused($request, $body, 'createSession', self::FORM, $backTo);

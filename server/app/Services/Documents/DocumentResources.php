@@ -13,7 +13,6 @@ use App\Http\Resources\Documents\DocumentVersion;
 use App\Http\Resources\Documents\DocumentVersionFile;
 use App\Http\Resources\Documents\DocumentVersionPdf;
 use App\Http\Resources\Documents\DocumentYours;
-use App\Http\Resources\Reference;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion as DocumentVersionRecord;
 use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
@@ -54,9 +53,8 @@ final readonly class DocumentResources
     ) {}
 
     /**
-     * A document as its read gives it to the caller, with its body and its files, and the programs and
-     * certifications it goes with, in two statements more, and the PDF of the version it stands at in one more
-     * where that is given as one.
+     * A document as its read gives it to the caller, with its body and its files, and the PDF of the version it
+     * stands at in one statement more where that is given as one.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
@@ -71,13 +69,9 @@ final readonly class DocumentResources
         }
         $audience = $this->versions->audienceOf($document, $current);
         $inUse = $this->repository->readsEvery($caller) ? $this->repository->audienceInUse($audience) : null;
-        $carriers = $this->attached->carriersOf($document);
         $inAudience = $this->readable->inAudience($caller, [$document], [$document->id => $current])[$document->id];
 
-        return $this->getResource($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document, $inAudience), $current->body, $files, [
-            array_values(array_filter(array_map(Reference::ofAny(...), $carriers['programs']))),
-            array_map(Reference::of(...), $carriers['certifications']),
-        ], $this->pdfsOf([$current])[$current->id] ?? null);
+        return $this->getResource($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document, $inAudience), $current->body, $files, $this->pdfsOf([$current])[$current->id] ?? null);
     }
 
     /**
@@ -156,10 +150,9 @@ final readonly class DocumentResources
      * @param  DocumentYours  $yours  Which acts the caller may take on the document.
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
-     * @param  ?array{0: list<Reference>, 1: list<Reference>}  $carriers  The programs and the certifications it goes with; null for a row.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
-    private function getResource(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentResource
+    private function getResource(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?DocumentVersionPdf $pdf = null): DocumentResource
     {
         $retired = $document->retired_at !== null;
 
@@ -180,8 +173,6 @@ final readonly class DocumentResources
             $body,
             $pdf,
             $files,
-            $carriers[0] ?? null,
-            $carriers[1] ?? null,
         );
     }
 

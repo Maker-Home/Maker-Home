@@ -17,7 +17,6 @@ use App\Models\MailingLists\ListUnsubscribe;
 use App\Models\MailingLists\MailingList;
 use App\Models\MailingLists\MessageAddress;
 use App\Services\Audit\AuditRecordNames;
-use App\Services\MailingLists\AddressSubscriptionsResource;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListPathResolver;
 use App\Services\MailingLists\MailingListRecipients;
@@ -55,7 +54,6 @@ final class MailingListsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(AddressSubscriptionsResource::class);
         $this->app->singleton(ListSubscriptions::class);
         $this->app->singleton(MailingListResources::class);
         $this->app->singleton(MessageAddressNames::class);
@@ -83,7 +81,6 @@ final class MailingListsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));
         $paths->registerResource('mailingListId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'mailingListId', MailingList::class, ReadMailingList::class, fn (MailingList $list): MailingListView => $this->app->make(MailingListResources::class)->view($list)));
-        $paths->registerResource(AddressSubscriptionsResource::NAME, fn (): PathRecordResource => $this->app->make(AddressSubscriptionsResource::class));
 
         $subjects = $this->app->make(LinkSubjects::class);
         $subjects->add(SinglePurposeLinkSubject::SubscriptionRequest, fn (string $id): ?LinkSubject => $this->app->make(SubscriptionLinks::class)->requestSubject($id));

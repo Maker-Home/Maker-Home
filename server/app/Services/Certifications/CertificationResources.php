@@ -109,19 +109,17 @@ final readonly class CertificationResources
 
     /**
      * The answer for one certification, as its read and every write to it give it: with the tools, the
-     * areas and the programs that require it, those the caller may see, and, for the read alone and to a
-     * caller who reads or manages every program, the programs whose instructors hold it.
+     * areas and the programs that require it, those the caller may see.
      *
      * @param  Certification  $certification  The certification, saved.
      * @param  Caller  $caller  Who is answered.
-     * @param  bool  $read  Whether it is the read's answer, which alone names the programs whose instructors hold it.
      */
-    public function certification(Certification $certification, Caller $caller, bool $read = false): CertificationResource
+    public function certification(Certification $certification, Caller $caller): CertificationResource
     {
         (new Certification)->newCollection([$certification])->load(['area', 'program', 'refresherProgram']);
         $everyProgram = $this->readsEveryProgram($caller);
 
-        return $this->getResource($certification, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyProgram), $read && $everyProgram ? $this->instructorPrograms($certification) : null);
+        return $this->getResource($certification, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyProgram));
     }
 
     /**
@@ -192,9 +190,8 @@ final readonly class CertificationResources
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<RequirementResource>  $requirements  What it requires, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
-     * @param  ?list<Reference>  $instructorPrograms  The programs whose instructors hold it; null for a row, and for a caller who does not read every program.
      */
-    private function getResource(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorPrograms = null): CertificationResource
+    private function getResource(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null): CertificationResource
     {
         $withReach = array_key_exists('permissions_within', $certification->getAttributes());
         $within = match ($withReach ? $certification->permissionsWithin() : null) {
@@ -204,7 +201,7 @@ final readonly class CertificationResources
             false => null,
         };
 
-        return CertificationResource::of($certification, $held, $within, $documents, $requirements, $requiredBy, $instructorPrograms);
+        return CertificationResource::of($certification, $held, $within, $documents, $requirements, $requiredBy);
     }
 
     /**
@@ -402,19 +399,6 @@ final readonly class CertificationResources
             array_map(static fn (Area $area): Reference => Reference::of($area), $areas),
             array_map(static fn (Program $program): Reference => Reference::of($program), $programs),
         );
-    }
-
-    /**
-     * The programs not retired whose instructor certification it is (CERT-11), by name.
-     *
-     * @param  Certification  $certification  The certification, saved.
-     * @return list<Reference>
-     */
-    private function instructorPrograms(Certification $certification): array
-    {
-        $programs = Program::query()->whereNull('retired_at')->where('instructor_certification_id', $certification->id)->orderBy('name')->orderBy('id')->get()->all();
-
-        return array_values(array_map(static fn (Program $program): Reference => Reference::of($program), $programs));
     }
 
     /**

@@ -105,7 +105,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->assertSame($one, $this->statementCount($page(4)));
     }
 
-    public function test_a_caller_who_may_not_manage_items_reads_only_what_is_offered_and_no_tax_class(): void
+    public function test_a_caller_who_may_not_manage_items_reads_only_what_is_offered_and_no_tax_class_and_lists_no_price_taken_off(): void
     {
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
         $offered = $this->items->item(monthly: 600, taxClassKey: $class->key);
@@ -134,7 +134,9 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $whole = $this->callOperation('GET', '/api/v1/items/'.$offered->public_id, headers: $admin)->assertStatus(200)
             ->assertJsonPath('taxClassKey', $class->key);
-        $this->assertSame([$monthly->public_id, $yearly->public_id], collect((array) $whole->json('prices'))->pluck('id')->all());
+        $this->assertSame([$yearly->public_id], collect((array) $whole->json('prices'))->pluck('id')->all(), 'A read gives the prices offered now, to a manager too.');
+        $this->assertSame([$monthly->public_id, $yearly->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$offered->public_id.'/prices', headers: $admin)->assertStatus(200)->json('items'))->pluck('id')->all(), 'The list gives a manager the price taken off.');
+        $this->assertSame([$yearly->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$offered->public_id.'/prices', headers: $member)->assertStatus(200)->json('items'))->pluck('id')->all(), 'And anyone else those offered.');
         $this->callOperation('GET', '/api/v1/items/'.$withdrawn->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('offered', false);
         $this->assertContains($withdrawn->public_id, collect((array) $this->callOperation('GET', '/api/v1/items?limit=200', headers: $admin)->json('items'))->pluck('id')->all());
     }
@@ -149,13 +151,17 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->callOperationFromRead('PATCH', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 
         $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'yearly', 'price' => 6500]], 'takenBy' => 'adminsAssign', 'offered' => false], $as)->assertStatus(200)
-            ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', false)->assertJsonPath('prices.0.price.amount', 600)
-            ->assertJsonPath('prices.1.price.amount', 6000)->assertJsonPath('prices.1.offered', false)
-            ->assertJsonPath('prices.2.price.amount', 6500)->assertJsonPath('prices.2.offered', true)
+            ->assertJsonCount(1, 'prices')->assertJsonPath('prices.0.price.amount', 6500)->assertJsonPath('prices.0.offered', true)
             ->assertJsonPath('takenBy', 'adminsAssign')->assertJsonPath('taxClassKey', null)->assertJsonPath('offered', false)->assertJsonPath('numbered', true);
-        $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 600]]], $as)->assertStatus(200)
-            ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', true)->assertJsonPath('prices.0.price.amount', 600)
-            ->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.offered', false);
+        $this->callOperation('GET', $path.'/prices?offered=false', headers: $as)->assertStatus(200)
+            ->assertJsonPath('items.0.id', $monthly->public_id)->assertJsonPath('items.0.price.amount', 600)->assertJsonPath('items.1.price.amount', 6000)->assertJsonCount(2, 'items');
+        $this->callOperation('GET', $path.'/prices', headers: $as)->assertStatus(200)->assertJsonCount(3, 'items');
+        $this->callOperation('GET', $path.'/prices?limit=1', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $monthly->public_id)->assertJsonPath('nextCursor', static fn (mixed $cursor): bool => is_string($cursor));
+        $this->callOperation('GET', $path.'/prices')->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 600]], 'offered' => true], $as)->assertStatus(200)
+            ->assertJsonCount(1, 'prices')->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', true)->assertJsonPath('prices.0.price.amount', 600);
+        $this->callOperation('GET', $path.'/prices')->assertStatus(200)->assertJsonPath('items.*.id', [$monthly->public_id]);
+        $this->callOperation('GET', $path.'/prices?offered=false')->assertStatus(200)->assertJsonPath('items', []);
         $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
 

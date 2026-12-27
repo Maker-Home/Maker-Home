@@ -27,6 +27,7 @@ use App\Services\Items\ListedItems;
 use App\Services\Programs\ProgramCertifications;
 use App\Services\Programs\ProgramEditableFields;
 use App\Services\SessionReviews\SessionReviewPictures;
+use App\Services\Sessions\PricingLevels;
 use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
@@ -91,7 +92,7 @@ final readonly class Program implements ShownForRecord
      * @param  string  $description  Its description, written in Markdown as a document's text is (CNT-7), every
      *                               line ended by a line feed.
      * @param  string  $descriptionText  Its description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is.
-     * @param  list<PricingLevel>  $pricingLevels  The pricing levels of every session of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every program.
+     * @param  list<PricingLevel>  $pricingLevels  The pricing levels of every session of it, in order, each with its prices before tax and any discount (EVT-43), those in force alone: a retired level is read through the registration that names it, and in listProgramPricingLevels.
      * @param  ?list<Reference>  $grantedCertifications  The certifications completing a session of it grants, by name. Left out for a program of type event, which holds none (EVT-1).
      * @param  ?list<Reference>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification. Left out for a program of type event, which holds none (EVT-1).
      * @param  ?list<Reference>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a session of it, by name. Left out for a program of type event, which holds none (EVT-1).
@@ -122,7 +123,7 @@ final readonly class Program implements ShownForRecord
      *                                          out while it is offered.
      * @param  ?ProgramPicture  $picture  Its picture, which every session of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  ?ProgramRecord  $record  The program the permission of a field shown with one is asked of; null where the caller is to be given none of them.
-     * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every session of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
+     * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every session of it set apart in a tax class of their own (PAY-67), level by level, those in force alone, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  ?int  $pricingLevelChangeSecondsBefore  Until how many seconds before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true.
      * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a session of it at all; false allows no change, whatever the setting says (EVT-44).
      * @param  ?list<ProgramLink>  $links  The links it lists of its own, such as a video every session of it uses or a page to read before coming, in order; every session of it shows them after its documents and before its own links. Given to whoever manages programs, who sets them, and empty where it lists none; left out for every other caller (EVT-11).
@@ -146,7 +147,7 @@ final readonly class Program implements ShownForRecord
         public WhoCanCome $whoCanCome,
         public string $description,
         public string $descriptionText,
-        public array $pricingLevels,
+        #[AtMost(PricingLevels::MOST)] public array $pricingLevels,
         #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_GRANTED)] public ?array $grantedCertifications,
         #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_GRANTED)] public ?array $refreshedCertifications,
         #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_REQUIRED)] public ?array $requiredCertifications,
@@ -174,7 +175,7 @@ final readonly class Program implements ShownForRecord
         #[MayBeLeftOut] public ?\DateTimeInterface $retiredAt = null,
         #[MayBeLeftOut] public ?ProgramPicture $picture = null,
         private ?ProgramRecord $record = null,
-        #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit)] public array $taxClasses = [],
+        #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit)] #[AtMost(PricingLevels::MOST, PricingLevels::MOST)] public array $taxClasses = [],
         #[MayBeLeftOut] public ?int $pricingLevelChangeSecondsBefore = null,
         #[MayBeLeftOut] public ?bool $pricingLevelChangeAllowed = null,
         #[ShownWith(Permission::EventsProgramEdit)] #[MayBeLeftOut] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $links = null,

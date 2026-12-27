@@ -42,6 +42,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
+        // A document's page reads what carries it, each list kept to the document: nothing here unless a test says.
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
         // A document's page lists its versions under its overview, read with it: none here unless a test says.
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('saw').'/versions', 200, A::list([]));
@@ -486,7 +488,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_a_stewards_document_page_leads_back_to_the_certification_that_carries_it(): void
     {
         $this->signInHolding(self::STEWARD);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw']]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respondTo('GET', '/api/v1/certifications', ['documentId' => A::id('page')], 200, A::list([self::certification()]));
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
@@ -497,7 +500,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_an_admin_who_reads_every_document_is_led_back_to_the_list(): void
     {
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw']]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respondTo('GET', '/api/v1/certifications', ['documentId' => A::id('page')], 200, A::list([self::certification()]));
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
@@ -507,11 +511,12 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_where_it_is_shown_says_what_carries_it_each_a_link_and_nothing_where_nothing_does(): void
     {
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document([
-            'programs' => [['id' => A::id('program'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']],
-            'certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw']],
-        ]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respondTo('GET', '/api/v1/programs', ['documentId' => A::id('page')], 200, A::list([ProgramAnswers::program('program', ['name' => 'Safety class one'])]));
+        $this->api->respondTo('GET', '/api/v1/certifications', ['documentId' => A::id('page')], 200, A::list([self::certification()]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respondTo('GET', '/api/v1/programs', ['documentId' => A::id('page')], 200, A::list([]));
+        $this->api->respondTo('GET', '/api/v1/certifications', ['documentId' => A::id('page')], 200, A::list([]));
 
         $carried = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
         $alone = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
@@ -528,7 +533,9 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification()]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['programs' => [['id' => A::id('program'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']]]));
+        $this->api->respondTo('GET', '/api/v1/programs', ['documentId' => A::id('page')], 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respondTo('GET', '/api/v1/programs', ['documentId' => A::id('page')], 200, A::list([ProgramAnswers::program('program', ['name' => 'Safety class one'])]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'programRegistrants', 'record' => null]]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'programRegistrants', 'record' => null]]));
@@ -627,7 +634,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'description' => '', 'body' => "Read it.\n",
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'etag' => '"r597e2a758fac532766254fecdc72c81a"', 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'programs' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'etag' => '"r597e2a758fac532766254fecdc72c81a"', 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], ...$fields];
     }
 
     /**

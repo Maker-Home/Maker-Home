@@ -9,7 +9,8 @@
     not read, and the line then says what it carries in words; $gridRefused is the catalogue's refusal, drawn in the server's
     words; $open['grid'] says whether the group is open, which the page closes for anyone who may not set what
     it carries; $typed says the form comes back with what was typed; $certification is null on a new
-    certification's page, which carries nothing, everywhere, and says nothing of a review.
+    certification's page, which carries nothing, everywhere, and says nothing of a review; $teaches is the
+    programs whose instructors hold it, as the list of programs kept to it gives them, empty where none is read.
 --}}
 @use('App\Support\Admin\CertificationPermissionsForm')
 @use('App\Support\Admin\Roles\PowerWords')
@@ -40,8 +41,8 @@
     @if (($certification?->requiredBy?->programs ?? []) !== [])
         <p data-testid="certificationNeededFirstFor">Needed first for: @foreach ($certification->requiredBy->programs as $program)<a href="{{ route('admin.programs.show', ['programId' => $program->id]) }}">{{ $program->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</p>
     @endif
-    @if (($certification?->instructorPrograms ?? []) !== [])
-        <p data-testid="certificationLetsYouTeach">Lets you teach: @foreach ($certification->instructorPrograms as $program)<a href="{{ route('admin.programs.show', ['programId' => $program->id]) }}">{{ $program->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</p>
+    @if (($teaches ?? []) !== [])
+        <p data-testid="certificationLetsYouTeach">Lets you teach: @foreach ($teaches as $program)<a href="{{ route('admin.programs.show', ['programId' => $program->id]) }}">{{ $program->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</p>
     @endif
     <p data-testid="certificationPermissions">{{ $line }}</p>
     @if ($gridRefused !== null)

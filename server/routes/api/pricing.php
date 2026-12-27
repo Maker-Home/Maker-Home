@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\Pricing\ChangeDiscountCode;
 use App\Http\Controllers\Api\Pricing\CreateDiscountCode;
 use App\Http\Controllers\Api\Pricing\EndDiscountCode;
 use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
+use App\Http\Controllers\Api\Pricing\ListTaxClasses;
 use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCodeNeighbors;
@@ -38,6 +39,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/taxClasses', [ListTaxClasses::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'taxTable'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

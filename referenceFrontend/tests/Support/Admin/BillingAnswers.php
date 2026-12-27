@@ -136,21 +136,31 @@ final class BillingAnswers
     }
 
     /**
-     * The tax table: one class, untaxed, with a rate of its sales tax, and two types of line, one in it.
+     * The tax table: two types of line, one in the class {@see self::taxClasses()} gives.
      *
-     * @param  array<string, mixed>  $classFields  Fields of the class over these.
      * @return array<string, mixed>
      */
-    public static function taxTable(array $classFields = []): array
+    public static function taxTable(): array
     {
         return [
             'etag' => '"rec04b7440f97385a14beccc1fa7a14dd"',
-            'classes' => [self::taxClass($classFields)],
             'lineTypes' => [
                 ['lineType' => 'membershipTerm', 'taxClassKey' => null],
                 ['lineType' => 'materialsFee', 'taxClassKey' => 'goods'],
             ],
         ];
+    }
+
+    /**
+     * The one page of the tax classes: the classes given, or one class, untaxed, with a rate of its sales tax.
+     *
+     * @param  array<string, mixed>  $classFields  Fields of the one class over these, where no classes are given.
+     * @param  ?list<array<string, mixed>>  $classes  The classes, in place of the one.
+     * @return array<string, mixed>
+     */
+    public static function taxClasses(array $classFields = [], ?array $classes = null): array
+    {
+        return ['items' => $classes ?? [self::taxClass($classFields)], 'nextCursor' => null, 'previousCursor' => null];
     }
 
     /**

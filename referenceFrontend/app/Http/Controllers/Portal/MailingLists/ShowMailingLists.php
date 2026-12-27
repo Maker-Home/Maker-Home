@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/lists`: the mailing lists the person may join or leave, and which they are on
- * (MSG-3, MSG-5, POR-9, `readPersonMailingListSubscriptions`), one call. Each list with what it is
+ * (MSG-3, MSG-5, POR-9, `listPersonMailingListSubscriptions`), one call, a page that holds every list. Each list with what it is
  * for, whether they get it, and one button that joins it or leaves it; a list the old member system still
  * keeps is shown and not offered to change. With no email address known to be theirs nothing is sent to
  * them and no list is shown, and the page says where to set one. Join and Leave act in place
@@ -26,6 +26,9 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowMailingLists
 {
+    /** The most lists one page holds: as many as there can be, so the page draws them all. */
+    public const int MOST_LISTS = 200;
+
     /** The page's title. */
     public const string TITLE = 'Mailing lists';
 
@@ -60,11 +63,11 @@ final readonly class ShowMailingLists
         if (! $token instanceof CurrentToken) {
             return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $subscriptions = $this->api->readPersonMailingListSubscriptions($token->person->id);
+        $subscriptions = $this->api->listPersonMailingListSubscriptions($token->person->id, limit: self::MOST_LISTS);
 
         return new Response($this->views->make('portal.lists.show', [
             'subscriptions' => $subscriptions instanceof Refusal ? null : $subscriptions,
-            'refused' => $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'readPersonMailingListSubscriptions') : null,
+            'refused' => $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'listPersonMailingListSubscriptions') : null,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }

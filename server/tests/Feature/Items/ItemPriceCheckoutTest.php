@@ -83,7 +83,9 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
         [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $read = $this->readItem($donation, $admin);
-        $this->assertSame([null, null], $this->priceCheckoutOf($read, $monthly->public_id), 'A price not offered says nothing of a checkout.');
+        $this->assertNotContains($monthly->public_id, array_column((array) $read->json('prices'), 'id'), 'A read gives the prices offered now.');
+        $taken = $this->callOperation('GET', '/api/v1/items/'.$donation->public_id.'/prices?offered=false', headers: $admin)->assertStatus(200)->assertJsonPath('items.0.id', $monthly->public_id);
+        $this->assertSame([null, null], [$taken->json('items.0.checkoutUse'), $taken->json('items.0.savesMethod')], 'A price not offered says nothing of a checkout.');
         $this->assertSame(['singlePayments', false], $this->priceCheckoutOf($read, $this->priceId($donation, ItemPriceTerm::Once)));
         $made = $this->callOperation('POST', '/api/v1/items', ['name' => 'Yearly tote', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'anyone', 'gracePeriodSeconds' => 0], $admin)->assertStatus(201);
         $this->assertSame(['id', 'etag', 'term', 'price', 'offered'], array_keys((array) $made->json('prices.0')), 'A write answers no checkout.');

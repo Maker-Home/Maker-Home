@@ -13,7 +13,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\PersonInclude;
-use App\ApiClient\PersonRequirements;
+use App\ApiClient\PersonRequirementList;
 use App\ApiClient\Program;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Reference;
@@ -91,8 +91,8 @@ final class PersonOverviewReader implements PooledReader
     /** @var ?PendingCall<ImportRun> The run a refresh started; null where none was asked. */
     private ?PendingCall $refreshRun = null;
 
-    /** What entering requires, as the person's read gave it under its include `requirements`, the onboarding tool's read; null where it did not. */
-    private ?PersonRequirements $includedEntering = null;
+    /** What entering requires, as the person's read gave it under its include `requirements`, the first page of the onboarding tool's list, which names the certifications on every page; null where it did not. */
+    private ?PersonRequirementList $includedEntering = null;
 
     /** @var array<string, PendingCall<Program>> The program of each coming registration, by the program's id. */
     private array $comingPrograms = [];
@@ -138,7 +138,7 @@ final class PersonOverviewReader implements PooledReader
         $this->askedPowers = null;
         $this->includedEntering = null;
         $this->record->include(PersonInclude::RecurringItems);
-        if ($this->access->mayCall('readPersonRequirements')) {
+        if ($this->access->mayCall('listPersonRequirements')) {
             $this->record->include(PersonInclude::Requirements);
         }
         if (PersonSignIns::revocableBy($this->access, $personId)) {
@@ -177,7 +177,7 @@ final class PersonOverviewReader implements PooledReader
         if ($this->refreshRunId !== null && $this->access->mayCall('readPersonImportRefresh')) {
             $this->refreshRun = $this->pool->readPersonImportRefresh($person->id, $this->refreshRunId);
         }
-        if ($person->included?->certificationHoldings !== null && $this->access->mayCall('readPersonRequirements')) {
+        if ($person->included?->certificationHoldings !== null && $this->access->mayCall('listPersonRequirements')) {
             // What entering requires comes with the person, as its include; where the read holds it back, the
             // line is left out, as a refused read of it leaves it out.
             $this->includedEntering = $person->included->requirements;
@@ -207,7 +207,7 @@ final class PersonOverviewReader implements PooledReader
         $this->ask();
         $person = $this->record->person();
         $entering = $this->includedEntering;
-        if (! $person instanceof Person || ! $entering instanceof PersonRequirements || $entering->certifications === [] || $person->included?->certificationHoldings === null) {
+        if (! $person instanceof Person || ! $entering instanceof PersonRequirementList || $entering->certifications === [] || $person->included?->certificationHoldings === null) {
             return null;
         }
         $held = [];

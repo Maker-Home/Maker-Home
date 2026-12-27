@@ -56,7 +56,6 @@ final readonly class Certification
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
      * @param  ?CertificationRequiredBy  $requiredBy  The tools, the areas and the programs that require it, those the caller may see. Given by the read alone.
-     * @param  ?list<Reference>  $instructorPrograms  The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<CertificationInclude>  $includable  Every include this caller may be given for this certification, asked for or not, one that waits among them. Given only by a read that sent `include`.
      * @param  ?list<CertificationInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication. Given only by a read that sent `include`.
@@ -84,8 +83,6 @@ final readonly class Certification
         #[AtMost(Requirements::MOST)] public array $requirements,
         /** @var CertificationRequiredBy The tools, the areas and the programs that require it, those the caller may see. Given by the read alone. */
         #[ReadAlone] #[Derived] public ?CertificationRequiredBy $requiredBy = null,
-        /** @var ?list<Reference> The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer. */
-        #[ReadAlone] #[Derived] #[References('program')] public ?array $instructorPrograms = null,
         /** @var array<string, object> */
         #[IncludeDependent(CertificationInclude::class)] public ?array $included = null,
         /** @var list<CertificationInclude> */
@@ -128,9 +125,8 @@ final readonly class Certification
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
-     * @param  ?list<Reference>  $instructorPrograms  The programs whose instructors hold it; null for a row, a write, and a caller who does not read every program.
      */
-    public static function of(CertificationRecord $certification, array $permissions, ?GrantedWithin $permissionsWithin, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorPrograms = null): self
+    public static function of(CertificationRecord $certification, array $permissions, ?GrantedWithin $permissionsWithin, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null): self
     {
         return new self(
             $certification->publicId(),
@@ -152,7 +148,6 @@ final readonly class Certification
             $documents,
             $requirements,
             $requiredBy,
-            $instructorPrograms,
         );
     }
 }

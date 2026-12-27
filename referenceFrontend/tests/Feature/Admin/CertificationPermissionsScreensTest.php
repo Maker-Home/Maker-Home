@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
+use Tests\Support\ProgramAnswers;
 
 /**
  * The screens of a certification that carries permissions, with the client faked: the section App permissions granted
@@ -62,19 +63,22 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_the_card_names_the_programs_it_is_needed_first_for_and_those_it_lets_you_teach_each_a_link_and_nothing_where_there_are_none(): void
     {
-        $this->signInHolding(['certifications.certification.view']);
+        $this->signInHolding(['certifications.certification.view', 'events.program.view']);
         $id = A::id('guide');
         $program = static fn (string $word, string $name): array => ['id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name];
         $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
             'requiredBy' => ['tools' => [], 'areas' => [], 'programs' => [$program('advanced', 'Advanced laser'), $program('engrave', 'Engraving')]],
-            'instructorPrograms' => [$program('orientation', 'Orientation')],
         ]));
+        $this->api->respond('GET', '/api/v1/programs', 200, A::list([ProgramAnswers::program('orientation', ['name' => 'Orientation'])]));
         $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
-            'requiredBy' => ['tools' => [], 'areas' => [], 'programs' => []], 'instructorPrograms' => null,
+            'requiredBy' => ['tools' => [], 'areas' => [], 'programs' => []],
         ]));
+        $this->api->respond('GET', '/api/v1/programs', 200, A::list([]));
 
         $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
         $none = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
+
+        $this->assertSame(['instructorCertificationId' => $id], $this->api->callsTo('GET', '/api/v1/programs')[0]['query'], 'The programs it lets you teach are the list kept to it.');
 
         $this->assertStringContainsString('data-testid="certificationNeededFirstFor">Needed first for: <a href="http://localhost/admin/programs/'.A::id('advanced').'">Advanced laser</a>, <a href="http://localhost/admin/programs/'.A::id('engrave').'">Engraving</a>.</p>', $card);
         $this->assertStringContainsString('data-testid="certificationLetsYouTeach">Lets you teach: <a href="http://localhost/admin/programs/'.A::id('orientation').'">Orientation</a>.</p>', $card);

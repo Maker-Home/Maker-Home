@@ -53,8 +53,8 @@ final readonly class Item
      * @param  bool  $shownInStore  Whether the Store shows it: one not shown is in no list of the Store but
      *                              where the list is kept to a program that lists it,
      *                              and is read by its own id (SVC-13).
-     * @param  list<ItemPrice>  $prices  The prices it is or was offered at, once first, then monthly; to a
-     *                                   caller who may not manage items, only those it is offered at now.
+     * @param  list<ItemPrice>  $prices  The prices it is offered at now, once first, then monthly: a price taken
+     *                                   off is read through the recurring item that names it, and in listItemPrices.
      * @param  list<ItemPicture>  $pictures  Its pictures, in the order the admin set, the first the one
      *                                       the Store shows; empty where it has none.
      * @param  ?int  $units  How many units it has that are not retired; null for an item that hands out
@@ -89,7 +89,7 @@ final readonly class Item
         #[MayBeLeftOut] public ?string $taxClassKey,
         public bool $offered,
         public bool $shownInStore,
-        public array $prices,
+        #[AtMost(ItemFields::MOST_PRICES)] public array $prices,
         #[AtMost(ItemPictures::MOST)] public array $pictures,
         #[Derived] public ?int $units,
         #[Derived] public ?int $freeUnits,

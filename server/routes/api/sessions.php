@@ -21,13 +21,13 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Sessions\CancelSession;
 use App\Http\Controllers\Api\Sessions\ChangeSession;
 use App\Http\Controllers\Api\Sessions\CreateSession;
+use App\Http\Controllers\Api\Sessions\ListPersonSchedulablePrograms;
 use App\Http\Controllers\Api\Sessions\ListProgramSessions;
 use App\Http\Controllers\Api\Sessions\ListSessionAreas;
 use App\Http\Controllers\Api\Sessions\MessageSession;
 use App\Http\Controllers\Api\Sessions\MoveSession;
 use App\Http\Controllers\Api\Sessions\PublishSession;
 use App\Http\Controllers\Api\Sessions\ReadSessionNeighbors;
-use App\Http\Controllers\Api\Sessions\ReadSessionScheduling;
 use App\Http\Controllers\Api\Sessions\RepeatSession;
 use App\Http\Controllers\Api\Sessions\ResetPracticeSession;
 use App\Http\Controllers\Api\Sessions\SetSessionInstructors;
@@ -190,8 +190,8 @@ Route::get('/sessions/{sessionId}/neighbors', [ReadSessionNeighbors::class, '__i
 ]);
 // An instructor of a program schedules a class of it themselves, from the member's side, and it is
 // published at once; no role gives it, so an admin makes a class by createSession (EVT-11).
-Route::get('/people/{personId}/sessionScheduling', [ReadSessionScheduling::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
+Route::get('/people/{personId}/schedulablePrograms', [ListPersonSchedulablePrograms::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: [], resource: 'sessionScheduling'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

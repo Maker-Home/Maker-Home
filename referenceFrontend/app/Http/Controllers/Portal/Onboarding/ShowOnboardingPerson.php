@@ -61,7 +61,7 @@ use Psr\Clock\ClockInterface;
  * It reads the person once with the records the steps can name (`readPerson` with their agreements, their ID
  * checks, their access cards, their certifications and their signature requests), what the step Grant is for
  * and what each of those certifications requires of the person and whether they meet it
- * ({@see self::grantedAndRequired()}, `readPersonRequirements`), and their private photo, or their own photo
+ * ({@see self::grantedAndRequired()}, `listPersonRequirements`), and their private photo, or their own photo
  * where they have none, drawn inline. A caller who may not grant reads both from the tool's own read, so a
  * caller who may not list certifications is drawn every required step.
  * The head ({@see self::HEAD}) shows the photo, the display name, the legal name beside it where the two
@@ -254,7 +254,7 @@ final readonly class ShowOnboardingPerson
             $granted = ShowGrant::granted($this->api, $programId);
             if (is_array($granted)) {
                 $left = ShowGrant::stillToGrant($person, $granted);
-                $required = $granted === [] ? [] : OnboardingRequirements::of($this->api, $person->id, array_column($left === [] ? $granted : $left, 'id'));
+                $required = $granted === [] ? [] : OnboardingRequirements::of($this->pool, $person->id, array_column($left === [] ? $granted : $left, 'id'));
                 if (! $required instanceof Refusal || ! $acts) {
                     return [$granted, $required];
                 }
@@ -263,7 +263,7 @@ final readonly class ShowOnboardingPerson
                 return [$granted, []];
             }
         }
-        $tool = OnboardingRequirements::ofTheTool($this->api, $person->id, $programId);
+        $tool = OnboardingRequirements::ofTheTool($this->pool, $person->id, $programId);
         if ($tool instanceof Refusal) {
             return $named ?? [[], $tool];
         }
@@ -348,7 +348,7 @@ final readonly class ShowOnboardingPerson
     private function requirements(Request $request, Person $person, array|Refusal $requirements, array $at, array $signing, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
         if ($requirements instanceof Refusal) {
-            return ['requirement:refused' => ['refused' => $this->refusals->forPerson($requirements, 'readPersonRequirements')]];
+            return ['requirement:refused' => ['refused' => $this->refusals->forPerson($requirements, 'listPersonRequirements')]];
         }
         $faults = FormFaults::fromSession($request->session());
         $ageAsked = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM)?->code === RefusalCode::AgeNeeded->value || $faults->refusalFor(self::AGE_FORM) !== null;

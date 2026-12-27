@@ -13,10 +13,11 @@ use App\ApiClient\ReferenceList;
 use App\ApiClient\Refusal;
 use App\ApiClient\Session;
 use App\ApiClient\SessionPublisherList;
-use App\ApiClient\TaxTable;
+use App\ApiClient\TaxClassList;
 use App\ApiClient\ToolList;
 use App\Contracts\PooledReader;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
+use App\Http\Controllers\Admin\Money\Taxes\TaxForms;
 use App\Http\Controllers\Admin\Programs\ProgramTaxClasses;
 use App\Http\Controllers\Admin\Sessions\Listings\ListingChoices;
 use App\Http\Controllers\Admin\Sessions\Listings\ListingFieldset;
@@ -77,8 +78,8 @@ final class SessionFormReader implements PooledReader
     /** Whether the read that needs the program was asked since the page opened. */
     private bool $askedAfterProgram = false;
 
-    /** @var ?PendingCall<TaxTable> The tax table the program names its classes from; null where none was asked. */
-    private ?PendingCall $taxTable = null;
+    /** @var ?PendingCall<TaxClassList> The tax classes the program names its classes from; null where none was asked. */
+    private ?PendingCall $taxClassList = null;
 
     /**
      * @param  CurrentPerson  $person  Whether the person may change the session.
@@ -113,7 +114,7 @@ final class SessionFormReader implements PooledReader
         $this->session = $session;
         $this->asked = $this->accessShown = $this->programShown = $this->askedAfterProgram = false;
         $this->shownProgram = null;
-        $this->program = $this->accessAreas = $this->accessTools = $this->areas = $this->listings = $this->taxTable = null;
+        $this->program = $this->accessAreas = $this->accessTools = $this->areas = $this->listings = $this->taxClassList = null;
     }
 
     /**
@@ -150,7 +151,7 @@ final class SessionFormReader implements PooledReader
             return;
         }
         $this->askedAfterProgram = true;
-        $this->taxTable = $this->taxClasses->askForClass($this->pool, $this->program());
+        $this->taxClassList = $this->taxClasses->askForClass($this->pool, $this->program());
     }
 
     /**
@@ -169,7 +170,7 @@ final class SessionFormReader implements PooledReader
 
         return [
             'program' => $this->program(),
-            'programTaxClasses' => $this->taxClasses->forClassAnswered($this->program(), $this->taxTable?->answer()),
+            'programTaxClasses' => $this->taxClasses->forClassAnswered($this->program(), $this->taxClassList === null ? null : TaxForms::every($this->pool, $this->taxClassList)),
             'accessChoices' => $this->accessShown ? $this->accessChoices->aroundAnswered($session->access, self::lengthSeconds($session), $this->accessAreas?->answer(), $this->accessTools?->answer()) : null,
             'areas' => $this->areas === null ? [] : $this->choices->areasOf($this->areas->answer()),
             'pay' => $this->pay->ofEvent($session),

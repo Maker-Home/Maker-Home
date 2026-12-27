@@ -81,7 +81,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [], 'lineTypes' => []]);
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
     }
 
     /**

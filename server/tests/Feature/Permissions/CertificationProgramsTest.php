@@ -10,6 +10,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Programs\Program;
 use App\Services\Programs\ProgramCertifications;
 use App\Services\Programs\Programs;
+use App\Support\PublicIdGenerator;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\ProgramFixture;
 use Illuminate\Support\Facades\DB;
@@ -19,9 +20,9 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a certification's read says of the programs: those that require it to every caller by their audience, and those
- * whose instructors hold it to a caller who reads every program alone, in the same statements however many (CERT-2,
- * CERT-5, CERT-11, EVT-17, SEC-10).
+ * What a certification's read says of the programs that require it, to every caller by their audience, in the same
+ * statements however many, and the programs whose instructors hold it, listPrograms' filter, to a caller who reads
+ * every program alone (CERT-2, CERT-5, CERT-11, EVT-17, SEC-10).
  */
 final class CertificationProgramsTest extends RoleNeedsTestCase
 {
@@ -39,7 +40,8 @@ final class CertificationProgramsTest extends RoleNeedsTestCase
         $this->retire($retired);
         $path = '/api/v1/certifications/'.$certification->public_id;
         $all = self::byName([$forEveryone, $forMembers]);
-        $instructors = [self::summary($taught)];
+        $instructors = [$taught->public_id];
+        $teaching = '/api/v1/programs?instructorCertificationId='.$certification->public_id;
 
         [$admin, $adminAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
         [, $programReader] = $this->signedIn([Permission::CertificationsCertificationView, Permission::EventsProgramView]);
@@ -53,9 +55,12 @@ final class CertificationProgramsTest extends RoleNeedsTestCase
         ];
         foreach ($everyProgram as $who => $as) {
             $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-            $this->assertSame([$all, $instructors], [self::programs($read, 'requiredBy.programs'), self::programs($read, 'instructorPrograms')], "{$who}: every program not retired.");
+            $this->assertSame($all, self::programs($read, 'requiredBy.programs'), "{$who}: every program not retired.");
+            $this->assertSame($instructors, self::ids($this->callOperation('GET', $teaching, headers: $as)->assertStatus(200)), "{$who}: the programs whose instructors hold it.");
         }
-        $this->callOperation('GET', '/api/v1/certifications/'.$retiredInstructors->public_id, headers: $adminAs)->assertStatus(200)->assertJsonPath('instructorPrograms', [])->assertJsonPath('requiredBy.programs', []);
+        $this->callOperation('GET', '/api/v1/certifications/'.$retiredInstructors->public_id, headers: $adminAs)->assertStatus(200)->assertJsonPath('requiredBy.programs', []);
+        $this->assertSame([], self::ids($this->callOperation('GET', '/api/v1/programs?instructorCertificationId='.$retiredInstructors->public_id, headers: $adminAs)->assertStatus(200)), 'A retired program is not listed.');
+        $this->assertSame([], self::ids($this->callOperation('GET', '/api/v1/programs?instructorCertificationId='.$this->app->make(PublicIdGenerator::class)->next()->value, headers: $adminAs)->assertStatus(200)), 'An id of no certification lists nothing.');
 
         [, $nonmember] = $this->signedIn([Permission::CertificationsCertificationView]);
         [, $member] = $this->signedIn([Permission::CertificationsCertificationView], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
@@ -66,17 +71,15 @@ final class CertificationProgramsTest extends RoleNeedsTestCase
         ];
         foreach ($fewer as $who => [$as, $expected]) {
             $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-            $this->assertSame([$expected, null], [self::programs($read, 'requiredBy.programs'), $read->json('instructorPrograms')], "{$who}: the programs of an audience they can come to, and no instructor programs.");
-            $this->assertArrayHasKey('instructorPrograms', (array) $read->json());
+            $this->assertSame($expected, self::programs($read, 'requiredBy.programs'), "{$who}: the programs of an audience they can come to.");
+            $this->callOperation('GET', $teaching, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
 
         $narrowed = $this->callOperation('GET', $path, headers: $this->callers->withPersonalToken($admin, [TokenScope::CertificationsRead, TokenScope::RolePowers])['headers'])->assertStatus(200);
-        $this->assertSame([[], null], [$narrowed->json('requiredBy.programs'), $narrowed->json('instructorPrograms')], 'A token its person narrowed to certifications is given what that choice keeps: no program.');
+        $this->assertSame([], $narrowed->json('requiredBy.programs'), 'A token its person narrowed to certifications is given what that choice keeps: no program.');
         $this->callOperation('GET', $path, headers: $this->callers->signedIn($this->people->person())['headers'])->assertStatus(403);
         $this->callOperation('GET', $path)->assertStatus(401);
-        $this->assertArrayNotHasKey('instructorPrograms', (array) $this->callOperation('GET', '/api/v1/certifications', headers: $adminAs)->assertStatus(200)->json('items.0'), 'A row leaves it out.');
-        $changed = $this->callOperation('PATCH', $path, ['description' => 'Changed.'], $this->withTagOf($path, $adminAs))->assertStatus(200);
-        $this->assertNull($changed->json('instructorPrograms'), 'A write gives none.');
+        $this->callOperation('GET', $teaching)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_read_costs_the_same_statements_however_many_programs_require_it(): void
@@ -150,6 +153,17 @@ final class CertificationProgramsTest extends RoleNeedsTestCase
         usort($programs, static fn (Program $one, Program $other): int => strcasecmp($one->name, $other->name));
 
         return array_map(self::summary(...), $programs);
+    }
+
+    /**
+     * The ids of the programs a page of the list gives.
+     *
+     * @param  TestResponse<Response>  $list  The list's answer.
+     * @return list<string>
+     */
+    private static function ids(TestResponse $list): array
+    {
+        return array_values(array_map(static fn (array $program): string => (string) $program['id'], (array) $list->json('items')));
     }
 
     /**

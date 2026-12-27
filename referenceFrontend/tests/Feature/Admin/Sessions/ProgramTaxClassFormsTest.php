@@ -56,14 +56,14 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     }
 
     /**
-     * The tax table with Goods, not taxed, and Supplies, taxed; or with Goods alone, not taxed.
+     * The one page of the tax classes: Goods, not taxed, and Supplies, taxed; or Goods alone, not taxed.
      *
      * @param  bool  $taxed  Whether a class of it is taxed.
      * @return array<string, mixed>
      */
     private static function table(bool $taxed = true): array
     {
-        return ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => $taxed ? [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])] : [B::taxClass()], 'lineTypes' => []];
+        return B::taxClasses(classes: $taxed ? [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])] : [B::taxClass()]);
     }
 
     /**
@@ -134,7 +134,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     {
         $this->managing();
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::taxedProgram());
-        $this->api->respond('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, self::table());
 
         $html = $this->editForm();
 
@@ -150,7 +150,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     {
         $this->managing();
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::taxedProgram());
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table(false));
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, self::table(false));
 
         $html = $this->editForm();
         $new = (string) $this->get('/admin/programs/new', self::FROM_MODAL)->assertOk()->getContent();
@@ -166,7 +166,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     {
         $this->managing(PermissionKey::MoneyTaxTableView);
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::taxedProgram());
-        $this->api->respond('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, self::table());
 
         $html = $this->editForm();
 
@@ -253,7 +253,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     {
         $this->managing();
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::taxedProgram());
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, self::table());
         $this->api->respond('PUT', '/api/v1/programs/'.self::PROGRAM.'/lineTypes/classSeat/taxClass', 400,
             self::refused('invalidArgument', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
 
@@ -271,7 +271,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
         $this->scriptChoices();
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed());
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::taxedProgram());
-        $this->api->respond('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, self::table());
 
         $html = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
 
@@ -279,7 +279,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
         $this->assertMatchesRegularExpression('#<dt>Tax class of the materials fee</dt><dd data-testid="classTaxClass-materialsFee">Supplies</dd>#', $html);
         $this->assertStringNotContainsString('name="taxClasses', $html, 'Nothing is set on a class.');
         $this->assertStringContainsString('Open the program', $html);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxTable'), 'The table is read once, for the name of the class set apart.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxClasses'), 'The classes are read once, for the name of the class set apart.');
     }
 
     public function test_a_classs_form_reads_the_table_in_the_round_after_its_program_and_the_rest_with_the_program(): void
@@ -288,12 +288,12 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
         $this->scriptChoices();
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed());
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::taxedProgram());
-        $this->api->respond('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, self::table());
 
         $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
         $this->assertSame(
-            [['readOrganization', 'readSession'], ['readProgram', 'listSessionAreas', 'listSessionPublishers'], ['readTaxTable']],
+            [['readOrganization', 'readSession'], ['readProgram', 'listSessionAreas', 'listSessionPublishers'], ['listTaxClasses']],
             $this->api->sentTogether,
             'Once the session is read, what needs only the session goes together, and the table its program names a class from after the program.',
         );
@@ -310,14 +310,14 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
 
         $this->assertStringContainsString('data-testid="classTaxClass-materialsFee">As materials fees</dd>', $plain);
         $this->assertStringContainsString('data-testid="classTaxClass-classSeat">As class seats</dd>', $plain);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'), 'A program that sets nothing apart reads no table.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxClasses'), 'A program that sets nothing apart reads no class.');
     }
 
     public function test_a_viewers_form_refused_on_another_field_still_shows_the_programs_own_classes(): void
     {
         $this->managing(PermissionKey::MoneyTaxTableView);
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::taxedProgram(['taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'goods'], ['lineType' => 'materialsFee', 'taxClassKey' => 'supplies']]]));
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, self::table());
         $this->api->respond('PATCH', '/api/v1/programs/'.self::PROGRAM, 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the program a name.']));
         $form = self::changeForm(['name' => 'Typed again', 'drawn' => [...self::DRAWN, 'taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]]);
         unset($form['taxClasses']);
@@ -332,7 +332,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     public function test_the_new_form_draws_the_fields_at_the_classes_of_their_types_where_a_class_is_taxed(): void
     {
         $this->managing();
-        $this->api->respond('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, self::table());
 
         $html = (string) $this->get('/admin/programs/new', self::FROM_MODAL)->assertOk()->getContent();
 
@@ -346,7 +346,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     public function test_the_new_form_draws_the_fields_disabled_with_the_kits_words_for_a_person_who_may_not_set_them(): void
     {
         $this->managing(PermissionKey::MoneyTaxTableView);
-        $this->api->respond('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->respond('GET', '/api/v1/taxClasses', 200, self::table());
 
         $html = (string) $this->get('/admin/programs/new', self::FROM_MODAL)->assertOk()->getContent();
 
@@ -442,7 +442,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
         $this->api->respond('PUT', '/api/v1/programs/'.self::PROGRAM.'/lineTypes/classSeat/taxClass', 400, self::refused('invalidArgument', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
         $this->api->respond('PUT', '/api/v1/programs/'.self::PROGRAM.'/picture', 200, self::created());
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::created());
-        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->fallback('GET', '/api/v1/taxClasses', 200, self::table());
 
         $this->post('/admin/programs', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'],
             'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")]))

@@ -48,7 +48,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
         'changePerson#dateOfBirth' => 'the world\'s person is changed since the tag was read; OwnDateOfBirthTest holds the ask',
         'changePerson#legalName' => 'the world\'s person is changed since the tag was read, or the name is locked',
         'changePerson#savedAge' => 'the world\'s person is changed since the tag was read, or the date of birth is on record',
-        'readPersonRequirements#certifications' => 'its query is refused as invalidArgument',
+        'listPersonRequirements#certifications' => 'its query is refused as invalidArgument',
     ];
 
     /**

@@ -163,8 +163,8 @@ final readonly class ShowDocument
         if ($read instanceof Response) {
             return $read;
         }
-        [$document, $versions] = $read;
-        $back = $this->screen->backTo($document);
+        [$document, $versions, $carriers] = $read;
+        $back = $this->screen->backTo($carriers);
         // The neighbors are read once the document is given, and only for a person the list itself opens for.
         $asked = $this->screen->unopened(self::TITLE) === null ? $this->stepping->ask($request, DocumentsList::ROUTE, DocumentsList::OPERATION, $documentId, 'admin.documents.show', 'documentId') : null;
         if ($asked !== null) {
@@ -180,6 +180,7 @@ final readonly class ShowDocument
 
         return new Response($this->views->make('admin.documents.show', [
             'document' => $document,
+            'documentCarriers' => $carriers,
             'certification' => null,
             'choices' => $choices,
             'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, $fileIds, $document->pdf === null ? null : VersionPdf::of($document->id, $document->version, $document->title, $document->pdf, $document->signing !== null)),

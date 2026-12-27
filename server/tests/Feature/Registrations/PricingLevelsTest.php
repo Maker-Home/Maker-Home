@@ -142,7 +142,10 @@ final class PricingLevelsTest extends WalkInsTestCase
         $this->buyWith($session, null)->assertStatus(201);
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonCount(1, 'pricingLevels')->assertJsonPath('severalPricingLevels', false);
         [, $manager] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $manager)->assertStatus(200)->assertJsonCount(2, 'pricingLevels')->assertJsonPath('pricingLevels.1.retired', true);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $manager)->assertStatus(200)->assertJsonCount(1, 'pricingLevels');
+        [, $programs] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramEdit]);
+        $this->callOperation('GET', '/api/v1/programs/'.$this->programOf($session)->public_id.'/pricingLevels?retired=true', headers: $programs)->assertStatus(200)
+            ->assertJsonPath('items.*.id', [$ids['VIP']])->assertJsonPath('items.0.retired', true);
         $this->assertSame($this->keyOf($ids['VIP']), $this->stored(Registration::class)->where('person_id', $member->id)->sole()->pricing_level_id);
     }
 

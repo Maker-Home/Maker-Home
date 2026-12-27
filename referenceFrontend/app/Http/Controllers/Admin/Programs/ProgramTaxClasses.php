@@ -12,7 +12,8 @@ use App\ApiClient\Program;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetProgramTaxClassRequest;
 use App\ApiClient\TaxClass;
-use App\ApiClient\TaxTable;
+use App\ApiClient\TaxClassList;
+use App\Http\Controllers\Admin\Money\Taxes\TaxForms;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
@@ -98,10 +99,10 @@ final readonly class ProgramTaxClasses
     /**
      * The tax classes offered, from the tax table asked with the page's other reads.
      *
-     * @param  TaxTable|Refusal|null  $table  The table; null where the person may not read it.
+     * @param  list<TaxClass>|Refusal|null  $table  The table; null where the person may not read it.
      * @return array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}
      */
-    public function choicesAnswered(TaxTable|Refusal|null $table): array
+    public function choicesAnswered(array|Refusal|null $table): array
     {
         return $this->sessions->choicesAnswered($table);
     }
@@ -275,7 +276,7 @@ final readonly class ProgramTaxClasses
      */
     public function forClass(Program|ShownRefusal|null $program): ?array
     {
-        return $this->forClassAnswered($program, self::readsForClass($program) ? $this->pool->readTaxTable()->answer() : null);
+        return $this->forClassAnswered($program, self::readsForClass($program) ? TaxForms::every($this->pool, $this->pool->listTaxClasses()) : null);
     }
 
     /**
@@ -283,21 +284,21 @@ final readonly class ProgramTaxClasses
      * the program's answer sets a line apart from the class of its type. It sends nothing.
      *
      * @param  Program|ShownRefusal|null  $program  The class's program as readProgram answered it.
-     * @return ?PendingCall<TaxTable> Null where no class is to be named, and nothing was asked.
+     * @return ?PendingCall<TaxClassList> Null where no class is to be named, and nothing was asked.
      */
     public function askForClass(ApiPool $pool, Program|ShownRefusal|null $program): ?PendingCall
     {
-        return self::readsForClass($program) ? $pool->readTaxTable() : null;
+        return self::readsForClass($program) ? $pool->listTaxClasses() : null;
     }
 
     /**
      * What a class's form draws of its program's classes, from the tax table as it was answered.
      *
      * @param  Program|ShownRefusal|null  $program  The class's program as readProgram answered it.
-     * @param  TaxTable|Refusal|null  $table  readTaxTable's answer; null for a table not read, as where no line is set apart.
+     * @param  list<TaxClass>|Refusal|null  $table  listTaxClasses' answer; null for a table not read, as where no line is set apart.
      * @return ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal} Each line as its type, label and class.
      */
-    public function forClassAnswered(Program|ShownRefusal|null $program, TaxTable|Refusal|null $table): ?array
+    public function forClassAnswered(Program|ShownRefusal|null $program, array|Refusal|null $table): ?array
     {
         $current = $program instanceof Program ? TaxClassChoices::current($program->taxClasses) : null;
         if ($current === null) {
@@ -306,9 +307,9 @@ final readonly class ProgramTaxClasses
         $names = [];
         if ($table !== null) {
             if ($table instanceof Refusal) {
-                return ['lines' => [], 'refusal' => $this->refusals->forPerson($table, 'readTaxTable')];
+                return ['lines' => [], 'refusal' => $this->refusals->forPerson($table, 'listTaxClasses')];
             }
-            foreach ($table->classes as $class) {
+            foreach ($table as $class) {
                 $names[$class->key] = $class->name;
             }
         }

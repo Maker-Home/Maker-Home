@@ -19,13 +19,13 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\MailingLists\ChangeMailingList;
 use App\Http\Controllers\Api\MailingLists\ConfirmListSubscription;
 use App\Http\Controllers\Api\MailingLists\CreateMailingList;
+use App\Http\Controllers\Api\MailingLists\ListAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ListMailingListMembers;
 use App\Http\Controllers\Api\MailingLists\ListMailingLists;
 use App\Http\Controllers\Api\MailingLists\ListPeopleSets;
-use App\Http\Controllers\Api\MailingLists\ReadAddressSubscriptions;
+use App\Http\Controllers\Api\MailingLists\ListPersonMailingListSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Controllers\Api\MailingLists\ReadMailingListNeighbors;
-use App\Http\Controllers\Api\MailingLists\ReadPersonMailingListSubscriptions;
 use App\Http\Controllers\Api\MailingLists\RetireMailingList;
 use App\Http\Controllers\Api\MailingLists\SetAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\SetPersonMailingListSubscription;
@@ -94,7 +94,7 @@ Route::post('/addressSubscriptions/confirm', [ConfirmListSubscription::class, '_
     DeclareRefusals::using(RefusalCode::NotFound),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
-Route::get('/addressSubscriptions', [ReadAddressSubscriptions::class, '__invoke'])->middleware([
+Route::get('/addressSubscriptions', [ListAddressSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -107,7 +107,9 @@ Route::put('/addressSubscriptions', [SetAddressSubscriptions::class, '__invoke']
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::UnknownReference),
-    RequireIfMatch::of('addressSubscriptions'),
+    // The whole choice of an address's lists is set at once by its one owner, so the last write wins (API-26).
+    RequireIfMatch::none(NoIfMatch::LastWriteWins),
+    SetResponseStatus::using(204),
 ]);
 // A mail application sends a form and no key; the secret is in the query, which no log writes (LOG-3).
 Route::post('/addressSubscriptions/unsubscribe', [UnsubscribeOneClick::class, '__invoke'])->middleware([
@@ -120,7 +122,7 @@ Route::post('/addressSubscriptions/unsubscribe', [UnsubscribeOneClick::class, '_
 ]);
 
 // A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (SEC-10).
-Route::get('/people/{personId}/mailingListSubscriptions', [ReadPersonMailingListSubscriptions::class, '__invoke'])->middleware([
+Route::get('/people/{personId}/mailingListSubscriptions', [ListPersonMailingListSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
