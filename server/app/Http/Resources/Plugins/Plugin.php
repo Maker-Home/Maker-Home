@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Plugins;
 
 use App\Enums\Integrations\ListedCapability;
+use App\Enums\Integrations\PluginSectionType;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\PublicId;
 
@@ -29,7 +31,7 @@ final readonly class Plugin
         public PublicId $id,
         public string $name,
         public ?ListedCapability $capability,
-        public array $sections,
+        #[AtMost(PluginSectionType::class)] public array $sections,
         public bool $filesMissing,
     ) {}
 }

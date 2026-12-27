@@ -59,7 +59,7 @@ final readonly class ProgramCertifications
     /** The most certifications a program requires. */
     public const int MOST_REQUIRED = 8;
 
-    /** The most certifications one sending names as those a program grants. */
+    /** The most certifications a program grants, and the most it refreshes, not counting those deleted. */
     public const int MOST_GRANTED = 25;
 
     /**
@@ -242,7 +242,8 @@ final readonly class ProgramCertifications
      *                                            `unknownReference` naming the field for a certification not
      *                                            found, deleted or not the caller's to reach; `invalidArgument`
      *                                            naming the field where the program would require one it
-     *                                            grants, or more than eight; `certificationInUse` naming the
+     *                                            grants, or more than eight, or would grant or refresh more than
+     *                                            {@see MOST_GRANTED}; `certificationInUse` naming the
      *                                            field for one a program, this one or another, names for its teachers.
      */
     public function choose(Caller $caller, ?Program $program, ?array $grantedIds, ?array $requiredIds, ?array $refreshedIds = null): ProgramCertificationChoice|Refusal
@@ -307,8 +308,9 @@ final readonly class ProgramCertifications
             ) : $may;
         }
         $now = $program === null ? [] : $this->linkedKeys($program, $column);
+        $inUse = $program === null ? [] : $this->linkedInUse($program, $column);
         // One the program links today is kept as sent, asking nothing more: only a change asks to manage it.
-        $named = $this->named($caller, Permission::CertificationsCertificationEdit, $ids, $field, $program === null ? [] : $this->linkedInUse($program, $column));
+        $named = $this->named($caller, Permission::CertificationsCertificationEdit, $ids, $field, $inUse);
         if ($named instanceof Refusal) {
             return $named;
         }
@@ -318,6 +320,9 @@ final readonly class ProgramCertifications
         }
         $kept = $this->unreached($caller, Permission::CertificationsCertificationEdit, $now, $named);
         $linked = array_values(array_unique([...$named, ...$kept]));
+        if (count(array_unique([...$named, ...array_intersect($kept, $inUse)])) > self::MOST_GRANTED) {
+            return StandardRefusals::invalidArgument([$field => 'A program '.$verb.' at most '.self::MOST_GRANTED.' certifications.'], 'The program would '.($verb === 'grants' ? 'grant' : 'refresh').' more than '.self::MOST_GRANTED.' certifications.');
+        }
 
         return [$linked, array_values(array_diff($named, $now)), array_values(array_diff($now, $linked))];
     }

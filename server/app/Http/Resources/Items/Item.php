@@ -8,8 +8,11 @@ use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemInclude;
 use App\Enums\Items\ItemTakenBy;
+use App\Http\Requests\Items\ItemFields;
 use App\Models\Items\Item as ItemRecord;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
+use App\Services\Items\ItemPictures;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
@@ -87,13 +90,13 @@ final readonly class Item
         public bool $offered,
         public bool $shownInStore,
         public array $prices,
-        public array $pictures,
+        #[AtMost(ItemPictures::MOST)] public array $pictures,
         #[Derived] public ?int $units,
         #[Derived] public ?int $freeUnits,
         #[Derived] public ?int $waitlistLength,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
-        #[ShownWith(Permission::MembersItemEdit)] public ?array $includedUnits = null,
+        #[ShownWith(Permission::MembersItemEdit)] #[AtMost(ItemFields::MOST_INCLUDED_UNITS)] public ?array $includedUnits = null,
         #[ShownWith(Permission::MembersItemUnitView)] #[Derived] public ?ItemUnitsByState $unitsByState = null,
         /** @var array<string, object> */
         #[IncludeDependent(ItemInclude::class)] public ?array $included = null,

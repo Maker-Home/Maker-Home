@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\Authorizer;
+use App\Contracts\People\PersonMerger;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
+use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RolePermission;
@@ -15,6 +17,7 @@ use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
+use App\Support\Contract\AtMost;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -140,6 +143,51 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->assertSame(1, DB::table('role_grants')->where('person_id', $person->id)->count());
     }
 
+    public function test_a_role_past_the_most_a_person_holds_is_refused(): void
+    {
+        $person = $this->person();
+        for ($made = 0; $made < AtMost::MOST_IN_RECORD; $made++) {
+            $this->grantRoleTo($person, $this->role());
+        }
+
+        $refused = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->grantRole($person, $this->role(), null, ActedBy::system()));
+
+        $this->assertRefusal('invalidArgument', $refused);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('A person can hold at most 100 roles at once. End one before you give another.', $refused->message);
+        $this->assertSame(AtMost::MOST_IN_RECORD, DB::table('role_grants')->where('person_id', $person->id)->count());
+    }
+
+    public function test_a_merge_that_would_give_the_kept_person_more_than_the_most_roles_is_refused_and_one_whose_shared_roles_fold_under_it_is_not(): void
+    {
+        $kept = $this->person();
+        $merged = $this->person();
+        for ($made = 0; $made < AtMost::MOST_IN_RECORD / 2; $made++) {
+            $this->grantRoleTo($kept, $this->role());
+        }
+        for ($made = 0; $made <= AtMost::MOST_IN_RECORD / 2; $made++) {
+            $this->grantRoleTo($merged, $this->role());
+        }
+
+        $refused = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
+
+        $this->assertRefusal('invalidArgument', $refused);
+        $this->assertNull(DB::table('people')->where('id', $merged->id)->value('merged_into_person_id'));
+
+        $shared = [];
+        $keeps = $this->person();
+        $folds = $this->person();
+        for ($made = 0; $made < AtMost::MOST_IN_RECORD / 2; $made++) {
+            $shared[] = $role = $this->role();
+            $this->grantRoleTo($keeps, $role);
+            $this->grantRoleTo($folds, $role);
+        }
+        $this->grantRoleTo($folds, $this->role());
+
+        $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($keeps, $folds)), 'Roles both hold fold into one, so the kept person ends under the bound.');
+        $this->assertSame(count($shared) + 1, DB::table('role_grants')->where('person_id', $keeps->id)->count());
+    }
+
     public function test_the_command_line_makes_a_system_admin_once_through_the_service(): void
     {
         $person = $this->person();
@@ -257,10 +305,10 @@ final class RoleRulesTest extends PermissionsTestCase
      * Assert an answer is a refusal with a code.
      *
      * @param  string  $code  The code expected.
-     * @param  Role|RoleGrant|true|Refusal  $result  The answer.
+     * @param  Person|Role|RoleGrant|true|Refusal  $result  The answer.
      * @param  string  $message  What a failure says.
      */
-    private function assertRefusal(string $code, Role|RoleGrant|true|Refusal $result, string $message = ''): void
+    private function assertRefusal(string $code, Person|Role|RoleGrant|true|Refusal $result, string $message = ''): void
     {
         $this->assertInstanceOf(Refusal::class, $result, $message);
         $this->assertSame($code, $result->code->value, $message);

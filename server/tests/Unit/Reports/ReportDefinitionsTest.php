@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Reports;
 
+use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -49,6 +50,17 @@ final class ReportDefinitionsTest extends TestCase
         $definitions = new ReportDefinitions;
         $definitions->add(static fn (): SampleReport => new SampleReport('hiding', ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (): array => [], saysPersonal: false));
 
+        $this->expectException(\LogicException::class);
+        $definitions->all();
+    }
+
+    public function test_a_report_of_more_columns_than_a_definition_has_is_refused(): void
+    {
+        $definitions = new ReportDefinitions;
+        $definitions->add(static fn (): SampleReport => new SampleReport('wide', ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (): array => [], moreColumns: ReportDefinition::MOST_PARTS - 4));
+        $this->assertSame(['wide'], array_keys($definitions->all()));
+
+        $definitions->add(static fn (): SampleReport => new SampleReport('wider', ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (): array => [], moreColumns: ReportDefinition::MOST_PARTS - 3));
         $this->expectException(\LogicException::class);
         $definitions->all();
     }

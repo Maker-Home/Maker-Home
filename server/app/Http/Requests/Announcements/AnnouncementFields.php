@@ -12,6 +12,7 @@ use App\Http\Requests\MailingLists\MailingListFields;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Broadcasts\BroadcastWriting;
+use App\Support\Contract\AtMost;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\Notifications\TransportDestination;
@@ -133,7 +134,7 @@ trait AnnouncementFields
             $prefix.'destinations.*' => ['array'],
             $prefix.'destinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
             $prefix.'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
-            $prefix.'pinnedDestinations' => ['sometimes', 'list'],
+            $prefix.'pinnedDestinations' => ['sometimes', 'list', 'max:'.AtMost::MOST_IN_RECORD],
             $prefix.'pinnedDestinations.*' => ['array'],
             $prefix.'pinnedDestinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
             $prefix.'pinnedDestinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],

@@ -45,6 +45,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
      *                                                                          with no money column.
      * @param  ?VisibilityClass  $colourFilters  The class of a person's field its one parameter filters on.
      * @param  list<Permission>  $rowPermissions  The permissions its rows may ask.
+     * @param  int  $moreColumns  How many columns of a count it has beside its own.
      */
     public function __construct(
         private readonly string $key,
@@ -58,6 +59,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
         private readonly ?Closure $moneyTotals = null,
         private readonly ?VisibilityClass $colourFilters = null,
         private readonly array $rowPermissions = [],
+        private readonly int $moreColumns = 0,
     ) {}
 
     /**
@@ -123,6 +125,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
             new ReportColumn('count', 'Count', ReportColumnType::Integer, totaled: true),
             new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, $this->personal ? VisibilityClass::Private : null),
             ...($this->moneyTotals === null ? [] : [new ReportColumn('amount', 'Amount', ReportColumnType::Money, $this->personal ? VisibilityClass::Money : null, totaled: true)]),
+            ...array_map(static fn (int $number): ReportColumn => new ReportColumn("more{$number}", "More {$number}", ReportColumnType::Integer), $this->moreColumns === 0 ? [] : range(1, $this->moreColumns)),
         ];
     }
 

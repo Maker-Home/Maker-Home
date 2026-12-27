@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\NamedLock;
 use App\Contracts\People\RetiredProfileFieldUses;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\Person;
@@ -16,6 +18,7 @@ use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\Contract\AtMost;
 use App\Support\People\NewProfileField;
 use App\Support\People\ProfileFieldChange;
 use App\Support\People\ProfileFieldValueCheck;
@@ -59,6 +62,12 @@ final readonly class ProfileFields
     /** The most characters a choice has. */
     public const int CHOICE_LENGTH_MAX = 100;
 
+    /** The lock a field is made under, so the count of those in use is taken one at a time. */
+    private const string MAKE_LOCK = 'profileFields.make';
+
+    /** How long a making waits for another to finish, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
     /** The column a page of fields counts each field's values in. */
     private const string VALUE_COUNT = 'value_count';
 
@@ -68,6 +77,7 @@ final readonly class ProfileFields
      * @param  MembershipDays  $days  The time now.
      * @param  RetiredProfileFieldUses  $uses  What else names a field, told as it is retired: the programs' lists of the fields their instructors may set.
      * @param  UnmergedPeople  $standing  Holds the person's row as every write of the person does.
+     * @param  NamedLock  $locks  The lock fields are made under, one at a time.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -75,6 +85,7 @@ final readonly class ProfileFields
         private MembershipDays $days,
         private RetiredProfileFieldUses $uses,
         private UnmergedPeople $standing,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -84,7 +95,10 @@ final readonly class ProfileFields
      * @return ProfileField|Refusal A refusal with code `invalidArgument` naming `key` for a key taken already, by
      *                              a field in use or retired, naming `inWebsiteDirectory` for a field of the
      *                              admins' class offered in the website directory, and naming `choices`, or
-     *                              the one choice at fault, for choices missing, refused or not fit.
+     *                              the one choice at fault, for choices missing, refused or not fit, or with no
+     *                              field where {@see AtMost::MOST_IN_RECORD} fields are in use already.
+     *
+     * @throws \RuntimeException When another field being made holds the lock past the wait.
      */
     public function create(NewProfileField $field): ProfileField|Refusal
     {
@@ -105,6 +119,13 @@ final readonly class ProfileFields
         return $this->connections->connection()->transaction(function () use ($field, $choices): ProfileField|Refusal {
             if (ProfileField::query()->where('key', $field->key)->exists()) {
                 return StandardRefusals::invalidArgument(['key' => self::KEY_TAKEN]);
+            }
+            // Fields are made one at a time under one lock, so two made at once are counted one after the other.
+            if (! $this->locks->acquireForTransaction(self::MAKE_LOCK, self::LOCK_WAIT_SECONDS)) {
+                throw new \RuntimeException('Another profile field is still being made.');
+            }
+            if (ProfileField::query()->whereNull('retired_at')->count() >= AtMost::MOST_IN_RECORD) {
+                return new Refusal(RefusalCode::InvalidArgument, 'You can have at most '.AtMost::MOST_IN_RECORD.' profile fields in use. Retire one before you add another.', 'There are '.AtMost::MOST_IN_RECORD.' profile fields in use, the most there are.');
             }
             $record = new ProfileField([
                 'key' => $field->key,

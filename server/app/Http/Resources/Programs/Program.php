@@ -10,6 +10,7 @@ use App\Enums\Programs\ProgramInclude;
 use App\Enums\Programs\RosterScope;
 use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionRegistration;
+use App\Http\Requests\Programs\ProgramFields;
 use App\Http\Resources\Calendar\SessionNamed;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\InstructorPay\PayArrangement;
@@ -21,6 +22,12 @@ use App\Http\Resources\Sessions\EffectiveTerms;
 use App\Http\Resources\Sessions\PricingLevel;
 use App\Http\Resources\Sessions\SessionAccess;
 use App\Models\Programs\Program as ProgramRecord;
+use App\Services\Documents\AttachedDocuments;
+use App\Services\Items\ListedItems;
+use App\Services\Programs\ProgramCertifications;
+use App\Services\Programs\ProgramEditableFields;
+use App\Services\SessionReviews\SessionReviewPictures;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
@@ -135,20 +142,20 @@ final readonly class Program implements ShownForRecord
         public ProgramType $type,
         public bool $agreementsAsked,
         public SessionRegistration $registration,
-        public array $categories,
+        #[AtMost(ProgramFields::MOST_CATEGORIES)] public array $categories,
         public WhoCanCome $whoCanCome,
         public string $description,
         public string $descriptionText,
         public array $pricingLevels,
-        #[MayBeLeftOut] #[References('certification')] public ?array $grantedCertifications,
-        #[MayBeLeftOut] #[References('certification')] public ?array $refreshedCertifications,
-        #[MayBeLeftOut] #[References('certification')] public ?array $requiredCertifications,
+        #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_GRANTED)] public ?array $grantedCertifications,
+        #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_GRANTED)] public ?array $refreshedCertifications,
+        #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_REQUIRED)] public ?array $requiredCertifications,
         #[MayBeLeftOut] #[Derived] public ?bool $needsMoreInstructors,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
-        public array $documents,
-        public array $itemIds,
-        public array $sessionReviewPictures,
+        #[AtMost(AttachedDocuments::MOST)] public array $documents,
+        #[AtMost(ListedItems::MOST)] public array $itemIds,
+        #[AtMost(SessionReviewPictures::MOST_ON_PROGRAM)] public array $sessionReviewPictures,
         #[Derived] public EffectiveTerms $effectiveTerms,
         #[MayBeLeftOut] public ?int $lengthSeconds = null,
         #[MayBeLeftOut] public ?int $seats = null,
@@ -156,7 +163,7 @@ final readonly class Program implements ShownForRecord
         #[MayBeLeftOut] public ?string $rosterType = null,
         #[MayBeLeftOut] public ?bool $rosterTypeDeclared = null,
         #[MayBeLeftOut] public ?RosterScope $rosterScope = null,
-        #[MayBeLeftOut] public ?array $instructorEditableFields = null,
+        #[MayBeLeftOut] #[AtMost(ProgramEditableFields::MOST)] public ?array $instructorEditableFields = null,
         #[ShownWith(Permission::EventsProgramView, Permission::EventsProgramEdit)] #[MayBeLeftOut] #[References('certification')] public ?Reference $instructorCertification = null,
         #[ShownWith(Permission::EventsProgramInstructorView)] #[MayBeLeftOut] #[Derived] public ?int $instructorCount = null,
         #[MayBeLeftOut] #[Derived] public ?SessionSummary $lastSession = null,
@@ -170,7 +177,7 @@ final readonly class Program implements ShownForRecord
         #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit)] public array $taxClasses = [],
         #[MayBeLeftOut] public ?int $pricingLevelChangeSecondsBefore = null,
         #[MayBeLeftOut] public ?bool $pricingLevelChangeAllowed = null,
-        #[ShownWith(Permission::EventsProgramEdit)] #[MayBeLeftOut] public ?array $links = null,
+        #[ShownWith(Permission::EventsProgramEdit)] #[MayBeLeftOut] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $links = null,
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         #[MayBeLeftOut] public ?bool $reviewsAsked = null,
         #[MayBeLeftOut] #[Derived] public ?bool $effectiveReviewsAsked = null,

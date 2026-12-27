@@ -8,6 +8,7 @@ use App\Enums\Broadcasts\BroadcastChannel;
 use App\Http\Requests\MailingLists\MailingListFields;
 use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Broadcasts\BroadcastWriting;
+use App\Support\Contract\AtMost;
 use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -46,7 +47,7 @@ trait BroadcastFields
             'shortVersion.body' => ['required_with:shortVersion', 'string', 'min:1', 'max:'.BroadcastWriting::SHORT_MAX, MailingListFields::TEXT_PATTERN],
             'lists' => ['sometimes', 'list', 'max:'.MailingListFields::MOST_LISTS],
             'lists.*' => ['string', 'distinct', MailingListFields::ID_PATTERN],
-            'destinations' => ['sometimes', 'list'],
+            'destinations' => ['sometimes', 'list', 'max:'.AtMost::MOST_IN_RECORD],
             'destinations.*' => ['array'],
             'destinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
             'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],

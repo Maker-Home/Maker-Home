@@ -11,6 +11,7 @@ use App\Models\Sessions\SessionLink;
 use App\Services\Programs\ProgramInstructors;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
+use App\Support\Contract\AtMost;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Documents\LinkDocumentsTest;
@@ -58,6 +59,16 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
 
         $this->assertSame($hooks, DB::table('hook_outbox')->count(), 'Nothing is announced.');
         $this->assertSame($documents, [DB::table('documents')->count(), DB::table('program_documents')->count()], 'No document and no program\'s list of documents is written.');
+    }
+
+    public function test_more_links_than_the_most_in_a_record_are_refused(): void
+    {
+        [$session, $teacher] = $this->taughtClass();
+        [, $as] = $this->signedIn(person: $teacher);
+        $many = array_map(static fn (int $at): array => ['title' => 'Page '.$at, 'description' => '', 'url' => 'https://wiki.example.com/page-'.$at], range(1, AtMost::MOST_IN_RECORD + 1));
+
+        $this->setLinks($session, $many, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertSame([], $this->titles($session));
     }
 
     public function test_an_address_that_is_no_web_address_is_refused(): void

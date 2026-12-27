@@ -16,6 +16,7 @@ use App\Services\Announcements\PinSync;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Announcements\PinRun;
+use App\Support\Contract\AtMost;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
@@ -291,7 +292,7 @@ final class PinsTest extends AnnouncementsTestCase
         $this->assertSame(str_repeat('x', 248), $this->outbox->descriptions[$destination], 'No room: nothing is written.');
     }
 
-    public function test_a_post_is_refused_a_place_kept_nowhere_and_a_place_twice(): void
+    public function test_a_post_is_refused_a_place_kept_nowhere_a_place_twice_and_more_places_than_a_record_holds(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $plugin = $this->keeper();
@@ -303,6 +304,8 @@ final class PinsTest extends AnnouncementsTestCase
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['pinnedDestinations.0.destination' => 'The plugin does not list this destination as one it keeps an announcement in.']);
         $this->announce($as, ['pinnedDestinations' => [$this->persistentAt($plugin, $destination), $this->persistentAt($plugin, $destination)]])->assertStatus(400)
             ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['pinnedDestinations.1.destination' => 'This destination is chosen twice. Choose each destination once.']);
+        $many = array_map(fn (int $at): array => $this->persistentAt($plugin, 'C0PLACE'.$at), range(1, AtMost::MOST_IN_RECORD + 1));
+        $this->announce($as, ['pinnedDestinations' => $many])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pinnedDestinations']]]);
 
         $this->assertSame($before, (new Announcement)->newQuery()->count());
     }

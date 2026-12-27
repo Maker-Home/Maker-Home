@@ -20,6 +20,7 @@ use App\Models\Tools\ToolCertification;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleService;
+use App\Services\Programs\ProgramCertifications;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationChange;
@@ -72,6 +73,22 @@ final readonly class Certifications
         private RoleRequirements $neededBy,
         private CertificationRequirements $requirements,
     ) {}
+
+    /**
+     * Define a certification for a caller, in one transaction with the check that its programs have room for it.
+     * The caller has its actor set.
+     *
+     * @param  CertificationDetails  $details  What it is.
+     * @return Certification|Refusal What {@see checkRoomOnPrograms()} refuses, and nothing is made.
+     */
+    public function createChecked(CertificationDetails $details): Certification|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($details): Certification|Refusal {
+            $room = $this->checkRoomOnPrograms($details->program, $details->refresherProgram);
+
+            return $room instanceof Refusal ? $room : $this->create($details);
+        });
+    }
 
     /**
      * Define a certification. The caller has its actor set.
@@ -127,7 +144,7 @@ final readonly class Certifications
      *                               `certificationInUse` naming `programId` or `refresherProgramId` for any
      *                               program, while a program names it for its teachers (CERT-11), or
      *                               `unknownReference` naming `documentIds` for a document retired since it was
-     *                               checked. The documents it carries, where sent, replace its whole (CNT-7), and so do
+     *                               checked, or what {@see checkRoomOnPrograms()} refuses. The documents it carries, where sent, replace its whole (CNT-7), and so do
      *                               its requirements (CERT-15).
      */
     public function change(Certification $certification, CertificationChange $change, ?ActedBy $by = null): Certification|Refusal
@@ -169,6 +186,10 @@ final readonly class Certifications
                 if ($teachers !== null && $named !== null) {
                     return self::forTeachers($field);
                 }
+            }
+            $room = $this->checkRoomOnPrograms($change->changesProgram ? $change->program : null, $change->changesRefresherProgram ? $change->refresherProgram : null, $locked->id);
+            if ($room instanceof Refusal) {
+                return $room;
             }
             if ($change->changesProgram) {
                 $locked->program_id = $change->program?->id;
@@ -500,6 +521,37 @@ final readonly class Certifications
             $field === null ? 'A program names the certification for its teachers.' : "{$field} names a program while a program names the certification for its teachers.",
             $field === null ? [] : [$field => 'Its instructors hold it. Choose another certification for this program.'],
         );
+    }
+
+    /**
+     * Whether a program may grant, and another refresh, one more certification: each grants and refreshes
+     * {@see ProgramCertifications::MOST_GRANTED} at most that are not deleted, as the program's own form holds it.
+     * Each program named is taken for update first, so two certifications named for its last place at once are
+     * counted one after the other. Asked inside the transaction that then names the programs.
+     *
+     * @param  ?Program  $program  The program that is to grant it; null for none named.
+     * @param  ?Program  $refresher  The program that is to refresh it; null for none named.
+     * @param  ?int  $certificationKey  The certification's own row key, which is not counted; null for one being made.
+     * @return true|Refusal A refusal with code `invalidArgument` naming `programId` or `refresherProgramId` for a
+     *                      program that grants or refreshes the most already.
+     */
+    public function checkRoomOnPrograms(?Program $program, ?Program $refresher, ?int $certificationKey = null): true|Refusal
+    {
+        foreach ([['programId', 'program_id', $program, 'grants'], ['refresherProgramId', 'refresher_program_id', $refresher, 'refreshes']] as [$field, $column, $named, $verb]) {
+            if ($named === null) {
+                continue;
+            }
+            Program::query()->whereKey($named->id)->lockForUpdate()->first();
+            $linked = Certification::query()->where($column, $named->id)->whereNull('retired_at')->when($certificationKey !== null, static fn (Builder $others): Builder => $others->whereKeyNot($certificationKey))->count();
+            if ($linked >= ProgramCertifications::MOST_GRANTED) {
+                return StandardRefusals::invalidArgument(
+                    [$field => "That program {$verb} ".ProgramCertifications::MOST_GRANTED.' certifications already, the most it can. Take one off the program first.'],
+                    "{$field} names a program that {$verb} ".ProgramCertifications::MOST_GRANTED.' certifications already.',
+                );
+            }
+        }
+
+        return true;
     }
 
     /**

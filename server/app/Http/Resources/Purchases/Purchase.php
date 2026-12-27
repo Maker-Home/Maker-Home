@@ -9,10 +9,13 @@ use App\Enums\Purchases\PurchaseState;
 use App\Enums\Purchases\PurchaseType;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\PricingQuote;
+use App\Services\Purchases\Purchases;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
+use App\Support\Purchases\NewPurchase;
 use App\Support\Purchases\PurchaseView;
 
 /**
@@ -58,9 +61,9 @@ final readonly class Purchase
         public bool $discountCodeApplied,
         public bool $savesMethod,
         public PaymentPluginUse $checkoutUse,
-        #[Derived] public array $agreements,
+        #[Derived] #[AtMost(Purchases::MOST_AGREEMENTS)] public array $agreements,
         public ?PublicId $checkoutId,
-        public array $made,
+        #[AtMost(1, NewPurchase::MOST_SEATS)] public array $made,
         public ?string $unfulfilledReason,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $completedAt,

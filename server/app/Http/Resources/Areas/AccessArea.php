@@ -9,13 +9,20 @@ use App\Http\Resources\Hardware\Hardware;
 use App\Http\Resources\Hours\HoursPeriod;
 use App\Http\Resources\People\PostalAddress;
 use App\Http\Resources\Reference;
+use App\Models\Areas\Area;
+use App\Services\Access\PlaceRequirements;
+use App\Services\Places\PlaceResources;
+use App\Services\Requirements\Requirements;
 use App\Support\Areas\AreaChain;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
+use App\Support\Hours\WeeklyHours;
 use App\Support\PublicId;
+use App\Support\Sessions\AgeLineSettings;
 
 /**
  * An area, as the API gives it (ACC-29, ACC-12): a place that access is
@@ -57,20 +64,20 @@ final readonly class AccessArea
         #[Derived] public ?\DateTimeInterface $outOfServiceSince,
         #[Derived] #[References('area')] public ?Reference $outOfServiceInheritedFrom,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
-        #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
+        #[ReadAlone] #[MayBeLeftOut] #[AtMost(PlaceResources::MOST_HARDWARE)] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         /** @var list<PlaceRequirement>|null The certifications attached to it, by name, each saying whether it marks it as required, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. A person who holds one attached to it, or to anything inside it, may come in, and nobody without each required one. Given by the read alone. */
-        #[ReadAlone] public ?array $certifications = null,
+        #[ReadAlone] #[AtMost(PlaceRequirements::MOST * Area::MOST_LEVELS)] public ?array $certifications = null,
         /** @var list<AreaRequirement> What a person must have to be in it or to use anything inside it: its own, in order, then what each area above lists, the nearest first, each agreement and the ID check once. `from` names the area above it comes from. Given by the read and on each row of the list. */
-        public array $requirements = [],
+        #[AtMost(Requirements::MOST * Area::MOST_LEVELS)] public array $requirements = [],
         /** @var list<PlaceAgeLine>|null The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it, this one included. Given by the read alone. */
-        #[ReadAlone] public ?array $ageLines = null,
+        #[ReadAlone] #[AtMost(AgeLineSettings::MOST)] public ?array $ageLines = null,
         /** @var list<HoursPeriod>|null Its own weekly hours, Monday first, then by the time each period opens; empty for every hour. Times are wall-clock in the organization's time zone, `24:00` is the end of the day, and a period past midnight is two. An area's hours hold for everything inside it, every area and tool there, beside the hours of the plan a person comes in on; a session's registration and a session pass keep to their session's window and never to an area's hours. Given by the read alone. */
-        #[ReadAlone] public ?array $hours = null,
+        #[ReadAlone] #[AtMost(WeeklyHours::MOST)] public ?array $hours = null,
         /** @var list<AreaHoursAbove>|null Each area above it that has hours of its own, the nearest first, with those hours, which hold for this area too. Empty where none above has hours. Given by the read alone. */
-        #[ReadAlone] #[Derived] public ?array $hoursAbove = null,
+        #[ReadAlone] #[Derived] #[AtMost(Area::MOST_LEVELS)] public ?array $hoursAbove = null,
     ) {}
 
     /**

@@ -7,7 +7,11 @@ namespace Tests\Feature\People;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
+use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
+use App\Support\Contract\AtMost;
+use App\Support\People\NewProfileField;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
@@ -18,6 +22,26 @@ use Tests\ApiTestCase;
  */
 final class PersonProfileFieldsTest extends PersonProfileTestCase
 {
+    public function test_a_field_past_the_most_in_use_is_refused(): void
+    {
+        $made = [];
+        try {
+            for ($inUse = (new ProfileField)->newQuery()->whereNull('retired_at')->count(); $inUse < AtMost::MOST_IN_RECORD; $inUse++) {
+                $made[] = $this->field();
+            }
+
+            $refused = $this->fields->create(new NewProfileField('field'.bin2hex(random_bytes(5)), 'One more', ProfileFieldVisibility::Profile, false));
+
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame('You can have at most 100 profile fields in use. Retire one before you add another.', $refused->message);
+        } finally {
+            // The fields in use are shared by every test of the run, so those made here are retired again.
+            foreach ($made as $field) {
+                $this->fields->retire($field);
+            }
+        }
+    }
+
     public function test_a_person_sets_and_reads_their_own_values_audited_and_cleared_with_null(): void
     {
         [$person, $as] = $this->signedIn();

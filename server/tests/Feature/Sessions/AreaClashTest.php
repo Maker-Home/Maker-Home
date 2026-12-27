@@ -8,6 +8,7 @@ use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\Sessions\SessionRegistration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionRepository;
+use App\Support\Contract\AtMost;
 use App\Support\Refusal;
 use App\Support\Sessions\BookedAreaInput;
 use App\Support\Sessions\SessionInput;
@@ -50,6 +51,18 @@ final class AreaClashTest extends SessionsTestCase
         $refused->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['areas']]]);
         $this->assertStringContainsString('First held', (string) $refused->json('error.message'));
         $this->assertStringContainsString($this->at(3)->format('Y-m-d H:i'), (string) $refused->json('error.message'));
+        $this->assertSame(0, DB::table('sessions')->where('program_id', $program->key)->count());
+    }
+
+    public function test_more_areas_than_the_most_in_a_record_are_refused_and_nothing_is_saved(): void
+    {
+        [, $as] = $this->admin();
+        $area = $this->ground->area();
+        $program = $this->eventProgram('Many areas '.$this->unknownId()->value, [$this->ground->category()->id]);
+        $areas = array_fill(0, AtMost::MOST_IN_RECORD + 1, ['areaId' => $area->id]);
+
+        $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(4, 19)), 'endsAt' => self::iso($this->at(4, 22)), 'areas' => $areas], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['areas']]]);
         $this->assertSame(0, DB::table('sessions')->where('program_id', $program->key)->count());
     }
 

@@ -7,9 +7,12 @@ namespace App\Http\Resources\System;
 use App\Enums\Notifications\AdminMessageSentAs;
 use App\Enums\Sessions\WaitlistMode;
 use App\Enums\System\OrganizationDetail;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Sessions\AgeLineSettings;
+use App\Support\System\SystemSettings;
 
 /**
  * What the organization calls itself, how it counts time and money, which of those nobody has set, the
@@ -62,9 +65,9 @@ final readonly class Organization
         public ?string $reasonsToJoin,
         public ?string $aboutTeaching,
         public ?string $aboutMembership,
-        public array $postalAddress,
-        public array $notSet,
-        public array $ageBands,
+        #[AtMost(SystemSettings::POSTAL_ADDRESS_MOST_LINES)] public array $postalAddress,
+        #[AtMost(OrganizationDetail::class)] public array $notSet,
+        #[AtMost(AgeLineSettings::MOST)] public array $ageBands,
         public WaitlistMode $waitlistMode,
         public string $calendarFeedUrl,
         public bool $readsAccessCards,

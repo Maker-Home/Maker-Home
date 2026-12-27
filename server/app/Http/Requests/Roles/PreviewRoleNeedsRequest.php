@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Roles;
 
 use App\Http\Requests\ApiRequest;
+use App\Models\Permissions\Role;
 use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -26,7 +27,7 @@ final class PreviewRoleNeedsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'needsCertifications' => ['present', 'list', 'max:50'],
+            'needsCertifications' => ['present', 'list', 'max:'.Role::MOST_NEEDED_CERTIFICATIONS],
             'needsCertifications.*' => ['string', 'distinct', 'regex:'.InputIdNames::ID_PATTERN],
         ];
     }

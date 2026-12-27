@@ -9,6 +9,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Permissions\RoleGrant;
+use App\Support\Contract\AtMost;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
@@ -57,6 +58,11 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
     #[\Override]
     public function checkMerge(PersonMerge $merge): ?Refusal
     {
+        // A role held by both under one limit folds into one holding, so the kept person's count is of the distinct ones.
+        $held = array_unique(array_map(self::foldKey(...), $this->grants->inDate()->whereIn('person_id', [$merge->from->id, $merge->to->id])->get()->all()));
+        if (count($held) > AtMost::MOST_IN_RECORD) {
+            return new Refusal(RefusalCode::InvalidArgument, 'The two records hold more than '.AtMost::MOST_IN_RECORD.' roles between them. End some on one of them, then merge.', 'The person kept would hold more than '.AtMost::MOST_IN_RECORD.' roles, the most a person holds.');
+        }
         if ($merge->by === null) {
             return null;
         }

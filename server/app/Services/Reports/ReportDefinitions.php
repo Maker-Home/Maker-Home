@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\SortedReport;
 use App\Enums\Reports\ReportPeriodType;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportParameter;
@@ -16,7 +17,8 @@ use Closure;
  * boot.
  *
  * It holds only what was added. A definition is checked as it is first read: a key no other report has,
- * columns and parameters each with a key of their own, a report with a column of a person's field, a
+ * columns and parameters each with a key of their own, at most {@see ReportDefinition::MOST_PARTS} columns, numbers,
+ * parameters and orders, each counted apart, a report with a column of a person's field, a
  * parameter that filters on one or a past day that tells one marked as holding personal data, and periods
  * compared only by a report of a period. That its rows name nobody is held when it is run. One that fails is
  * a mistake in its part's code, and reading the catalogue throws.
@@ -107,6 +109,10 @@ final class ReportDefinitions
         }
         if ($definition->numbers() === []) {
             throw new \LogicException("The report {$key} defines nothing it shows (REP-1).");
+        }
+        $sorts = $definition instanceof SortedReport ? $definition->sorts() : [];
+        if (max(count($definition->columns()), count($definition->numbers()), count($definition->parameters()), count($sorts)) > ReportDefinition::MOST_PARTS) {
+            throw new \LogicException("The report {$key} has more than ".ReportDefinition::MOST_PARTS.' columns, numbers, parameters or orders.');
         }
     }
 }

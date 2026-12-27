@@ -12,7 +12,7 @@ final readonly class SetProgramLinksRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<SetProgramLinksRequestLinks>  $links  Every link the program lists from now, in order, with no limit on their count: none for none. Each replaces what was at its place, and those past the list are removed.
+     * @param  list<SetProgramLinksRequestLinks>  $links  Every link the program lists from now, in order, a hundred at most: none for none. Each replaces what was at its place, and those past the list are removed.
      */
     public function __construct(
         public array $links,

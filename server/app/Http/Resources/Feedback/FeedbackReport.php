@@ -7,9 +7,11 @@ namespace App\Http\Resources\Feedback;
 use App\Enums\Feedback\FeedbackState;
 use App\Enums\Feedback\FeedbackType;
 use App\Http\Resources\Reference;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
+use App\Support\Feedback\SentReport;
 use App\Support\PublicId;
 
 /**
@@ -62,9 +64,9 @@ final readonly class FeedbackReport
         public \DateTimeInterface $sentAt,
         public ?string $pageRelease,
         public ?FeedbackClient $client,
-        public array $errors,
-        public array $requests,
-        public array $pages,
+        #[AtMost(SentReport::ERRORS_MAX)] public array $errors,
+        #[AtMost(SentReport::REQUESTS_MAX)] public array $requests,
+        #[AtMost(SentReport::PAGES_MAX)] public array $pages,
         public ?FeedbackFile $screenshot,
         public ?FeedbackFile $video,
         public ?\DateTimeInterface $closedAt,

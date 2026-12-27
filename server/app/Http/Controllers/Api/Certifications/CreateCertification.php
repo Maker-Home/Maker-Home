@@ -46,6 +46,7 @@ final readonly class CreateCertification
      * @return Certification|Refusal A refusal with code `unknownReference` for an area, a program or an
      *                               agreement it is to require not found, or `permissionMissing` for no area,
      *                               from a caller who may define certifications only in some areas; what
+     *                               {@see Certifications::createChecked()} refuses of its programs; what
      *                               {@see AttachedDocuments::checked()} or {@see AttachedDocuments::setOnCertification()}
      *                               refuses of the documents it is to carry, which the operation's transaction takes back
      *                               with the certification.
@@ -69,7 +70,7 @@ final readonly class CreateCertification
             return $requirements;
         }
 
-        $made = $this->certifications->create(new CertificationDetails(
+        $made = $this->certifications->createChecked(new CertificationDetails(
             $request->name(),
             $request->description(),
             $area,
@@ -81,6 +82,9 @@ final readonly class CreateCertification
             $refresher,
             $requirements,
         ));
+        if ($made instanceof Refusal) {
+            return $made;
+        }
         // The documents are judged as a change judges them, against the certification just made, which carries none.
         $ids = $request->documentIds();
         $documents = $ids === null ? null : $this->documents->checked(Caller::of($request), $ids, $made);

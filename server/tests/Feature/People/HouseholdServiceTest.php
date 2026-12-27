@@ -7,6 +7,7 @@ namespace Tests\Feature\People;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Requests\Memberships\PlanFields;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
@@ -37,6 +38,21 @@ final class HouseholdServiceTest extends PeopleTestCase
         $this->assertSame($household->id, $this->households->findForPerson($minor)?->id);
         $this->assertSame($household->id, $this->households->find($household->public_id)?->id);
         $this->assertNull($this->households->find('nope'));
+    }
+
+    public function test_a_person_past_the_most_a_plan_covers_is_not_added(): void
+    {
+        $household = $this->households->create($this->fixture->person());
+        $this->assertInstanceOf(Household::class, $household);
+        for ($made = 1; $made < PlanFields::MOST_PEOPLE_COVERED; $made++) {
+            $this->assertTrue($this->households->add($household, $this->fixture->person()));
+        }
+
+        $refused = $this->households->add($household, $this->fixture->person());
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('A household can have at most 50 people. Take someone out before you add another.', $refused->message);
+        $this->assertCount(PlanFields::MOST_PEOPLE_COVERED, $this->households->getPeople($household));
     }
 
     public function test_a_person_is_in_one_household_only(): void

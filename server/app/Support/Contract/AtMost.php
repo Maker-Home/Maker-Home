@@ -16,6 +16,12 @@ namespace App\Support\Contract;
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
 final readonly class AtMost
 {
+    /**
+     * The bound of any list kept in a record where no rule of the product gives a smaller one, which the write
+     * that adds to the list enforces (AIP-144).
+     */
+    public const int MOST_IN_RECORD = 100;
+
     /** @var list<int|array<array-key, mixed>|string> The parts added up: a number, a list, or an enum by its class. */
     public array $parts;
 

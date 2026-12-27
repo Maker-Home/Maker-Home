@@ -24,6 +24,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
+use App\Support\Contract\AtMost;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
@@ -272,7 +273,8 @@ final readonly class SecondFactorService implements SecondFactorStates
      *                                  reauthentication given then; null where no reauthentication was asked, from a fixture.
      * @return FactorSetUp|Refusal A refusal with code `invalidArgument` naming `name` for an empty or too long
      *                             name, `secret` for one this server would not have made, or `code` for
-     *                             a wrong code or one used already; `overLimit`, with the time left,
+     *                             a wrong code or one used already, or with no field where the person has
+     *                             {@see AtMost::MOST_IN_RECORD} already; `overLimit`, with the time left,
      *                             while a wait runs after too many wrong answers; `reauthenticationNeeded` for a
      *                             set-up begun with no second factor, on the password alone, when the
      *                             person has one now, read under their lock (SEC-59).
@@ -302,6 +304,9 @@ final readonly class SecondFactorService implements SecondFactorStates
             $this->lock($person->id);
             if ($hadSecondFactor === false && $this->isSetUp($person)) {
                 return self::reauthenticationNoLongerCounts();
+            }
+            if (Authenticator::query()->where('person_id', $person->id)->count() >= AtMost::MOST_IN_RECORD) {
+                return new Refusal(RefusalCode::InvalidArgument, 'You can\'t set up more than '.AtMost::MOST_IN_RECORD.' authenticator apps. Remove one before you add another.', 'The person has '.AtMost::MOST_IN_RECORD.' authenticator apps set up, the most a person has.');
             }
             $authenticator = new Authenticator([
                 'person_id' => $person->id,
@@ -339,7 +344,8 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @return FactorSetUp|Refusal A refusal with code `invalidArgument` naming `name` for an empty or too long
      *                             name, or `passkey` for options this server did not give, used already or
      *                             past their time or begun for another person, an answer that does
-     *                             not verify, or a credential registered already; `reauthenticationNeeded` for
+     *                             not verify, or a credential registered already, or with no field where the
+     *                             person has {@see AtMost::MOST_IN_RECORD} already; `reauthenticationNeeded` for
      *                             a registration begun with no second factor, on the password alone, when
      *                             the person has one now, read under their lock (SEC-59).
      *
@@ -361,6 +367,9 @@ final readonly class SecondFactorService implements SecondFactorStates
                 $this->lock($person->id);
                 if ($hadSecondFactor === false && $this->isSetUp($person)) {
                     return self::reauthenticationNoLongerCounts();
+                }
+                if (Passkey::query()->where('person_id', $person->id)->count() >= AtMost::MOST_IN_RECORD) {
+                    return new Refusal(RefusalCode::InvalidArgument, 'You can\'t register more than '.AtMost::MOST_IN_RECORD.' passkeys and security keys. Remove one before you add another.', 'The person has '.AtMost::MOST_IN_RECORD.' passkeys and security keys, the most a person has.');
                 }
                 $passkey = $this->storePasskey->store($this->ownerOf($person), $name, $credential, $options, self::discoverableOf($answer));
                 if (! $passkey instanceof Passkey) {

@@ -6,6 +6,7 @@ namespace App\Http\Resources\SignIn;
 
 use App\Enums\Contract\StringFormat;
 use App\Models\SignIn\Client as ClientRecord;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
@@ -26,7 +27,7 @@ final readonly class Client
     public function __construct(
         public PublicId $id,
         public string $name,
-        #[Format(StringFormat::Uri)] public array $redirectUris,
+        #[Format(StringFormat::Uri)] #[AtMost(ClientRecord::MOST_REDIRECT_URIS)] public array $redirectUris,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}

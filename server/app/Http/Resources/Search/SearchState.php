@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Search;
 
+use App\Enums\Catalogue\SearchGroup;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Search\SearchGroupCount;
@@ -26,7 +28,7 @@ final readonly class SearchState
         public bool $setUp,
         #[Derived] public bool $working,
         #[Derived] public bool $rebuilding,
-        #[Derived] public array $groups,
+        #[Derived] #[AtMost(SearchGroup::class)] public array $groups,
     ) {}
 
     /**

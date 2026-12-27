@@ -11,6 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Guardianship;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
+use App\Support\Contract\AtMost;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
@@ -96,6 +97,12 @@ final readonly class GuardianshipService implements GuardianshipRepository
                 return new Refusal(RefusalCode::NotUnder18, 'A guardian is recorded only for a person under 18.', 'The person is not under 18 by their date of birth or the age saved on them.');
             }
             if ($this->tie($guardian, $person) === null) {
+                if (Guardianship::query()->where('person_id', $person->id)->count() >= AtMost::MOST_IN_RECORD) {
+                    return new Refusal(RefusalCode::InvalidArgument, 'A person can have at most '.AtMost::MOST_IN_RECORD.' guardians. Remove one before you add another.', 'The person has '.AtMost::MOST_IN_RECORD.' guardians on record, the most a person has.');
+                }
+                if (Guardianship::query()->where('guardian_person_id', $guardian->id)->count() >= AtMost::MOST_IN_RECORD) {
+                    return new Refusal(RefusalCode::InvalidArgument, 'A guardian can have at most '.AtMost::MOST_IN_RECORD.' children on record. Remove one before you add another.', 'The guardian has '.AtMost::MOST_IN_RECORD.' children on record, the most a guardian has.');
+                }
                 (new Guardianship(['guardian_person_id' => $guardian->id, 'person_id' => $person->id]))->save();
             }
 

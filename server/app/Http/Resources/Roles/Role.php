@@ -7,6 +7,7 @@ namespace App\Http\Resources\Roles;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\Permissions\Role as RoleRecord;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\PublicId;
 
@@ -28,8 +29,8 @@ final readonly class Role
     public function __construct(
         public PublicId $id,
         public string $name,
-        public array $permissions,
-        public array $needsCertifications,
+        #[AtMost(Permission::class)] public array $permissions,
+        #[AtMost(RoleRecord::MOST_NEEDED_CERTIFICATIONS)] public array $needsCertifications,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}

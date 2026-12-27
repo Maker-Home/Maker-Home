@@ -6,6 +6,7 @@ namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PermissionListFields;
+use App\Models\Permissions\Role;
 use App\Support\Api\InputIdNames;
 use App\Support\Permissions\PermissionSetRules;
 use Illuminate\Validation\Validator;
@@ -62,7 +63,7 @@ trait ReadsRole
     private static function needsRules(string $presence): array
     {
         return [
-            'needsCertifications' => [$presence, 'list', 'max:50'],
+            'needsCertifications' => [$presence, 'list', 'max:'.Role::MOST_NEEDED_CERTIFICATIONS],
             'needsCertifications.*' => ['string', 'distinct', 'regex:'.InputIdNames::ID_PATTERN],
         ];
     }

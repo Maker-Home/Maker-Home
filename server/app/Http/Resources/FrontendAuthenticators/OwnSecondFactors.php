@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\PublicId;
@@ -29,8 +30,8 @@ final readonly class OwnSecondFactors implements PersonRecordResource
      * @param  PublicId  $personId  The person whose factors these are; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $authenticators,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $passkeys,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[AtMost(AtMost::MOST_IN_RECORD)] public array $authenticators,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[AtMost(AtMost::MOST_IN_RECORD)] public array $passkeys,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public int $unusedRecoveryCodes,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $setUpDue,
         private PublicId $personId,

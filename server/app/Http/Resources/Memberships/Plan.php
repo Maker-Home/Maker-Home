@@ -10,7 +10,9 @@ use App\Http\Resources\Reference;
 use App\Models\Areas\Area;
 use App\Models\Memberships\Plan as PlanRecord;
 use App\Models\Programs\Program;
+use App\Services\Memberships\PlanAccessLimits;
 use App\Services\Memberships\PlanResources;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\Hours\WeeklyHours;
@@ -52,8 +54,8 @@ final readonly class Plan
         public ?string $description,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
-        #[References('area')] public array $areas,
-        public array $hours,
+        #[References('area')] #[AtMost(PlanAccessLimits::MOST_AREAS)] public array $areas,
+        #[AtMost(WeeklyHours::MOST)] public array $hours,
         #[References('program')] public ?Reference $firstTermStartsAfterProgram,
     ) {}
 

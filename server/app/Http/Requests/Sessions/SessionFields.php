@@ -8,6 +8,7 @@ use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\Sessions\WaitlistMode;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\InputIdNames;
+use App\Support\Contract\AtMost;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\SessionListings\ListingChoice;
@@ -122,7 +123,7 @@ final class SessionFields
     }
 
     /**
-     * The rules of the areas a session books (EVT-25): each area's id, and the part of the session it is held
+     * The rules of the areas a session books (EVT-25), {@see AtMost::MOST_IN_RECORD} at most: each area's id, and the part of the session it is held
      * for, its start and its end, both or neither.
      *
      * @param  string  $field  The field of the list, such as `areas`.
@@ -131,7 +132,7 @@ final class SessionFields
     public static function areaRules(string $field): array
     {
         return [
-            $field => ['sometimes', 'list'],
+            $field => ['sometimes', 'list', 'max:'.AtMost::MOST_IN_RECORD],
             "{$field}.*" => ['array'],
             "{$field}.*.areaId" => ['required', 'string', self::ID_PATTERN],
             "{$field}.*.startsAt" => ['sometimes', 'string', self::MOMENT_FORMATS],

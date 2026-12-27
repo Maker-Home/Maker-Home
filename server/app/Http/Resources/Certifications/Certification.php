@@ -14,6 +14,9 @@ use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\Requirement;
 use App\Models\Certifications\Certification as CertificationRecord;
+use App\Services\Documents\AttachedDocuments;
+use App\Services\Requirements\Requirements;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
@@ -68,17 +71,17 @@ final readonly class Certification
         public int $renewalOpensDays,
         public int $renewableDaysAfterExpiry,
         /** @var list<RenewalMethod> The ways it may be renewed; empty where it is earned again from the start each time. */
-        public array $renewalMethods,
+        #[AtMost(RenewalMethod::class)] public array $renewalMethods,
         #[References('program')] public ?Reference $program,
         #[References('program')] public ?Reference $refresherProgram,
         /** @var list<Permission> The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them. */
-        public array $permissions,
+        #[AtMost(Permission::class)] public array $permissions,
         public ?GrantedWithin $permissionsWithin,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
-        public array $documents,
-        public array $requirements,
+        #[AtMost(AttachedDocuments::MOST)] public array $documents,
+        #[AtMost(Requirements::MOST)] public array $requirements,
         /** @var CertificationRequiredBy The tools, the areas and the programs that require it, those the caller may see. Given by the read alone. */
         #[ReadAlone] #[Derived] public ?CertificationRequiredBy $requiredBy = null,
         /** @var ?list<Reference> The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer. */

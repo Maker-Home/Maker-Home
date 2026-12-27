@@ -9,6 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Documents\DocumentInclude;
 use App\Http\Resources\Reference;
+use App\Services\Documents\AttachedDocuments;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
@@ -90,7 +92,7 @@ final readonly class Document
         /** @var ?DocumentVersionPdf The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone. */
         #[ReadAlone] public ?DocumentVersionPdf $pdf = null,
         /** @var list<DocumentFile> Its files, in the order they were first put. Given by the read alone. */
-        #[ReadAlone] public ?array $files = null,
+        #[ReadAlone] #[AtMost(AttachedDocuments::MOST)] public ?array $files = null,
         /** @var list<Reference> The programs it goes with, by name: a handout of a session goes with its program. Given by the read alone. */
         #[ReadAlone] #[References('program')] public ?array $programs = null,
         /** @var list<Reference> The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone. */

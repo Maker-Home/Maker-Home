@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Http\Requests\Categories\CategoryName;
+use App\Http\Requests\Programs\ProgramFields;
 use App\Models\Categories\Category;
 use App\Services\Categories\Categories;
-use App\Services\Sessions\SessionRepository;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 
 /**
  * The categories a source event's tags bring (MIG-2, MIG-6), for an event of type Event and for a
  * program the import makes from a session alike: each tag is matched, trimmed and without regard to case, to
  * a category in use of that name, and one is made where none in use or retired has it; a tag whose only
- * category of that name is retired brings none. The first {@see SessionRepository::MOST_CATEGORIES} are taken in
+ * category of that name is retired brings none. The first {@see ProgramFields::MOST_CATEGORIES} are taken in
  * the source's order. A category is made in the caller's open transaction, so a refusal of what it was made
  * for undoes it.
  */
@@ -56,9 +56,9 @@ final readonly class ImportedCategories
             $found[$category->id] ??= $category;
         }
         $found = array_values($found);
-        if (count($found) > SessionRepository::MOST_CATEGORIES) {
-            $notes[] = 'It has more than '.SessionRepository::MOST_CATEGORIES.' tags, so only the first '.SessionRepository::MOST_CATEGORIES.' are its categories here.';
-            $found = array_slice($found, 0, SessionRepository::MOST_CATEGORIES);
+        if (count($found) > ProgramFields::MOST_CATEGORIES) {
+            $notes[] = 'It has more than '.ProgramFields::MOST_CATEGORIES.' tags, so only the first '.ProgramFields::MOST_CATEGORIES.' are its categories here.';
+            $found = array_slice($found, 0, ProgramFields::MOST_CATEGORIES);
         }
 
         return [$found, $notes];

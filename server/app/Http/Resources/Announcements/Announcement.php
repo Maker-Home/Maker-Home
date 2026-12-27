@@ -8,6 +8,7 @@ use App\Enums\Announcements\AnnouncementState;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Reference;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
@@ -54,6 +55,6 @@ final readonly class Announcement
         #[ShownWith(Permission::MessagesBroadcastView)] public ?PublicId $broadcastId,
         #[ShownWith(Permission::MessagesBroadcastView)] public ?\DateTimeInterface $retiredAt,
         /** @var list<AnnouncementPin> The pinned destinations it is kept in from its start to its end, each with where it stands there. */
-        #[ShownWith(Permission::MessagesBroadcastView)] public array $pinnedDestinations = [],
+        #[ShownWith(Permission::MessagesBroadcastView)] #[AtMost(AtMost::MOST_IN_RECORD)] public array $pinnedDestinations = [],
     ) {}
 }

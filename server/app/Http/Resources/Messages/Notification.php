@@ -11,8 +11,10 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
+use App\Http\Requests\Messages\ChangeNotificationRequest;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Notifications\NotificationEntry;
@@ -50,12 +52,12 @@ final readonly class Notification
         public Audience $audience,
         public ?NotificationGroup $group,
         public array $roleIds,
-        public array $channels,
+        #[AtMost(Channel::class)] public array $channels,
         public bool $canBeTurnedOff,
         public Timing $timing,
         #[MayBeLeftOut] public ?NotificationLongVersion $longVersion,
         #[MayBeLeftOut] public ?NotificationShortVersion $shortVersion,
-        public array $destinations,
+        #[AtMost(ChangeNotificationRequest::MOST_DESTINATIONS)] public array $destinations,
         public bool $enabled,
         #[MayBeLeftOut] public ?bool $alwaysEnabled,
     ) {}

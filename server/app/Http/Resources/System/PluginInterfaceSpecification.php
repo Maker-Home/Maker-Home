@@ -30,7 +30,7 @@ final readonly class PluginInterfaceSpecification
      */
     public function __construct(
         #[AtMost(1, Capability::class, PluginInterfaces::BESIDE)] public array $interfaces,
-        public array $objects,
+        #[AtMost(PluginInterfaces::MOST_OBJECTS)] public array $objects,
         #[AtMost(PluginManifest::FIELDS)] public array $manifestFields,
         #[AtMost(PluginFolders::SERVICES)] public array $allowedServices,
         #[AtMost(PluginInterfaces::STEPS)] public array $steps,

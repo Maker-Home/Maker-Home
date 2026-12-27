@@ -42,6 +42,9 @@ final class Role extends Model implements AuditedRecord, Referable
     /** How a moment is given to the database, with microseconds and offset. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
+    /** The most certifications a role needs of the people who hold it, which the rules of changeRole, createRole and previewRoleNeeds refuse past. */
+    public const int MOST_NEEDED_CERTIFICATIONS = 50;
+
     /**
      * The format the model writes its moments in.
      */

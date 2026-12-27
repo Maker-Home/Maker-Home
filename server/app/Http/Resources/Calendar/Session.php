@@ -8,11 +8,13 @@ use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionAskType;
 use App\Enums\Sessions\SessionInclude;
 use App\Enums\Sessions\SessionPriceFor;
 use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionState;
 use App\Enums\Sessions\WaitlistMode;
+use App\Http\Requests\Programs\ProgramFields;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\InstructorPay\SessionPayArrangement;
 use App\Http\Resources\Memberships\Money;
@@ -29,7 +31,12 @@ use App\Http\Resources\Sessions\SessionAccess;
 use App\Http\Resources\Sessions\SessionLink;
 use App\Http\Resources\Sessions\SessionRangeCounts;
 use App\Http\Resources\Sessions\SessionRecurrence;
+use App\Services\Documents\AttachedDocuments;
+use App\Services\Items\ListedItems;
+use App\Services\Programs\ProgramCertifications;
 use App\Services\Sessions\ProgramAudiences;
+use App\Services\Sessions\SessionInstructors;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
@@ -156,9 +163,9 @@ final readonly class Session
         #[MayBeLeftOut] public ?SessionCancellation $cancellation = null,
         #[MayBeLeftOut] public ?string $description = null,
         #[MayBeLeftOut] public ?string $descriptionText = null,
-        #[MayBeLeftOut] public ?array $categories = null,
+        #[MayBeLeftOut] #[AtMost(ProgramFields::MOST_CATEGORIES)] public ?array $categories = null,
         #[MayBeLeftOut] public ?SessionPlace $place = null,
-        #[MayBeLeftOut] public ?array $areas = null,
+        #[MayBeLeftOut] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $areas = null,
         #[MayBeLeftOut] public ?SessionRegistration $registration = null,
         #[MayBeLeftOut] #[Derived] public ?SessionSeats $seats = null,
         #[MayBeLeftOut] public ?array $pricingLevels = null,
@@ -167,7 +174,7 @@ final readonly class Session
         #[MayBeLeftOut] public ?bool $severalPricingLevels = null,
         #[MayBeLeftOut] #[Derived] public ?PaymentPluginUse $checkoutUse = null,
         #[MayBeLeftOut] #[Derived] public ?bool $savesMethod = null,
-        #[MayBeLeftOut] public ?array $asks = null,
+        #[MayBeLeftOut] #[AtMost(SessionAskType::class)] public ?array $asks = null,
         #[MayBeLeftOut] public ?bool $agreementsAsked = null,
         #[MayBeLeftOut] #[Derived] public ?array $agreements = null,
         #[MayBeLeftOut] public ?bool $dateOfBirthAsked = null,
@@ -177,10 +184,10 @@ final readonly class Session
         #[MayBeLeftOut] #[Derived] public ?SessionYours $yours = null,
         #[MayBeLeftOut] public ?string $note = null,
         #[MayBeLeftOut] public ?int $guestLimit = null,
-        #[MayBeLeftOut] #[References('certification')] public ?array $requiredCertifications = null,
-        #[MayBeLeftOut] #[References('certification')] public ?array $grantedCertifications = null,
+        #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_REQUIRED)] public ?array $requiredCertifications = null,
+        #[MayBeLeftOut] #[References('certification')] #[AtMost(ProgramCertifications::MOST_GRANTED)] public ?array $grantedCertifications = null,
         #[MayBeLeftOut] public ?WaitlistMode $waitlistMode = null,
-        #[MayBeLeftOut] public ?array $instructors = null,
+        #[MayBeLeftOut] #[AtMost(SessionInstructors::MOST)] public ?array $instructors = null,
         #[MayBeLeftOut] #[Derived] public ?int $registeredCount = null,
         #[MayBeLeftOut] #[Derived] public ?int $registeredGuestCount = null,
         #[MayBeLeftOut] #[Derived] public ?int $checkedInCount = null,
@@ -193,9 +200,9 @@ final readonly class Session
         #[MayBeLeftOut] #[Derived] public ?string $teachingClosedReason = null,
         #[MayBeLeftOut] #[Derived] public ?PendingChangeRequest $pendingChangeRequest = null,
         #[MayBeLeftOut] public ?ProgramPicture $picture = null,
-        #[MayBeLeftOut] public ?array $documents = null,
-        #[MayBeLeftOut] public ?array $links = null,
-        #[MayBeLeftOut] public ?array $programLinks = null,
+        #[MayBeLeftOut] #[AtMost(AttachedDocuments::MOST)] public ?array $documents = null,
+        #[MayBeLeftOut] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $links = null,
+        #[MayBeLeftOut] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $programLinks = null,
         #[MayBeLeftOut] public ?bool $inRun = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] public ?SessionState $state = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] public ?bool $private = null,
@@ -208,12 +215,12 @@ final readonly class Session
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] public ?SessionRecurrence $recurrence = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] public ?SessionAccess $access = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] public ?bool $waitlistModeOwn = null,
-        #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] public ?array $instructorsNotCertified = null,
+        #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] #[AtMost(SessionInstructors::MOST)] public ?array $instructorsNotCertified = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] public ?bool $mayTakeAttendance = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] public ?bool $maySubmitAttendance = null,
         #[MayBeLeftOut, ShownWith(Permission::MoneyPersonEarningView, Permission::MoneyPayArrangementEdit, countsAsUse: false)] public ?SessionPayArrangement $payArrangement = null,
         /** @var ?list<SessionListing> Where it is posted, one for each place it has, by the place's name: until it is published every place a session can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every session. */
-        #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsSessionView, countsAsUse: false)] public ?array $listings = null,
+        #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $listings = null,
         /** @var ?SessionRangeCounts How many sessions, and how many people registered on them, a cancel or a move would change for each of the three choices: this session, this and following sessions, and all sessions of its run, the last two null for a session of no run. Given by the read alone, only to a caller who reads every session. */
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] public ?SessionRangeCounts $ranges = null,
         /** @var ?int Until how many seconds before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeSecondsBefore where pricingLevelChangeAllowed is true. A registration's mayChangePricingLevel gives the rule in force. */
@@ -227,7 +234,7 @@ final readonly class Session
         /** @var ?int The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent. */
         #[MayBeLeftOut] public ?int $cancellationFeePercent = null,
         /** @var ?list<string> The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which Registrations reads; left out of every other list. */
-        #[MayBeLeftOut] public ?array $itemIds = null,
+        #[MayBeLeftOut] #[AtMost(ListedItems::MOST)] public ?array $itemIds = null,
         /** @var ?bool Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7). */
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         /** @var ?EffectiveTerms Its terms for registering and canceling in force, worked out at each answer from what it and its program state and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6), with the moments its deadline and the close of registration fall on: its own, which a move changes nothing of; what holds for a registration is its own answer (EVT-8). Given with every answer. */

@@ -7,6 +7,7 @@ namespace App\Http\Requests\Sessions;
 use App\Enums\Sessions\SessionRange;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\DocumentFields;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Documents\DocumentText;
@@ -19,7 +20,7 @@ use Illuminate\Validation\Rule;
  * The input of setting the links a session lists of its own (EVT-11, EVT-15): every link it lists
  * from now, in order, each a title, a description and a URL, and which sessions of its run.
  */
-#[Describes('Every link the session lists from now, in order: none for none. Each replaces what was at its place, and those past the list are removed.', field: 'links')]
+#[Describes('Every link the session lists from now, in order, a hundred at most: none for none. Each replaces what was at its place, and those past the list are removed.', field: 'links')]
 #[Describes('What the link is called, one line, as a document\'s title is held.', field: 'links.*.title')]
 #[Describes(DocumentFields::DESCRIPTION_WORDS, field: 'links.*.description')]
 #[Describes('The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.', field: 'links.*.url')]
@@ -36,7 +37,7 @@ final class SetSessionLinksRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'links' => ['present', 'list'],
+            'links' => ['present', 'list', 'max:'.AtMost::MOST_IN_RECORD],
             'links.*' => ['array'],
             'links.*.title' => ['required', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
             'links.*.description' => DocumentFields::descriptionRules(),

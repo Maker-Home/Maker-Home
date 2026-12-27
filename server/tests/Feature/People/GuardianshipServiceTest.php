@@ -9,6 +9,7 @@ use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Guardianship;
 use App\Models\People\Person;
+use App\Support\Contract\AtMost;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 
@@ -35,6 +36,25 @@ final class GuardianshipServiceTest extends PeopleTestCase
         $this->assertSame(1, $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->where('person_id', $minor->id)->count());
         $this->assertEqualsCanonicalizing([$guardian->id, $second->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->getGuardians($minor)));
         $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->getChildren($guardian)));
+    }
+
+    public function test_a_tie_past_the_most_guardians_of_a_child_or_children_of_a_guardian_is_refused(): void
+    {
+        $minor = $this->fixture->person(10);
+        for ($made = 0; $made < AtMost::MOST_IN_RECORD; $made++) {
+            $this->assertTrue($this->guardianships->add($this->fixture->person(40), $minor));
+        }
+        $guardian = $this->fixture->person(40);
+        $refused = $this->guardianships->add($guardian, $minor);
+        $this->assertRefused(RefusalCode::InvalidArgument, $refused);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('A person can have at most 100 guardians. Remove one before you add another.', $refused->message);
+
+        for ($made = 0; $made < AtMost::MOST_IN_RECORD; $made++) {
+            $this->assertTrue($this->guardianships->add($guardian, $this->fixture->person(10)));
+        }
+        $this->assertRefused(RefusalCode::InvalidArgument, $this->guardianships->add($guardian, $this->fixture->person(10)));
+        $this->assertSame(AtMost::MOST_IN_RECORD, $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->count());
     }
 
     public function test_each_refusal(): void

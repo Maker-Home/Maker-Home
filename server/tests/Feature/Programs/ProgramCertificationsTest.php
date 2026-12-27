@@ -7,6 +7,7 @@ namespace Tests\Feature\Programs;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\Programs\Program;
+use App\Services\Programs\ProgramCertifications;
 
 /**
  * A program's certifications, seen and set from the program: what it grants, refreshes and requires, each the caller
@@ -114,6 +115,22 @@ final class ProgramCertificationsTest extends ProgramsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$required, ['programId' => $program], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields', ['programId' => 'That program requires this certification, so it cannot also grant it.']);
         $this->assertNull($this->stored(Certification::class)->where('public_id', $required)->value('program_id'));
+    }
+
+    public function test_a_certification_is_not_given_a_program_that_grants_the_most_already(): void
+    {
+        $admin = $this->keeper();
+        $program = $this->programs->forMembers()->public_id;
+        for ($made = 0; $made < ProgramCertifications::MOST_GRANTED; $made++) {
+            $this->certification($admin, ['programId' => $program]);
+        }
+        $other = $this->certification($admin);
+
+        $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Certification '.$this->unknownId()->value, 'programId' => $program], $admin)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['programId' => 'That program grants 25 certifications already, the most it can. Take one off the program first.']);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$other, ['programId' => $program], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertNull($this->stored(Certification::class)->where('public_id', $other)->value('program_id'));
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$other, ['refresherProgramId' => $program], $admin)->assertStatus(200);
     }
 
     public function test_a_caller_who_may_not_read_certifications_is_given_a_programs_by_their_names(): void

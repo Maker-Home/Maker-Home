@@ -7,6 +7,7 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\IntegrationKeys\KeyStatus;
 
@@ -29,7 +30,7 @@ final readonly class CurrentIntegrationKey
      */
     public function __construct(
         public string $name,
-        public array $grantedPermissions,
+        #[AtMost(Permission::class)] public array $grantedPermissions,
         public ?int $heartbeatIntervalSeconds,
         public ?\DateTimeInterface $expiresAt,
         public ?Hardware $hardware,

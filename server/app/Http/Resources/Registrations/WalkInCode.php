@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Registrations\WalkInCodeState;
+use App\Http\Requests\Registrations\RegisterForSessionRequest;
 use App\Http\Resources\Calendar\Session;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
@@ -47,7 +49,7 @@ final readonly class WalkInCode
         public WalkInCodeState $state,
         #[MayBeLeftOut] public ?string $secret = null,
         #[MayBeLeftOut] #[References('person')] public ?Reference $createdBy = null,
-        #[MayBeLeftOut] public ?array $registrations = null,
+        #[MayBeLeftOut] #[AtMost(1, RegisterForSessionRequest::MOST_ATTENDEES)] public ?array $registrations = null,
         #[MayBeLeftOut] public ?WalkInCodeYours $yours = null,
         /** @var ?Session The session, as reading it by its id answers it, given by the read alone while the code lets the caller in; left out otherwise. */
         #[MayBeLeftOut] #[ReadAlone] public ?Session $session = null,

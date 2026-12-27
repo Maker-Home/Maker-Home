@@ -35,7 +35,7 @@ trait ViolationTextRules
             'consequence' => ['sometimes', 'nullable', 'string', 'max:500'],
             'areaId' => $place,
             'toolId' => $place,
-            'links' => ['sometimes', 'list', 'max:10'],
+            'links' => ['sometimes', 'list', 'max:'.ViolationFields::MOST_LINKS],
             'links.*' => ['string', 'url', 'max:2000', 'regex:/^https:\/\/\S+$/'],
         ];
     }

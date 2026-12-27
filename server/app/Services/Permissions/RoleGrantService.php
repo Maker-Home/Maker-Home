@@ -22,6 +22,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
+use App\Support\Contract\AtMost;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\GrantLimitRecords;
 use App\Support\Permissions\RoleGrantView;
@@ -104,7 +105,9 @@ final readonly class RoleGrantService implements SystemAdmins
      *                           meanwhile or a limit's record that is not there, `permissionMissing` when
      *                           the giver does not hold the global admin permission now, `limitNotAllowed`
      *                           for a limit the role gives nothing under, or `roleAlreadyHeld` when the
-     *                           person holds the role under the same limit with another end.
+     *                           person holds the role under the same limit with another end, or
+     *                           `invalidArgument` for a new holding of a person who holds
+     *                           {@see AtMost::MOST_IN_RECORD} roles now.
      *
      * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
@@ -134,6 +137,9 @@ final readonly class RoleGrantService implements SystemAdmins
                 return $refused;
             }
             $held = $this->findGrantUnder($person, $role, $limit);
+            if ($held === null && $this->roleGrants->inDate()->where('person_id', $person->id)->count() >= AtMost::MOST_IN_RECORD) {
+                return new Refusal(RefusalCode::InvalidArgument, 'A person can hold at most '.AtMost::MOST_IN_RECORD.' roles at once. End one before you give another.', 'The person holds '.AtMost::MOST_IN_RECORD.' roles now, the most a person holds.');
+            }
             if ($held !== null) {
                 return self::sameEnd($held->ends_at, $end) ? $held : new Refusal(
                     RefusalCode::RoleAlreadyHeld,

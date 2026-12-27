@@ -6,11 +6,13 @@ namespace App\Http\Resources\People;
 
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Resources\Reference;
 use App\Models\Memberships\Plan as PlanRecord;
 use App\Models\People\Person as PersonRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
@@ -35,7 +37,7 @@ final readonly class Household implements PersonRecordResource
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] public Reference $payer,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] public array $people,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] #[AtMost(PlanFields::MOST_PEOPLE_COVERED)] public array $people,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] #[References('plan')] public ?Reference $plan,
         private PublicId $seenThrough,
     ) {}

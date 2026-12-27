@@ -10,6 +10,8 @@ use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
+use App\Services\Documents\AttachedDocuments;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
@@ -65,13 +67,13 @@ final readonly class CertificationHolding implements ShownForRecord
         public CertificationGrant $lastGrant,
         #[Derived] public ?CertificationRefresher $refresher,
         public ?CertificationRevocation $revocation,
-        #[Derived] #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] public array $neededBy,
+        #[Derived] #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] #[AtMost(AtMost::MOST_IN_RECORD)] public array $neededBy,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] #[Derived] public ?\DateTimeInterface $lastUsedAt,
-        #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] public array $carries,
-        #[Derived] #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] public array $carriedPermissions,
-        #[Derived] public array $documents,
+        #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] #[AtMost(Permission::class)] public array $carries,
+        #[Derived] #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] #[AtMost(Permission::class)] public array $carriedPermissions,
+        #[Derived] #[AtMost(AttachedDocuments::MOST)] public array $documents,
         #[References('area')] public ?Reference $area,
         private Person $holder,
     ) {}

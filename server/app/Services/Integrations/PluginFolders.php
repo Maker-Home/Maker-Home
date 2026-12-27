@@ -20,6 +20,7 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginSettingType;
 use App\Support\Backups\ApplicationFolders;
+use App\Support\Contract\AtMost;
 use App\Support\Integrations\FoundPlugin;
 use App\Support\Integrations\ManifestRefused;
 use App\Support\Integrations\PluginManifest;
@@ -31,7 +32,8 @@ use Psr\Log\LoggerInterface;
  * The plugin folders (INT-2, INT-12, SEC-25): every folder under the plugin roots that holds a
  * `manifest.json`, read once a process and again when asked, in name order.
  *
- * A folder whose manifest cannot be read is not listed, and the log says why at warning; one whose
+ * More than {@see AtMost::MOST_IN_RECORD} folders stop the process at once. A folder whose manifest cannot be read
+ * is not listed, and the log says why at warning; one whose
  * manifest reads but does not fit the contracts this server has is listed with the reason, in words an
  * admin reads. A name found under two roots is listed once, from the first root. The container makes a
  * plugin, so each of its constructors, and those of the classes of its own namespace they take, may take
@@ -94,6 +96,8 @@ final class PluginFolders
      * Every plugin folder that was read.
      *
      * @return list<FoundPlugin>
+     *
+     * @throws \LogicException When more than {@see AtMost::MOST_IN_RECORD} folders are found.
      */
     public function found(): array
     {
@@ -129,6 +133,9 @@ final class PluginFolders
             }
         }
         ksort($byName, SORT_STRING);
+        if (count($byName) > AtMost::MOST_IN_RECORD) {
+            throw new \LogicException('More than '.AtMost::MOST_IN_RECORD.' plugin folders are installed, the most every answer that lists plugins holds: take some out.');
+        }
 
         return $this->found = array_values($byName);
     }

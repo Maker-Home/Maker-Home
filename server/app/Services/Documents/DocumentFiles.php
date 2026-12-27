@@ -98,7 +98,9 @@ final readonly class DocumentFiles
      *                                                                   the caller may not write the document as
      *                                                                   it now stands; a refusal with code `documentRetired` for
      *                                                                   a retired document, `documentIsLink` for
-     *                                                                   a link, which takes no file, or
+     *                                                                   a link, which takes no file,
+     *                                                                   `invalidArgument` for a new name on a
+     *                                                                   document that holds {@see AttachedDocuments::MOST} files, or
      *                                                                   `unavailable` when no storage plugin can
      *                                                                   take it now.
      */
@@ -114,6 +116,10 @@ final readonly class DocumentFiles
             }
             if ($this->versions->current($locked)->body_format === DocumentBodyFormat::Link) {
                 return new Refusal(RefusalCode::DocumentIsLink, 'You can\'t add a file to a link.', 'The document is a link, which holds no file.');
+            }
+            $named = DocumentFile::query()->where('document_id', $locked->id)->where('name', $name->value)->exists();
+            if (! $named && DocumentFile::query()->where('document_id', $locked->id)->count() >= AttachedDocuments::MOST) {
+                return new Refusal(RefusalCode::InvalidArgument, 'A document can hold at most '.AttachedDocuments::MOST.' files. Remove one before you add another.', 'The document holds '.AttachedDocuments::MOST.' files, the most a document holds; a file at a name it has replaces that one.');
             }
             $kept = $this->files->keep(self::PURPOSE, $locked, $content);
             if (! $kept instanceof StoredFile) {

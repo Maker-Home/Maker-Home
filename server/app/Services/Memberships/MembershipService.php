@@ -41,6 +41,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
+use App\Support\Contract\AtMost;
 use App\Support\Memberships\AssignmentRefused;
 use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\MembershipFilter;
@@ -975,16 +976,28 @@ final readonly class MembershipService implements MembershipRepository
      */
     public function notEndedFor(Person $person): array
     {
+        $memberships = $this->notEndedQuery($person)->orderByDesc('id')->get()->all();
+
+        return array_values(array_filter($this->views(array_values($memberships)), static fn (MembershipView $view): bool => $view->status !== MembershipStatus::Ended));
+    }
+
+    /**
+     * The memberships that may cover a person and whose last day has not passed, as holder or through a
+     * household they are in today.
+     *
+     * @return Builder<Membership>
+     */
+    private function notEndedQuery(Person $person): Builder
+    {
         $today = $this->days->today();
         $households = $this->households->getHouseholdKeysOnDate([$person->id], $today)[$person->id] ?? [];
-        $memberships = Membership::query()->where(static function (Builder $query) use ($person, $households): void {
+
+        return Membership::query()->where(static function (Builder $query) use ($person, $households): void {
             $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
             if ($households !== []) {
                 $query->orWhereIn('household_id', $households);
             }
-        })->where(static fn (Builder $query): Builder => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today))->orderByDesc('id')->get()->all();
-
-        return array_values(array_filter($this->views(array_values($memberships)), static fn (MembershipView $view): bool => $view->status !== MembershipStatus::Ended));
+        })->where(static fn (Builder $query): Builder => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today));
     }
 
     /**
@@ -1037,12 +1050,20 @@ final readonly class MembershipService implements MembershipRepository
     }
 
     /**
-     * Write a membership's row.
+     * Write a membership's row. The memberships not ended that cover its holder stay within
+     * {@see AtMost::MOST_IN_RECORD}. Assigning and joining refuse a holder a membership covers, so no caller of the
+     * API reaches the bound; the import opens a membership for a covered holder without that rule, and the bound
+     * stops it there.
      *
      * @param  array<string, mixed>  $assignment  The assignment's columns, where it is one.
+     *
+     * @throws \LogicException When the holder has that many not ended already.
      */
     private function save(Person $holder, Plan $plan, Person $payer, ?Household $household, MembershipBiller $billedBy, ?string $endsOn, array $assignment = []): Membership
     {
+        if ($this->notEndedQuery($holder)->count() >= AtMost::MOST_IN_RECORD) {
+            throw new \LogicException('A person has at most '.AtMost::MOST_IN_RECORD.' memberships not ended that cover them.');
+        }
         $membership = new Membership([
             'person_id' => $holder->id,
             'plan_id' => $plan->id,

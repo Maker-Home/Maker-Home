@@ -117,6 +117,9 @@ final readonly class PluginInterfaces
     /** The namespace whose objects' fields are followed: the plugin interfaces' own. */
     private const string FOLLOWED = 'App\\Contracts\\';
 
+    /** The most objects the interfaces reach, which the code fixes: building more throws, so the contract is never written past it. */
+    public const int MOST_OBJECTS = 120;
+
     /** The answer, built once. */
     private PluginInterfaceSpecification $specification;
 
@@ -141,6 +144,8 @@ final readonly class PluginInterfaces
      * Read the whole answer from the code.
      *
      * @param  string  $root  The repository's root.
+     *
+     * @throws \LogicException When the interfaces reach more than {@see MOST_OBJECTS} objects.
      */
     private static function build(string $root): PluginInterfaceSpecification
     {
@@ -165,9 +170,14 @@ final readonly class PluginInterfaces
         // The context a plugin's constructor takes is read for its fields too, as an object.
         $reached[PluginContext::class] ??= ['takes' => false, 'answers' => false];
 
+        $objects = self::objects($reached, $itemClasses);
+        if (count($objects) > self::MOST_OBJECTS) {
+            throw new \LogicException('The plugin interfaces reach '.count($objects).' objects, more than '.self::MOST_OBJECTS.': raise PluginInterfaces::MOST_OBJECTS with the contract.');
+        }
+
         return new PluginInterfaceSpecification(
             $items,
-            self::objects($reached, $itemClasses),
+            $objects,
             self::manifestFields(),
             PluginFolders::SERVICES,
             self::STEPS,

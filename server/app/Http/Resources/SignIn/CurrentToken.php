@@ -11,9 +11,11 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\SignIn\CurrentTokenInclude;
+use App\Enums\SignIn\SignInFactor;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
@@ -61,14 +63,14 @@ final readonly class CurrentToken implements PersonRecordResource
     public function __construct(
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[References('person')] public Reference $person,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Format(StringFormat::Email)] public ?string $signInAddress,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $grantedPermissions,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[AtMost(Permission::class)] public array $grantedPermissions,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?PublicId $clientId,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?PublicId $personalTokenId,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $scopes,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[AtMost(TokenScope::class)] public array $scopes,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public \DateTimeInterface $issuedAt,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public \DateTimeInterface $expiresAt,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?PublicId $signInSessionId,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $factors,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[AtMost(SignInFactor::class)] public array $factors,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $rolePowersLive,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $rolePowersUntil,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $teaching,

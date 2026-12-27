@@ -8,6 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Http\Resources\Reference;
+use App\Services\Documents\AttachedDocuments;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
@@ -65,7 +67,7 @@ final readonly class DocumentVersion implements ShownForRecord
         public DocumentBodyFormat $bodyFormat,
         public ?string $linkUrl,
         public ?DocumentVersionPdf $pdf,
-        public array $files,
+        #[AtMost(AttachedDocuments::MOST)] public array $files,
         #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentEdit)] public ?PublicId $madeByPersonId,
         #[References('integrationKey')] public ?Reference $madeByIntegrationKey,
         #[Format(StringFormat::Date)] public ?string $signAgainBy,

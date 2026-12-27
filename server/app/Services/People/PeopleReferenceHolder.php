@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\People\Suspension;
+use App\Support\Contract\AtMost;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
@@ -81,6 +82,14 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
         }
         if ($from->legal_name !== $to->legal_name && $this->locks->isLocked($from)) {
             return new Refusal(RefusalCode::LegalNameConflict, 'These two records have different legal names, and an ID check accepted one of them. Correct the legal name first, then merge.', 'The legal names differ and an ID check accepted the merged record\'s, whose checks would lock the kept record\'s name, and a merge never chooses between them (MEM-13, R74).');
+        }
+        foreach (['person_id' => 'guardian_person_id', 'guardian_person_id' => 'person_id'] as $side => $other) {
+            $ties = Guardianship::query()->whereIn($side, [$from->id, $to->id])->whereNotIn($other, [$from->id, $to->id])->distinct()->count($other);
+            if ($ties > AtMost::MOST_IN_RECORD) {
+                $words = $side === 'person_id' ? 'guardians' : 'children on record';
+
+                return new Refusal(RefusalCode::InvalidArgument, 'The two records have more than '.AtMost::MOST_IN_RECORD." {$words} between them. Remove some from one of them, then merge.", 'The person kept would have more than '.AtMost::MOST_IN_RECORD." {$words}, the most a person has.");
+            }
         }
 
         return null;

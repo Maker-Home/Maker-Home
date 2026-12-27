@@ -9,6 +9,7 @@ use App\Services\People\PersonAgeService;
 use App\Support\CarbonClock;
 use App\Support\People\AgeBand;
 use App\Support\People\PeopleSettings;
+use App\Support\Sessions\AgeLineSettings;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\StaticSettings;
@@ -142,6 +143,14 @@ final class PersonAgeServiceTest extends TestCase
         foreach ([[], [5, 18], [0, 18, 16], [0, 16, 16], [0, '16'], ['a' => 0, 'b' => 16], [0, 16.5], 'list', 0, true] as $value) {
             $this->assertIsString($check($value), (string) json_encode($value));
         }
+    }
+
+    public function test_the_check_of_the_bands_takes_the_most_bands_and_refuses_one_more(): void
+    {
+        $check = PeopleSettings::checks()[PeopleSettings::AGE_BANDS];
+
+        $this->assertNull($check(range(0, AgeLineSettings::MOST - 1)));
+        $this->assertSame('You can set at most 20 age groups. Remove one before you add another.', $check(range(0, AgeLineSettings::MOST)));
     }
 
     public function test_a_leap_day_birthday_comes_on_the_first_of_march(): void

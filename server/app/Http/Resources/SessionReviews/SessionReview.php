@@ -9,6 +9,8 @@ use App\Enums\SessionReviews\SessionReviewState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionRequests\SessionSummary;
 use App\Models\SessionReviews\SessionReview as SessionReviewRecord;
+use App\Services\SessionReviews\SessionReviewPictures;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\ReadAlone;
@@ -16,6 +18,7 @@ use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
+use App\Support\SessionReviews\SessionReviewSettings;
 
 /**
  * A session review, as the API gives it (EVT-47): who wrote it, the session and its program, where it stands,
@@ -51,11 +54,11 @@ final readonly class SessionReview implements ShownForRecord
         public \DateTimeInterface $closesAt,
         public ?\DateTimeInterface $answeredAt,
         /** @var list<SessionReviewQuestion> Its questions in their order, as they were asked, with the answers. Given by the read alone. */
-        #[ReadAlone] public ?array $questions,
+        #[ReadAlone] #[AtMost(SessionReviewSettings::MOST_QUESTIONS)] public ?array $questions,
         public ?bool $quotable,
         public ?\DateTimeInterface $quoteAnsweredAt,
         /** @var list<SessionReviewPicture> */
-        #[ShownWith(Permission::EventsSessionReviewPictureView, Permission::EventsSessionReviewPictureMineView)] public ?array $pictures,
+        #[ShownWith(Permission::EventsSessionReviewPictureView, Permission::EventsSessionReviewPictureMineView)] #[AtMost(SessionReviewPictures::MOST)] public ?array $pictures,
         private ?SessionReviewRecord $record = null,
     ) {}
 

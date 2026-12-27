@@ -7,9 +7,12 @@ namespace App\Http\Resources\Violations;
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Violations\ViolationState;
+use App\Http\Requests\Violations\ViolationFields;
 use App\Http\Resources\Reference;
 use App\Models\Violations\Violation as ViolationRecord;
+use App\Services\Violations\ViolationFiles;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\ReadAlone;
@@ -70,7 +73,7 @@ final readonly class Violation implements PersonRecordResource, ShownForRecord
         #[ShownWith(Permission::MembersViolationView)] public ?string $consequence,
         #[ShownWith(Permission::MembersViolationView)] #[References('area')] public ?Reference $area,
         #[ShownWith(Permission::MembersViolationView)] #[References('tool')] public ?Reference $tool,
-        #[ShownWith(Permission::MembersViolationView)] public ?array $links,
+        #[ShownWith(Permission::MembersViolationView)] #[AtMost(ViolationFields::MOST_LINKS)] public ?array $links,
         #[ShownWith(Permission::MembersViolationView)] #[References('person')] public ?Reference $recordedBy,
         #[ShownWith(Permission::MembersViolationView)] #[References('integrationKey')] public ?Reference $recordedByIntegrationKey,
         #[ShownWith(Permission::MembersViolationView)] public ?\DateTimeInterface $recordedAt,
@@ -79,7 +82,7 @@ final readonly class Violation implements PersonRecordResource, ShownForRecord
         #[ShownWith(Permission::MembersViolationView)] public ?string $withdrawReason,
         #[ShownWith(Permission::MembersViolationView)] public ?ViolationReview $review,
         /** @var list<ViolationFile> The pictures and PDFs kept as evidence, oldest first. */
-        #[ShownWith(Permission::MembersViolationView)] #[ReadAlone] public ?array $files,
+        #[ShownWith(Permission::MembersViolationView)] #[ReadAlone] #[AtMost(ViolationFiles::MOST)] public ?array $files,
         private ?ViolationRecord $record = null,
     ) {}
 

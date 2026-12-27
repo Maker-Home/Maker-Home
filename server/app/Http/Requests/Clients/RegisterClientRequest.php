@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Clients;
 
 use App\Http\Requests\ApiRequest;
+use App\Models\SignIn\Client;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\SignIn\RedirectUri;
@@ -28,7 +29,7 @@ final class RegisterClientRequest extends ApiRequest
     {
         return [
             'name' => ['required', 'string', 'min:1', 'max:100'],
-            'redirectUris' => ['required', 'list', 'min:1', 'max:20'],
+            'redirectUris' => ['required', 'list', 'min:1', 'max:'.Client::MOST_REDIRECT_URIS],
             'redirectUris.*' => ['string', 'url', 'max:2000', new RedirectUri],
         ];
     }

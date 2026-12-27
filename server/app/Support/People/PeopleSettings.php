@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\People;
 
 use App\Enums\SettingType;
+use App\Support\Sessions\AgeLineSettings;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 use App\Support\System\SystemSettings;
@@ -77,7 +78,7 @@ final class PeopleSettings
 
     /**
      * The bands a stored value of `ageBands` makes, or what is wrong with it: a list of whole numbers of
-     * years, the first 0, each greater than the one before.
+     * years, the first 0, each greater than the one before, {@see AgeLineSettings::MOST} at most.
      *
      * @param  array<array-key, mixed>  $starts  The value as stored.
      * @return list<AgeBand>|string The bands, youngest first, or the problem, for the person who set it.
@@ -89,6 +90,9 @@ final class PeopleSettings
         }
         if ($starts[0] !== 0) {
             return 'The first age group starts at 0.';
+        }
+        if (count($starts) > AgeLineSettings::MOST) {
+            return 'You can set at most '.AgeLineSettings::MOST.' age groups. Remove one before you add another.';
         }
         $bands = [];
         foreach ($starts as $index => $from) {

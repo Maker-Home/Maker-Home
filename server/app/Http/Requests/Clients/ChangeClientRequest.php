@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Clients;
 
 use App\Http\Requests\ApiRequest;
+use App\Models\SignIn\Client;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
@@ -30,7 +31,7 @@ final class ChangeClientRequest extends ApiRequest
     {
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:100'],
-            'redirectUris' => ['sometimes', 'list', 'min:1', 'max:20'],
+            'redirectUris' => ['sometimes', 'list', 'min:1', 'max:'.Client::MOST_REDIRECT_URIS],
             'redirectUris.*' => ['string', 'url', 'max:2000', new RedirectUri],
         ];
     }

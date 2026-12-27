@@ -39,6 +39,9 @@ final class ChangeNotificationRequest extends ApiRequest
 {
     use ReadsWording;
 
+    /** The most destinations a notification's short version is posted to, which this request's rule refuses past. */
+    public const int MOST_DESTINATIONS = 10;
+
     /**
      * The fields.
      *
@@ -50,7 +53,7 @@ final class ChangeNotificationRequest extends ApiRequest
         return [
             ...self::versionRules(WordingVersion::Long),
             ...self::versionRules(WordingVersion::Short),
-            'destinations' => ['sometimes', 'list', 'max:10'],
+            'destinations' => ['sometimes', 'list', 'max:'.self::MOST_DESTINATIONS],
             'destinations.*' => ['array'],
             'destinations.*.pluginId' => ['required', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],

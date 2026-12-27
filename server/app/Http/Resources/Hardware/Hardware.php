@@ -9,9 +9,11 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Hardware\CannotUnlockReason;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
+use App\Http\Requests\Hardware\SetHardwareHealthRequest;
 use App\Http\Resources\Reference;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
@@ -68,7 +70,7 @@ final readonly class Hardware
         public string $name,
         public \DateTimeInterface $createdAt,
         public HardwareType $type,
-        public array $credentialTypes,
+        #[AtMost(AccessCredentialType::class)] public array $credentialTypes,
         public ?HardwareLocation $location,
         #[Derived] #[References('area')] public ?Reference $area,
         #[Derived] public bool $inService,
@@ -78,7 +80,7 @@ final readonly class Hardware
         #[Derived] public ?HardwareSoftware $software,
         #[Derived] public ?HardwareReleaseOrder $release,
         #[Derived] public ?HardwareReleaseNotTaken $releaseNotTaken,
-        #[Derived] public array $faults,
+        #[Derived] #[AtMost(SetHardwareHealthRequest::MOST_FAULTS)] public array $faults,
         #[Derived] public ?\DateTimeInterface $faultsReportedAt,
         public HardwareScreen $screen,
         #[Derived] public ?HardwarePointedAt $pointedAt,

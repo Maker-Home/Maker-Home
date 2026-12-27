@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Catalogue\Permission;
 use App\Services\Broadcasts\BroadcastWords;
+use App\Support\Contract\AtMost;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\BroadcastFixture;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $read->assertJsonPath('destinations.0.destination', 'C0NAMED')->assertJsonPath('destinations.0.name', 'shop-news');
     }
 
-    public function test_a_list_retired_or_not_on_record_and_a_place_at_no_transport_are_refused(): void
+    public function test_a_list_retired_or_not_on_record_a_place_at_no_transport_and_more_places_than_a_record_holds_are_refused(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $retired = $this->lists->subscribed();
@@ -71,6 +72,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->createBroadcast($as, ['name' => 'A', 'size' => 3])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
         $this->createBroadcast($as, ['name' => ''])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->createBroadcast($as, ['name' => 'A', 'channels' => ['fax']])->assertStatus(400);
+        $many = array_map(fn (int $at): array => ['pluginId' => $this->transport->id->value, 'destination' => 'place-'.$at], range(1, AtMost::MOST_IN_RECORD + 1));
+        $this->createBroadcast($as, ['name' => 'A', 'destinations' => $many])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['destinations']]]);
         $this->assertSame($before, DB::table('broadcasts')->count());
     }
 

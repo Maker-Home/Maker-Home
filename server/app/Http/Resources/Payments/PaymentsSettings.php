@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Payments;
 
 use App\Http\Resources\Settings\Setting;
+use App\Support\Contract\AtMost;
 
 /**
  * The payment settings, as the API gives them (PAY-4, PAY-10, ADM-18): the matrix of what
@@ -22,8 +23,8 @@ final readonly class PaymentsSettings
      */
     public function __construct(
         public Setting $uses,
-        public array $plugins,
+        #[AtMost(AtMost::MOST_IN_RECORD)] public array $plugins,
         public Setting $importedPayments,
-        public array $sources,
+        #[AtMost(AtMost::MOST_IN_RECORD)] public array $sources,
     ) {}
 }

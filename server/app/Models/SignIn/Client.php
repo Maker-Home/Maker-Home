@@ -59,6 +59,9 @@ final class Client extends PassportClient implements AuditedRecord, Referable
     /** The grant of the client personal tokens are issued through. */
     public const string PERSONAL_ACCESS_GRANT = 'personal_access';
 
+    /** The most redirect URIs a client has, its checkout addresses among them, which registerClient, changeClient and the command that adds a client refuse past. */
+    public const int MOST_REDIRECT_URIS = 20;
+
     /**
      * Each column's audit class, but the public id's, which is the key. The secret is a hash, and is
      * named in the trail and never kept there.

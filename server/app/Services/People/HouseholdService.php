@@ -7,6 +7,7 @@ namespace App\Services\People;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Requests\Memberships\PlanFields;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
@@ -97,6 +98,10 @@ final readonly class HouseholdService implements HouseholdRepository
             if ($membership !== null) {
                 return $membership->household_id === $household->id ? true : $this->inAnother();
             }
+            $full = $this->fullRefusal($household);
+            if ($full !== null) {
+                return $full;
+            }
             $this->place($household, $person, $startDate);
 
             return true;
@@ -118,6 +123,10 @@ final readonly class HouseholdService implements HouseholdRepository
             $this->standing->hold($person);
             if ($this->membership($person) !== null) {
                 return $this->inAnother();
+            }
+            $full = $this->fullRefusal($household);
+            if ($full !== null) {
+                return $full;
             }
             $this->place($household, $person, null, $ageBand, $by);
 
@@ -505,6 +514,24 @@ final readonly class HouseholdService implements HouseholdRepository
         }
 
         return $stored;
+    }
+
+    /**
+     * Why a household takes nobody more: it holds as many people as a plan covers at most. Its row is taken for
+     * update first, after the person's, so two people added at once are counted one after the other.
+     *
+     * @param  Household  $household  The household.
+     *
+     * @throws RecordGone When it is not stored.
+     */
+    private function fullRefusal(Household $household): ?Refusal
+    {
+        $this->locked($household);
+        if (HouseholdMember::query()->where('household_id', $household->id)->whereNull('last_day')->count() < PlanFields::MOST_PEOPLE_COVERED) {
+            return null;
+        }
+
+        return new Refusal(RefusalCode::InvalidArgument, 'A household can have at most '.PlanFields::MOST_PEOPLE_COVERED.' people. Take someone out before you add another.', 'The household holds '.PlanFields::MOST_PEOPLE_COVERED.' people, the most a plan covers.');
     }
 
     /**

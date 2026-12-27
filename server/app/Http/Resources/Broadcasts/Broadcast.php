@@ -7,6 +7,7 @@ namespace App\Http\Resources\Broadcasts;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastState;
 use App\Http\Resources\Reference;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\ReadAlone;
@@ -45,23 +46,23 @@ final readonly class Broadcast
         public PublicId $id,
         public string $name,
         public BroadcastState $state,
-        public array $channels,
+        #[AtMost(BroadcastChannel::class)] public array $channels,
         public ?BroadcastLongVersion $longVersion,
         public ?BroadcastShortVersion $shortVersion,
         /** @var list<Reference>|null The mailing lists it goes to, in the order they were chosen. Given by the read alone. */
         #[ReadAlone] #[References('mailingList')] public ?array $lists,
         /** @var list<BroadcastDestination>|null The destinations a post goes to, each with where its post stands. Given by the read alone. */
-        #[ReadAlone] public ?array $destinations,
+        #[ReadAlone] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $destinations,
         public ?\DateTimeInterface $sendAt,
         #[References('person')] public ?Reference $sendOrderedBy,
         #[References('integrationKey')] public ?Reference $sendOrderedByIntegrationKey,
         public ?\DateTimeInterface $startedAt,
         public ?\DateTimeInterface $finishedAt,
         public ?\DateTimeInterface $canceledAt,
-        #[Derived] public array $results,
+        #[Derived] #[AtMost(BroadcastChannel::class)] public array $results,
         public \DateTimeInterface $createdAt,
         /** @var list<BroadcastRecipientCount>|null How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the broadcast is a draft or scheduled; null once its send started, when results carries the figures. */
-        #[ReadAlone] #[Derived] public ?array $recipientCounts,
+        #[ReadAlone] #[Derived] #[AtMost(BroadcastChannel::class)] public ?array $recipientCounts,
         public ?PublicId $announcementId = null,
     ) {}
 }

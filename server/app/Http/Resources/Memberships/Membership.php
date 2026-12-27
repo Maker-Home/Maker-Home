@@ -10,10 +10,12 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipStatus;
+use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Resources\Reference;
 use App\Models\Memberships\Membership as MembershipRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
@@ -83,12 +85,12 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public bool $inChargeElsewhere,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastBroughtAt,
         /** @var list<RenewalHoldReason> Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (clearRenewalHold) or the membership ends. */
-        #[Visibility(VisibilityClass::Admin)] public array $renewalHoldReasons,
+        #[Visibility(VisibilityClass::Admin)] #[AtMost(RenewalHoldReason::class)] public array $renewalHoldReasons,
         #[Visibility(VisibilityClass::Money)] public bool $renewsByInvoice,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public int $freeMonthsLeft,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipPlanChange $pendingPlanChange,
         /** @var list<MembershipPerson> Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2). */
-        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson, Permission::MembersMembershipPersonDelete)] public ?array $people,
+        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson, Permission::MembersMembershipPersonDelete)] #[AtMost(PlanFields::MOST_PEOPLE_COVERED)] public ?array $people,
         /** @var list<MembershipInvitation> The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2). */
         #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson)] public ?array $invitations,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,

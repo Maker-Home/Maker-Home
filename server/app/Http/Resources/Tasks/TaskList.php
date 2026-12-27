@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Tasks;
 
 use App\Enums\Catalogue\TaskListKey;
+use App\Http\Requests\Tasks\ChangeTaskListRequest;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\PublicId;
@@ -31,7 +33,7 @@ final readonly class TaskList
         #[Derived] public int $count,
         #[Derived] public ?\DateTimeInterface $oldestSince,
         public bool $resolvable,
-        public array $roleIds,
+        #[AtMost(ChangeTaskListRequest::MOST_ROLES)] public array $roleIds,
         public TaskListPosting $posting,
     ) {}
 

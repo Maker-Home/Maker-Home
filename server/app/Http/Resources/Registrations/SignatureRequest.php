@@ -11,6 +11,7 @@ use App\Enums\Registrations\SignatureRequestState;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
@@ -57,8 +58,8 @@ final readonly class SignatureRequest implements ShownForRecord
         public \DateTimeInterface $expiresAt,
         public ?SignatureRequestAgreement $agreement,
         public string $forName,
-        public array $stillToSign,
-        public array $signers,
+        #[AtMost(AgreementSigner::class)] public array $stillToSign,
+        #[AtMost(AgreementSigner::class)] public array $signers,
         public ?SignatureRequestSession $session,
         public ?SignatureRequestPlace $place,
         #[MayBeLeftOut] public ?string $secret = null,

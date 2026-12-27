@@ -37,6 +37,9 @@ use App\Support\Reports\ReportRowValues;
  */
 interface ReportDefinition
 {
+    /** The most columns, numbers, parameters or orders a definition has, each counted apart, which the catalogue of reports refuses past as a definition is first read. */
+    public const int MOST_PARTS = 25;
+
     /** The report's key, lowerCamelCase and unique across the catalogue: `peopleList`. */
     public function key(): string;
 

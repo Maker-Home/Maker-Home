@@ -12,13 +12,17 @@ use App\Http\Resources\Hardware\Hardware;
 use App\Http\Resources\Reference;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Tools\Tool as ToolRecord;
+use App\Services\Access\PlaceRequirements;
+use App\Services\Places\PlaceResources;
 use App\Support\Areas\AreaChain;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\PublicId;
+use App\Support\Sessions\AgeLineSettings;
 
 /**
  * A tool, as the API gives it (ACC-29, ACC-12): a machine that people use and that
@@ -60,18 +64,18 @@ final readonly class Tool
         public ToolSessionMode $sessionMode,
         public int $sessionSeconds,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
-        #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
+        #[ReadAlone] #[MayBeLeftOut] #[AtMost(PlaceResources::MOST_HARDWARE)] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         /** @var list<PlaceRequirement>|null The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone. */
-        #[ReadAlone] public ?array $certifications = null,
+        #[ReadAlone] #[AtMost(PlaceRequirements::MOST * (1 + AreaRecord::MOST_LEVELS))] public ?array $certifications = null,
         /** @var list<AreaRequirement>|null What a person must have to use it, agreements signed and the ID check: it lists none of its own and asks what its area lists and what each area above lists, the nearest first; one in no area asks what every area at the top that is not retired lists, together. Each agreement and the ID check once. `from` names the area each comes from. Given by the read alone. */
         #[ReadAlone] public ?array $requirements = null,
         /** @var ToolYours|null What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person. */
         #[ReadAlone] #[MayBeLeftOut] #[Derived] public ?ToolYours $yours = null,
         /** @var list<PlaceAgeLine>|null The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it. Given by the read alone. */
-        #[ReadAlone] public ?array $ageLines = null,
+        #[ReadAlone] #[AtMost(AgeLineSettings::MOST)] public ?array $ageLines = null,
     ) {}
 
     /**

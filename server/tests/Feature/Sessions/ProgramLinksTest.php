@@ -10,6 +10,7 @@ use App\Models\Programs\Program;
 use App\Models\Programs\ProgramLink;
 use App\Models\Sessions\Session;
 use App\Services\Programs\ProgramInstructors;
+use App\Support\Contract\AtMost;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,6 +53,17 @@ final class ProgramLinksTest extends InstructorSessionActsTestCase
         $this->callOperation('GET', '/api/v1/programs/'.$program->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('links', [self::TWO[0]]);
         $member = $this->callOperation('GET', '/api/v1/programs/'.$program->public_id, headers: $this->signedIn(person: $this->member(null))[1])->assertStatus(200);
         $this->assertArrayNotHasKey('links', (array) $member->json(), 'A person who does not manage programs is given none on the program.');
+    }
+
+    public function test_more_links_than_the_most_in_a_record_are_refused(): void
+    {
+        [$session] = $this->taughtSession();
+        $program = $this->programOf($session);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        $many = array_map(static fn (int $at): array => ['title' => 'Page '.$at, 'description' => '', 'url' => 'https://wiki.example.com/page-'.$at], range(1, AtMost::MOST_IN_RECORD + 1));
+
+        $this->setProgramLinks($program, $many, $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertSame([], $this->titles($program));
     }
 
     public function test_a_links_description_is_answered_on_the_program(): void

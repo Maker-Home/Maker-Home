@@ -136659,6 +136659,7 @@
                                 }
                             }
                         },
+                        "maxItems": 100,
                         "description": "The areas the session books, in order, one or more; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Left out, the session has no place yet."
                     },
                     "allowDoubleBooking": {
@@ -137101,6 +137102,7 @@
                         "items": {
                             "$ref": "#/components/schemas/hardware"
                         },
+                        "maxItems": 8,
                         "description": "The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).",
                         "x-readAlone": true
                     },
@@ -137130,6 +137132,7 @@
                         "items": {
                             "$ref": "#/components/schemas/placeRequirement"
                         },
+                        "maxItems": 40,
                         "description": "The certifications attached to it, by name, each saying whether it marks it as required, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. A person who holds one attached to it, or to anything inside it, may come in, and nobody without each required one. Given by the read alone.",
                         "x-readAlone": true
                     },
@@ -137138,6 +137141,7 @@
                         "items": {
                             "$ref": "#/components/schemas/areaRequirement"
                         },
+                        "maxItems": 100,
                         "description": "What a person must have to be in it or to use anything inside it: its own, in order, then what each area above lists, the nearest first, each agreement and the ID check once. `from` names the area above it comes from. Given by the read and on each row of the list."
                     },
                     "ageLines": {
@@ -137148,6 +137152,7 @@
                         "items": {
                             "$ref": "#/components/schemas/placeAgeLine"
                         },
+                        "maxItems": 20,
                         "description": "The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it, this one included. Given by the read alone.",
                         "x-readAlone": true
                     },
@@ -137159,6 +137164,7 @@
                         "items": {
                             "$ref": "#/components/schemas/hoursPeriod"
                         },
+                        "maxItems": 21,
                         "description": "Its own weekly hours, Monday first, then by the time each period opens; empty for every hour. Times are wall-clock in the organization's time zone, `24:00` is the end of the day, and a period past midnight is two. An area's hours hold for everything inside it, every area and tool there, beside the hours of the plan a person comes in on; a session's registration and a session pass keep to their session's window and never to an area's hours. Given by the read alone.",
                         "x-readAlone": true
                     },
@@ -137170,6 +137176,7 @@
                         "items": {
                             "$ref": "#/components/schemas/areaHoursAbove"
                         },
+                        "maxItems": 4,
                         "description": "Each area above it that has hours of its own, the nearest first, with those hours, which hold for this area too. Empty where none above has hours. Given by the read alone.",
                         "x-readAlone": true
                     }
@@ -139610,6 +139617,7 @@
                         "items": {
                             "$ref": "#/components/schemas/announcementPin"
                         },
+                        "maxItems": 100,
                         "description": "The pinned destinations it is kept in from its start to its end, each with where it stands there.",
                         "x-shownWith": [
                             "messages.broadcast.view"
@@ -144315,6 +144323,7 @@
                         "items": {
                             "$ref": "#/components/schemas/broadcastChannel"
                         },
+                        "maxItems": 3,
                         "description": "The channels it goes by, in their fixed order."
                     },
                     "longVersion": {
@@ -144359,6 +144368,7 @@
                         "items": {
                             "$ref": "#/components/schemas/broadcastDestination"
                         },
+                        "maxItems": 100,
                         "description": "The destinations a post goes to, each with where its post stands. Given by the read alone.",
                         "x-readAlone": true
                     },
@@ -144423,6 +144433,7 @@
                         "items": {
                             "$ref": "#/components/schemas/broadcastChannelResults"
                         },
+                        "maxItems": 3,
                         "description": "What came of the send, a row for each channel it goes by. Derived."
                     },
                     "createdAt": {
@@ -144438,6 +144449,7 @@
                         "items": {
                             "$ref": "#/components/schemas/broadcastRecipientCount"
                         },
+                        "maxItems": 3,
                         "description": "How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the broadcast is a draft or scheduled; null once its send started, when results carries the figures.",
                         "x-readAlone": true
                     },
@@ -145477,6 +145489,7 @@
                         "items": {
                             "$ref": "#/components/schemas/renewalMethod"
                         },
+                        "maxItems": 3,
                         "description": "The ways it may be renewed; empty where it is earned again from the start each time."
                     },
                     "program": {
@@ -145508,6 +145521,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
+                        "maxItems": 535,
                         "description": "The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them."
                     },
                     "permissionsWithin": {
@@ -145544,6 +145558,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentSummary"
                         },
+                        "maxItems": 20,
                         "description": "The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs."
                     },
                     "requirements": {
@@ -145551,6 +145566,7 @@
                         "items": {
                             "$ref": "#/components/schemas/requirement"
                         },
+                        "maxItems": 25,
                         "description": "What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none."
                     },
                     "requiredBy": {
@@ -146031,6 +146047,7 @@
                         "items": {
                             "$ref": "#/components/schemas/certificationNeededBy"
                         },
+                        "maxItems": 100,
                         "description": "The roles in use the holder holds that need its certification, in the order they were made (PRM-7); empty for none. Each counts for the holder only while this holding does, unless it carries the global admin permission. Given only to a caller who may see the holder's roles.",
                         "x-shownWith": [
                             "system.role.view",
@@ -146064,6 +146081,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
+                        "maxItems": 535,
                         "description": "The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.",
                         "x-shownWith": [
                             "system.role.view",
@@ -146075,6 +146093,7 @@
                         "items": {
                             "$ref": "#/components/schemas/carriedPermission"
                         },
+                        "maxItems": 535,
                         "description": "The same permissions as `carries`, in the catalogue's order, each with its summary, the permission's short words for a member; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.",
                         "x-shownWith": [
                             "system.role.view",
@@ -146086,6 +146105,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentSummary"
                         },
+                        "maxItems": 20,
                         "description": "The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6)."
                     },
                     "area": {
@@ -147009,6 +147029,7 @@
                         "items": {
                             "$ref": "#/components/schemas/transportDestinationInput"
                         },
+                        "maxItems": 100,
                         "description": "The destinations a post goes to, whole. A destination at no transport that posts to one is refused with unknownReference."
                     }
                 }
@@ -148667,6 +148688,7 @@
                                 }
                             }
                         },
+                        "maxItems": 100,
                         "description": "The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Sent while it is not published. Left out, they stay, each part moved as far as the start moves."
                     },
                     "place": {
@@ -150680,6 +150702,7 @@
                             "type": "string",
                             "format": "uri"
                         },
+                        "maxItems": 20,
                         "description": "The exact addresses the sign-in pages may send a person back to."
                     },
                     "createdAt": {
@@ -150968,6 +150991,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pinnedDestinationInput"
                         },
+                        "maxItems": 100,
                         "description": "The pinned destinations it is kept in from its start to its end, each one its messaging plugin lists now with a pinMaxLength (listDestinations). Its title and body are added after what the destination holds and after any other current announcement there, oldest start first, within the destination's pinMaxLength characters in all; one that does not fit waits for room."
                     }
                 }
@@ -151702,6 +151726,7 @@
                         "items": {
                             "$ref": "#/components/schemas/transportDestinationInput"
                         },
+                        "maxItems": 100,
                         "description": "The destinations a post goes to; none where it is left out. A destination at no transport that posts to one is refused with unknownReference."
                     }
                 }
@@ -153503,6 +153528,7 @@
                                 }
                             }
                         },
+                        "maxItems": 100,
                         "description": "The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice."
                     },
                     "allowDoubleBooking": {
@@ -154328,6 +154354,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
+                        "maxItems": 535,
                         "description": "The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker."
                     },
                     "heartbeatIntervalSeconds": {
@@ -154450,6 +154477,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
+                        "maxItems": 535,
                         "description": "The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where the admin work was given it.",
                         "x-visibility": "private"
                     },
@@ -154482,6 +154510,7 @@
                         "items": {
                             "$ref": "#/components/schemas/scope"
                         },
+                        "maxItems": 29,
                         "description": "Its scopes: everything, a link's or a hand-over's own, or the entries its person chose for a personal token.",
                         "x-visibility": "private"
                     },
@@ -154514,6 +154543,7 @@
                         "items": {
                             "$ref": "#/components/schemas/factorProof"
                         },
+                        "maxItems": 5,
                         "description": "When and how each factor was last proven in that session.",
                         "x-visibility": "private"
                     },
@@ -156040,6 +156070,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentFile"
                         },
+                        "maxItems": 20,
                         "description": "Its files, in the order they were first put. Given by the read alone.",
                         "x-readAlone": true
                     },
@@ -156539,6 +156570,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentVersionFile"
                         },
+                        "maxItems": 20,
                         "description": "The files the document held as it stood at this version, in the order they were first put, each read through the version."
                     },
                     "madeByPersonId": {
@@ -157908,6 +157940,7 @@
                         "items": {
                             "$ref": "#/components/schemas/feedbackError"
                         },
+                        "maxItems": 100,
                         "description": "The errors the page had, oldest first."
                     },
                     "requests": {
@@ -157915,6 +157948,7 @@
                         "items": {
                             "$ref": "#/components/schemas/feedbackNetworkRequest"
                         },
+                        "maxItems": 100,
                         "description": "The requests the page made, oldest first."
                     },
                     "pages": {
@@ -157922,6 +157956,7 @@
                         "items": {
                             "$ref": "#/components/schemas/feedbackPage"
                         },
+                        "maxItems": 50,
                         "description": "The pages a recording went through, oldest first; empty where it went through one."
                     },
                     "screenshot": {
@@ -158858,6 +158893,7 @@
                         "items": {
                             "$ref": "#/components/schemas/accessCredentialType"
                         },
+                        "maxItems": 3,
                         "description": "The types of credential it reads, one or more, in the order of the catalogue: a credential of another type shown to it is answered as one that belongs to nobody."
                     },
                     "location": {
@@ -158944,6 +158980,7 @@
                         "items": {
                             "$ref": "#/components/schemas/hardwareFault"
                         },
+                        "maxItems": 16,
                         "description": "Each fault it reported of its parts in its last report, at most 16, in the order it sent them; empty where it reported none, or never reported. Stamped by the hardware's own reports, and set by no save. Derived."
                     },
                     "faultsReportedAt": {
@@ -160447,6 +160484,7 @@
                         "items": {
                             "$ref": "#/components/schemas/personReference"
                         },
+                        "maxItems": 50,
                         "description": "Everyone in the household, the payer included.",
                         "x-visibility": "account",
                         "x-references": "person"
@@ -161627,6 +161665,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
+                        "maxItems": 535,
                         "description": "What it was given."
                     },
                     "expiresAt": {
@@ -161694,6 +161733,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
+                        "maxItems": 535,
                         "description": "The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived."
                     },
                     "outlivesMaker": {
@@ -161705,6 +161745,7 @@
                         "items": {
                             "$ref": "#/components/schemas/keyUnusualUse"
                         },
+                        "maxItems": 20,
                         "description": "The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28)."
                     },
                     "firstParty": {
@@ -162088,6 +162129,7 @@
                         "items": {
                             "$ref": "#/components/schemas/itemPicture"
                         },
+                        "maxItems": 6,
                         "description": "Its pictures, in the order the admin set, the first the one the Store shows; empty where it has none."
                     },
                     "units": {
@@ -162129,6 +162171,7 @@
                         "items": {
                             "$ref": "#/components/schemas/itemIncludedUnit"
                         },
+                        "maxItems": 25,
                         "description": "The units of it included without charge, each with what they are included with, in the order the rows were made, only those offered; empty where none are. Given only to a caller who may manage items.",
                         "x-shownWith": [
                             "members.item.edit"
@@ -168639,6 +168682,7 @@
                         "items": {
                             "$ref": "#/components/schemas/renewalHoldReason"
                         },
+                        "maxItems": 3,
                         "description": "Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (clearRenewalHold) or the membership ends.",
                         "x-visibility": "admin"
                     },
@@ -168669,6 +168713,7 @@
                         "items": {
                             "$ref": "#/components/schemas/membershipPerson"
                         },
+                        "maxItems": 50,
                         "description": "Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2).",
                         "x-visibility": "account",
                         "x-readAlone": true,
@@ -170779,6 +170824,7 @@
                                 }
                             }
                         },
+                        "maxItems": 100,
                         "description": "The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Left out, they stay, each part moved as far as the start moves."
                     },
                     "place": {
@@ -171234,6 +171280,7 @@
                         "items": {
                             "$ref": "#/components/schemas/channel"
                         },
+                        "maxItems": 4,
                         "description": "The channels it may use."
                     },
                     "canBeTurnedOff": {
@@ -171257,6 +171304,7 @@
                         "items": {
                             "$ref": "#/components/schemas/transportDestination"
                         },
+                        "maxItems": 10,
                         "description": "The destinations it is posted to (SLK-5)."
                     },
                     "enabled": {
@@ -172299,6 +172347,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "maxItems": 6,
                         "description": "The organization's postal address, its lines as they are written on an envelope (MSG-5, PAY-13): up to six lines, which an email to a mailing list ends with and an invoice shows under the organization's name. Empty while none is set."
                     },
                     "notSet": {
@@ -172306,6 +172355,7 @@
                         "items": {
                             "$ref": "#/components/schemas/organizationDetail"
                         },
+                        "maxItems": 3,
                         "description": "The details nobody has set. Each holds its starting value. Empty when all are set, and in the order of the details."
                     },
                     "ageBands": {
@@ -172313,6 +172363,7 @@
                         "items": {
                             "type": "integer"
                         },
+                        "maxItems": 20,
                         "description": "The age groups, each by the age it starts at, youngest first, starting at 0 (AGE-2): a group runs to the year before the next one starts, and the last has no end. A form that asks for an age group offers these."
                     },
                     "waitlistMode": {
@@ -172602,6 +172653,7 @@
                         "items": {
                             "$ref": "#/components/schemas/authenticatorApp"
                         },
+                        "maxItems": 100,
                         "description": "The authenticator apps, the oldest first.",
                         "x-visibility": "private"
                     },
@@ -172610,6 +172662,7 @@
                         "items": {
                             "$ref": "#/components/schemas/listedPasskey"
                         },
+                        "maxItems": 100,
                         "description": "The passkeys and security keys, the oldest first, whatever address each belongs to.",
                         "x-visibility": "private"
                     },
@@ -174462,6 +174515,7 @@
                         "items": {
                             "$ref": "#/components/schemas/paymentsSettingsPlugin"
                         },
+                        "maxItems": 100,
                         "description": "A row for each payment plugin that is on, in name order."
                     },
                     "importedPayments": {
@@ -174473,6 +174527,7 @@
                         "items": {
                             "$ref": "#/components/schemas/paymentsSettingsSource"
                         },
+                        "maxItems": 100,
                         "description": "Each installed import source, in name order."
                     }
                 },
@@ -175755,6 +175810,7 @@
                         "items": {
                             "$ref": "#/components/schemas/guardian"
                         },
+                        "maxItems": 100,
                         "description": "The guardians on record for this person while they are under 18, with each one's contact details (AGE-8). Other people's details, worked out at each read.",
                         "x-visibility": "profile"
                     },
@@ -175763,6 +175819,7 @@
                         "items": {
                             "$ref": "#/components/schemas/personReference"
                         },
+                        "maxItems": 100,
                         "description": "The children under 18 this person is a guardian of.",
                         "x-visibility": "profile",
                         "x-references": "person"
@@ -175989,6 +176046,7 @@
                         "items": {
                             "$ref": "#/components/schemas/profileFieldValue"
                         },
+                        "maxItems": 100,
                         "description": "Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order.",
                         "x-visibility": "profile",
                         "x-visibleOutsideClass": "Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists one of these fields among the fields its instructors may set, and who may set it (members.programField.edit within that program): then it holds the values of the fields so listed alone.",
@@ -175999,6 +176057,7 @@
                         "items": {
                             "$ref": "#/components/schemas/profileFieldValue"
                         },
+                        "maxItems": 100,
                         "description": "Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order.",
                         "x-visibility": "admin",
                         "x-visibleOutsideClass": "Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists one of these fields among the fields its instructors may set, and who may set it (members.programField.edit within that program): then it holds the values of the fields so listed alone.",
@@ -176027,6 +176086,7 @@
                         "items": {
                             "$ref": "#/components/schemas/membership"
                         },
+                        "maxItems": 100,
                         "description": "The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).",
                         "x-visibility": "account",
                         "x-readAlone": true
@@ -176036,6 +176096,7 @@
                         "items": {
                             "$ref": "#/components/schemas/roleGrant"
                         },
+                        "maxItems": 100,
                         "description": "The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. Worked out at each read from the person's role records.",
                         "x-visibility": "roles",
                         "x-readAlone": true
@@ -180038,6 +180099,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
+                        "maxItems": 25,
                         "description": "The areas a membership on the plan lets its people into, by name; empty for every area. An area granted covers every area inside it and every tool in them, and lets the person through the areas above it on the way in. An area granted and retired later stays named here, so a plan whose areas are all retired grants no area. These limits bind a membership: a session's registration and a session pass keep to their session's window, and never to an area's hours.",
                         "x-references": "area"
                     },
@@ -180046,6 +180108,7 @@
                         "items": {
                             "$ref": "#/components/schemas/hoursPeriod"
                         },
+                        "maxItems": 21,
                         "description": "The weekly hours a membership on the plan lets its people in, Monday first, then by the time each period opens; empty for every hour. Times are wall-clock in the organization's time zone, `24:00` is the end of the day, and a period past midnight is two. An area's own hours hold beside these."
                     },
                     "firstTermStartsAfterProgram": {
@@ -180379,6 +180442,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pluginSection"
                         },
+                        "maxItems": 5,
                         "description": "The sections of its page the caller may be shown, in order: `problems` where the plugin reports one, then `settings`, then `facts`, then its capability's own. The list of plugins gives no `problems` and no `facts`, which only a plugin's own read gives."
                     },
                     "filesMissing": {
@@ -180949,6 +181013,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pluginObject"
                         },
+                        "maxItems": 120,
                         "description": "Every typed object a method of an interface takes or answers, and every one those hold, each once, by name."
                     },
                     "manifestFields": {
@@ -182363,6 +182428,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pinnedDestinationInput"
                         },
+                        "maxItems": 100,
                         "description": "The pinned destinations it is kept in from its start to its end, each one its messaging plugin lists now with a pinMaxLength (listDestinations). Its title and body are added after what the destination holds and after any other current announcement there, oldest start first, within the destination's pinMaxLength characters in all; one that does not fit waits for room."
                     }
                 }
@@ -184141,6 +184207,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionNamed"
                         },
+                        "maxItems": 8,
                         "description": "The categories every session of it is listed under, in the order they were named."
                     },
                     "whoCanCome": {
@@ -184167,6 +184234,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
+                        "maxItems": 25,
                         "description": "The certifications completing a session of it grants, by name. Left out for a program of type event, which holds none (EVT-1).",
                         "x-references": "certification"
                     },
@@ -184175,6 +184243,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
+                        "maxItems": 25,
                         "description": "The certifications it refreshes, by name; set on each certification. Left out for a program of type event, which holds none (EVT-1).",
                         "x-references": "certification"
                     },
@@ -184183,6 +184252,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
+                        "maxItems": 8,
                         "description": "The certifications a person must hold, current or due for renewal, before registering for a session of it, by name. Left out for a program of type event, which holds none (EVT-1).",
                         "x-references": "certification"
                     },
@@ -184205,6 +184275,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentSummary"
                         },
+                        "maxItems": 20,
                         "description": "The documents it carries that the caller may read, in the order they are shown; every one to whoever manages programs, since they set the list (CNT-7, CNT-2). None where it carries none, as a program starts."
                     },
                     "itemIds": {
@@ -184212,6 +184283,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "maxItems": 20,
                         "description": "The ids of the Store items every session of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a program starts (EVT-45). listItems kept to it answers them."
                     },
                     "sessionReviewPictures": {
@@ -184219,6 +184291,7 @@
                         "items": {
                             "$ref": "#/components/schemas/programReviewPicture"
                         },
+                        "maxItems": 24,
                         "description": "The approved pictures of its sessions' reviews, the newest first, at most 24, each at the URL of `readProgramReviewPicture` with the session it was taken at (EVT-47, POR-8); empty where it has none."
                     },
                     "effectiveTerms": {
@@ -184265,6 +184338,7 @@
                         "items": {
                             "$ref": "#/components/schemas/editableField"
                         },
+                        "maxItems": 20,
                         "description": "The fields of a person its sessions' instructors may set for their students, in the order they are shown; none where it lists none, as a program starts. Given with rosterType, and left out with it."
                     },
                     "instructorCertification": {
@@ -184344,6 +184418,7 @@
                         "items": {
                             "$ref": "#/components/schemas/programLink"
                         },
+                        "maxItems": 100,
                         "description": "The links it lists of its own, such as a video every session of it uses or a page to read before coming, in order; every session of it shows them after its documents and before its own links. Given to whoever manages programs, who sets them, and empty where it lists none; left out for every other caller (EVT-11).",
                         "x-shownWith": [
                             "events.program.edit"
@@ -186239,6 +186314,7 @@
                         "items": {
                             "$ref": "#/components/schemas/purchaseAgreement"
                         },
+                        "maxItems": 25,
                         "description": "Each agreement it asks, by agreement, then attendee; at most 25, and none once it is completed."
                     },
                     "checkoutId": {
@@ -186257,6 +186333,7 @@
                         "items": {
                             "$ref": "#/components/schemas/purchaseMade"
                         },
+                        "maxItems": 10,
                         "description": "What completing it made; empty until then."
                     },
                     "unfulfilledReason": {
@@ -191698,6 +191775,7 @@
                         "items": {
                             "$ref": "#/components/schemas/registrationRestsOn"
                         },
+                        "maxItems": 8,
                         "description": "For each certification its session requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing."
                     },
                     "linked": {
@@ -191765,6 +191843,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentSummary"
                         },
+                        "maxItems": 20,
                         "description": "The documents its session's program carries, such as a handout, that the caller may read, in the program's order: given by the list of a person's registrations, and empty where there are none; null in every other answer (CNT-7)."
                     },
                     "toSign": {
@@ -191785,6 +191864,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionLink"
                         },
+                        "maxItems": 100,
                         "description": "The links its session lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, to a caller given the session's links, as the session's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11)."
                     },
                     "programLinks": {
@@ -191795,6 +191875,7 @@
                         "items": {
                             "$ref": "#/components/schemas/programLink"
                         },
+                        "maxItems": 100,
                         "description": "The links its session's program lists of its own, such as a video every session of it uses, in order, after the program's documents and before the session's own links: given exactly where and to whom `links` is given, by the same rule, and empty where there are none; null where `links` is (EVT-11)."
                     },
                     "pricingLevel": {
@@ -191829,6 +191910,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pricingLevelChangeOption"
                         },
+                        "maxItems": 8,
                         "description": "Each other level its session offers, with what a change to it costs or gives back now and whether it is sold out, in the session's order: given by the read alone, where the caller may change it now, and null otherwise.",
                         "x-readAlone": true
                     },
@@ -191840,6 +191922,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "maxItems": 20,
                         "description": "The ids of the Store items its session lists, in the order they are shown, those the Store does not show among them: its program's for a session (EVT-45). Given by the list of a person's registrations, and empty where there are none; null in every other answer. listItems kept to the session answers them."
                     },
                     "materialsFeeKeptFrom": {
@@ -191874,6 +191957,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
+                        "maxItems": 100,
                         "description": "The areas its session is held in, each by its id and name, in the session's order (POR-15): given by the list of a person's registrations, wherever `documents` is given, and empty for a session held at no area or elsewhere; null in every other answer.",
                         "x-references": "area"
                     },
@@ -194324,6 +194408,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reimbursementReceipt"
                         },
+                        "maxItems": 3,
                         "description": "The pictures of the receipt, one to three, in the order sent."
                     },
                     "state": {
@@ -194659,6 +194744,7 @@
                         "items": {
                             "$ref": "#/components/schemas/pinnedDestinationInput"
                         },
+                        "maxItems": 100,
                         "description": "The pinned destinations it is kept in from its start to its end, each one its messaging plugin lists now with a pinMaxLength (listDestinations). Its title and body are added after what the destination holds and after any other current announcement there, oldest start first, within the destination's pinMaxLength characters in all; one that does not fit waits for room."
                     }
                 }
@@ -195592,6 +195678,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reportNumberDefinition"
                         },
+                        "maxItems": 25,
                         "description": "The definition of every thing it counts or shows."
                     },
                     "parameters": {
@@ -195599,6 +195686,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reportParameterDefinition"
                         },
+                        "maxItems": 25,
                         "description": "Its own parameters."
                     },
                     "sorts": {
@@ -195606,6 +195694,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reportSortDefinition"
                         },
+                        "maxItems": 25,
                         "description": "The orders it may be run in, as `sort` takes them; empty for a report that takes no order."
                     },
                     "columns": {
@@ -195613,6 +195702,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reportColumnDefinition"
                         },
+                        "maxItems": 25,
                         "description": "Its columns, in order."
                     },
                     "period": {
@@ -196661,6 +196751,7 @@
                                 }
                             }
                         },
+                        "maxItems": 100,
                         "description": "The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice. Left out of a move, the session keeps its own place and the areas it books."
                     },
                     "allowDoubleBooking": {
@@ -197186,6 +197277,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
+                        "maxItems": 535,
                         "description": "The permissions it holds, each for every record."
                     },
                     "needsCertifications": {
@@ -197193,6 +197285,7 @@
                         "items": {
                             "$ref": "#/components/schemas/neededCertification"
                         },
+                        "maxItems": 50,
                         "description": "The certifications it needs, in the order they were made: a holding of it counts only while each counts for its holder (PRM-7). A role that carries the global admin permission keeps working past a lapse."
                     },
                     "createdAt": {
@@ -199204,6 +199297,7 @@
                         "items": {
                             "$ref": "#/components/schemas/searchGroupState"
                         },
+                        "maxItems": 11,
                         "description": "Each group that can be searched, in the fixed order of the groups."
                     }
                 }
@@ -200356,6 +200450,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionNamed"
                         },
+                        "maxItems": 8,
                         "description": "Its categories, one or more."
                     },
                     "place": {
@@ -200367,6 +200462,7 @@
                         "items": {
                             "$ref": "#/components/schemas/calendarArea"
                         },
+                        "maxItems": 100,
                         "description": "The areas it books, in the order named, each with its part; none for a place that is no area."
                     },
                     "registration": {
@@ -200409,6 +200505,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionAsk"
                         },
+                        "maxItems": 3,
                         "description": "What it asks of a person who comes, in the server's words."
                     },
                     "agreementsAsked": {
@@ -200455,6 +200552,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
+                        "maxItems": 8,
                         "description": "The certifications a person must hold, current or due for renewal, before registering for a session: its program's, by name; empty for a session of an event.",
                         "x-references": "certification"
                     },
@@ -200463,6 +200561,7 @@
                         "items": {
                             "$ref": "#/components/schemas/reference"
                         },
+                        "maxItems": 25,
                         "description": "The certifications completing a session grants: its program's, by name; empty for a session of an event or of a program that grants none.",
                         "x-references": "certification"
                     },
@@ -200475,6 +200574,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionInstructor"
                         },
+                        "maxItems": 8,
                         "description": "The people who teach it, by name, eight at most; empty for none."
                     },
                     "registeredCount": {
@@ -200532,6 +200632,7 @@
                         "items": {
                             "$ref": "#/components/schemas/documentSummary"
                         },
+                        "maxItems": 20,
                         "description": "The documents a session's program carries, such as a handout, that the caller may read, in the program's order, beside its program's picture: empty where there are none or the caller may read none (CNT-7)."
                     },
                     "links": {
@@ -200539,6 +200640,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionLink"
                         },
+                        "maxItems": 100,
                         "description": "The links it lists of its own, such as an instructor's slides or a video, in order, after its program's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every session, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller (EVT-11)."
                     },
                     "programLinks": {
@@ -200546,6 +200648,7 @@
                         "items": {
                             "$ref": "#/components/schemas/programLink"
                         },
+                        "maxItems": 100,
                         "description": "The links its program lists of its own, such as a video every session of it uses, in order, after its program's documents and before its own links, read through the program: given exactly where and to whom `links` is given, by the same rule, and empty where there are none; left out where `links` is (EVT-11)."
                     },
                     "inRun": {
@@ -200689,6 +200792,7 @@
                         "items": {
                             "$ref": "#/components/schemas/id"
                         },
+                        "maxItems": 8,
                         "description": "Its instructors whose holding of its program's instructor certification does not count now, expired, lapsed, revoked or ended, by name: the session keeps them (CERT-11). Empty for a session of an event, and for one all of whose instructors hold it. Given only to a caller who reads every session.",
                         "x-shownWith": [
                             "events.session.view"
@@ -200727,6 +200831,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionListing"
                         },
+                        "maxItems": 100,
                         "description": "Where it is posted, one for each place it has, by the place's name: until it is published every place a session can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every session.",
                         "x-readAlone": true,
                         "x-shownWith": [
@@ -200766,6 +200871,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "maxItems": 20,
                         "description": "The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which Registrations reads; left out of every other list."
                     },
                     "keepsMaterialsFee": {
@@ -204100,6 +204206,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionReviewQuestion"
                         },
+                        "maxItems": 10,
                         "description": "Its questions in their order, as they were asked, with the answers. Given by the read alone.",
                         "x-readAlone": true
                     },
@@ -204126,6 +204233,7 @@
                         "items": {
                             "$ref": "#/components/schemas/sessionReviewPicture"
                         },
+                        "maxItems": 5,
                         "description": "The pictures the person took at the session and added to it, the newest first, at most five, each with when an admin approved it for the program's page; empty where it has none. Shown with the permission to see its pictures, which its own person and its link hold.",
                         "x-shownWith": [
                             "events.sessionReviewPicture.view",
@@ -206255,7 +206363,8 @@
                                 }
                             }
                         },
-                        "description": "Every link the program lists from now, in order, with no limit on their count: none for none. Each replaces what was at its place, and those past the list are removed."
+                        "maxItems": 100,
+                        "description": "Every link the program lists from now, in order, a hundred at most: none for none. Each replaces what was at its place, and those past the list are removed."
                     }
                 }
             },
@@ -206562,7 +206671,8 @@
                                 }
                             }
                         },
-                        "description": "Every link the session lists from now, in order: none for none. Each replaces what was at its place, and those past the list are removed."
+                        "maxItems": 100,
+                        "description": "Every link the session lists from now, in order, a hundred at most: none for none. Each replaces what was at its place, and those past the list are removed."
                     },
                     "range": {
                         "$ref": "#/components/schemas/sessionRange",
@@ -208059,6 +208169,7 @@
                         "items": {
                             "$ref": "#/components/schemas/agreementSigner"
                         },
+                        "maxItems": 2,
                         "description": "Who still signs the agreement it asks for its person, now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. An adult's is `person` alone; empty once the person is current, and where it asks no agreement."
                     },
                     "signers": {
@@ -208066,6 +208177,7 @@
                         "items": {
                             "$ref": "#/components/schemas/agreementSigner"
                         },
+                        "maxItems": 2,
                         "description": "The parts the agreement it asks takes for its person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed. Empty where it asks no agreement."
                     },
                     "session": {
@@ -210012,6 +210124,7 @@
                         "items": {
                             "$ref": "#/components/schemas/id"
                         },
+                        "maxItems": 50,
                         "description": "The roles it is given to."
                     },
                     "posting": {
@@ -212385,6 +212498,7 @@
                         "items": {
                             "$ref": "#/components/schemas/hardware"
                         },
+                        "maxItems": 8,
                         "description": "The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).",
                         "x-readAlone": true
                     },
@@ -212414,6 +212528,7 @@
                         "items": {
                             "$ref": "#/components/schemas/placeRequirement"
                         },
+                        "maxItems": 50,
                         "description": "The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone.",
                         "x-readAlone": true
                     },
@@ -212441,6 +212556,7 @@
                         "items": {
                             "$ref": "#/components/schemas/placeAgeLine"
                         },
+                        "maxItems": 20,
                         "description": "The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it. Given by the read alone.",
                         "x-readAlone": true
                     }
@@ -213559,6 +213675,7 @@
                         "items": {
                             "type": "string"
                         },
+                        "maxItems": 10,
                         "description": "Up to ten https addresses, in order.",
                         "x-shownWith": [
                             "members.violation.view"
@@ -213664,6 +213781,7 @@
                         "items": {
                             "$ref": "#/components/schemas/violationFile"
                         },
+                        "maxItems": 10,
                         "description": "The pictures and PDFs kept as evidence, oldest first.",
                         "x-readAlone": true,
                         "x-shownWith": [
@@ -215146,6 +215264,7 @@
                         "items": {
                             "$ref": "#/components/schemas/walkInCodeRegistration"
                         },
+                        "maxItems": 9,
                         "description": "The confirmed registrations made with it, a person's and those of the people they registered with them, in the order made: each one the roster names to the caller, and none before the code is used. In a list of a session's codes alone."
                     },
                     "yours": {
@@ -215650,6 +215769,7 @@
                         "items": {
                             "$ref": "#/components/schemas/hookName"
                         },
+                        "maxItems": 105,
                         "description": "The hooks it chose."
                     },
                     "createdAt": {

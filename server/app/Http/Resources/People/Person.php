@@ -25,6 +25,7 @@ use App\Services\People\PersonViews;
 use App\Support\Api\Visibility;
 use App\Support\Api\VisibleOutsideClass;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
@@ -100,12 +101,13 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     public array $contactPoints;
 
     /** @var list<Guardian> The guardians on record for this person while they are under 18, with each one's contact details (AGE-8). Other people's details, worked out at each read. */
-    #[Visibility(VisibilityClass::Profile)] #[Derived]
+    #[Visibility(VisibilityClass::Profile)] #[Derived] #[AtMost(AtMost::MOST_IN_RECORD)]
     public array $guardians;
 
     /** @var list<Reference> The children under 18 this person is a guardian of. */
     #[Visibility(VisibilityClass::Profile)]
     #[References('person')]
+    #[AtMost(AtMost::MOST_IN_RECORD)]
     public array $guardianOf;
 
     /** @var bool True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25). */
@@ -207,10 +209,12 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order. */
     #[Visibility(VisibilityClass::Profile)] #[ReadAlone] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists one of these fields among the fields its instructors may set, and who may set it (members.programField.edit within that program): then it holds the values of the fields so listed alone.')]
+    #[AtMost(AtMost::MOST_IN_RECORD)]
     public ?array $profileFields;
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order. */
     #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists one of these fields among the fields its instructors may set, and who may set it (members.programField.edit within that program): then it holds the values of the fields so listed alone.')]
+    #[AtMost(AtMost::MOST_IN_RECORD)]
     public ?array $adminFields;
 
     /** @var bool Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read. */
@@ -223,10 +227,12 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
 
     /** @var list<Membership> The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships). */
     #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
+    #[AtMost(AtMost::MOST_IN_RECORD)]
     public ?array $memberships;
 
     /** @var list<RoleGrant> The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. Worked out at each read from the person's role records. */
     #[Visibility(VisibilityClass::Roles)] #[ReadAlone] #[Derived]
+    #[AtMost(AtMost::MOST_IN_RECORD)]
     public ?array $roles;
 
     /** @var ?NoShowWarning Their warning for a missed session: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21). */

@@ -10,6 +10,7 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\SignIn\Client;
 use App\Services\Audit\CommandLineActors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyGrantRules;
@@ -74,9 +75,6 @@ final class AddCommand extends Command
     /** The longest name a client may have, as registerClient allows. */
     private const int NAME_MAX = 100;
 
-    /** The most return addresses a client may have, as registerClient allows. */
-    private const int RETURN_URLS_MAX = 20;
-
     /** The longest return address, as registerClient allows. */
     private const int RETURN_URL_MAX = 2000;
 
@@ -122,8 +120,8 @@ final class AddCommand extends Command
             return $this->refuse('A client has a name of 1 to '.self::NAME_MAX.' characters: give --name.');
         }
         $urls = $this->returnUrls();
-        if ($urls === [] || count($urls) > self::RETURN_URLS_MAX) {
-            return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs: give --return-address for each.');
+        if ($urls === [] || count($urls) > Client::MOST_REDIRECT_URIS) {
+            return $this->refuse('A client has 1 to '.Client::MOST_REDIRECT_URIS.' redirect URIs: give --return-address for each.');
         }
         foreach ($urls as $url) {
             $refused = strlen($url) > self::RETURN_URL_MAX ? 'A redirect URI is at most '.self::RETURN_URL_MAX.' characters.' : RedirectUri::refusal($url);
@@ -136,8 +134,8 @@ final class AddCommand extends Command
         }
         if ($withKey) {
             $urls = FrontendRedirectUris::withCheckoutAddresses($urls);
-            if (count($urls) > self::RETURN_URLS_MAX) {
-                return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs, its checkout addresses among them: give fewer --return-address.');
+            if (count($urls) > Client::MOST_REDIRECT_URIS) {
+                return $this->refuse('A client has 1 to '.Client::MOST_REDIRECT_URIS.' redirect URIs, its checkout addresses among them: give fewer --return-address.');
             }
         }
 

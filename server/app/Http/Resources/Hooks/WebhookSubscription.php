@@ -7,6 +7,7 @@ namespace App\Http\Resources\Hooks;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Contract\StringFormat;
 use App\Models\Hooks\WebhookSubscription as WebhookSubscriptionRecord;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
@@ -33,7 +34,7 @@ final readonly class WebhookSubscription
     public function __construct(
         public PublicId $id,
         #[Format(StringFormat::Uri)] public string $url,
-        public array $hooks,
+        #[AtMost(HookName::class)] public array $hooks,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[Derived] public ?\DateTimeInterface $lastDeliveredAt,

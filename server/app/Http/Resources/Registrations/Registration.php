@@ -19,8 +19,13 @@ use App\Http\Resources\Programs\ProgramLink;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Sessions\SessionLink;
 use App\Models\Registrations\Registration as RegistrationRecord;
+use App\Services\Documents\AttachedDocuments;
+use App\Services\Items\ListedItems;
+use App\Services\Programs\ProgramCertifications;
+use App\Services\Sessions\PricingLevels;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\IncludeDependent;
@@ -120,7 +125,7 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
         #[AlwaysPresent] public ?\DateTimeInterface $completedAt,
         #[AlwaysPresent] public ?\DateTimeInterface $notCompletedAt,
         #[ShownWith(Permission::EventsRegistrationView)] public ?string $completionNote,
-        #[AlwaysPresent] #[Derived] public array $restsOn,
+        #[AlwaysPresent] #[Derived] #[AtMost(ProgramCertifications::MOST_REQUIRED)] public array $restsOn,
         #[AlwaysPresent] #[Derived] public array $linked,
         #[AlwaysPresent] public ?RegistrationNoShow $noShow,
         #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationMineAcknowledgeNoShow)] public ?NoShowExcuse $noShowExcuse,
@@ -128,17 +133,17 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
         private PublicId $personId,
         private ?RegistrationRecord $record = null,
         #[References('program')] public ?Reference $program = null,
-        public ?array $documents = null,
+        #[AtMost(AttachedDocuments::MOST)] public ?array $documents = null,
         #[Derived] public ?array $toSign = null,
-        public ?array $links = null,
-        public ?array $programLinks = null,
+        #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $links = null,
+        #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $programLinks = null,
         #[References('pricingLevel')] public ?Reference $pricingLevel = null,
         #[AlwaysPresent] #[Derived] public bool $mayChangePricingLevel = false,
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $pricingLevelChangeUntil = null,
         /** @var ?list<PricingLevelChangeOption> Each other level its session offers, with what a change to it costs or gives back now and whether it is sold out, in the session's order: given by the read alone, where the caller may change it now, and null otherwise. */
-        #[ReadAlone] #[Derived] public ?array $pricingLevelChanges = null,
+        #[ReadAlone] #[Derived] #[AtMost(PricingLevels::MOST)] public ?array $pricingLevelChanges = null,
         /** @var ?list<string> The ids of the Store items its session lists, in the order they are shown, those the Store does not show among them: its program's for a session (EVT-45). Given by the list of a person's registrations, and empty where there are none; null in every other answer. listItems kept to the session answers them. */
-        public ?array $itemIds = null,
+        #[AtMost(ListedItems::MOST)] public ?array $itemIds = null,
         /** @var ?\DateTimeInterface The moment from which a cancel of it gives back nothing of its materials fee, and the seat less the cancellation fee (EVT-7): the full-refund deadline, where its program keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the session keeps no fee, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept. */
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $materialsFeeKeptFrom = null,
         /** @var bool Whether its person's side may write to its session's instructors now (EVT-46): it is confirmed, its session names an instructor, and the session's time for messages, a set number of days after it ends, has not passed. False for a session that names no instructor. */
@@ -148,7 +153,7 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
         /** @var int How many messages there are about it, between its person's side and its session's instructors (EVT-46); 0 for none. */
         #[AlwaysPresent] #[Derived] public int $messageCount = 0,
         /** @var ?list<Reference> The areas its session is held in, each by its id and name, in the session's order (POR-15): given by the list of a person's registrations, wherever `documents` is given, and empty for a session held at no area or elsewhere; null in every other answer. */
-        #[References('area')] public ?array $areas = null,
+        #[References('area')] #[AtMost(AtMost::MOST_IN_RECORD)] public ?array $areas = null,
         /** @var ?RegistrationSessionReview The review its person was asked for once its session's attendance was handed in, where its program asks for reviews (EVT-47): its id, where it stands, when it closes and whether its words may be quoted. Null where none was asked. Given to its person, the link that asks for it and an admin who views every review, and to nobody else, so its session's instructor is not told who answered. */
         #[ShownWith(Permission::EventsSessionReviewView, Permission::EventsSessionReviewMineView)] #[Derived] public ?RegistrationSessionReview $sessionReview = null,
         /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given. */

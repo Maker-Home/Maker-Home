@@ -10,6 +10,7 @@ use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportPeriodType;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Example;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -54,10 +55,10 @@ final readonly class Report
         public string $key,
         public string $name,
         public string $description,
-        public array $numbers,
-        public array $parameters,
-        public array $sorts,
-        public array $columns,
+        #[AtMost(ReportDefinition::MOST_PARTS)] public array $numbers,
+        #[AtMost(ReportDefinition::MOST_PARTS)] public array $parameters,
+        #[AtMost(ReportDefinition::MOST_PARTS)] public array $sorts,
+        #[AtMost(ReportDefinition::MOST_PARTS)] public array $columns,
         public ReportPeriodType $period,
         public bool $comparesPeriods,
         public Permission $permission,

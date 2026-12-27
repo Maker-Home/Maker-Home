@@ -8,6 +8,8 @@ use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
+use App\Services\Reimbursements\ReimbursementReceipts;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
@@ -50,7 +52,7 @@ final readonly class ReimbursementRequest
         public Money $amount,
         public string $description,
         public ReimbursementMethod $method,
-        public array $receipts,
+        #[AtMost(ReimbursementReceipts::MOST)] public array $receipts,
         public ReimbursementRequestState $state,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $endedAt,

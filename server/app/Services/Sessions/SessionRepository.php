@@ -92,9 +92,6 @@ use Illuminate\Database\ConnectionResolverInterface;
  */
 final readonly class SessionRepository
 {
-    /** The fewest and most categories a session names. */
-    public const int MOST_CATEGORIES = 8;
-
     /** The key of what publishing a class with nobody teaching it lacks, as the session's instructors are named (EVT-18). */
     public const string INSTRUCTORS = 'instructors';
 

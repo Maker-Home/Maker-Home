@@ -29,6 +29,7 @@ use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
 use App\Support\Audit\RecordGone;
+use App\Support\Contract\AtMost;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\People\NewPerson;
 use App\Support\People\PersonReferenceHolders;
@@ -156,6 +157,23 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertSame($merged->emergency_contact_name, $stored->emergency_contact_name);
         $this->assertSame($merged->emergency_contact_phone, $stored->emergency_contact_phone);
         $this->assertGreaterThanOrEqual(1, $this->entries('person', $kept->public_id, 'updated'), 'What the kept person takes is written through the audit path.');
+    }
+
+    public function test_a_merge_that_would_give_the_kept_person_more_than_the_most_guardians_is_refused(): void
+    {
+        $guardians = $this->app->make(GuardianshipRepository::class);
+        $kept = $this->fixture->person(10);
+        $merged = $this->fixture->person(10);
+        for ($made = 0; $made < AtMost::MOST_IN_RECORD - 1; $made++) {
+            $this->assertTrue($guardians->add($this->fixture->person(40), $kept));
+        }
+        $this->assertTrue($guardians->add($this->fixture->person(40), $merged));
+        $this->assertTrue($guardians->add($this->fixture->person(40), $merged));
+
+        $refused = $this->merger->merge($kept, $merged);
+
+        $this->assertRefused(RefusalCode::InvalidArgument, $refused);
+        $this->assertNull($this->fresh($merged)->merged_into_person_id);
     }
 
     public function test_the_kept_person_s_own_address_stands_and_two_dates_of_birth_that_differ_refuse_the_merge(): void

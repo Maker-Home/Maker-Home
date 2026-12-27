@@ -9,6 +9,8 @@ use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Http\Resources\Reference;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
+use App\Services\IntegrationKeys\KeyUnusualUses;
+use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
@@ -56,7 +58,7 @@ final readonly class IntegrationKey
         public PublicId $id,
         public string $publicId,
         public string $name,
-        public array $permissions,
+        #[AtMost(Permission::class)] public array $permissions,
         public ?\DateTimeInterface $expiresAt,
         #[References('person')] public ?Reference $madeBy,
         public \DateTimeInterface $createdAt,
@@ -66,9 +68,9 @@ final readonly class IntegrationKey
         public ?\DateTimeInterface $revokedAt,
         #[Derived] public IntegrationKeyState $state,
         public IntegrationKeyType $type,
-        #[Derived] public array $grantedPermissions,
+        #[Derived] #[AtMost(Permission::class)] public array $grantedPermissions,
         #[Derived] public bool $outlivesMaker,
-        #[Derived] public array $unusualUses,
+        #[Derived] #[AtMost(KeyUnusualUses::MOST)] public array $unusualUses,
         public bool $firstParty,
         public ?PublicId $clientId,
         #[Derived] public ?string $clientName,
