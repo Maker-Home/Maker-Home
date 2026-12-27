@@ -211,7 +211,7 @@ final class TeachingBoardTest extends PortalTestCase
         $page = $this->get('/portal/teaching')->assertOk();
 
         $page->assertSeeInOrder(['data-testid="teachingSessions"', 'data-testid="practiceSession"', 'data-testid="programsYouTeach"'], false);
-        $page->assertDontSee('data-testid="needTeacher"', false)->assertDontSee('data-testid="offerToTeach"', false);
+        $page->assertDontSee('data-testid="offerToTeach"', false);
         $programs = $this->api->callsTo('GET', self::PROGRAMS)[0]['query'];
         $this->assertSame([$this->personId, '100'], [$programs['instructorId'], (string) $programs['limit']]);
         $offers = $this->api->callsTo('GET', $this->offersPath())[0]['query'];

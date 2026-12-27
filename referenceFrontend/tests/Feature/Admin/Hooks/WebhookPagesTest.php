@@ -85,7 +85,6 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('>Delete<', $head);
         $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'One section: the head draws no links.');
         $this->assertSame(1, substr_count($html, 'A message says which record changed and which fields, and never their values.'), 'The form says what a message holds.');
-        $this->assertStringNotContainsString('carriesPersonalData', $html, 'No tick for personal data.');
         $this->assertDoesNotMatchRegularExpression('#>\s*Edit\b#', $html, 'No Edit: the page is the form.');
         $details = InPlace::part($html, 'subscriptionDetails');
         $this->assertMatchesRegularExpression('#<form id="subscriptionForm" class="mh-record__form" method="post" action="'.preg_quote(url(self::PAGE).'?'.$kept, '#').'"\s+data-mh-shown-once#', $details, 'Save is sent as a page to the page\'s own address, keeping where it was opened from.');

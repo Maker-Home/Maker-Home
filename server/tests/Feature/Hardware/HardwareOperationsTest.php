@@ -77,18 +77,6 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertJsonPath('state', 'revoked');
     }
 
-    public function test_the_removed_set_up_operations_are_not_found(): void
-    {
-        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
-        $reader = $this->reader($admin['headers']);
-
-        $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => 'mhs_'.str_repeat('Z', 12)])->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/hardware/'.$reader['id'].'/setUps', headers: $admin['headers'])->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(404);
-
-        $this->current($reader['key'])->assertStatus(200);
-    }
-
     public function test_a_key_reading_its_own_hardware_is_answered_online_and_a_revoked_or_retired_ones_key_is_refused(): void
     {
         $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));

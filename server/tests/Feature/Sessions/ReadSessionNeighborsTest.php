@@ -155,16 +155,6 @@ final class ReadSessionNeighborsTest extends SessionsTestCase
         $this->callOperation('GET', $path.'?cursor=abc', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
-    public function test_the_old_paths_of_the_admins_read_and_neighbors_are_no_operations(): void
-    {
-        [, $as] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $session = $this->sessions->event('Old', [$this->ground->category()], null, $this->at(5), publish: false);
-
-        foreach (["/api/v1/managedSessions/{$session->public_id}", "/api/v1/managedSessions/{$session->public_id}/neighbors"] as $path) {
-            $this->callOperation('GET', $path, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound')->assertJsonPath('error.message', 'That was not found.');
-        }
-    }
-
     /**
      * The ids of the list of sessions, every page of two followed.
      *

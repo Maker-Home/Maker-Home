@@ -28,7 +28,6 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Hours', 'name="hours[0][opens]" value="09:00"', '+ Add hours', 'Also limited by', 'Building', 'Friday 6:00 pm – midnight',
             'These hours hold for members. A class&#039;s registration and a session pass keep to the class&#039;s times.', 'Areas inside'], false);
         $this->assertStringContainsString('<a href="http://localhost/admin/areas/'.A::id('building').'">Building</a>:', (string) $page->getContent());
-        $page->assertDontSee('Edit hours');
 
         $tool = A::id('saw');
         $this->api->respond('GET', '/api/v1/tools/'.$tool, 200, PlaceScreensTest::tool('saw', 'Track saw'));

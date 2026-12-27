@@ -42,7 +42,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $new = $this->get('/admin/clients/new');
         $page = $this->get('/admin/clients/'.A::id('app'));
 
-        $list->assertOk()->assertSee('Frontends of this system. An app registered here acts as each person who signs in through it.', false)->assertDontSee('Sites and apps people sign in to');
+        $list->assertOk()->assertSee('Frontends of this system. An app registered here acts as each person who signs in through it.', false);
         $new->assertOk()->assertSeeInOrder([
             'data-testid="appActsAsPerson"',
             '<h2 class="alert-title h4">An app acts as the person</h2>',
@@ -182,7 +182,6 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
         $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['data-testid="ownClientAddresses">Keep these redirect URIs, or nobody can sign in here, you included:', '<li><code>http://localhost/sign-in/return</code></li>'], false);
         $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
-        $page->assertDontSee('stops everyone signing in here');
         $page->assertDontSee('<li><code>http://localhost/checkout/return</code></li>', false);
     }
 

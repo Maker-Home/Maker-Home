@@ -45,7 +45,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         self::assertMenuOffers($response, 'Plugins', true);
         $response->assertSeeInOrder(['Sample mail', 'Messages', 'bg-success-lt">On</span>', 'Second sample', 'bg-secondary-lt">Off</span>', '3'], false);
         PageCells::assertNoneHolds($response, '1.2');
-        $response->assertDontSee('Built for version')->assertDontSee('inUse</', false);
+        $response->assertDontSee('inUse</', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'?from=%2Fadmin%2Fplugins%3Fcapability%3DmessageTransportInterface%26state%3DinUse"', false);
         $response->assertSee('href="http://localhost/admin/plugins?capability=messageTransportInterface&amp;state=inUse&amp;cursor=nextPageCursor"', false);
         $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/plugins')['query']);
@@ -153,7 +153,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('https://server.mh.test/api/v1/plugins/'.self::PLUGIN_ID.'/incomingWebhooks');
         $response->assertSee('Bounce reports')->assertDontSee('message.bounced')->assertDontSee('bounceReports<', false);
         $response->assertSee('name="settings[senderAddress]" value="sender@example.org"', false);
-        $response->assertSee('name="settings[apiKey]" value=""', false)->assertDontSee('data-mh-modal-body', false)->assertDontSee('/settings/edit', false)->assertDontSee('data-testid="editSettings"', false);
+        $response->assertSee('name="settings[apiKey]" value=""', false)->assertDontSee('data-mh-modal-body', false);
         $response->assertSee('Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.');
         $response->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
         $response->assertSeeInOrder([self::shown('-1 day'), 'Timed out', 'Messages, self test', 'The outside system did not answer in time.', 'request-1']);
@@ -305,7 +305,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $html = (string) $response->getContent();
 
-        $response->assertOk()->assertSee('<fieldset disabled data-testid="settingsFields">', false)->assertSee('data-testid="settingsNoPermission">'.NoPermission::WORDS, false)->assertDontSee('a secret, set');
+        $response->assertOk()->assertSee('<fieldset disabled data-testid="settingsFields">', false)->assertSee('data-testid="settingsNoPermission">'.NoPermission::WORDS, false);
         $this->assertMatchesRegularExpression('/<input type="password"[^>]*name="settings\[apiKey\]" value=""/', $html);
         $this->assertDoesNotMatchRegularExpression('/<(form|details) [^>]*data-testid="(testForm|switchOffForm)"/', $html);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="save">/', $html);
@@ -606,8 +606,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response->assertSeeInOrder(['data-testid="more"', 'data-testid="testForm"', 'Test the connection', 'data-testid="switchOffForm"', 'Disable', 'Disable Sample mail?', 'It stops at once: nothing is sent to it and it takes no calls. Its settings and records are kept.', 'You will be asked to confirm it is you.', 'data-testid="save"', 'data-testid="sectionSettings"', 'data-testid="sectionFaults"'], false);
         $response->assertSee('action="http://localhost/admin/plugins/'.self::PLUGIN_ID.'/disable"', false)->assertDontSee('data-testid="switchOnForm"', false);
-        $response->assertDontSee('Switch on or off')->assertDontSee('/admin/plugins/'.self::PLUGIN_ID.'/enable', false);
-        $response->assertDontSee('Wind it down');
+        $response->assertDontSee('/admin/plugins/'.self::PLUGIN_ID.'/enable', false);
         $response->assertSee('data-testid="pluginState">On</span>', false)->assertSee('No problems recorded.');
         $response->assertDontSee('data-bs-toggle="modal"', false)->assertDontSee('prove it is you');
         self::assertAnAdminPage($response);

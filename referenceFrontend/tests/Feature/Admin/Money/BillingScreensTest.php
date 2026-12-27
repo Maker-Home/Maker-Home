@@ -131,7 +131,6 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false)->assertSee('A renewal on hold is not listed here.');
         $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing what falls due from 1 Jan 2030 to 31 Jan 2030.</p>', false);
         $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="btn mh-btn--soft mh-pill">Due<#s', (string) $page->getContent(), 'Due is shown, not set.');
-        $page->assertDontSee('data-testid="renewalFilters"', false)->assertDontSee('data-testid="pager"', false);
     }
 
     public function test_no_renewal_coming_on_the_days_set_says_so_and_draws_the_days_as_a_pill(): void

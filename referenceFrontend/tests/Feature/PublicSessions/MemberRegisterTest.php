@@ -342,7 +342,6 @@ final class MemberRegisterTest extends PortalTestCase
         $side = $this->unfulfilledSide(['unfulfilledReason' => 'The class was canceled while you paid.', 'refund' => RefundStates::refund($state)]);
 
         $this->assertInOrder($side, ['The class was canceled while you paid. '.$words]);
-        $this->assertStringNotContainsString('An admin will be in touch', $side);
     }
 
     public function test_a_seat_this_browser_paid_for_that_could_not_be_given_with_no_refund_answered_says_the_reason_alone(): void

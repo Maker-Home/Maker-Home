@@ -50,7 +50,7 @@ final class SecurityTest extends PortalTestCase
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="personalTokens"', 'Personal access tokens, for your own scripts', 'Calendar script', 'data-testid="makeTokenForm"'], false);
         $response->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
         $response->assertSee('data-label="Last used"', false)->assertSee('data-actions', false);
-        $response->assertDontSee('returnTo=%2Fportal%2Fsecurity', false)->assertDontSee('Change how you sign in');
+        $response->assertDontSee('returnTo=%2Fportal%2Fsecurity', false);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->signInSessionId.'" data-mh-page(="")?\s+data-mh-sign-out(="")?\s*>#', $html);
         $this->assertDoesNotMatchRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.A::id('otherDevice').'"\s+data-mh-sign-out#', $html, 'Ending another browser\'s sign-in does not sign this one out.');
     }

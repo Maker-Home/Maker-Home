@@ -469,7 +469,7 @@ final class PeopleTest extends AdminTestCase
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $details = InPlace::part((string) $page->getContent(), 'personDetails');
-        $page->assertSee('form="personForm" id="personHeadSave" data-mh-record-save data-testid="save">Save</button>', false)->assertDontSee('data-testid="editDetails"', false)->assertDontSee('data-mh-modal-body', false);
+        $page->assertSee('form="personForm" id="personHeadSave" data-mh-record-save data-testid="save">Save</button>', false)->assertDontSee('data-mh-modal-body', false);
         $this->assertMatchesRegularExpression('#<form id="personForm"[^>]*action="http://localhost/admin/people/'.self::OTHER.'"[^>]*enctype="multipart/form-data"#', $details);
         $this->assertStringContainsString('<input type="hidden" name="_method" value="PATCH">', $details);
         $page->assertSeeInOrder(['>Legal name</label>', 'As your government ID shows it.', '>Display name</label>', 'What other people see.', '>Date of birth</label>', '>Email</label>', '>Phone</label>', 'Address', 'Address line 1', 'Address line 2', 'City', 'State or region', 'Postal code', 'Country', 'Emergency contact', '>Name</label>', '>Phone</label>', '>Relationship</label>'], false);

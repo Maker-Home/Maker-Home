@@ -72,7 +72,6 @@ final class KeysScreensTest extends AdminScreenTestCase
         foreach (['revoked' => 'Revoked', 'quiet' => 'Stopped checking in'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
-        $this->assertStringNotContainsString('data-testid="keyFilters"', $html, 'The bar stands in place of the old links.');
         $page->assertDontSee('<select', false);
     }
 
@@ -103,7 +102,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Holds none', 'Has no permissions now', 'Holds some', 'Has fewer permissions than it was given', 'Holds all', 'Active']);
-        $page->assertDontSee('data-testid="keyState">Works', false)->assertDontSee('data-testid="keyState">Gone quiet', false);
+        $page->assertDontSee('data-testid="keyState">Gone quiet', false);
     }
 
     public function test_a_key_past_its_end_is_offered_no_replacement_and_no_change_and_says_a_new_key_is_made_instead(): void

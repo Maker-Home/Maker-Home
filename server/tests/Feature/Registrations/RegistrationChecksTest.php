@@ -100,7 +100,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
 
         $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member), 'placeAgreement' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'The old field registers nothing.');
+        $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'A field the operation does not take registers nothing.');
         $made = $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], $as)->assertStatus(201)
             ->assertJsonPath('registrations.0.state', 'awaitingPayment');
         $this->work();

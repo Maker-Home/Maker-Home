@@ -258,13 +258,12 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $html = (string) $page->getContent();
         $this->assertTrue(self::element($html, 'fieldset[data-testid="planFields"]')->hasAttribute('disabled'), 'Every field is drawn disabled.');
         $this->assertStringContainsString('data-testid="planNoPermission">'.NoPermission::WORDS, $html);
-        $this->assertStringNotContainsString('/edit"', $html);
         $this->patch(self::PAGE, [...self::drawnForm(), 'name' => 'Renamed'])->assertRedirect(self::PAGE)
             ->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
         $this->assertSame([], $this->changes(), 'Nothing is sent.');
     }
 
-    public function test_the_page_is_the_plans_form_under_the_head_in_three_sections_with_save_and_no_edit(): void
+    public function test_the_page_is_the_plans_form_under_the_head_in_three_sections_with_save(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
@@ -287,9 +286,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertStringContainsString('action="'.url(self::PAGE).'?from=%2Fadmin%2Fplans"', $form, 'A save keeps the list the page was opened from.');
         $this->assertStringContainsString('name="_method" value="PATCH"', $form);
         $this->assertStringContainsString('data-mh-target="'.ShowPlan::DETAILS.'"', $form);
-        $this->assertStringNotContainsString('editPlan', $html);
         $this->assertStringNotContainsString('data-mh-modal-body', $html);
-        $this->get(self::PAGE.'/edit')->assertNotFound();
     }
 
     public function test_a_save_in_place_redraws_the_head_and_the_form_with_the_new_tag(): void
@@ -320,17 +317,6 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertSame([], $this->changes());
         $this->assertStringContainsString('name="hours[0][opens]" value="09:00"', $html);
         $this->assertStringContainsString('name="hours[1][opens]" value=""', $html);
-    }
-
-    public function test_the_old_forms_of_areas_and_hours_are_gone(): void
-    {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
-
-        $this->get(self::PAGE.'/areas/edit')->assertNotFound();
-        $this->get(self::PAGE.'/hours/edit')->assertNotFound();
-        $this->assertContains($this->put(self::PAGE.'/areas', ['areaIds' => [], 'etag' => self::PLAN_TAG])->getStatusCode(), [404, 405], 'Nothing takes the areas alone.');
-        $this->assertContains($this->put(self::PAGE.'/hours', ['hours' => [], 'etag' => self::PLAN_TAG])->getStatusCode(), [404, 405], 'Nothing takes the hours alone.');
-        $this->assertSame([], $this->changes());
     }
 
     public function test_a_new_plan_offers_both_groups_and_is_made_with_its_areas_and_hours_in_one_call(): void

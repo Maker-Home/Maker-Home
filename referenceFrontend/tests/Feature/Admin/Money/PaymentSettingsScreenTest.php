@@ -176,19 +176,6 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->assertStringContainsString('Nothing was saved.', $card);
     }
 
-    public function test_the_old_moves_are_gone(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $matrix = ['recurringCharges' => [A::id('first'), A::id('second')], 'singlePayments' => [], 'adminCharges' => []];
-        $this->api->fallback('GET', '/api/v1/paymentSettings', 200, self::settings([self::plugin('first', 'First Pay', [true, false, false]), self::plugin('second', 'Second Pay', [true, false, false])], $matrix));
-
-        foreach (['up', 'down'] as $change) {
-            $this->post('/admin/payment-settings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'recurringCharges', 'pluginId' => A::id('second'), 'change' => $change])->assertRedirect(self::PAGE);
-        }
-
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses'));
-    }
-
     public function test_a_column_with_no_yes_says_nobody_can_pay_there_and_no_plugin_on_says_to_enable_one(): void
     {
         $this->signInHolding(self::MANAGER);

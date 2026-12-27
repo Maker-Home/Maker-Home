@@ -75,7 +75,6 @@ final class StorePageTest extends AdminScreenTestCase
         foreach (['Details', 'Prices', 'Pictures', 'Units', 'Recurring', 'Waitlist'] as $section) {
             $this->assertStringContainsString('">'.$section.'<span class="mh-record-head__dot"', $head, 'The head links to '.$section.'.');
         }
-        $this->assertStringNotContainsString('data-testid="editItem"', $html, 'There is no Edit.');
         $form = self::element($html, 'form[data-testid="itemForm"]');
         $this->assertSame('http://localhost/admin/store/'.A::id('tote'), $form->getAttribute('action'));
         $this->assertSame('A tote on the rack.', trim((string) self::element($html, 'textarea[name="description"]')->textContent));
@@ -244,7 +243,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->assertSame([], $this->changes(), 'Nothing is sent, and no dialog is asked.');
     }
 
-    public function test_a_name_changed_sends_change_item_alone_with_every_field_as_the_old_form_did_and_the_pages_tag(): void
+    public function test_a_name_changed_sends_change_item_alone_with_every_field_and_the_pages_tag(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));

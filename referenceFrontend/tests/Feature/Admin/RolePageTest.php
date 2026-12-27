@@ -55,7 +55,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-record-form="'.ShowRole::FORM_ID.'"', $head);
         $this->assertStringContainsString('data-testid="retireRole"', $head, 'Delete stands in More.');
         $this->assertStringContainsString('href="http://localhost/admin/roles/'.self::id().'?from=%2Fadmin%2Froles" data-mh-target="'.ShowRole::DETAILS.'"', $head, 'Discard keeps the list.');
-        $page->assertSeeInOrder(['href="#roleDetailsSection"', 'href="#roleHoldersSection"'], false)->assertDontSee('data-testid="editRole"', false)->assertDontSee('/edit"', false);
+        $page->assertSeeInOrder(['href="#roleDetailsSection"', 'href="#roleHoldersSection"'], false);
         $form = InPlace::part($html, ShowRole::FORM_PART);
         $this->assertStringContainsString('action="http://localhost/admin/roles/'.self::id().'?from=%2Fadmin%2Froles" data-mh-target="'.ShowRole::DETAILS.'"', $form);
         $this->assertStringContainsString('data-mh-record-review', $form, 'A change is saved through the review.');

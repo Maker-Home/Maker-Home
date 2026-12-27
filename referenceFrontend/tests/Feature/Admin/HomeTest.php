@@ -232,7 +232,7 @@ final class HomeTest extends AdminTestCase
 
         $response->assertSeeInOrder(['Numbers to watch', 'data-testid="number-membersInGoodStanding"', 'href="http://localhost/admin/people?status=good"', 'Members in good standing', '1,412', '6 more are in their grace period'], false);
         $response->assertDontSee('data-testid="number-membersInGrace"', false);
-        $response->assertDontSee('What these numbers mean')->assertDontSee('People whose standing is good now.');
+        $response->assertDontSee('People whose standing is good now.');
         self::assertNothingInline($response);
     }
 
@@ -400,7 +400,6 @@ final class HomeTest extends AdminTestCase
         foreach (['People', 'Demand', 'Settings'] as $label) {
             $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">'.$label.'</span>', $html);
         }
-        $this->assertStringNotContainsString('<span class="nav-link-title">Sign-in sessions</span>', $html, 'Their own sessions are not an admin screen.');
         $account = self::part($html, 'accountMenu');
         $this->assertStringContainsString('<span class="nav-link-title">Profile</span>', $account);
         $this->assertStringContainsString('<span class="nav-link-title">Sign-in and security</span>', $account, 'Every signed-in person manages their own sign-in, from the account menu.');

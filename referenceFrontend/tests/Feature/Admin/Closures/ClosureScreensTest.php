@@ -415,7 +415,6 @@ final class ClosureScreensTest extends SessionsScreenTestCase
             'It is shown from now until '.self::shown(self::sentMoment('+5 days')).'.', 'It is shown on the website to everyone, visitors included.',
             'It is sent by email to every member in good standing.', 'It is posted to #general on Sample chat.',
             '>Announcement<', 'Closed for the storm', 'The space is closed.', 'Stay safe.', '>From<', self::shown(self::sentMoment('+1 day')), '>Until<', '>Reason<', 'A storm is coming.'], false);
-        $page->assertDontSee('Every member is told');
         $page->assertSee('action="http://localhost/admin/closures"', false)->assertSee('>Declare the closure</button>', false);
         $page->assertSee('formaction="http://localhost/admin/closures/new/sessions">Back</button>', false);
         foreach (self::chosen()['choices'] as $id => $choice) {
@@ -450,7 +449,6 @@ final class ClosureScreensTest extends SessionsScreenTestCase
         ], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->get('/admin/closures/'.A::id('closure'))->assertDontSee('data-testid="done"', false);
-        $this->get('/admin/closures/'.A::id('closure'))->assertDontSee('Closure declared');
     }
 
     public function test_declaring_leads_to_the_reauthentication_and_its_answer_sends_the_declaration_once(): void

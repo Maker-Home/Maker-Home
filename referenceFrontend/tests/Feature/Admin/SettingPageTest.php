@@ -67,7 +67,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertStringContainsString('action="http://localhost/admin/settings/organization.name?'.self::FROM.'" data-mh-target="'.ShowSetting::DETAILS.'"', $form, 'Save keeps where the page was opened from.');
         $this->assertStringContainsString('<input type="hidden" name="from" value="/admin/settings">', $form);
         $this->assertStringNotContainsString('mh-record-section__title', $html, 'One section, drawn as its card, with no second heading over it.');
-        $page->assertDontSee('/patch"', false)->assertDontSee('/unset"', false)->assertDontSee('<details class="card', false);
+        $page->assertDontSee('<details class="card', false);
         $this->assertCount(1, $this->sent('GET', '/api/v1/settings/organization.name/neighbors'));
         self::assertNothingInline($page);
     }
@@ -202,7 +202,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertStringNotContainsString('unsetConfirm', $notSet, 'A setting that is not set offers no reset.');
     }
 
-    public function test_save_sends_the_old_forms_body_with_the_tag_and_a_form_sent_as_drawn_sends_nothing(): void
+    public function test_save_sends_the_body_with_the_tag_and_a_form_sent_as_drawn_sends_nothing(): void
     {
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();

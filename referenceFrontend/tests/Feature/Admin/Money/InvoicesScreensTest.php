@@ -368,7 +368,6 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="place">3 of 12</span>', $steps);
         $this->assertLessThan(strpos($html, 'Invoice I-INVOIC</h'), strpos($html, 'data-testid="stepping"'), 'The stepping stands above the invoice\'s head.');
         $this->assertStringNotContainsString('mh-page-header__back', $html, 'Back is the page\'s one way back.');
-        $this->assertStringNotContainsString('This invoice is no longer in the list.', $html);
     }
 
     public function test_an_invoice_worked_out_of_its_list_says_so(): void
@@ -433,8 +432,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Lines', 'Type', 'Description', 'Amount before tax, in USD', 'Remove', '+ Add line', 'Reason', 'Due on', 'Create the invoice']);
         $this->assertSame(0, substr_count((string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $form->getContent()), 'data-testid="raiseLine"'), 'No line to start.');
-        $form->assertSee('<option value="fee"', false)->assertSee('<option value="materialsFee"', false)
-            ->assertDontSee('noShowFee')->assertDontSee('No-show fee')->assertDontSee('blocksRegistrations')->assertDontSee('Block new registrations');
+        $form->assertSee('<option value="fee"', false)->assertSee('<option value="materialsFee"', false);
 
         $path = '/api/v1/invoices';
         $this->sendThroughReauthentication('POST', $path, 201, M::invoice('raised'), '/admin/people/'.A::id('payer').'/invoices/new', 'POST', '/admin/people/'.A::id('payer').'/invoices', [

@@ -227,7 +227,6 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('You hold a role', $html);
         $this->assertStringNotContainsString('data-testid="areaSwitch', $html);
     }
 

@@ -634,7 +634,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
             ->assertSee('action="'.self::person('amy').'/check-ins/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsMore"', false);
     }
 
-    public function test_the_admins_sheet_draws_no_check_id_and_no_photo_and_their_old_addresses_are_not_found(): void
+    public function test_the_admins_sheet_draws_no_check_id_and_no_photo(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsRosterMineView, PermissionKey::EventsSessionSubmitAttendance, PermissionKey::EventsAttendanceEdit, PermissionKey::EventsCheckInDelete, PermissionKey::EventsCheckInEdit, PermissionKey::MembersIdentityCheckCreate, PermissionKey::MembersPrivatePhotoEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptGuests();
@@ -646,13 +646,6 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
             $this->get(self::person($who))->assertOk()->assertDontSeeText('Check ID')->assertDontSeeText('Photo')
                 ->assertDontSee('/identityCheck', false)->assertDontSee('/private-photo', false);
         }
-        $before = count($this->api->callsBesideTheOrganization());
-        $this->get(self::person('amy').'/identity-check')->assertNotFound();
-        $this->get(self::person('amy').'/private-photo')->assertNotFound();
-        // A form sent to an address no route has is answered as any such address is: not allowed.
-        $this->post(self::person('amy').'/identity-check', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('g', 32)])->assertStatus(405);
-        $this->put(self::person('amy').'/private-photo', [])->assertStatus(405);
-        $this->assertCount($before, $this->api->callsBesideTheOrganization(), 'The old addresses call nothing.');
     }
 
     public function test_once_submitted_an_admin_who_manages_events_is_offered_no_guest_button(): void

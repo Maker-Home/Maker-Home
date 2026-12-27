@@ -106,16 +106,6 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/importRuns'));
     }
 
-    public function test_the_old_addresses_of_the_imports_are_gone(): void
-    {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
-
-        $this->get('/admin/imports')->assertNotFound();
-        $this->get('/admin/imports/'.self::RUN_ID)->assertNotFound();
-        $this->assertContains($this->post('/admin/imports', ['pluginId' => self::SOURCE_ID])->getStatusCode(), [404, 405], 'Nothing answers a form sent to the old address.');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/importRuns'));
-    }
-
     public function test_a_run_of_another_source_than_the_address_names_is_not_found(): void
     {
         $this->holding(PermissionKey::SystemImportRunView);

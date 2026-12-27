@@ -136,7 +136,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
         $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $general['id'].' '.self::OUTSIDE), 'The carried key is held to its networks against the address stated for it.');
     }
 
-    public function test_the_former_header_is_not_read_and_the_call_is_the_frontends_own(): void
+    public function test_a_hardware_key_header_is_not_read_and_the_call_is_the_frontends_own(): void
     {
         $admin = $this->manager();
         $screen = $this->screen($admin['headers']);

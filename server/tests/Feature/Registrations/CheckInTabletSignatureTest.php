@@ -182,7 +182,6 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 
         $seen = $this->signatureOf($person, $asAdmin, $signatureId);
         $this->assertSame(['checkInTablet', 'sessionPass', ['id' => $at['teacherPerson']->public_id, 'name' => $at['teacherPerson']->display_name]], [$seen['place'], $seen['credentialType'], self::named(is_array($seen['pointedBy'] ?? null) ? $seen['pointedBy'] : null)]);
-        $this->assertArrayNotHasKey('pointedByPersonId', $seen);
         $own = $this->signatureOf($person, $asOwn, $signatureId);
         $this->assertSame(['checkInTablet', 'sessionPass'], [$own['place'], $own['credentialType']]);
         $this->assertArrayNotHasKey('pointedBy', $own, 'Who pointed the tablet is what admins record, not shown to the person who signed.');

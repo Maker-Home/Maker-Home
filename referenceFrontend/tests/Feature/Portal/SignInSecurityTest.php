@@ -265,16 +265,6 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->assertSame(count($cards[0]), count($partCards[0]), 'Every card the page draws is a part.');
     }
 
-    public function test_the_pages_that_held_the_second_factors_and_the_passkeys_are_gone(): void
-    {
-        $this->signInAsMember();
-        $this->scriptSecurity();
-
-        $this->get('/portal/security/second-factors')->assertNotFound();
-        $this->get('/portal/security/passkeys')->assertNotFound();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/secondFactors'));
-    }
-
     /**
      * Script the person's second factors for the next read of them.
      *

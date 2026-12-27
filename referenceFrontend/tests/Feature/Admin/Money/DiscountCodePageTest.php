@@ -112,7 +112,6 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->assertNotNull($form->querySelector('#codeUses'), 'The uses stand in a part of their own that holds no field.');
         $this->assertSame([], array_values(array_filter(iterator_to_array($form->querySelectorAll('[disabled]')), static fn (Element $element): bool => $element->getAttribute('type') !== 'hidden')), 'Every field is open.');
         $this->assertGreaterThan(strpos($html, 'id="codeDetails"'), strpos($html, 'id="codeClaims"'), 'The claims stand after the form.');
-        $this->get(self::page().'/edit')->assertNotFound();
     }
 
     public function test_save_sends_only_what_was_typed_otherwise_with_the_forms_tag(): void

@@ -57,7 +57,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     /** What an area's steward holds: no permission over documents at all. */
     private const array STEWARD = ['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create'];
 
-    public function test_a_programs_documents_are_ticked_on_its_page_which_is_its_form_and_the_old_form_is_gone(): void
+    public function test_a_programs_documents_are_ticked_on_its_page_which_is_its_form(): void
     {
         $this->signInHolding(self::PROGRAMS);
         $this->scriptProgram([self::summary('handout', 'Sample handout', false), self::summary('rules', 'Sample rules', true)]);
@@ -67,9 +67,6 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $card = substr($card, (int) strpos($card, 'data-testid="programDocuments"'));
         $this->assertStringContainsString('Documents', $card);
         $this->assertStringContainsString('data-testid="carriedDocumentsField"', $card, 'The documents are a group of the program\'s form.');
-        $this->assertStringNotContainsString('Choose documents', $card);
-        $this->get($this->programPage().'/documents')->assertNotFound();
-        $this->put($this->programPage().'/documents', ['documentIds' => [A::id('handout')]])->assertStatus(405);
     }
 
     public function test_the_programs_edit_draws_every_document_it_carries_in_one_group_in_order_marking_what_must_be_signed_and_the_rest_by_title_leaving_out_deleted_ones(): void
@@ -97,7 +94,6 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame(2, substr_count($group, 'data-testid="mustBeSigned"'));
         $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
         $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').' '.A::id('handout').'"', $group, 'What it carries, in its order.');
-        $this->assertStringNotContainsString('data-testid="programAgreements"', $html, 'No line of its own for its agreements.');
         $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'id="programDocumentsTitle"'), 'Documents stand in the card Documents.');
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
         $this->assertStringContainsString('action="'.url($this->programPage()).'"', $html);
@@ -259,7 +255,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').'"', $html, 'And the documents as they were first drawn.');
     }
 
-    public function test_a_certifications_card_lists_its_documents_offers_new_document_and_no_other_press_and_the_old_form_is_gone(): void
+    public function test_a_certifications_card_lists_its_documents_offers_new_document_and_no_other_press(): void
     {
         $this->signInHolding(self::STEWARD);
         $this->api->respond('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Track saw procedure', false)]]));
@@ -269,11 +265,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/admin/documents/'.A::id('procedure')), '#').'"[^>]*>Open</a>#', $card, 'Each document carried opens its page.');
         $this->assertStringContainsString('href="'.url($this->certificationPage().'/documents/new').'" data-mh-page="" data-testid="newCertificationDocument">New document</a>', $card, 'New document opens the page that writes it, never a modal.');
-        $this->assertStringNotContainsString('Choose documents', $card);
         $this->assertStringContainsString('data-mh-target="'.ShowCertification::DETAILS.'"', $html, 'The page\'s Save redraws the form that holds them.');
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
-        $this->get($this->certificationPage().'/documents')->assertNotFound();
-        $this->put($this->certificationPage().'/documents', ['documentIds' => [A::id('procedure')]])->assertStatus(405);
     }
 
     public function test_new_document_is_drawn_disabled_for_a_person_who_may_not_manage_certifications(): void

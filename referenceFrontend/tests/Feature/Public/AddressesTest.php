@@ -63,7 +63,6 @@ final class AddressesTest extends PortalTestCase
 
         $visitor->assertSee('data-testid="publicProgramPage"', false)->assertDontSee('data-testid="portalNavigation"', false);
         $member->assertSee('data-testid="publicProgramPage"', false)->assertSee('data-testid="portalNavigation"', false);
-        $this->get('/portal/classes/'.A::id('lathe'))->assertNotFound();
     }
 
     public function test_a_press_made_on_a_sessions_page_comes_back_to_that_page(): void

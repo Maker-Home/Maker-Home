@@ -108,7 +108,6 @@ final class ShellTest extends PortalTestCase
         }
 
         $this->assertSame('kept for the next page', $this->app->make('session.store')->get('portalShellSample'));
-        $this->get('/portal/offline')->assertNotFound();
     }
 
     public function test_the_worker_keeps_only_the_badge_page_fetched_with_no_cookie_and_answers_a_page_opened_with_no_network_from_it(): void

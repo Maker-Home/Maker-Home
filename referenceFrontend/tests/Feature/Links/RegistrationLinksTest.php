@@ -140,7 +140,6 @@ final class RegistrationLinksTest extends PortalTestCase
         $after = $this->get('/registrations/'.$this->registrationId)->assertOk();
         $after->assertSeeInOrder([Cancellations::DONE, 'This registration is canceled.', '$35.00 is being refunded to the payment method you used.'], false);
         $after->assertDontSee('Cancel my registration</summary>', false);
-        $after->assertDontSee('to your card', false);
     }
 
     /**

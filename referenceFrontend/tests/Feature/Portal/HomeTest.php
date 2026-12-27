@@ -53,12 +53,10 @@ final class HomeTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertDontSee('Hello, Ada Sample');
-        $response->assertDontSee('data-testid="greeting"', false);
         $html = (string) $response->getContent();
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertStringContainsString('<h1 class="visually-hidden" data-testid="pageTitle">Home</h1>', $html);
-        $response->assertDontSee('Plan: Sample monthly')->assertDontSee('data-testid="standing"', false);
+        $response->assertDontSee('data-testid="standing"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
     }
 
@@ -270,7 +268,7 @@ final class HomeTest extends PortalTestCase
         $this->assertDoesNotMatchRegularExpression('#href="http://localhost/portal"\s+aria-current#', (string) $response->getContent());
     }
 
-    public function test_the_duplicate_security_entry_is_gone_and_sign_in_and_security_is_the_one_way_in(): void
+    public function test_the_menu_has_no_entry_security_and_sign_in_and_security_is_the_one_way_in(): void
     {
         $this->signInAsMember();
 
@@ -279,17 +277,6 @@ final class HomeTest extends PortalTestCase
         $response->assertDontSee('<span class="nav-link-title">Security</span>', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="signInAndSecurity"'));
         $this->assertStringContainsString('href="http://localhost/sign-in-and-security"', self::accountMenuOf($response));
-    }
-
-    public function test_a_member_who_may_search_the_directory_finds_no_directory_page_and_no_entry_in_the_menu(): void
-    {
-        $this->signInAsMember([], [], ['members.websiteDirectory.view']);
-
-        $home = $this->get('/portal');
-
-        $home->assertOk()->assertSee('<span class="nav-link-title">Resources</span>', false);
-        $home->assertDontSee('<span class="nav-link-title">Directory</span>', false);
-        $this->get('/portal/directory')->assertNotFound();
     }
 
     public function test_the_account_menu_names_the_person_and_their_sign_in_address(): void

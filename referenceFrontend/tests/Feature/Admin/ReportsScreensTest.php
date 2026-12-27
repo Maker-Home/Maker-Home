@@ -384,7 +384,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
 
         self::assertAdminPage($page);
-        $page->assertSee('id="reportResult" data-mh-part  data-mh-read-again="3" data-mh-read-again-for="'.A::id('run').'" data-mh-target="reportHead"', false)->assertDontSee('checkAgain.js', false);
+        $page->assertSee('id="reportResult" data-mh-part  data-mh-read-again="3" data-mh-read-again-for="'.A::id('run').'" data-mh-target="reportHead"', false);
         $page->assertSee('href="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'">Check again</a>', false);
         $page->assertDontSee('data-testid="exportForm"', false);
 

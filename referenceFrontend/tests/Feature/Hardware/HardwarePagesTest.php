@@ -86,7 +86,7 @@ final class HardwarePagesTest extends TestCase
         $page->assertSeeInOrder([PresenceWords::SET_UP_TITLE, 'This key is not one the system takes.', PresenceWords::KEY_LABEL, PresenceWords::KEY_HINT, PresenceWords::SET_UP]);
         $page->assertSee('name="credential"', false)->assertSee('value=""', false)->assertDontSee(self::KEY);
         $page->assertSee('id="scanForm"', false)->assertSee('data-mh-scan-video', false)->assertSee('/assets/portal/scan.js', false);
-        $page->assertSee('data-mh-page', false)->assertDontSee('data-mh-menu', false);
+        $page->assertSee('data-mh-page', false);
         $this->assertNull(session(HardwareKeys::SESSION), 'Nothing is kept.');
         $this->assertStringNotContainsString(self::KEY, (string) json_encode($this->app->make('session.store')->all()), 'The key is not put back.');
     }

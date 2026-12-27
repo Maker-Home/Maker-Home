@@ -124,7 +124,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $form->assertSee('People are added within ten minutes. People who leave this part of the directory are removed from the channel and told.');
         $this->assertMatchesRegularExpression('#form="directorySyncNewForm"[^>]*>\s*Sync\s*<#', $head);
         $form->assertSee('name="channelId['.A::id('chatPlugin').']"', false)->assertSee('value="general-talk"', false)->assertDontSee('value="members"', false);
-        $form->assertSee('<input type="hidden" name="pluginId" value="'.A::id('chatPlugin').'">', false)->assertSee('name="channelName"', false)->assertDontSee('newChannelDisabled');
+        $form->assertSee('<input type="hidden" name="pluginId" value="'.A::id('chatPlugin').'">', false)->assertSee('name="channelName"', false);
         $chat = $this->api->callsTo('GET', self::CHAT);
         $this->assertCount(2, $chat);
         $this->assertSame('200', $chat[0]['query']['limit']);

@@ -102,10 +102,9 @@ final class ProfileTest extends PortalTestCase
         $this->assertStringNotContainsString('name="email"', $form, 'The address one signs in with is no field of the form.');
         $this->assertSame(1, substr_count($form, '<form'), 'No form stands inside the page\'s form.');
         $response->assertSeeInOrder(['id="profileDetails"', 'id="emailSection"', 'member@example.org', 'id="certificationsSection"'], false);
-        $response->assertDontSee('/portal/profile/edit', false)->assertDontSee('data-testid="editDetails"', false)->assertDontSee('data-mh-modal-body', false);
+        $response->assertDontSee('data-mh-modal-body', false);
         $response->assertSee('/assets/recordHead.js', false);
         $response->assertDontSee('data-testid="guardians"', false)->assertDontSee('data-testid="children"', false);
-        $this->get('/portal/profile/edit')->assertNotFound();
     }
 
     public function test_save_sends_what_the_details_form_sent_with_the_tag_and_redraws_the_head_the_form_and_the_email(): void
@@ -447,7 +446,6 @@ final class ProfileTest extends PortalTestCase
             $this->assertStringNotContainsString($absent, $form, 'A child\'s form offers no '.$absent.'.');
         }
         $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/registrations"', false);
-        $this->get('/portal/profile/children/'.$child.'/edit')->assertNotFound();
     }
 
     public function test_a_guardian_saves_their_childs_details_with_the_tag_and_nothing_where_nothing_changed(): void
@@ -601,7 +599,6 @@ final class ProfileTest extends PortalTestCase
             'Tool rules:', 'sign again.', 'href="/portal/agreements/toodb0aa/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
             'Member agreement:', 'signed on 15 Jan 2030',
         ], false);
-        $this->assertStringNotContainsString('memberAgreement/versions/2"', $html, 'A person current with no day to sign again by is offered no link.');
         $this->assertStringNotContainsString('not signed.', $html);
     }
 

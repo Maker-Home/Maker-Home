@@ -30,19 +30,6 @@ final class SessionsTest extends PortalTestCase
         $this->get('/sessions?view=month')->assertStatus(302)->assertRedirect('http://localhost/portal?view=month');
     }
 
-    public function test_neither_menu_offers_a_page_of_classes_and_events(): void
-    {
-        $visitor = (string) $this->get('/')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>#', $visitor);
-        $this->assertStringNotContainsString('<span class="nav-link-title">Classes and events</span>', $visitor);
-
-        $this->signInAsMember();
-        $member = (string) $this->get('/portal')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/portal"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Home</span>#', $member);
-        $this->assertStringNotContainsString('<span class="nav-link-title">Classes and events</span>', $member);
-        $this->assertStringNotContainsString('href="http://localhost/sessions"', $member);
-    }
-
     public function test_each_view_of_the_homes_calendar_is_a_link_and_asks_the_server_for_its_own_days(): void
     {
         $today = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));

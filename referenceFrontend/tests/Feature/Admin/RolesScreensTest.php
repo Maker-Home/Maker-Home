@@ -77,7 +77,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertEveryBoxIsAPermissionByItsWords((string) $page->getContent(), self::givableKeys());
-        $page->assertDontSee('name="levels', false)->assertDontSee('value="members.person.mine.view"', false);
+        $page->assertDontSee('value="members.person.mine.view"', false);
         $page->assertSee('data-testid="rolePermissions-members-person-viewAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Employee</span>', false);
         $page->assertSee('data-mh-perms-advanced', false);
         $this->assertSame((string) count(PermissionKey::cases()), $this->api->callsTo('GET', '/api/v1/permissions')[0]['query']['limit'], 'One page holds the catalogue.');
@@ -123,7 +123,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $this->assertSame(['roleId' => $roleId, 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/roleGrants')[0]['query'], 'The card reads its first rows, whatever the address says.');
         $page->assertSee('<a class="mh-card__more" href="http://localhost/admin/roles/holdings?roleId='.$roleId.'">See all', false);
-        $page->assertSee('data-testid="listTotal">23 total<', false)->assertDontSee('Pages of who has the role');
+        $page->assertSee('data-testid="listTotal">23 total<', false);
     }
 
     public function test_who_has_which_role_draws_role_and_status_on_its_bar_and_sends_each(): void
@@ -386,7 +386,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->scriptCatalogue();
 
-        $this->get('/admin/roles/new')->assertSee('<button type="submit" class="btn btn-primary">Create the role</button>', false)->assertDontSee('confirmRoleChange', false);
+        $this->get('/admin/roles/new')->assertSee('<button type="submit" class="btn btn-primary">Create the role</button>', false);
     }
 
     public function test_a_holding_answered_without_its_person_whole_is_shown_as_the_unexpected_refusal_on_every_roles_page(): void

@@ -249,7 +249,6 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Delete Laser people?', $head, 'Delete is in More.');
         $this->assertStringContainsString('Nothing more is sent to it. It stays in the list as retired.', $head);
         $this->assertStringNotContainsString('Take over', $head);
-        $this->assertStringNotContainsString('editMailingList', $html, 'The fields are open: there is no Edit.');
         $form = InPlace::part($html, 'mailingListDetails');
         $this->assertMatchesRegularExpression('#<form id="mailingListForm"[^>]*action="http://localhost/admin/mailing-lists/'.$id.'\?'.preg_quote(ListUrl::FIELD.'='.rawurlencode('/admin/people'), '#').'"[^>]*data-mh-target="'.ShowMailingList::PARTS.'"#', $form);
         $this->assertStringContainsString('<input type="hidden" name="_method" value="PATCH">', $form);
@@ -288,7 +287,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $parts = InPlace::parts((string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->assertOk()->getContent(), ShowMailingList::PARTS);
 
         $call = $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0];
-        $this->assertSame(['name' => 'The newsletter', 'description' => 'News.', 'openToPublic' => false], $call['body'], 'What the old form sent: the box left unticked closes the list.');
+        $this->assertSame(['name' => 'The newsletter', 'description' => 'News.', 'openToPublic' => false], $call['body'], 'The box left unticked closes the list.');
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
         $this->assertSame('Mailing list saved', $done);
         $this->assertStringContainsString('The newsletter', $parts['mailingListHead']);

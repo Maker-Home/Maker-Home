@@ -32,7 +32,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $response->assertSee('href="http://localhost/admin/audit?requestId=Request0"', false);
         $response->assertSee('href="http://localhost/admin/log?id=Line0000"', false);
         // The link's name holds the moment it shows, so a person who reads it can say it (WCAG 2.5.3).
-        $response->assertDontSee('aria-label="This line alone"', false)->assertSee('<span class="visually-hidden">, this line alone</span>', false);
+        $response->assertSee('<span class="visually-hidden">, this line alone</span>', false);
         self::assertNothingInline($response);
     }
 

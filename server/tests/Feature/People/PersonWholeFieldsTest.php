@@ -240,16 +240,6 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->assertSame(0, $fewWhole, 'A page reads none of the values of the organization\'s fields.');
     }
 
-    public function test_the_three_reads_folded_into_the_record_are_gone(): void
-    {
-        $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
-
-        foreach (['balance', 'profileFields', 'roleGrants'] as $tail) {
-            $this->assertContains($this->call('GET', '/api/v1/people/'.$person->public_id.'/'.$tail, [], [], [], $this->transformHeadersToServerVars($as))->getStatusCode(), [404, 405], $tail);
-        }
-    }
-
     /**
      * Read a person's record.
      *

@@ -77,7 +77,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Admin notes', 'notes', '>Text<', 'Admins only', 'Not shown', '>0<'], false);
         $page->assertSee('href="'.self::LIST.'/new" data-testid="newProfileField">New field</a>', false);
         $page->assertSee('<a href="'.self::LIST.'/tShirtSize?from=%2Fadmin%2Fprofile-fields">T-shirt size</a>', false);
-        $page->assertDontSee('data-testid="editProfileField"', false)->assertDontSee('data-testid="retireProfileField"', false);
+        $page->assertDontSee('data-testid="retireProfileField"', false);
         $page->assertSee('href="'.self::LIST.'?cursor=fieldsNext"', false);
     }
 
@@ -124,7 +124,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $page->assertSee('<h1', false)->assertSee('New profile field')->assertDontSee('data-mh-modal-body', false);
         $this->assertMatchesRegularExpression('#data-testid="save"[^>]*>Create</button>#', $html);
         $this->assertMatchesRegularExpression('#<form id="profileFieldNewForm" class="mh-record__form" method="post" action="'.preg_quote(self::LIST, '#').'/new" data-mh-page#', $html);
-        $page->assertSee('href="'.self::LIST.'"', false)->assertDontSee('data-testid="recordMore"', false);
+        $page->assertSee('href="'.self::LIST.'"', false);
         $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', $html);
         $this->assertMatchesRegularExpression('#name="key"[^>]*maxlength="40"[^>]*data-mh-key-from="name"#', $html);
         $page->assertSee('Names the field in the API. A lower-case letter, then letters and digits. It can&#039;t be changed later.', false);

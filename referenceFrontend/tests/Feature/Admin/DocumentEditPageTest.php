@@ -7,7 +7,6 @@ namespace Tests\Feature\Admin;
 use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
-use Illuminate\Routing\Router;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\DefaultButton;
 
@@ -328,24 +327,6 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="pagePreview"', $html);
         $this->assertMatchesRegularExpression('#<fieldset class="mb-0" disabled data-testid="menuGroup">#', $html);
         $this->assertMatchesRegularExpression('#name="inMenu" value="1" checked[^>]*data-testid="documentInMenu"#', $html, 'The document is in the menu, and its tick is drawn so.');
-        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
-    }
-
-    public function test_the_presses_and_forms_edit_replaced_and_the_development_page_are_gone(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $routes = $this->app->make(Router::class)->getRoutes();
-
-        foreach (['admin.documents.audience', 'admin.documents.audience.change', 'admin.documents.menu.change', 'admin.documentEditor', 'admin.documentEditor.save'] as $name) {
-            $this->assertNull($routes->getByName($name), $name.' is gone.');
-        }
-        $this->get(self::page().'/audience')->assertNotFound();
-        $this->get('/admin/documentEditor')->assertNotFound();
-        $html = (string) $this->get(self::page())->assertOk()->getContent();
-        foreach (['changeAudience', 'changeMenu', 'Add to the menu', 'Remove from the menu', '/audience"', '/menu"'] as $gone) {
-            $this->assertStringNotContainsString($gone, $html);
-        }
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
     }
 

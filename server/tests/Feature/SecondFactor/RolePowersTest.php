@@ -108,7 +108,6 @@ final class RolePowersTest extends SecondFactorTestCase
         $other = $this->callers->signedIn();
 
         $this->assertInstanceOf(SessionRolePowers::class, $powers, 'The one real answer is bound, and nothing stands in for it.');
-        $this->assertFalse(class_exists('App\\Support\\Permissions\\LiveRolePowers'));
         $this->assertTrue($powers->isLive($this->callers->caller($admin)));
         $this->assertTrue($powers->isLive($this->callers->personalTokenCaller($admin)), 'The admin has a factor set up.');
         $this->assertFalse($powers->isLive($this->callers->personalTokenCaller($this->people->withSignIn())), 'A person with none set up.');

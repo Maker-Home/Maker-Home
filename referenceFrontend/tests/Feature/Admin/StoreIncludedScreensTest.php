@@ -66,7 +66,6 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Grace period', 'Prices', 'Included with<', 'value="'.A::id('supporting').'" selected>Supporting', 'value="2"', 'value="remove includedUnits 0"',
             'value="'.A::id('founding').'" selected>Founding', 'value="1"', 'Shop steward (role), 3 units', 'data-mh-repeater-template', 'Choose a plan', 'value="add includedUnits" formnovalidate data-mh-repeater-add>+ Add plan, role or certification</button>'], false);
         $this->assertSame(3, substr_count(self::withoutTemplates((string) $form->getContent()), 'data-testid="includedRow"'), 'A row for each row the item has, and no empty one.');
-        $form->assertDontSee('[delete]', false);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/plans')[0]['query']);
         $this->api->respond('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
 

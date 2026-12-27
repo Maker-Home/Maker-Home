@@ -62,7 +62,6 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/broadcasts?cursor=nextBroadcasts"', false);
         $page->assertSee('data-mh-target="'.ListBar::TARGET.'"', false);
         $this->assertMatchesRegularExpression('#data-testid="pill-state".*?<summary class="btn mh-btn--soft mh-pill">Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
-        $page->assertDontSee('data-testid="broadcastChips"', false);
         $filtered->assertSee('>Status: Scheduled<', false);
         $filtered->assertSee('No broadcast is in this list.');
         $this->assertSame(['state' => 'scheduled', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/broadcasts')[1]['query']);
@@ -107,7 +106,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('name="lists[]" value="'.A::id('makers').'"', $form);
         $this->assertStringContainsString('name="destinations[0][destination]" value="C0PLACE01"', $form);
         $this->assertStringNotContainsString('disabled class="mh-record__fields"', $form, 'A draft\'s fields are open.');
-        $page->assertDontSee('data-testid="editBroadcast"', false)->assertDontSee('data-testid="preview"', false)->assertDontSee('data-testid="results"', false)->assertDontSee('Cancel send');
+        $page->assertDontSee('data-testid="preview"', false)->assertDontSee('data-testid="results"', false)->assertDontSee('Cancel send');
         $page->assertDontSee('data-mh-read-again', false);
     }
 
@@ -334,7 +333,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $calls, 'A form sent as drawn sends nothing; a changed one is sent once.');
         $this->assertSame(['name' => 'Summer open house', 'channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come see the shop', 'body' => "Doors open at six.\r\nBring a friend."],
             'shortVersion' => ['body' => 'Open house tonight at six.'], 'lists' => [A::id('members'), A::id('old')], 'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'announcements']]], $calls[0]['body'],
-            'What the old form sent, a list the answer does not hold kept by its name.');
+            'A list the answer does not hold is kept by its name.');
     }
 
     public function test_a_page_opened_from_the_list_steps_through_it_under_its_status_and_every_press_keeps_the_list(): void

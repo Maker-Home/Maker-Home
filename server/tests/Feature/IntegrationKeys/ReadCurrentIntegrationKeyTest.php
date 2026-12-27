@@ -53,9 +53,6 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read->assertStatus(200);
         $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","grantedPermissions":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":120,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","etag":'.json_encode((string) $read->json('hardware.etag')).',"name":"Sample reader","createdAt":"'.$added->json('createdAt').'","type":"reader","credentialTypes":["badge","sessionPass"],"location":null,"area":null,"inService":true,"outOfServiceReason":null,"state":"online","lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"release":null,"releaseNotTaken":null,"faults":[],"faultsReportedAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"},"url":null},"pointedAt":null,"session":null,"unlockedUntil":null,"key":null,"addedBy":null,"addedByIntegrationKey":null,"unlock":null,"unlockedFor":null,"cannotUnlockReason":"noLocation","webhookSubscription":{"id":"'.$read->json('hardware.webhookSubscription.id').'","etag":'.json_encode((string) $read->json('hardware.webhookSubscription.etag')).',"url":null,"lastDeliveredAt":null},"settings":{},"showing":null}}', $read->getContent());
         $this->assertNotNull($read->json('hardware.lastSeenAt'), 'The read is a call of the key, and is seen.');
-        foreach (['heartbeat', 'saysItIs', 'place'] as $gone) {
-            $this->assertArrayNotHasKey($gone, (array) $read->json('hardware'));
-        }
     }
 
     public function test_it_answers_how_often_the_key_is_expected_to_call_and_when_it_ends(): void

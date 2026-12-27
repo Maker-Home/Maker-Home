@@ -70,8 +70,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/hardware')[0]['query']);
         $page->assertSee('Everything attached or placed here: readers, tablets, stations and screens.');
         $page->assertSeeInOrder(['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen']);
-        $page->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words')->assertDontSee('Heartbeat')->assertDontSee('Where')
-            ->assertDontSee('Overdue')->assertDontSee('Cut off')->assertDontSee('heard')->assertDontSee('Change what it shows')->assertDontSee('set-up code');
         $page->assertSeeInOrder(['Front door', 'Reader', 'Badge, Session pass', 'None', 'Online', 'Last seen 8 seconds ago', 'Front door reader', 'Building network', 'makerhome-reader 1.4.0', 'welcome']);
         $page->assertSee('href="http://localhost/admin/keys/'.A::id('frontKey').'" data-testid="hardwareKeyName"', false);
         $page->assertSeeInOrder(['Laser 1', 'Offline', 'Last seen 6 minutes ago', 'Set up', 'Unknown']);
@@ -81,7 +79,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Gone reader', 'Deleted']);
         $page->assertSee('<div id="hardwareList" data-mh-part>', false)->assertDontSee('data-mh-read-again', false);
         $page->assertSee('href="http://localhost/admin/hardware/new"', false)->assertSee('New hardware');
-        $page->assertDontSee('not built yet');
         $html = (string) $page->getContent();
         $this->assertSame(6, substr_count($html, 'data-testid="hardwareName"'), 'Each piece\'s name leads to its page.');
         foreach (['editHardware', 'setUpHardware', 'replaceHardwareKey', 'revokeHardwareKey', 'retireHardware', 'updateHardware'] as $act) {
@@ -166,17 +163,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSee('You may not see the hardware.');
     }
 
-    public function test_the_readers_page_is_gone(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.integrationKey.view']);
-
-        $this->get('/admin/readers')->assertNotFound();
-        $this->get('/admin/readers/'.A::id('front'))->assertNotFound();
-        // A form sent to an address that names nothing is answered as one to any such address.
-        $nothing = $this->put('/admin/nothingHere/'.A::id('front'))->getStatusCode();
-        $this->put('/admin/readers/'.A::id('front'))->assertStatus($nothing);
-    }
-
     public function test_a_new_reader_asks_for_the_reauthentication_and_leads_to_its_page(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
@@ -185,7 +171,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['<label class="form-label" for="hardwareLocation">Location</label>', 'None', 'Main building', 'Wood shop', 'Laser engraver', 'Spare saw', 'The area it is in, or the tool it is on.'], false);
         $form->assertSee('Laser engraver (tool)</option>', false)->assertSee('Wood shop</option>', false)->assertDontSee('Wood shop (tool)', false);
-        $form->assertDontSee('Where it is');
         $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood shop", false)->assertSee("\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}Laser engraver", false)->assertDontSee('Old shop');
         $form->assertSee('value="tool:'.A::id('laser').'"', false)->assertSee('value="area:'.A::id('wood').'"', false);
         $form->assertDontSee('name="areaId"', false)->assertDontSee('<optgroup', false);

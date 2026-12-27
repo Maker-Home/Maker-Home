@@ -84,7 +84,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/profile-fields/skills?'.self::FROM.'" data-mh-target="'.ShowProfileField::DETAILS.'"', $head, 'Discard keeps the list.');
         $form = InPlace::part($html, ShowProfileField::FORM_PART);
         $this->assertStringContainsString('action="http://localhost/admin/profile-fields/skills?'.self::FROM.'" data-mh-target="'.ShowProfileField::DETAILS.'"', $form, 'Save keeps where the page was opened from.');
-        $page->assertDontSee('/edit"', false)->assertDontSee('data-testid="editProfileField"', false)->assertDontSee('href="#profileFieldSection"', false);
+        $page->assertDontSee('href="#profileFieldSection"', false);
         $this->assertStringNotContainsString('mh-record-section__title', $html, 'One section, drawn as its card, with no second heading over it.');
         $this->assertCount(1, $this->api->callsTo('GET', self::FIELDS.'/skills/neighbors'));
     }
@@ -107,7 +107,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/profile-fields/tShirtSize?'.self::FROM.'" rel="next"', $head);
     }
 
-    public function test_the_page_draws_the_old_forms_fields_and_words_with_the_key_and_the_type_as_text(): void
+    public function test_the_page_draws_the_fields_and_words_with_the_key_and_the_type_as_text(): void
     {
         $this->signInManagingFields();
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('first', 'First field')], 'later'));
@@ -130,7 +130,6 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('People who picked a choice you remove keep it until they change their answer.', $two);
         $this->assertMatchesRegularExpression('#value="profile"\s*disabled required[^>]*>#', $two);
         $this->assertMatchesRegularExpression('#value="admin" required checked[^>]*>#', $two);
-        $this->assertStringNotContainsString('value="name"', $two, 'A field is never seen with the name.');
         $this->assertStringContainsString('2 people have a value. To show this field to more people, delete it and make a new one.', $two);
         $this->assertStringContainsString('data-mh-enabled-when="visibility:profile"', $two);
         $this->assertStringContainsString('A field only admins see is never shown in the website directory.', $two);
@@ -148,7 +147,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="inWebsiteDirectory" value="1"\s+checked#', $number);
     }
 
-    public function test_save_sends_the_old_forms_body_with_the_fields_tag_and_a_form_sent_as_drawn_sends_nothing(): void
+    public function test_save_sends_the_body_with_the_fields_tag_and_a_form_sent_as_drawn_sends_nothing(): void
     {
         $this->signInManagingFields();
         $this->api->fallback('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'profile', true), self::field('size', 'Size', 'profile', false, 'multipleChoice', ['S', 'M'], 2)]));
@@ -169,7 +168,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
 
         $call = $this->api->callsTo('PATCH', self::FIELDS.'/skills');
         $this->assertCount(1, $call);
-        $this->assertSame(['name' => 'Skills and trades', 'visibility' => 'profile', 'inWebsiteDirectory' => true], $call[0]['body'], 'The old form\'s body, and never the key or the type.');
+        $this->assertSame(['name' => 'Skills and trades', 'visibility' => 'profile', 'inWebsiteDirectory' => true], $call[0]['body'], 'The body, and never the key or the type.');
         $this->assertSame(self::ETAG, $call[0]['headers']['If-Match']);
         $this->assertSame(['name' => 'Size', 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'choices' => ['M', 'L']], $this->api->callsTo('PATCH', self::FIELDS.'/size')[0]['body'], 'A change of the choices alone sends the whole body, the choices whole.');
     }

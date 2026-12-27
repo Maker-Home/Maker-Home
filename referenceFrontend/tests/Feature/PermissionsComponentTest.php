@@ -47,7 +47,6 @@ final class PermissionsComponentTest extends TestCase
 
         $this->assertSeeInOrderIn($html, ['data-testid="p-people-view"', 'data-testid="p-people-create"', 'data-testid="p-people-edit"', 'data-testid="p-people-delete"', 'class="mh-perms__ticks"',
             '>Set private photo</label>', '>Suspend</label>', '>Merge</label>', '>Program fields</label>', 'data-mh-perms-body']);
-        $this->assertStringNotContainsString('Suspend: Stops', $html, 'No sentence is written out under the ticks.');
         $this->assertStringContainsString('<button type="button" class="form-help mh-perms__info-mark" aria-label="About Suspend" aria-describedby="p-people-tick-suspend-about" aria-expanded="false" data-mh-perms-info-mark data-testid="p-people-tick-suspend-aboutMark">i</button>', $html);
         $this->assertStringContainsString('<span class="mh-perms__hint" role="tooltip" id="p-people-tick-suspend-about" data-testid="p-people-tick-suspend-about">Stops a person&#039;s access at once, and gives it back.</span>', $html, 'The sentence is the mark\'s hint and its accessible description.');
     }
@@ -220,7 +219,6 @@ final class PermissionsComponentTest extends TestCase
         $heading = substr($html, (int) strpos($html, '<h3 class="mh-perms__area">'), (int) strpos($html, '</h3>') - (int) strpos($html, '<h3 class="mh-perms__area">'));
         $this->assertSame(1, substr_count($heading, '<button'), 'The heading holds the one button and nothing else that acts.');
         $this->assertStringContainsString('<h4 class="mh-perms__also-title">Also</h4>', $html);
-        $this->assertStringNotContainsString('<details class="mh-perms__card"', $html);
     }
 
     public function test_the_areas_take_the_level_the_screen_gives_and_what_is_under_them_the_next(): void

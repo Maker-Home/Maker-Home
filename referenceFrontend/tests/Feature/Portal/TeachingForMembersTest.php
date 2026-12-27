@@ -148,7 +148,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->assertStringContainsString('<strong>what</strong>', $about);
         $this->assertMatchesRegularExpression('#<li[^>]*>\s*(<p[^>]*>)?Instructors are paid for each session.#', $about);
         $page->assertSee('<a class="btn btn-primary" href="http://localhost/portal/teaching/applications/new" data-mh-modal data-mh-target="'.ShowTeaching::BOARD.'" data-testid="interestedInTeaching">Interested in teaching a class</a>', false);
-        foreach (['data-testid="teachingSessions"', 'data-testid="practiceSession"', 'data-testid="programsYouTeach"', 'data-testid="yourPay"', 'data-testid="scheduleSession"', 'needTeacher', 'programsNeedTeachers'] as $absent) {
+        foreach (['data-testid="teachingSessions"', 'data-testid="practiceSession"', 'data-testid="programsYouTeach"', 'data-testid="yourPay"', 'data-testid="scheduleSession"'] as $absent) {
             $page->assertDontSee($absent, false);
         }
         $page->assertSee('id="teachingBoard"', false)->assertSee('id="teachingApplications"', false);

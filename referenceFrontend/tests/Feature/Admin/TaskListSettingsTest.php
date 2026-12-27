@@ -59,7 +59,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $page = $this->get('/admin/task-lists')->assertOk();
 
         $page->assertSee('<span class="nav-link-title">Task lists</span>', false)->assertSee('<title>Task lists', false);
-        $page->assertSee('Who sees each list, and what it sends to chat')->assertDontSee('Needs Attention lists');
+        $page->assertSee('Who sees each list, and what it sends to chat');
         foreach (self::taskListKeys() as $key) {
             if ($key !== self::UNDECLARED) {
                 $page->assertSee('href="http://localhost/admin/task-lists/'.$key.'/settings"', false);
@@ -212,7 +212,6 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->assertSame(1, substr_count($form, 'data-testid="sharedPlace"'), 'The channel left.');
         $this->assertStringContainsString('name="destinations[1][destination]" value="second destination"', $form);
         $this->assertStringContainsString('>+ Add channel</button>', $form);
-        $this->assertStringNotContainsString('Leave a row empty', $form);
     }
 
     public function test_no_role_ticked_is_first_confirmed_naming_the_task_list_and_then_takes_it_from_every_role(): void

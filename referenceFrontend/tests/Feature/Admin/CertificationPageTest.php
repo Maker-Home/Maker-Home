@@ -54,7 +54,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/certifications/'.A::id('after').'?from=%2Fadmin%2Fcertifications" rel="next"', $head);
         $this->assertStringContainsString('data-mh-record-form="'.ShowCertification::FORM_ID.'"', $head);
         $this->assertStringContainsString('data-testid="deleteCertification"', $head);
-        $page->assertSeeInOrder(['Details', 'Requirements', 'Documents', 'App permissions granted', 'Holders'])->assertDontSee('data-testid="editCertification"', false)->assertDontSee('editCertificationPermissions', false);
+        $page->assertSeeInOrder(['Details', 'Requirements', 'Documents', 'App permissions granted', 'Holders']);
         $form = InPlace::part($html, ShowCertification::FORM_PART);
         $this->assertStringContainsString('action="http://localhost/admin/certifications/'.self::id().'?from=%2Fadmin%2Fcertifications" data-mh-target="'.ShowCertification::DETAILS.'"', $form);
         $this->assertStringContainsString('value="Laser engraver"', $form);

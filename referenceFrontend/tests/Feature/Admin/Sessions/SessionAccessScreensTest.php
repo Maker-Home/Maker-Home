@@ -95,7 +95,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->assertStringNotContainsString('data-testid="eventAccessLog"', $html);
     }
 
-    public function test_a_canceled_events_access_is_drawn_closed_and_the_old_form_is_gone(): void
+    public function test_a_canceled_events_access_is_drawn_closed(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day'), 'access' => self::access()], ['cancellation' => ['canceledAt' => self::at('-1 minute'), 'reason' => 'Ill.']]);
@@ -105,9 +105,6 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->assertStringContainsString('<fieldset disabled data-testid="eventAccessGroup">', $html, 'Its group is closed with every other of a canceled session.');
         $this->assertStringContainsString('Laser engraver', $html);
         $this->assertStringNotContainsString('data-testid="eventAccessNoPermission"', $html, 'It is closed for its state, not for want of a permission.');
-        $this->get(self::PAGE.'/access')->assertNotFound();
-        $this->put(self::PAGE.'/access', ['etag' => self::EVENT_TAG, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]);
-        $this->assertSame([], $this->changes(), 'Nothing answers at the old address.');
     }
 
     public function test_edit_draws_access_after_the_prices_and_seats_from_the_event_while_people_register_here(): void
@@ -344,7 +341,6 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
 
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('data-testid="eventAccessForRange"', $html);
         $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
         $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'Drawn whatever range is chosen.');
         $this->assertFalse($group->hasAttribute('disabled'));

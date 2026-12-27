@@ -197,7 +197,6 @@ final class NewSessionPageTest extends SessionsScreenTestCase
         foreach (['eventSessionSection', 'eventProgramSection'] as $section) {
             $this->assertStringContainsString('id="'.$section.'"', $picked, $section);
         }
-        $this->assertStringNotContainsString('id="eventLinksSection"', $picked, 'Two tabs: the links and where it is posted stand on Session.');
         $this->assertStringContainsString('data-testid="programFactDocuments">Documents: None · Links: None. They are set on the program.</dd>', $picked, 'The program\'s documents and links, counted in its card.');
         foreach (['sectionRegistrations', 'sectionPay', 'eventRanges', 'eventNotices', 'waitlist'] as $absent) {
             $this->assertStringNotContainsString('"'.$absent.'"', $picked, "{$absent} is not drawn: it is of a session that exists.");

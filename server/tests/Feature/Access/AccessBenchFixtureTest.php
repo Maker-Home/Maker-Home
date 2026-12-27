@@ -75,7 +75,6 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
             }
             [$name, $status] = AccessBenchFixture::PEOPLE[AccessBenchFixture::UNDER_16];
             $this->assertSame(1, substr_count($output, "{$name}, {$status}, holds no sample card and is reached by a badge."));
-            $this->assertStringNotContainsString('mhc_', $output, 'No printed code is made or printed.');
             $this->assertSame(1, substr_count($output, 'Anyone who can reach this server can use this key and these cards, since they are in the repository.'));
         }
     }

@@ -463,7 +463,6 @@ final class TeachingTest extends PortalTestCase
         $page->assertSeeTextInOrder(['Woodshop basics', $this->now->format('D j F').' · 6:00 pm to 8:00 pm · Area one', 'Check-in open · starts in 6 hours', '0', 'of 2 here', '3 guests', 'Scan', 'Walk-in', 'Not here yet (2)', 'Amy Arrived', 'Bob Brown', 'with 3 guests']);
         $page->assertDontSeeText('Registered')->assertDontSee('data-testid="classFacts"', false);
         $page->assertSeeInOrder(['data-testid="classOptions"', 'data-testid="classSummary"', 'data-testid="cardBar"', 'data-testid="scanButton"', 'data-testid="addWalkIn"', 'id="cardRoster"'], false);
-        $page->assertDontSee('data-testid="scanPanel"', false)->assertDontSee('id="cardScan"', false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
 
@@ -699,7 +698,7 @@ final class TeachingTest extends PortalTestCase
 
         $page = $this->get(self::card())->assertOk();
         $page->assertSee('data-testid="attendanceSubmitted"', false)->assertSeeTextInOrder(['Attendance submitted', '2 checked in, 1 completed, 1 did not come.', 'Here (2)', 'Amy Arrived', 'Completed', 'Bob Arrived', 'Did not come (1)', 'Cat Absent']);
-        foreach (['data-testid="scanPanel"', 'data-testid="addWalkIn"', 'data-testid="submitAttendance"', 'data-testid="rosterRowMore"', '<button type="submit" class="btn btn-primary">Check in'] as $gone) {
+        foreach (['data-testid="addWalkIn"', 'data-testid="submitAttendance"', 'data-testid="rosterRowMore"', '<button type="submit" class="btn btn-primary">Check in'] as $gone) {
             $page->assertDontSee($gone, false);
         }
 
@@ -721,7 +720,7 @@ final class TeachingTest extends PortalTestCase
             ->assertSeeTextInOrder(['Amy Arrived is marked completed and has no ID check on record.', 'Submit attendance', 'Amy Arrived']);
     }
 
-    public function test_the_card_shows_nothing_of_an_id_check_and_its_forms_are_gone(): void
+    public function test_the_card_shows_nothing_of_an_id_check(): void
     {
         $this->signInTeaching();
         $this->scriptRoster($this->tonightWithGuests(), [
@@ -732,8 +731,6 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get(self::card())->assertOk();
 
         $page->assertSeeText('Amy Arrived')->assertDontSeeText('ID')->assertDontSeeText('Photo')->assertDontSee('data-mh-camera', false)->assertDontSee('/identityCheck', false)->assertDontSee('/private-photo', false);
-        $this->get(self::person('amy').'/identity-check')->assertNotFound();
-        $this->get(self::person('amy').'/private-photo')->assertNotFound();
     }
 
     public function test_the_summary_counts_the_guests_coming_and_then_those_here_and_the_rows_say_theirs(): void

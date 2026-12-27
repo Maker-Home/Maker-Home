@@ -149,7 +149,6 @@ final class AuditScreenTest extends AdminScreenTestCase
         $pill = self::between($opened, 'data-testid="pill-doneBy"', '</details>');
         $this->assertMatchesRegularExpression('#<summary class="btn mh-btn--soft mh-pill">Done by: Everything<#', $pill, 'Shown from the start, on its default.');
         $this->assertMatchesRegularExpression('#name="doneBy" value=""\s+checked\s*>\s*<span>Everything</span>#', $pill, 'The default is chosen, and sends nothing.');
-        $this->assertStringNotContainsString('<span>Any</span>', $pill);
         foreach (['people' => 'People and keys', 'system' => 'The system'] as $value => $words) {
             $this->assertMatchesRegularExpression('#name="doneBy" value="'.$value.'"\s*>\s*<span>'.$words.'</span>#', $pill);
         }
@@ -186,7 +185,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertSame([['actorPersonId' => $actor, 'type' => 'change', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'));
         $this->assertMatchesRegularExpression('#data-testid="pill-actorPersonId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Done by the person: '.$actor.'<#s', $html);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit?type=change" data-mh-bar-remove>Remove filter</a>', $html);
-        $this->assertStringNotContainsString('data-testid="more-actorPersonId"', $html, 'A filter set is a pill, no longer under Add filter.');
+        $this->assertStringNotContainsString('data-testid="more-actorPersonId"', $html, 'A filter set is a pill, not under Add filter.');
         $this->assertStringContainsString('href="http://localhost/admin/audit?type=change&amp;actorPersonId='.$actor.'&amp;cursor=nextEntries"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="http://localhost/admin/audit" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
@@ -422,7 +421,6 @@ final class AuditScreenTest extends AdminScreenTestCase
             'Calendar script', 'data-testid="auditCredential">Everything they can do</div>',
             'Door script', 'data-testid="auditCredential">Money: read. Events: read and change, with their admin work.</div>',
         ], false);
-        $response->assertDontSee('Limited to money read');
     }
 
     public function test_a_row_of_several_entries_shows_the_first_record_and_opens_on_each_entry_in_order(): void

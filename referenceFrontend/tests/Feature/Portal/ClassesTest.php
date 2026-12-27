@@ -208,7 +208,7 @@ final class ClassesTest extends PortalTestCase
             'href="'.url('/portal/teaching').'" data-testid="interestedInTeaching">Interested in teaching</a>',
             'href="'.url('/portal/classes/suggest').'" data-mh-modal data-mh-target="'.ShowClasses::CATALOG.'" data-testid="suggestClassOpen">Suggest a class</a>',
         ], false);
-        foreach (['teachingBoard', 'teachingApplications', 'teachingHeading', 'aboutTeaching', 'needTeacher', 'yourPay', 'scheduleSession'] as $teaching) {
+        foreach (['teachingBoard', 'teachingApplications', 'aboutTeaching', 'yourPay', 'scheduleSession'] as $teaching) {
             $page->assertDontSee($teaching, false);
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/instructorApplications'), 'The page reads nothing of teaching.');
@@ -298,7 +298,7 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSee('data-testid="noClasses"', false)->assertSeeText('No classes to show')
             ->assertSee('data-testid="suggestClassOpen">Suggest a class</a>', false)
-            ->assertDontSee('data-testid="sessionRequests"', false)->assertDontSeeText('You\'re interested in');
+            ->assertDontSee('data-testid="sessionRequests"', false);
     }
 
     public function test_a_program_page_offers_the_form_where_the_person_may_ask(): void

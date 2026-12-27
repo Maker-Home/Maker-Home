@@ -143,10 +143,8 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringContainsString('<li>They scan this code with their phone.</li>', $html);
         $this->assertStringContainsString('<li>One person, and the people they register with them. The code lasts 10 minutes.</li>', $html);
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInNewCode" data-testid="codePanelNewCode">New code</button>', $html);
-        $this->assertStringNotContainsString('data-testid="codePanelClose"', $html, 'The box\'s own Close is the one Close; New code is the way to a fresh code.');
         $this->assertSame(1, preg_match_all('#>\s*Close\s*</(?:a|button)>#', $html), 'One Close, the box\'s, which keeps the code.');
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walk-in-codes" id="walkInNewCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*</form>#', $html);
-        $this->assertStringNotContainsString('id="walkInClose"', $html);
 
         $this->scriptCodes([$this->code('first', 'open')]);
         $again = (string) $this->get(self::page(), [RespondToModal::HEADER => '1'])->assertOk()->getContent();

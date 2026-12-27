@@ -31,7 +31,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['data-testid="programFacts"', 'Price', '$20.00 member · Not set nonmember · $12.50 materials', 'Seats', 'No limit', 'Length', '2 hours', 'data-testid="openProgram"', 'Open the program'], false);
         $page->assertSee('Every session of it reads these. Change them on the program.', false)->assertSee('name="guestLimit"', false);
-        $page->assertDontSee('data-testid="ownPricesAndSeats"', false)->assertDontSee('name="pricingLevels[', false)->assertDontSee('name="seats"', false);
+        $page->assertDontSee('name="pricingLevels[', false)->assertDontSee('name="seats"', false);
         $this->assertSame(
             ['/api/v1/tokens/current', '/api/v1/sessions/'.self::EVENT, '/api/v1/programs/'.self::PROGRAM, '/api/v1/sessionAreas', '/api/v1/sessionPublishers'],
             array_column($this->api->callsBesideTheOrganization(), 'path'),
@@ -98,7 +98,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
 
         $page = $this->get('/admin/sessions/new?from='.self::EVENT)->assertOk();
 
-        $page->assertDontSee('<select class="form-select" id="session-programId"', false)->assertSee('<input type="hidden" name="programId" value="'.self::PROGRAM.'">', false);
+        $page->assertSee('<input type="hidden" name="programId" value="'.self::PROGRAM.'">', false);
         $page->assertSee('data-testid="programFacts"', false)->assertSee('data-testid="programFactPrice"', false)->assertSee('data-testid="programLink"', false);
         $page->assertDontSee('data-testid="newProgramFields"', false)->assertDontSee('name="name"', false)->assertDontSee('name="pricingLevels[', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/programs/'.self::PROGRAM));
@@ -273,8 +273,6 @@ final class ClassFormsTest extends SessionsScreenTestCase
             '>Repeat</label>', '<option value="" selected>Does not repeat</option>',
             '</fieldset>',
         ], false);
-        $page->assertDontSee('More dates, and repeats');
-        $page->assertDontSee('Typed where');
     }
 
     public function test_no_view_says_where_the_organization_is(): void

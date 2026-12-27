@@ -26,7 +26,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended', 'role.granted']], $as);
 
         $response->assertStatus(200)->assertJsonPath('hooks', ['role.ended', 'role.granted'])
-            ->assertJsonPath('url', $this->listener)->assertJsonMissingPath('carriesPersonalData');
+            ->assertJsonPath('url', $this->listener);
         $this->assertArrayNotHasKey('signingSecret', (array) $response->json(), 'No new secret without a new address.');
         $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());

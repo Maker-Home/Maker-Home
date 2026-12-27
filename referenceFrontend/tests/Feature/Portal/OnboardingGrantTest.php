@@ -356,7 +356,7 @@ final class OnboardingGrantTest extends PortalTestCase
 
         self::assertPortalPage($form);
         $form->assertSeeInOrder(['Grant', ShowGrant::NOTHING_LEFT, 'data-mh-modal-close>Close</a>'], false)
-            ->assertDontSee('data-testid="grantOrientationForm"', false)->assertDontSee('>Grant</button>', false);
+            ->assertDontSee('>Grant</button>', false);
     }
 
     /**

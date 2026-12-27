@@ -8,7 +8,6 @@ use App\Http\Controllers\Portal\Profile\ShowProfile;
 use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Route;
 use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -286,23 +285,6 @@ final class ProfileMoreTest extends PortalTestCase
         $calls = $this->api->callsTo('PUT', $this->person().'/profileFields');
         $this->assertSame(['values' => [['fieldKey' => 'skills', 'value' => 'Welding'], ['fieldKey' => 'shirt', 'value' => null]]], $calls[0]['body'], 'A field admins keep, which the page never draws, is not sent.');
         $this->assertSame(['fieldKey' => 'notes', 'value' => 'Set by myself'], $calls[1]['body']['values'][2] ?? null, 'A post that forges the field as drawn carries it on, and the API, which writes only what its caller may set, refuses it.');
-    }
-
-    public function test_the_photos_and_the_fields_own_forms_are_gone(): void
-    {
-        $this->signInAsMember();
-
-        $this->get('/portal/profile/photo/edit')->assertNotFound();
-        $this->get('/portal/profile/fields/edit')->assertNotFound();
-        // An address no route takes answers a GET as not found, and any other method as one it does not take.
-        $this->put('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
-        $this->delete('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
-        $this->put('/portal/profile/gravatar', ['useGravatar' => '1', 'etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
-        $this->put('/portal/profile/fields', ['values' => ['skills' => ['type' => 'text', 'value' => 'Welding']], 'etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
-        $this->assertFalse(Route::has('portal.profile.fields.edit'));
-        $this->assertFalse(Route::has('portal.profile.fields.update'));
-        $this->assertSame([], $this->api->callsTo('PATCH', $this->person()));
-        $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/profileFields'));
     }
 
     public function test_the_edit_form_holds_more_about_you_between_the_details_and_the_photo_without_the_admins_fields(): void

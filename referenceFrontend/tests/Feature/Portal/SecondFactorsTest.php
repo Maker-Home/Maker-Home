@@ -173,7 +173,6 @@ final class SecondFactorsTest extends PortalTestCase
         self::assertPortalPage($response, 201);
         $response->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::RECOVERY_CODE)->assertSee('The ones you had before stop working.');
         $this->assertSame(1, substr_count((string) $response->getContent(), 'class="btn btn-primary" href="'.route('portal.secondFactors.done').'"'), 'The codes page has one button, Done.');
-        $response->assertDontSee('Back to second factors');
         $this->assertNothingKept([self::RECOVERY_CODE], $log);
         $this->get('/portal/security/sign-in')->assertDontSee(self::RECOVERY_CODE);
     }

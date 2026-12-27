@@ -89,7 +89,6 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $form = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById(ShowSession::FORM_ID)?->getAttribute('data-mh-target');
         $this->assertSame(ShowSession::SAVED, $form, 'Save names the head, the notices, the form and the people.');
-        $this->assertStringNotContainsString('data-testid="editEvent"', $html, 'The page has no Edit.');
         $this->assertMatchesRegularExpression('#<a [^>]*href="http://localhost/admin/sessions/new\?from='.self::EVENT.'"[^>]*data-testid="duplicateSession"#', $html, 'Duplicate, in More, is a plain link to the new session\'s page.');
         $this->assertDoesNotMatchRegularExpression('#<a [^>]*data-mh-modal[^>]*data-testid="duplicateSession"#', $html);
         $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);

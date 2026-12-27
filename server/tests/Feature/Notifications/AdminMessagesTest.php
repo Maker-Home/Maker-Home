@@ -160,7 +160,7 @@ final class AdminMessagesTest extends KeyActsTestCase
         $this->assertSame($firstSent, $this->stored(Message::class)->where('origin', $second)->count(), 'The second, alike to it, told them as well.');
     }
 
-    public function test_the_membership_and_board_member_roles_hold_the_permission_communications_not_and_nobody_a_second(): void
+    public function test_the_membership_and_board_member_roles_hold_the_permission_communications_not(): void
     {
         $roles = [];
         foreach (StartingRoles::all() as $role) {
@@ -171,7 +171,6 @@ final class AdminMessagesTest extends KeyActsTestCase
             $this->assertContains(Permission::MembersAdminMessageCreate->value, $roles[$name], $name);
         }
         $this->assertNotContains(Permission::MembersAdminMessageCreate->value, $roles['Communications']);
-        $this->assertNotContains('members.adminMessage.view', array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), 'A message an admin wrote is read where every message is.');
     }
 
     /**

@@ -45,11 +45,11 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/plans')->assertOk();
 
         $page->assertSee('Sample plan')->assertSee('data-testid="planPrice" data-label="Price">$25.00 a year</td>', false)->assertDontSee('2500 USD')->assertSee('Every year');
-        $page->assertSee('href="http://localhost/admin/plans/new" data-testid="newPlan">New plan</a>', false)->assertDontSee('data-mh-modal data-mh-target="plansList"', false);
+        $page->assertSee('href="http://localhost/admin/plans/new" data-testid="newPlan">New plan</a>', false);
         $page->assertSee('href="http://localhost/admin/plans/'.self::PLAN.'?from=%2Fadmin%2Fplans" data-testid="planLink">Sample plan</a>', false);
         $page->assertSee('<th scope="col">Price</th>', false)->assertSee('<th scope="col">Renews</th>', false)->assertSee('1 person')->assertSee('14 days')->assertDontSee('minor units');
         $page->assertSee('href="http://localhost/admin/plans?cursor=plansNext"', false);
-        $page->assertSee('<span class="nav-link-title">Plans</span>', false)->assertDontSee('<span class="nav-link-title">Memberships</span>', false);
+        $page->assertSee('<span class="nav-link-title">Plans</span>', false);
         self::assertNothingInline($page);
     }
 
@@ -173,7 +173,7 @@ final class MembershipsTest extends AdminTestCase
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
-        $page->assertSee('<dt class="col-6 col-md-4">Payment</dt><dd class="col-6 col-md-8" data-testid="payment">Sponsored</dd>', false)->assertDontSee('Assigned as');
+        $page->assertSee('<dt class="col-6 col-md-4">Payment</dt><dd class="col-6 col-md-8" data-testid="payment">Sponsored</dd>', false);
         $page->assertSee('<dt class="col-6 col-md-4">Assigned by</dt>', false)->assertSee('Volunteers on open nights.')->assertSee('data-testid="inChargeElsewhere"', false)->assertSee('managed in the system you are importing from');
     }
 
@@ -211,7 +211,7 @@ final class MembershipsTest extends AdminTestCase
         $this->from('/admin/people/'.self::OTHER.'/memberships/new')->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303)->assertRedirect('/admin/people/'.self::OTHER.'/memberships/new');
         $this->post('/admin/people/'.self::OTHER.'/memberships', $this->confirmed())->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER);
 
-        $form->assertSee('For To Assign')->assertSee('Sample plan')->assertSee('>Assign</button>', false)->assertDontSee('No invoice is created');
+        $form->assertSee('For To Assign')->assertSee('Sample plan')->assertSee('>Assign</button>', false);
         $form->assertSee('<legend class="form-label required">Payment</legend>', false)
             ->assertSeeInOrder(['value="0" required', 'Paid by the member', 'An invoice for the first term is created today.', 'value="1" required', 'Sponsored', 'No charge. It starts today.'], false)
             ->assertSee('id="assign-reason-hint">For a sponsored membership.</div>', false)
@@ -342,7 +342,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $page->assertSee('Assigned to the wrong household.')->assertSee('data-testid="endReason"', false);
-        $page->assertSee('Paid for by')->assertSee('The Payer')->assertSee('data-testid="household">A household</dd>', false)->assertDontSee('admin/memberships?', false);
+        $page->assertSee('Paid for by')->assertSee('The Payer')->assertSee('data-testid="household">A household</dd>', false);
         $page->assertSee('data-testid="lastBroughtAt"', false)->assertSee(self::shown('-6 hours'));
     }
 

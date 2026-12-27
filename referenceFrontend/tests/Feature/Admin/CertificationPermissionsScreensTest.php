@@ -58,7 +58,6 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Permissions: Members 3 of 84, within its program.', $card);
         $this->assertTrue(self::permissionBoxes($card)['members.identityCheck.view']['checked'], 'What it carries is ticked in the group of the form.');
         $this->assertStringContainsString('Who may grant it: people who hold these permissions by a role.', $card);
-        $page->assertDontSee('editCertificationPermissions', false);
     }
 
     public function test_the_card_names_the_programs_it_is_needed_first_for_and_those_it_lets_you_teach_each_a_link_and_nothing_where_there_are_none(): void

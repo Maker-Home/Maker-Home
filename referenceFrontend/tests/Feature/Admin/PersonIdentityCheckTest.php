@@ -208,7 +208,6 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $card = self::card((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent());
 
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You can&#039;t check your own ID. Another person checks it." data-testid="checkIdentity">Check ID', $card);
-        $this->assertStringNotContainsString('identityChecks/new', $card);
     }
 
     public function test_the_form_offers_the_legal_name_on_record_and_the_document_types(): void

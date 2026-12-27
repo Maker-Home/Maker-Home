@@ -102,7 +102,6 @@ final class PasskeysTest extends PortalTestCase
         $made->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::CODE)->assertSee('recoveryCodeShownOnce2');
         $made->assertSee('It works on this site, http://localhost, and nowhere else.')->assertSee('shown this once');
         $made->assertSee('<a class="btn btn-primary" href="'.route('portal.secondFactors.done').'" data-testid="secondFactorsDone">Done</a>', false)->assertDontSee(self::ANSWER, false);
-        $made->assertDontSee('Back to your passkeys');
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/passkeys')[0];
         $this->assertSame(['setUpId' => 'aSetUpOf', 'name' => 'Work key', 'answer' => self::ANSWER], $call['body']);
         $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);

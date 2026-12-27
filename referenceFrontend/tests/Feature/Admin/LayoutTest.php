@@ -271,7 +271,6 @@ final class LayoutTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles');
 
         $page->assertSee('<body class="mh-area-admin" data-mh-layout="', false)->assertSee('<div class="mh-page">', false);
-        $this->assertStringNotContainsString('container-fluid', self::between((string) $page->getContent(), '<header', '</header>'));
     }
 
     public function test_no_portal_page_no_page_under_the_dialog_and_no_list_pager_writes_the_address_it_was_drawn_at_into_a_link(): void

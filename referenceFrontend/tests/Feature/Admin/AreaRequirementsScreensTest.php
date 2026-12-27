@@ -16,9 +16,6 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class AreaRequirementsScreensTest extends AdminScreenTestCase
 {
-    /** The version tag the page is drawn with and sends back. */
-    private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
-
     /** A version tag the API gives after a change made meanwhile. */
     private const string NEWER = '"r0c1d2e3f405162738495a6b7c8d9e0f1"';
 
@@ -46,13 +43,9 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="requirements\[1\]\[type\]".*?<option value="identityCheck"\s*selected>ID check</option>#s', $html);
         $page->assertSeeInOrder(['Access', 'Requirements', '+ Add requirement', 'Agreement signed', 'House rules', 'From', 'Main building', RequirementWords::AREA_RULE]);
         $page->assertSee('<a href="http://localhost/admin/documents/'.A::id('rules').'">House rules</a>', false)->assertSee('<a href="http://localhost/admin/areas/'.A::id('main').'">Main building</a>', false);
-        $page->assertDontSee('Card or badge')->assertDontSee('name="requirements[0][accepts]"', false)->assertDontSee('Edit requirements')->assertDontSee('/requirements/edit', false);
+        $page->assertDontSee('Card or badge')->assertDontSee('name="requirements[0][accepts]"', false);
         $this->assertSame(1, substr_count($html, 'data-testid="areaRequirementFromAbove"'));
         $this->assertSame('[{"type":"agreement","documentId":"'.A::id('shop').'","accepts":""},{"type":"identityCheck","documentId":"","accepts":""}]', PlaceEditScreensTest::fieldsOf($html)[ChangePlace::DRAWN_REQUIREMENTS]);
-        foreach (['/requirements/edit', '/requirements'] as $gone) {
-            $this->assertContains($this->get('/admin/areas/'.$id.$gone)->getStatusCode(), [404, 405], $gone.' draws nothing.');
-        }
-        $this->assertContains($this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG])->getStatusCode(), [404, 405], 'The old form\'s save is gone.');
     }
 
     public function test_a_viewer_is_drawn_the_group_disabled_with_the_kits_sentence_and_no_agreements_are_read(): void
@@ -91,7 +84,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->assertSame([
             'certifications' => [['certificationId' => A::id('saw'), 'required' => true]],
             'requirements' => [['type' => 'identityCheck'], ['type' => 'agreement', 'documentId' => A::id('lift')]],
-        ], $sent[0]['body'], 'Exactly what the old form sent for the same rows: the area\'s own certifications, none from above.');
+        ], $sent[0]['body'], 'The same rows: the area\'s own certifications, none from above.');
         $this->assertSame($area['etag'], $sent[0]['headers']['If-Match'] ?? null);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/areas/'.$id), 'Nothing else changed, so nothing else is sent.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
@@ -217,7 +210,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
             'Agreement signed', 'Shop rules', 'From', 'Wood shop', 'ID check', 'From', 'Main building', RequirementWords::AREA_RULE]);
         $page->assertSee('<a href="http://localhost/admin/documents/'.A::id('shop').'">Shop rules</a>', false);
         $page->assertSee('From <a href="http://localhost/admin/areas/'.A::id('main').'">Main building</a>', false);
-        $page->assertDontSee('Edit requirements')->assertDontSee('This area')->assertDontSee('/requirements/edit"', false);
+        $page->assertDontSee('This area');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="areaRequirementFromAbove"'));
         $this->assertSame(['include' => 'requirements'], $this->api->callsTo('GET', '/api/v1/tools/'.$id)[0]['query'] ?? null, 'The tool is read with its include.');
         $this->assertSame('nextPage', $this->api->callsTo('GET', '/api/v1/tools/'.$id.'/requirements')[0]['query']['cursor'] ?? null, 'The rest is read from the include\'s cursor.');

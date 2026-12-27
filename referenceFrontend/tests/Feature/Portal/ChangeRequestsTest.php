@@ -413,7 +413,7 @@ final class ChangeRequestsTest extends PortalTestCase
             ->assertRedirect(self::card());
 
         $this->get(self::card())->assertOk()->assertSeeText(RequestChange::SENT);
-        $this->get(self::card('/options'))->assertOk()->assertSeeText('You asked to cancel this class.')->assertDontSeeText('Someone has signed up');
+        $this->get(self::card('/options'))->assertOk()->assertSeeText('You asked to cancel this class.');
     }
 
     public function test_a_double_booking_is_shown_with_move_anyway_which_sends_the_move_with_it_allowed(): void

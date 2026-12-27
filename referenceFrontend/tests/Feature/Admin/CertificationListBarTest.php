@@ -31,7 +31,6 @@ final class CertificationListBarTest extends AdminScreenTestCase
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown from the start.');
         }
         $this->assertLessThan(strpos($form, 'pill-carriesPermissions'), strpos($form, 'pill-requiredToEnter'));
-        $this->assertStringNotContainsString('requiresIdentityCheck', $form, 'No filter on an ID check.');
         foreach (['data-testid="sort"', 'data-testid="clearAll"'] as $none) {
             $this->assertStringNotContainsString($none, $html);
         }

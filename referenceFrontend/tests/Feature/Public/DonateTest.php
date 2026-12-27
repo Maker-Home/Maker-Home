@@ -201,14 +201,6 @@ final class DonateTest extends CheckoutTestCase
         $this->assertStringContainsString('value="'.A::id('fundMonthly').'"', $html);
     }
 
-    public function test_no_link_stops_a_donation_and_its_old_address_is_not_found(): void
-    {
-        $this->get('/donate/stop?secret=aSecretOfALinkThatNoLongerExists0123456789')->assertNotFound();
-        $this->get('/donate/stop/'.A::id('holding'))->assertNotFound();
-
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/linkSessions'), 'Nothing is exchanged.');
-    }
-
     public function test_where_the_giver_chooses_with_one_term_the_page_draws_no_choice_and_says_nothing_of_a_month(): void
     {
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', null)])]);

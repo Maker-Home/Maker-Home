@@ -99,7 +99,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/holders/new" data-mh-modal data-mh-target="'.ShowCertification::HOLDERS.'" data-testid="grantCertification"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeHolding"'), 'A holding revoked already is offered no Revoke.');
         $page->assertSee('href="http://localhost/admin/certification-holdings/'.A::id('ada').'/revoke?from=certification"', false);
-        $page->assertDontSee('data-testid="editCertification"', false)->assertSee('data-testid="deleteCertification"', false);
+        $page->assertSee('data-testid="deleteCertification"', false);
     }
 
     public function test_a_certifications_page_shows_the_programs_that_grant_and_refresh_it_read_only_each_a_link_to_the_program(): void
@@ -122,7 +122,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('No program refreshes it yet. Set that on the program&#039;s page.', $html);
     }
 
-    public function test_a_viewer_of_certifications_alone_is_shown_no_holders_and_drawn_edit_and_delete_disabled(): void
+    public function test_a_viewer_of_certifications_alone_is_shown_no_holders_and_drawn_delete_disabled(): void
     {
         $this->signInHolding(['certifications.certification.view']);
         $id = A::id('laser');
@@ -132,9 +132,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Laser engraver')->assertDontSee('data-testid="certificationHolders"', false);
-        $page->assertDontSee('certificationRequiresIdCheck', false);
         PlaceScreensTest::assertDrawnDisabled($page, 'deleteCertification');
-        $page->assertDontSee('/edit"', false)->assertDontSee(' id="deleteCertification"', false);
+        $page->assertDontSee(' id="deleteCertification"', false);
         foreach (['grantCertification', 'revokeHolding'] as $testid) {
             $page->assertDontSee('data-testid="'.$testid.'"', false);
         }

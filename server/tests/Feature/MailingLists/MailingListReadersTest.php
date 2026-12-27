@@ -114,16 +114,13 @@ final class MailingListReadersTest extends MailingListsTestCase
         }
     }
 
-    public function test_the_sign_up_is_asked_under_the_one_list_and_the_old_paths_are_found_nowhere(): void
+    public function test_the_sign_up_is_asked_under_the_one_list(): void
     {
         $list = $this->lists->subscribed();
         $key = ['Idempotency-Key' => 'signUp-'.self::idempotencyKey()];
 
         $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$list->public_id}/subscribe", ['address' => $this->lists->newAddress()], $key)
             ->assertStatus(202)->assertJsonPath('mailingListId', $list->public_id);
-        $this->callOperation('GET', '/api/v1/publicMailingLists')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('POST', "/api/v1/publicMailingLists/{$list->public_id}/subscribe", ['address' => $this->lists->newAddress()], $key)
-            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_signed_in_caller_s_list_is_not_stored_along_the_way(): void

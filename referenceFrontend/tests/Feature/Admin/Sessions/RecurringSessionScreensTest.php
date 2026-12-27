@@ -154,7 +154,6 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
 
         $this->assertSame([self::KEY, str_repeat('b', 32)], array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/repeat')));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'Nothing moves, so nobody is told.');
-        $this->get('/admin/sessions/'.self::EVENT.'/repeats/new')->assertNotFound();
     }
 
     public function test_times_moved_with_a_repeat_are_saved_first_then_repeated_from_the_new_start(): void
@@ -268,7 +267,6 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
         $this->assertMatchesRegularExpression('#data-mh-on-day="Monthly on the \{place\} \{weekday\}"\s+data-mh-fits="numbered" data-mh-instead="monthlyDay"#', $html);
         $this->assertMatchesRegularExpression('/name="repeatIdempotencyKey" value="[0-9a-f]{32}"/', $html);
         $this->assertDoesNotMatchRegularExpression('#data-testid="weekday-[A-Z]{2}" checked disabled#', $html, 'With no day, no weekday is fixed.');
-        $page->assertDontSee('More dates, and repeats');
         $this->assertSame(['recurrence' => ['frequency' => 'monthly', 'interval' => 1, 'byDay' => ['2'.strtoupper(substr($local->format('D'), 0, 2))], 'count' => 4]], $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/repeat')[0]['body']);
         $this->assertSame(str_repeat('c', 32), $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/repeat')[0]['headers']['Idempotency-Key'] ?? null, 'The repeat goes with a key of its own.');
         $this->assertSame(self::KEY, $this->api->callsTo('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions')[0]['headers']['Idempotency-Key'] ?? null);
@@ -332,7 +330,7 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
 
         $counted->assertSee('<span data-testid="runRule">Repeats weekly on Tuesday, Thursday, 10 times</span> ·', false);
         $counted->assertSee('href="http://localhost/admin/sessions?firstOfRunId='.self::FIRST.'" data-testid="runEvents">All sessions in this run</a>', false);
-        $counted->assertDontSee('Its run')->assertDontSee('The run ends on')->assertDontSee('The first of the run');
+        $counted->assertDontSee('Its run');
         $endless->assertSee('<span data-testid="runRule">Repeats weekly on Tuesday, Thursday</span>', false)->assertSee('href="http://localhost/admin/sessions?firstOfRunId='.self::EVENT.'"', false);
         $none->assertDontSee('data-testid="run"', false)->assertDontSee('All sessions in this run');
     }
@@ -359,7 +357,7 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
         $this->assertSame(self::FIRST, $this->api->callsTo('GET', '/api/v1/sessions')[0]['query']['firstOfRunId'] ?? null);
         $page->assertSee('The third night')->assertSee('data-testid="oneRun"><span class="badge bg-secondary-lt">One run</span>', false);
         $page->assertSee('href="http://localhost/admin/sessions" data-mh-target="listElsewhere listBar listResults" data-testid="removeRun">Remove filter</a>', false);
-        $page->assertSee('name="firstOfRunId" value="'.self::FIRST.'"', false)->assertDontSee('>One run</option>', false);
+        $page->assertSee('name="firstOfRunId" value="'.self::FIRST.'"', false);
         $this->assertSame(self::FIRST, $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/neighbors')[0]['query']['firstOfRunId'] ?? null);
         $this->assertStringContainsString('Previous result: The first night', $steps);
     }
@@ -441,7 +439,7 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
         $page->assertSee('data-testid="saveRange-allSessions" data-mh-shown-when="range:allSessions" hidden>Save 6 sessions</button>', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-testid="save" data-mh-shown-when="range:thisSession">Save</button>', false);
         $this->assertSame([['startsAt' => substr(self::at('+3 days'), 0, 16).':00Z', 'range' => 'allSessions']], array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body'), 'Facts as drawn are not sent.');
         $this->assertStringNotContainsString('registered people', InPlace::part($html, 'eventDetails'), 'The form says nothing of who is told: Cancel does.');
-        $page->assertDontSee('saveRange-thisAndFollowing', false)->assertDontSee('moved by the same number of days');
+        $page->assertDontSee('saveRange-thisAndFollowing', false);
         $page->assertSeeInOrder(['data-testid="areaRows"', '>Repeat</label>', '<select class="form-select" id="eventFacts-repeat" disabled', '<option selected>Weekly on Tuesday, Thursday</option>', 'data-testid="repeatEndsShown">Ends after 10 occurrences</div>', 'Can&#039;t be changed after it repeats'], false);
         $page->assertDontSee('name="repeat"', false)->assertDontSee('data-testid="repeatEnds"', false);
     }

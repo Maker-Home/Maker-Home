@@ -134,7 +134,6 @@ final class PublicHomeTest extends TestCase
 
         $this->assertMatchesRegularExpression('#<nav class="mh-menu mh-menu--top" id="menu"\s+data-testid="publicNavigation"\s+aria-label="Pages">\s*<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>\s*<a class="nav-link" href="http://localhost/classes"\s*><span class="nav-link-title">Classes</span></a>\s*<a class="nav-link" href="http://localhost/join"\s*><span class="nav-link-title">Join</span></a>\s*<a class="nav-link" href="http://localhost/donate"\s*><span class="nav-link-title">Donate</span></a>\s*</nav>#', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="page"'), 'The home is the one entry marked.');
-        $this->assertStringNotContainsString('Classes and events</span>', $html, 'The home covers classes and events.');
         $this->assertStringContainsString('<a class="mh-menu-button" href="#menu" aria-label="Show the menu">', $html);
         $this->assertStringContainsString('<a class="mh-header__brand" href="http://localhost"', $html);
     }

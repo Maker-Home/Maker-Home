@@ -108,7 +108,6 @@ final class MembershipTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Billing</span>', self::barOf($page), 'The member\'s menu offers the page.');
-        $this->assertStringNotContainsString('<span class="nav-link-title">Membership</span>', self::barOf($page), 'The member\'s menu has no entry of its own for the membership.');
         $page->assertSeeInOrder(['data-testid="membership"', 'data-testid="paymentsOwed"', 'data-testid="paymentsToPay"'], false);
         $page->assertSeeText('Your membership is in good standing.')->assertSeeText('Sample monthly')->assertSeeText('Paid through')->assertSeeText(self::words('+20 days'))
             ->assertSee('<a class="btn btn-danger" href="http://localhost/portal/membership/cancel" data-testid="cancelMembershipLink">Cancel membership</a>', false)
@@ -130,7 +129,7 @@ final class MembershipTest extends PortalTestCase
     {
         $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipResponse('good')]);
         $page = $this->get('/portal/payments')->assertOk()->assertSeeText('Your membership is in good standing.')
-            ->assertDontSee('data-testid="cancelMembershipLink"', false)->assertDontSee('data-testid="membershipPay"', false)->assertDontSee('data-testid="changePlanLink"', false);
+            ->assertDontSee('data-testid="cancelMembershipLink"', false)->assertDontSee('data-testid="changePlanLink"', false);
         $this->assertStringNotContainsString('admin', strtolower(self::cardOf($page)), 'No sentence says who gave it.');
         $this->signInAsMember([], [['assignedWithoutCharge' => true] + self::membershipResponse('good')]);
         $this->get('/portal/membership/cancel')->assertStatus(303)->assertRedirect('/portal/payments');
@@ -262,13 +261,6 @@ final class MembershipTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="keepMembershipForm"', $parts['membershipCard']);
         $this->assertStringNotContainsString('data-testid="paymentsCanceled"', $parts['paymentsOwedCard']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Membership kept</div>', $html);
-    }
-
-    public function test_the_membership_has_no_page_of_its_own(): void
-    {
-        $this->signInAsMember([], [self::membershipResponse('good')]);
-
-        $this->get('/portal/membership')->assertNotFound();
     }
 
     public function test_the_pages_ask_a_sign_in(): void

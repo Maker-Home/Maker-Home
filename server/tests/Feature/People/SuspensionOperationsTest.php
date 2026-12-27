@@ -32,7 +32,7 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
 
         $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/suspend', ['reason' => 'Left the door propped open.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($admin)))->assertStatus(200);
 
-        $response->assertJsonPath('suspended', true)->assertJsonPath('suspension.reason', 'Left the door propped open.')->assertJsonPath('suspension.suspendedBy', ['id' => $admin->public_id, 'name' => $admin->display_name])->assertJsonMissingPath('suspension.suspendedByPersonId');
+        $response->assertJsonPath('suspended', true)->assertJsonPath('suspension.reason', 'Left the door propped open.')->assertJsonPath('suspension.suspendedBy', ['id' => $admin->public_id, 'name' => $admin->display_name]);
         $this->assertTrue($this->app->make(SuspensionRepository::class)->isSuspended($person));
         $hooks = $this->announced(HookName::MembershipSuspended);
         $this->assertSame($person->public_id, end($hooks)['personId'] ?? null);

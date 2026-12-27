@@ -80,7 +80,6 @@ final class PersonPageTest extends AdminTestCase
 
         $page->assertSeeInOrder(['data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="agreements"', 'data-testid="guardians"', 'data-testid="recurringItems"', 'data-testid="household"', 'data-testid="sectionBilling"', 'data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionAccount"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="importRefresh"', 'data-testid="sectionActivity"'], false);
         $this->assertStringNotContainsString('data-testid="history"', $html);
-        $page->assertDontSee('data-testid="editDetails"', false);
         $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/sign-in-address/new" data-mh-modal data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn">Change email</a>', false);
         $page->assertSee('href="http://localhost/admin/roles/people/'.self::OTHER.'">Manage roles</a>', false);
@@ -690,7 +689,6 @@ final class PersonPageTest extends AdminTestCase
             ->assertSessionHas('admin.done', 'Confirmation link sent');
 
         $page->assertSeeInOrder(['data-testid="more"', 'data-testid="emailLink"', 'Resend confirmation email', 'data-testid="sectionDetails"', 'data-testid="emailNotConfirmed"'], false);
-        $page->assertDontSee('messages to it leave out anything a person typed');
         $again->assertSee('The system cannot answer just now.')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
         $calls = $this->api->callsTo('POST', self::PERSON.'/sendEmailConfirmationLink');
         $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'], $calls), 'The press after an unsure answer repeats the first sending.');

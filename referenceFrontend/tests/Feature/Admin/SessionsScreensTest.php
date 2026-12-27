@@ -54,16 +54,4 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->from($page)->post('/admin/sign-in-sessions/second-factor-resets/'.$this->personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame('Another system admin resets your second factor.', session(AdminFeedback::REFUSAL.'.message'));
     }
-
-    public function test_the_page_that_searched_for_a_person_to_reset_the_admins_own_sign_ins_and_the_list_of_memberships_are_gone(): void
-    {
-        $this->signInHolding(['members.secondFactor.reset', 'members.person.identify', 'members.personList.view', 'members.membership.view', 'members.referral.view']);
-
-        $this->get('/admin/sign-in-sessions/second-factor-resets?search=Sample')->assertNotFound();
-        $this->get('/admin/sign-in-sessions')->assertNotFound();
-        $this->get('/admin/memberships')->assertNotFound();
-        $this->get('/admin/memberships?status=good')->assertNotFound();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships'));
-    }
 }

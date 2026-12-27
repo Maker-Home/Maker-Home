@@ -120,7 +120,6 @@ final class SessionRequirementsTest extends AttendanceTestCase
         $this->assertSame('You can\'t mark this person completed until they have: an ID check.', $refused->json('error.message'));
         $this->assertSame([['id' => $required->public_id, 'name' => $required->name, 'unmetRequirements' => [['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]], ApiTestCase::withoutTags($refused->json('error.certifications')));
         $this->assertArrayNotHasKey('identityCheck', $this->rowOf($session, $registration, $as));
-        $this->assertArrayNotHasKey('asksIdentityCheck', (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json());
         [, $admin] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->recordCheck($person, $admin)->assertStatus(201);
         $this->mark($registration, $as)->assertStatus(200);

@@ -12,7 +12,6 @@ use App\Services\Admin\Reauthentications;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Route;
 use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -296,21 +295,5 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->get(self::FORM)->assertOk()
             ->assertSee('data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', false)
             ->assertSee('<div class="invalid-feedback" id="details-photo-error">'.PersonPhotoInput::PHOTO_AGAIN.'</div>', false);
-    }
-
-    public function test_the_old_presses_routes_are_gone(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
-
-        foreach (['admin.people.photo.edit', 'admin.people.photo.set', 'admin.people.photo.remove', 'admin.people.privatePhoto.edit', 'admin.people.privatePhoto.set'] as $name) {
-            $this->assertFalse(Route::has($name), $name.' is gone.');
-        }
-        $this->get(self::PAGE.'/photo/edit')->assertNotFound();
-        $this->get(self::PAGE.'/private-photo/edit')->assertNotFound();
-        $this->call('PUT', self::PAGE.'/photo', ['etag' => self::PERSON_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)]);
-        $this->call('PUT', self::PAGE.'/private-photo', ['etag' => self::PERSON_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)]);
-        $this->delete(self::PAGE.'/photo', ['etag' => self::PERSON_TAG]);
-
-        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 }

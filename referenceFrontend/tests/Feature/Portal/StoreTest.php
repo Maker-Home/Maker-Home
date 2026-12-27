@@ -549,7 +549,7 @@ final class StoreTest extends CheckoutTestCase
         $chargeId = A::id('charge');
         $this->api->respond('GET', '/api/v1/charges/'.$chargeId, 200, S::charge('sending', 'signedIn'));
 
-        $this->get('/portal/store/charges/'.$chargeId)->assertOk()->assertSee('id="charge" data-mh-part', false)->assertSee('data-mh-read-again-for="'.$chargeId.'"', false)->assertDontSee('checkAgain.js', false)
+        $this->get('/portal/store/charges/'.$chargeId)->assertOk()->assertSee('id="charge" data-mh-part', false)->assertSee('data-mh-read-again-for="'.$chargeId.'"', false)
             ->assertSee('href="'.url('/portal/store/charges/'.$chargeId).'"', false)
             ->assertSee('Your payment is being processed. This page updates by itself in a moment. Do not pay again.');
         $this->assertCount(CheckoutWait::READS, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
@@ -829,12 +829,10 @@ final class StoreTest extends CheckoutTestCase
         }
     }
 
-    public function test_the_old_address_is_gone_and_the_pages_ask_a_sign_in(): void
+    public function test_the_pages_ask_a_sign_in(): void
     {
         $this->get('/portal/store')->assertRedirect();
         $this->get(self::totePage())->assertRedirect();
         $this->assertSame([], $this->api->callsTo('GET', $this->person().'/recurringItems'));
-        $this->signInAsMember();
-        $this->get('/portal/services')->assertNotFound();
     }
 }

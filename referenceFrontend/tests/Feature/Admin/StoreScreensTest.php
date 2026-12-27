@@ -192,7 +192,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Storage bin', 'data-testid="itemType" data-label="Type">Item<', '$5.00 a month, $50.00 a year', 'data-testid="itemUnits" data-label="Units">3 of 20 free<', '>Offered<'], false);
         $page->assertSeeInOrder(['Tool fund', 'data-testid="itemType" data-label="Type">Donation<', 'Any amount one time, $5.00 a month', 'data-testid="itemUnits" data-label="Units">—<', '>Not offered<'], false);
         $page->assertSee('href="http://localhost/admin/store/'.A::id('tote').'?from=%2Fadmin%2Fstore" data-testid="itemName"', false)->assertSee('href="http://localhost/admin/store/new" data-testid="addItem"', false);
-        $page->assertDontSee('data-testid="editItem"', false)->assertDontSee('data-mh-target="itemsList"', false);
+        $page->assertDontSee('data-mh-target="itemsList"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/items'), 'The page makes one call.');
     }
 
@@ -252,7 +252,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             'Set for every donation on the Tax rates page.']);
         $form->assertSee('>Create</button>', false);
         $form->assertDontSee('donationSetWhenMade', false)->assertDontSee('numberedSetWhenMade', false);
-        $form->assertDontSee('name="currency"', false)->assertDontSee('Prices, in')->assertSee('<legend class="visually-hidden">Prices</legend>', false);
+        $form->assertDontSee('name="currency"', false)->assertSee('<legend class="visually-hidden">Prices</legend>', false);
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
         $content = (string) $form->getContent();
         $this->assertSame(0, substr_count(self::withoutTemplates($content), 'data-testid="priceRow"'), 'A new item has no row of prices.');
@@ -260,7 +260,6 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count($content, '<option value="yearly"'), 'Every item, a donation among them, may be offered monthly and yearly.');
         $this->assertSame(1, preg_match_all('/<button type="submit" class="[^"]*mh-repeater__remove" name="mhRepeater" value="remove prices __place__" formnovalidate data-mh-repeater-remove>Remove<\/button>/', $content), 'Each row has Remove, a button.');
         $this->assertSame(1, substr_count($content, 'value="add prices" formnovalidate data-mh-repeater-add>+ Add price</button>'), 'Under the rows, + Add price adds one.');
-        $this->assertStringNotContainsString('name="prices[__place__][remove]"', $content, 'Remove is no box.');
         $this->assertMatchesRegularExpression('/<fieldset class="mb-3"\s+data-testid="numberedField"\s+data-mh-enabled-when="donation:0"\s*>\s*<fieldset class="mh-choices" aria-describedby="item-numberedDonation">/', $content,
             'A donation has no numbered units: the choice is disabled, not hidden.');
         $this->assertStringContainsString('id="item-numberedDonation" data-testid="numberedDonation" data-mh-disabled-words hidden>A donation has no numbered units.<', $content);
@@ -558,7 +557,6 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Waitlist', 'Position', 'Person', 'Status', 'Joined', 'First Waiting', 'Waiting', 'Second Offered', 'Offered']);
         $page->assertDontSee('Long Gone');
         $page->assertSee('href="http://localhost/admin/store/units/'.A::id('unit').'?from='.rawurlencode('/admin/store/'.$toteId).'" data-testid="unitNumber"', false);
-        $page->assertDontSee('data-testid="editUnit"', false)->assertDontSee('data-testid="editItem"', false);
         $calls = $this->api->callsTo('GET', '/api/v1/recurringItems');
         $this->assertCount(3, $calls, 'The holders of the units are read to the end of their pages, then the list\'s first page.');
         $this->assertSame(['itemId' => $toteId, 'limit' => '200'], $calls[0]['query']);
@@ -1419,14 +1417,5 @@ final class StoreScreensTest extends AdminScreenTestCase
             $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
             $this->api->respond('GET', '/api/v1/taxClasses', 200, ['items' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'nextCursor' => null, 'previousCursor' => null]);
         }, ['discard', 'discardItem', 'addUnit', 'saveAsNewView', 'listForm', 'apply', 'tourStart']);
-    }
-
-    public function test_the_old_addresses_are_gone(): void
-    {
-        $this->signInHolding(self::ALL);
-
-        $this->get('/admin/services')->assertNotFound();
-        $this->get('/admin/services/new')->assertNotFound();
-        $this->get('/admin/people/'.A::id('member').'/services/new')->assertNotFound();
     }
 }

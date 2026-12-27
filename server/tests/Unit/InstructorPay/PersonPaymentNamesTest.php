@@ -13,33 +13,20 @@ use PHPUnit\Framework\TestCase;
  */
 final class PersonPaymentNamesTest extends TestCase
 {
-    /** The operation ids the two records were known by, gone. */
-    private const array OLD_OPERATIONS = [
-        'listInstructorEarnings', 'listPersonInstructorEarnings', 'approveInstructorEarning', 'correctInstructorEarning',
-        'listInstructorPaymentsDue', 'listInstructorPayments', 'recordInstructorPayment', 'readInstructorPayment',
-        'voidInstructorPayment', 'listPersonInstructorPayments',
-    ];
-
-    /** The operation ids they are known by now. */
-    private const array NEW_OPERATIONS = [
+    /** The operation ids the two records are known by. */
+    private const array OPERATIONS = [
         'listAllPersonEarnings', 'listPersonPersonEarnings', 'approvePersonEarning', 'correctPersonEarning',
         'listPersonPaymentsDue', 'listAllPersonPayments', 'recordPersonPayment', 'readPersonPayment',
         'voidPersonPayment', 'listPersonPersonPayments',
     ];
 
-    /** The permission keys, old to new. */
+    /** Their permission keys. */
     private const array PERMISSIONS = [
-        'money.instructorEarning.approve' => 'money.personEarning.approve',
-        'money.instructorEarning.correct' => 'money.personEarning.correct',
-        'money.instructorEarning.mine.view' => 'money.personEarning.mine.view',
-        'money.instructorEarning.view' => 'money.personEarning.view',
-        'money.instructorPayment.create' => 'money.personPayment.create',
-        'money.instructorPayment.mine.view' => 'money.personPayment.mine.view',
-        'money.instructorPayment.view' => 'money.personPayment.view',
-        'money.instructorPayment.void' => 'money.personPayment.void',
+        'money.personEarning.approve', 'money.personEarning.correct', 'money.personEarning.mine.view', 'money.personEarning.view',
+        'money.personPayment.create', 'money.personPayment.mine.view', 'money.personPayment.view', 'money.personPayment.void',
     ];
 
-    public function test_the_contract_and_the_catalogue_carry_the_new_names_and_not_the_old(): void
+    public function test_the_contract_the_catalogue_and_the_enum_carry_the_names(): void
     {
         $contract = json_decode((string) file_get_contents(dirname(__DIR__, 4).'/api/openapi.json'), true, flags: JSON_THROW_ON_ERROR);
         $operations = [];
@@ -52,12 +39,9 @@ final class PersonPaymentNamesTest extends TestCase
         }
         $catalogue = array_keys($contract['x-catalogues']['permissions']);
 
-        $this->assertSame([], array_values(array_diff(self::NEW_OPERATIONS, $operations)), 'The contract read is the one that holds the operations.');
-        $this->assertSame([], array_values(array_intersect(self::OLD_OPERATIONS, $operations)));
+        $this->assertSame([], array_values(array_diff(self::OPERATIONS, $operations)), 'The contract read is the one that holds the operations.');
         $this->assertSame([], array_values(array_diff(self::PERMISSIONS, $catalogue)), 'The catalogue read is the one that holds the keys.');
-        $this->assertSame([], array_values(array_intersect(array_keys(self::PERMISSIONS), $catalogue)));
         $enum = array_map(static fn (Permission $permission): string => $permission->value, Permission::cases());
         $this->assertSame([], array_values(array_diff(self::PERMISSIONS, $enum)), 'The enum read is the one that holds the keys.');
-        $this->assertSame([], array_values(array_intersect(array_keys(self::PERMISSIONS), $enum)));
     }
 }

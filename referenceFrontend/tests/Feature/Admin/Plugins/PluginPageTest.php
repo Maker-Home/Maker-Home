@@ -89,7 +89,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PLUGIN_PATH.'/neighbors'));
     }
 
-    public function test_save_sends_the_old_body_with_the_pages_tag_keeping_where_it_was_opened_from_and_the_page_sent_as_drawn_sends_nothing(): void
+    public function test_save_sends_the_body_with_the_pages_tag_keeping_where_it_was_opened_from_and_the_page_sent_as_drawn_sends_nothing(): void
     {
         $this->holding(...self::MANAGES);
         $this->scriptPage();

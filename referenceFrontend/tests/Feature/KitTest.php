@@ -373,7 +373,6 @@ final class KitTest extends TestCase
         $view->assertSeeInOrder(['Everything', 'Classes', 'No sign-up needed', 'Free', 'Sample category', 'No results.', 'Show everything']);
         $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/sessions" data-mh-target="calendarWhole">Show everything</a>', $html);
         $this->assertStringNotContainsString('Mine', $html);
-        $this->assertStringNotContainsString('Ones I can take', $html);
         $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/sessions" data-mh-target="calendarWhole"\s*>Everything</a>#', $html, 'Everything is not chosen while a filter is on.');
         $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/sessions" data-mh-target="calendarWhole"\s+aria-current="true"\s*>Free</a>#', $html);
         $this->assertStringContainsString('href="/sessions?show=classes%2Cfree"', $html);

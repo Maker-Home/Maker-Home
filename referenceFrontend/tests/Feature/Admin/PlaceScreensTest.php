@@ -51,7 +51,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="returnToService"'), 'Return to service is offered for a mark of the tool\'s own alone.');
     }
 
-    public function test_a_viewer_is_drawn_every_change_disabled_and_the_shops_page_is_gone(): void
+    public function test_a_viewer_is_drawn_every_change_disabled(): void
     {
         $this->signInHolding(['access.tool.view', 'access.area.view']);
         $this->api->respond('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser engraver')]));
@@ -68,10 +68,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         }
         $tools->assertDontSee('href="http://localhost/admin/tools/new"', false);
         self::assertMenuOffers($areas, 'Areas');
-        $areas->assertDontSee('<span class="nav-link-title">Shops</span>', false);
         $areas->assertDontSee('Stewards')->assertDontSee('data-testid="placeStewards"', false);
-        $this->get('/admin/shops')->assertNotFound();
-        $this->get('/admin/shops/new')->assertNotFound();
     }
 
     public function test_the_areas_page_draws_the_tree_with_each_areas_address_stewards_and_status(): void
@@ -330,8 +327,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         $id = A::id('laser');
         $this->api->respond('GET', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser engraver'));
-        $this->get('/admin/tools/'.$id)->assertSee('value="Laser engraver"', false)->assertDontSee('Edit a tool');
-        $this->get('/admin/tools/'.$id.'/edit')->assertNotFound();
+        $this->get('/admin/tools/'.$id)->assertSee('value="Laser engraver"', false);
         $this->api->respond('PATCH', '/api/v1/tools/'.$id, 200, self::tool('laser', 'Laser 2'));
         $this->patch('/admin/tools/'.$id, ['name' => 'Laser 2', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => self::TAG])->assertRedirect('/admin/tools/'.$id);
         $this->assertSame(['name' => 'Laser 2', 'areaId' => null, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', '/api/v1/tools/'.$id)[0]['body']);

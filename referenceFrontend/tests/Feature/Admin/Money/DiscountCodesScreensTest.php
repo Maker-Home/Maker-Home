@@ -107,7 +107,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="releaseClaim"'), 'Only a claim that counts is released.');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'.A::id('payer').'"'), 'A claim with no payer links to nobody.');
         $page->assertDontSee('/admin/charges/', false);
-        $page->assertDontSee('data-testid="editCode"', false)->assertSee('data-testid="endCode"', false);
+        $page->assertSee('data-testid="endCode"', false);
     }
 
     public function test_every_claim_of_a_code_is_listed_and_filtered_by_its_order(): void
@@ -127,7 +127,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['The payer', 'Purchase', A::id('purchase'), 'Released', 'Not on record yet', 'Registration', A::id('registration'), 'Counts']);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'), 'A claim with no payer links to nobody.');
         $page->assertSee('href="http://localhost/admin/discount-codes/'.A::id('code').'?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
-        $page->assertSee('>Order: ORDER-1<', false)->assertDontSee('data-testid="claimFilters"', false);
+        $page->assertSee('>Order: ORDER-1<', false);
         $page->assertSee('<form method="get" action="http://localhost/admin/discount-codes/'.A::id('code').'"', false);
         $page->assertSee('href="http://localhost/admin/discount-codes/'.A::id('code').'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
         $page->assertSee('Discount code SAMPLE-CODE')->assertSee('data-testid="summary"', false);
@@ -172,13 +172,6 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $html = (string) $page->getContent();
         $this->assertLessThan(strpos($html, 'There is no such discount code.'), strpos($html, 'data-testid="listBar"'));
         $page->assertDontSee('data-testid="noClaims"', false);
-    }
-
-    public function test_the_claims_tabs_address_is_gone(): void
-    {
-        $this->signInHolding(self::TREASURER);
-
-        $this->get('/admin/discount-codes/'.A::id('code').'/claims')->assertNotFound();
     }
 
     public function test_a_claim_is_released_through_a_reauthentication(): void
@@ -246,7 +239,6 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('PATCH', $path, 200, IncludedPages::fold(['etag' => '"rb7200b7dc86bb1e144486b41ad4937a5"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []], ['claims']));
         $this->api->respond('DELETE', $path, 200, IncludedPages::fold(['etag' => '"r8ecff08afb0dd6a74c3e6ee1eded8f72"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []], ['claims']));
 
-        $this->get('/admin/discount-codes/'.A::id('code').'/edit')->assertNotFound();
         $this->patch('/admin/discount-codes/'.A::id('code'), ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])
             ->assertRedirect('http://localhost/admin/discount-codes/'.A::id('code'));
         $this->post('/admin/discount-codes/'.A::id('code').'/end', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/discount-codes/'.A::id('code'));

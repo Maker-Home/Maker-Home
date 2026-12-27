@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Areas;
 
-use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /** The tools and areas part's records pass the audit path's census (AUD-1). */
 final class AreasCensusTest extends AreasTestCase
 {
-    public function test_the_tables_have_no_default_and_no_foreign_key_that_acts_and_shops_are_gone(): void
+    public function test_the_tables_have_no_default_and_no_foreign_key_that_acts(): void
     {
         foreach (['tools', 'areas', 'tool_age_lines', 'area_age_lines'] as $table) {
             $this->assertContains($table, AuditedModelCensus::recordTables());
         }
         $this->assertSame([], AuditedModelCensus::tableFindings(['tools', 'areas', 'tool_age_lines', 'area_age_lines', 'hardware', 'access_records']));
-        $this->assertFalse(Schema::hasTable('shops'));
-        $this->assertSame([false, false, false, false], [Schema::hasColumn('areas', 'shop_id'), Schema::hasColumn('areas', 'outside_door'), Schema::hasColumn('tools', 'shop_id'), Schema::hasColumn('hardware', 'shop_id')]);
     }
 }

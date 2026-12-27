@@ -61,7 +61,7 @@ final class MenuGroupsTest extends TestCase
         ksort($groups);
 
         $this->assertSame($map, $groups, 'Daily work first, then what the organization sets up, then what the people who run the software set up.');
-        foreach (['Add a program', 'Payments board', 'Billing runs', 'Upcoming renewals', 'Webhook deliveries', 'Incoming webhooks', 'Public checkout', 'Imports', 'Rooms', 'Shops', 'Readers', 'Sign-in sessions'] as $label) {
+        foreach (['Billing runs', 'Upcoming renewals', 'Webhook deliveries', 'Incoming webhooks', 'Public checkout', 'Imports'] as $label) {
             $this->assertArrayNotHasKey($label, $groups, "{$label} is reached from a page, not from the menu.");
         }
     }

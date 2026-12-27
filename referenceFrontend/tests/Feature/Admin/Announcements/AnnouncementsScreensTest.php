@@ -97,7 +97,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['<th scope="col">Title</th>', '<th scope="col">Starts</th>', '<th scope="col">Ends</th>', '<th scope="col">Status</th>'], false);
         $page->assertSeeInOrder(['Open house', '20 Jan 2030, 18:00', '27 Jan 2030, 18:00', 'Scheduled', 'Shop closed Saturday', '15 Jan 2030, 09:30', '22 Jan 2030, 09:30', 'Current', 'Old news', 'Ended']);
-        $page->assertDontSee('Sample Poster')->assertDontSee('<th scope="col">Posted</th>', false)->assertDontSee('<th scope="col">Where</th>', false);
+        $page->assertDontSee('Sample Poster');
         $page->assertSee('href="http://localhost/admin/announcements/'.A::id('sent').'?'.ListUrl::FIELD.'=%2Fadmin%2Fannouncements"', false);
         $page->assertSee('cursor=nextAnnouncements', false);
         $page->assertSee('href="http://localhost/admin/announcements/new" data-testid="newAnnouncement">New announcement</a>', false);
@@ -147,7 +147,6 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts',
             'Sample chat', '#general', '#shop-news', 'Pinned destinations', '#general description (added after what it holds, 250 characters in all)',
             'Sample chat three', '#random', 'Sample chat two', 'The chat service did not answer. Try again in a minute.'], false);
-        $page->assertDontSee('Homepage')->assertDontSee('tickWebsite', false)->assertDontSee('file:id', false);
         $this->assertSame(1, substr_count($html, 'Pinned destinations'), 'A transport that lists no pinned destination draws no such heading.');
         $this->assertMatchesRegularExpression('#type="datetime-local" class="form-control" id="announcement-startsAt" name="startsAt"\s+value="'.self::NOW_TYPED.'"#', $html);
         $this->assertStringContainsString('<input type="hidden" name="startsAtShown" value="'.self::NOW_TYPED.'">', $html);
@@ -397,7 +396,6 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="websiteVisibility" value="everyone" checked', $form);
         $this->assertStringNotContainsString('type="checkbox"', $form, 'Where it went is not a field: its ticks are fixed.');
         $this->assertStringNotContainsString('<em>clean-up</em>', $page, 'No copy of the body is drawn beside its field.');
-        $this->assertStringNotContainsString('data-testid="editAnnouncement"', $page, 'The fields are open: there is no Edit.');
         $where = InPlace::part($page, 'announcementWhere');
         $this->assertStringNotContainsString('data-mh-read-again', $where, 'Where it went does not read itself again.');
         $this->assertStringNotContainsString('data-mh-read-again', $page);

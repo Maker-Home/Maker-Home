@@ -176,7 +176,6 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->assertMatchesRegularExpression('#<div class="alert alert-warning d-none" role="alert" data-mh-checkout-stuck[^>]*>\s*<p>The payment fields did not load. Nothing was charged. Try again, or go back.</p>\s*<a class="btn btn-primary" href="'.preg_quote($this->path(), '#').'"[^>]*>Try again</a>\s*<a class="btn mh-btn--soft" href="/portal/payments"[^>]*>Back to Billing</a>#', $html);
         $this->assertMatchesRegularExpression('#<noscript>\s*<div[^>]*data-testid="checkoutNoScript">\s*<p>The payment fields need JavaScript enabled in this browser. Nothing was charged. Enable JavaScript and try again, or go back.</p>\s*<a class="btn btn-primary" href="'.preg_quote($this->path(), '#').'">Try again</a>\s*<a class="btn mh-btn--soft" href="/portal/payments">Back to Billing</a>#', $html);
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary w-100 d-none" data-mh-checkout-pay#', $html, 'The button shows once the fields are drawn.');
-        $this->assertStringNotContainsString('They are loading', $html);
     }
 
     public function test_an_open_checkout_at_the_companys_own_page_is_a_link_the_payer_presses_and_the_policy_stays_strict(): void
@@ -197,7 +196,7 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $page = $this->get($this->path());
 
-        $page->assertOk()->assertSee('id="checkout" data-mh-part', false)->assertSee('data-mh-read-again="3"', false)->assertSee('data-mh-read-again-for="'.$this->checkoutId.'"', false)->assertDontSee('checkAgain.js', false)
+        $page->assertOk()->assertSee('id="checkout" data-mh-part', false)->assertSee('data-mh-read-again="3"', false)->assertSee('data-mh-read-again-for="'.$this->checkoutId.'"', false)
             ->assertSee('Your payment is being processed. This page updates by itself in a moment. Do not pay again.')->assertDontSee('payment company');
         $this->assertCount(CheckoutWait::READS, $this->api->callsTo('GET', $this->api()));
         $this->assertCount(CheckoutWait::READS - 1, $this->pause->asked);

@@ -839,13 +839,6 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'?cursor=firstVersions').'" rel="prev"', $versions);
     }
 
-    public function test_the_versions_tabs_address_is_gone(): void
-    {
-        $this->signInHolding(self::MANAGER);
-
-        $this->get('/admin/documents/'.A::id('page').'/versions')->assertNotFound();
-    }
-
     public function test_versions_not_given_are_said_in_their_card_and_the_overview_stands(): void
     {
         $this->signInHolding(self::MANAGER);

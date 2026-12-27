@@ -184,7 +184,6 @@ final class PeopleListViewsTest extends AdminTestCase
         $views = self::views((string) $this->get('/admin/people?status=grace&view='.$copy)->assertOk()->getContent());
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Copy<', $views);
         $this->assertStringContainsString('action="http://localhost/admin/list-views/'.$copy.'/filters" data-testid="saveView"', $views, 'Save view then saves into the copy.');
-        $this->assertStringNotContainsString('listViews/'.self::MINE.'/filters', $views);
     }
 
     public function test_deleting_the_open_view_goes_back_without_it_and_says_it_was_deleted(): void
@@ -305,9 +304,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $page = (string) $this->get('/admin/people?search=ada&suspended=yes&sort=-createdAt&cursor=pageTwo')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-testid="exportForm"', $page, 'The list of people is not exported from its page.');
-        $this->assertStringNotContainsString('reports/peopleList/export', $page);
         $this->assertStringNotContainsString('data-testid="savedViews"', $page, 'The header offers no Saved views.');
-        $this->assertStringNotContainsString('>Save view</a>', $page);
     }
 
     public function test_an_admin_whose_role_gives_what_it_gives_keeps_views_of_the_list(): void

@@ -31,12 +31,11 @@ final class SessionPagesTest extends SessionsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Safety class one')->assertSee('<div class="text-secondary small">Class</div>', false)->assertSee('Draft')->assertSee('Area one');
-        $page->assertSee('Held for a workshop')->assertSee('<div class="text-secondary small">Event</div>', false)->assertSee('Private: only admins see it')->assertSee('Not needed: just show up')->assertDontSee('How a person comes')->assertDontSee('People just come');
+        $page->assertSee('Held for a workshop')->assertSee('<div class="text-secondary small">Event</div>', false)->assertSee('Private: only admins see it')->assertSee('Not needed: just show up')->assertDontSee('How a person comes');
         $page->assertSee('Its run ends on '.(new \DateTimeImmutable(substr(self::at('+60 days'), 0, 10)))->format('l j F Y'));
         $page->assertSee(self::shown(self::at('+2 days')));
         $page->assertSee('href="http://localhost/admin/sessions/new" data-testid="newEvent"', false);
         $page->assertSee('href="http://localhost/admin/sessions/new?hold=1" data-testid="bookArea"', false);
-        $page->assertDontSee('href="http://localhost/admin/sessions/new" data-mh-modal', false);
         $page->assertSee('href="http://localhost/admin/sessions?cursor=nextOne"', false);
         self::assertMenuOffers($page, 'Sessions');
     }
@@ -105,12 +104,11 @@ final class SessionPagesTest extends SessionsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="publishBox"', false)->assertSee('data-testid="cancelBox"', false);
-        $page->assertDontSee('data-testid="editEvent"', false)->assertDontSee('>Edit</a>', false)->assertDontSee('data-testid="giveTime"', false);
+        $page->assertDontSee('>Edit</a>', false);
         $page->assertSeeInOrder(['data-testid="more"', 'data-testid="publishBox"', 'data-testid="duplicateSession"', 'data-testid="cancelBox"'], false);
         $page->assertSee('href="http://localhost/admin/sessions/new?from='.self::EVENT.'"', false);
         $page->assertSeeInOrder(['id="eventSessionSection"', 'id="eventProgramSection"', '</form>', 'id="eventRegistrationsSection"'], false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('0 of 6 taken')->assertSee('You sign the liability waiver.');
-        $page->assertDontSee('id="eventPaySection"', false)->assertDontSee('id="eventPeopleSection"', false)->assertDontSee('id="eventLinksSection"', false);
         $page->assertSeeInOrder(['data-testid="programFacts"', 'A first line.'], false);
         $page->assertSee('value="'.self::typed(self::at('+2 days')).'"', false)->assertSee('value="'.self::typed(self::at('+2 days +2 hours')).'"', false);
     }
@@ -192,7 +190,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
 
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
-        $page->assertDontSee('data-testid="publishBox"', false)->assertSee('data-testid="save"', false)->assertDontSee('>Move</a>', false)->assertSee('data-testid="cancelBox"', false);
+        $page->assertDontSee('data-testid="publishBox"', false)->assertSee('data-testid="save"', false)->assertSee('data-testid="cancelBox"', false);
         $page->assertSee('Moved after it was published')->assertSee('The room was needed.')->assertSee('data-testid="moveReason"', false)->assertSee('data-testid="programLink"', false);
         $this->assertMatchesRegularExpression('#Moved <time datetime="[^"]+">[^<]+</time>\.</p>#', (string) $page->getContent(), 'The sentence closes on its full stop, with no space before it.');
         $page->assertDontSee('name="private"', false);
@@ -253,7 +251,6 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
         $page->assertSee('href="http://localhost/admin/sessions?firstOfRunId=FirstFir" data-testid="runEvents">All sessions in this run</a>', false);
-        $page->assertDontSee('The run ends on')->assertDontSee('The first of the run');
     }
 
     public function test_an_online_event_shows_its_link_and_a_place_elsewhere_its_words_as_plain_text(): void

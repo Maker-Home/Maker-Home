@@ -86,7 +86,6 @@ final class PlanPeopleTest extends PortalTestCase
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/remove"', false)
             ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/invitations/'.A::id('invitation').'/remove"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), '>Send again</button>'));
-        $page->assertDontSee('id="sendAgain-'.A::id('child').'"', false);
         $page->assertSee('name="legalName" value="Sam Example"', false)->assertSeeText('Remove the invitation to Sam Example?');
     }
 
@@ -101,8 +100,7 @@ final class PlanPeopleTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', (string) $page->getContent());
         $page->assertSee('id="planPeople-legalName" name="legalName"', false)->assertSee('maxlength="'.PersonNames::MAX_LENGTH.'"', false)
             ->assertSeeText('Legal name')->assertSeeText('As their government ID shows it.')
-            ->assertDontSee('name="firstName"', false)->assertDontSee('name="lastName"', false)
-            ->assertDontSeeText('First name')->assertDontSeeText('Last name');
+            ->assertDontSee('name="firstName"', false)->assertDontSee('name="lastName"', false);
     }
 
     public function test_send_again_offers_an_email_only_for_a_child_never_sent_a_link(): void

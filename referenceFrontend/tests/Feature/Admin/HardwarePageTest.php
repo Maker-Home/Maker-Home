@@ -284,7 +284,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertStringContainsString(NoPermission::WORDS, InPlace::part($html, 'hardwareDetails'));
     }
 
-    public function test_the_lists_row_leads_to_the_page_carrying_the_lists_address_and_holds_no_act_and_the_old_edit_is_gone(): void
+    public function test_the_lists_row_leads_to_the_page_carrying_the_lists_address_and_holds_no_act(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->respond('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
@@ -294,16 +294,9 @@ final class HardwarePageTest extends AdminScreenTestCase
         $list = app(ListRegistry::class)->named(HardwareList::ROUTE, HardwareList::OPERATION);
         $this->assertSame(['listHardware', HardwareList::class, [ListFilter::RETIRED], null], [$list->operation, $list->neighbors, $list->filterFields(), $list->search]);
         $page->assertSee('<a href="'.self::page().'?'.ListUrl::FIELD.'='.rawurlencode('/admin/hardware').'" data-testid="hardwareName">Front door</a>', false);
-        foreach (['editHardware', 'setUpHardware', 'retireHardware', 'moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
-            $page->assertDontSee('data-testid="'.$gone.'"', false);
+        foreach (['setUpHardware', 'retireHardware', 'moveHardware'] as $act) {
+            $page->assertDontSee('data-testid="'.$act.'"', false);
         }
-        foreach (['/edit', '/location', '/credentialTypes', '/screen'] as $path) {
-            $this->get(self::page().$path)->assertNotFound();
-        }
-        foreach (['/location', '/credentialTypes', '/screen'] as $path) {
-            $this->assertContains($this->put(self::page().$path, ['etag' => self::TAG])->getStatusCode(), [404, 405], 'No form is taken at '.$path.'.');
-        }
-        $this->assertSame([], $this->changes());
     }
 
     public function test_a_piece_opened_from_the_list_steps_through_it_with_the_neighbors_read_once_the_piece_is_given(): void

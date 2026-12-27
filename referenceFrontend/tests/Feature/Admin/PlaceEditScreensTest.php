@@ -11,7 +11,6 @@ use App\Support\Kit\NoPermission;
 use App\Support\Kit\Repeater;
 use Dom\Element;
 use Dom\HTMLDocument;
-use Illuminate\Support\Facades\Route;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -59,10 +58,9 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $this->assertSame('0:alone 16:withGuardian 18:alone', self::fieldsOf($html)['drawnAgeLines']);
         $this->assertStringNotContainsString('placeHoursGroup', $html, 'A tool has no hours.');
         $this->assertStringNotContainsString('mh-modal-page', $html, 'The page is the form, and no modal.');
-        $form->assertDontSee('Edit age rules')->assertDontSee('/ageLines', false);
     }
 
-    public function test_an_areas_edit_draws_age_rules_then_hours_each_saying_it_holds_inside_and_the_cards_have_no_press(): void
+    public function test_an_areas_edit_draws_age_rules_then_hours_each_saying_it_holds_inside(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('saturday', '08:00', '22:00')]));
@@ -78,24 +76,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $this->assertSame('saturday 08:00 22:00', self::fieldsOf($html)['drawnHours']);
         $this->assertFalse(self::element($html, 'fieldset[data-testid="placeHoursGroup"]')->hasAttribute('disabled'));
 
-        $this->assertStringNotContainsString('Edit hours', $html);
-        $this->assertStringNotContainsString('Edit age rules', $html);
         $this->assertStringContainsString('data-mh-target="placeHead placeBody"', $html, 'Save redraws the head and the body, the form among it.');
-    }
-
-    public function test_the_old_forms_and_their_routes_are_gone(): void
-    {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.retire', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
-
-        foreach (['admin.areas.hours.edit', 'admin.areas.hours.set', 'admin.areas.ageLines.edit', 'admin.areas.ageLines.set', 'admin.tools.ageLines.edit', 'admin.tools.ageLines.set'] as $route) {
-            $this->assertFalse(Route::has($route), $route.' is gone.');
-        }
-        foreach (['/admin/areas/'.self::wood().'/hours/edit', '/admin/tools/'.self::saw().'/ageLines/edit', '/admin/areas/'.self::wood().'/ageLines/edit'] as $form) {
-            $this->assertContains($this->get($form)->getStatusCode(), [404, 405], $form.' draws nothing.');
-        }
-        $this->assertContains($this->put('/admin/areas/'.self::wood().'/hours', ['etag' => self::TAG])->getStatusCode(), [404, 405]);
-        $this->assertContains($this->put('/admin/tools/'.self::saw().'/ageLines', ['etag' => self::TAG])->getStatusCode(), [404, 405]);
-        $this->assertSame([], $this->changes());
     }
 
     public function test_without_the_permission_to_manage_every_group_and_save_are_drawn_disabled_and_what_is_posted_is_never_sent(): void

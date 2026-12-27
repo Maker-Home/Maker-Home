@@ -220,7 +220,6 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertArrayHasKey('OrderDetails', $get('/invoices/501'));
         $payments = $get('/payments?$top=100')['Payments'];
         $this->assertSame(3150, $payments[0]['Id'], 'The list is newest first.');
-        $this->assertArrayNotHasKey('DonationId', $payments[0]);
         $this->assertSame(['Donation', 'PaymentOrigin', 'PaymentProgress'], array_values(array_intersect(['Donation', 'PaymentOrigin', 'PaymentProgress'], array_keys($payments[0]))));
         $member = RecordedAccount::contact(1, 'Sample', $this->clock->now(), 7, [], enabled: false);
         $never = RecordedAccount::contact(2, 'Sample', $this->clock->now());

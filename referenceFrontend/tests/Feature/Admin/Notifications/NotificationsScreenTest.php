@@ -66,7 +66,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/notifications')->assertOk();
 
         $response->assertSeeInOrder(['>Security: password changed</a>', '<td data-label="Group">Security</td>', 'data-testid="notificationStatus" data-label="Status">On</td>', '>Password changed</td>', '>Sign in: link</a>', '<td data-label="Group">Security</td>', 'data-testid="notificationStatus" data-label="Status">Always on</td>', '<td data-label="Sent when">—</td>', '>Tasks: summary</a>', '<td data-label="Group">None</td>', 'data-testid="notificationStatus" data-label="Status">Off</td>'], false);
-        $response->assertDontSee('>security.passwordChanged<', false)->assertDontSee('>password.changed<', false)->assertDontSee('Not a hook');
+        $response->assertDontSee('>security.passwordChanged<', false)->assertDontSee('>password.changed<', false);
     }
 
     public function test_a_person_without_the_permission_is_not_offered_the_screen(): void

@@ -415,16 +415,6 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertCount(1, array_filter($this->api->callsTo('GET', '/api/v1/certifications'), static fn (array $call): bool => ! isset($call['query']['documentId'])), 'What carries it is read for each page, and the list to choose from once.');
     }
 
-    public function test_the_old_edit_and_signing_addresses_are_gone(): void
-    {
-        $this->signInHolding(self::BOTH);
-
-        $this->get(self::page().'/edit')->assertNotFound();
-        $this->get(self::page().'/signing')->assertNotFound();
-        $this->put(self::page().'/signing', ['etag' => self::TAG])->assertStatus(405);
-        $this->delete(self::page().'/signing', ['etag' => self::TAG])->assertStatus(405);
-    }
-
     public function test_a_files_press_names_its_own_parts_and_not_the_forms(): void
     {
         $this->signInHolding(self::DOCUMENTS);

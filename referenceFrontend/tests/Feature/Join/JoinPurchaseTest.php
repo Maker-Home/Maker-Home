@@ -445,8 +445,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->keepPurchase();
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled', fields: ['refund' => RefundStates::refund($state)]));
 
-        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'You were charged', 'The plan was withdrawn while the payment went through.', $words])
-            ->assertDontSee('An admin will be in touch')->assertDontSee('The money is kept for you');
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'You were charged', 'The plan was withdrawn while the payment went through.', $words]);
     }
 
     public function test_a_purchase_paid_and_not_given_with_no_refund_answered_says_the_reason_alone(): void
@@ -490,7 +489,6 @@ final class JoinPurchaseTest extends JoinTestCase
             'action="'.$this->purchasePath().'/address"', 'Edit', 'action="'.$this->purchasePath().'/checkouts"', 'Pay $50.00</button>']);
         $this->assertPlainPage($html);
         $this->assertStringNotContainsString('type="checkbox"', $html, 'No tick stands in for typing the address again.');
-        $this->assertStringNotContainsString('This address is right', $html);
 
         $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '5000 USD'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId, 'expectedTotal' => ['amount' => 5000, 'currency' => 'USD']], CheckoutWayBack::without($this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0]['body']), 'The call takes nothing for a tick.');

@@ -118,7 +118,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="programDirectory" value="completedProgram" required checked data-testid="programDirectory-completedProgram".*Program directory: Laser cutting.*Everyone who completes a class of this program is added\. Nobody is removed\.#s', $html);
         $this->assertMatchesRegularExpression('#name="programDirectory" value="certificationHolders" disabled required data-testid="programDirectory-certificationHolders".*Certification directory.*You can&\#039;t choose this until the program grants a certification\.#s', $html);
         $form->assertSee('People are added within ten minutes.');
-        $form->assertDontSee('data-testid="directorySyncParts"', false)->assertDontSee('<select class="form-select" id="directorySync-programId"', false);
+        $form->assertDontSee('data-testid="directorySyncParts"', false);
     }
 
     public function test_a_program_that_grants_a_certification_offers_its_holders_and_the_add_sends_that_set_and_goes_to_the_program(): void

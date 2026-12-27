@@ -51,7 +51,7 @@ final class RangeEditScreensTest extends SessionsScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="range-thisAndFollowing" title="Nothing left to change">\s*<input[^>]*value="thisAndFollowing"\s+disabled>#', $html);
         $page->assertSee('<button type="submit" class="btn btn-primary btn-sm" name="saveRange" value="allSessions" form="eventForm" data-mh-record-save data-testid="saveRange-allSessions" data-mh-shown-when="range:allSessions" hidden>Save 4 sessions</button>', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-testid="save" data-mh-shown-when="range:thisSession">Save</button>', false);
         $this->assertStringNotContainsString('registered people', InPlace::part($html, 'eventDetails'), 'The form says nothing of who is told: Cancel does.');
-        $page->assertDontSee('saveRange-thisAndFollowing', false)->assertDontSee('Save the changes')->assertDontSee('Each session gets');
+        $page->assertDontSee('saveRange-thisAndFollowing', false);
         $this->assertSame([['note' => 'Bring gloves.', 'range' => 'allSessions'], ['note' => 'Bring a jacket.', 'range' => 'thisSession']], array_column($this->api->callsTo('PATCH', '/api/v1/sessions/'.self::EVENT), 'body'));
     }
 

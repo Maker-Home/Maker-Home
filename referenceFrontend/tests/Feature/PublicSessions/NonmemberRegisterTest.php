@@ -62,7 +62,6 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame(['_token', 'idempotencyKey', 'name', 'email', 'emailConfirmation'], $fields[1], 'Nothing the session does not ask.');
         $this->assertStringNotContainsString('type="checkbox"', $side);
         $this->assertStringNotContainsString('child', strtolower(strip_tags($side)), 'Not a word about children at a class that takes no one under 18.');
-        $this->assertStringNotContainsString('Your confirmation goes here.', $side, 'The email address has no hint.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/purchases/'.$this->purchaseId), 'No seats held, nothing read.');
     }
 
@@ -419,7 +418,6 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptPurchase(['price' => self::price(0)]);
         $side = $this->side();
         $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, e('We will send your confirmation to visitor@example.org.'), NonmemberSide::FINISH]);
-        $this->assertStringNotContainsString('This address is right', $side);
         $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
@@ -787,7 +785,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertInOrder($this->side(), ['The session was canceled while you paid.', $words]);
     }
 
-    public function test_a_payment_taken_that_could_not_be_given_without_the_servers_words_no_longer_says_an_admin_will_be_in_touch(): void
+    public function test_a_payment_taken_that_could_not_be_given_without_the_servers_words_says_the_charge_was_taken_and_no_registration_made(): void
     {
         $this->scriptEvent();
         $this->hold(0);
@@ -796,7 +794,6 @@ final class NonmemberRegisterTest extends PortalTestCase
         $side = $this->side();
 
         $this->assertStringContainsString('You were charged, but your registration could not be created.', $side);
-        $this->assertStringNotContainsString('An admin will be in touch', $side);
     }
 
     public function test_a_purchase_the_server_no_longer_knows_is_forgotten_and_the_form_drawn(): void

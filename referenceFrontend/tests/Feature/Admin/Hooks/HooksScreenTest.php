@@ -348,7 +348,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $html = (string) $response->getContent();
         $this->assertLessThan(strpos($html, 'Check the filters.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
         $this->assertLessThan(strpos($html, 'Check the filters.'), strpos($html, 'id="callsTitle"'));
-        $this->assertStringNotContainsString('is-invalid', $html, 'No field of the old form is marked.');
+        $this->assertStringNotContainsString('is-invalid', $html, 'No field of the form is marked.');
     }
 
     public function test_the_calls_waiting_for_a_sender_that_could_not_be_asked_are_counted_with_since_when(): void
@@ -428,8 +428,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/incoming-webhooks/'.self::INCOMING_ID)->assertOk();
 
         $response->assertSee('data-testid="refuseForm"', false)->assertSee('data-testid="refuseClears"', false)
-            ->assertSee('What was kept of it is deleted, because nobody has shown it came from its sender')->assertSee('It cannot be retried.')
-            ->assertDontSee('You can still process it again from this page.');
+            ->assertSee('What was kept of it is deleted, because nobody has shown it came from its sender')->assertSee('It cannot be retried.');
     }
 
     public function test_a_call_of_which_nothing_is_kept_says_why_and_offers_no_replay(): void
@@ -445,7 +444,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
             $response = $this->get('/admin/incoming-webhooks/'.self::INCOMING_ID)->assertOk();
 
-            $response->assertSee('data-testid="messageNotKept"', false)->assertSee($words)->assertDontSee('data-testid="replayForm"', false)->assertDontSee('The API did not send the message.');
+            $response->assertSee('data-testid="messageNotKept"', false)->assertSee($words)->assertDontSee('data-testid="replayForm"', false);
         }
         $response->assertSee('data-testid="refuseClears"', false);
     }

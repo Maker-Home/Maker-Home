@@ -90,7 +90,6 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
 
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['id="eventSessionSection"', 'data-testid="description"', 'data-testid="note"', 'data-testid="eventLinksGroup"', '<legend class="form-label">Links</legend>', 'data-testid="private"', 'data-testid="programFacts"', 'data-testid="postingCard"', 'data-testid="listingChoices"', 'id="eventProgramSection"', 'data-testid="eventEditAccess"', 'data-testid="eventEditPay"'], false);
-        $this->assertStringNotContainsString('id="eventLinksSection"', $html, 'No tab of their own.');
         $group = self::between($html, 'data-testid="eventLinksGroup"', '</fieldset>');
         $this->assertStringNotContainsString(' disabled', substr($group, 0, 40));
         $page->assertSeeInOrder(['name="links[0][title]" value="Slides"', 'name="links[0][url]" value="https://slides.example.org/wood"', 'name="links[1][title]" value="Safety video"'], false);

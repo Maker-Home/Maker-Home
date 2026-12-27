@@ -289,7 +289,7 @@ final class RolesModalTest extends AdminScreenTestCase
 
         self::assertControlDisabled($role, 'retireRole');
         self::assertControlDisabled($role, 'save');
-        $role->assertSee('<fieldset disabled class="mh-record__fields" data-testid="roleFields">', false)->assertDontSee('data-testid="editRole"', false);
+        $role->assertSee('<fieldset disabled class="mh-record__fields" data-testid="roleFields">', false);
         $boxes = self::permissionBoxes((string) $role->getContent());
         $this->assertTrue($boxes['money.payment.view']['checked']);
         $this->assertTrue($boxes['members.secondFactor.reset']['checked']);

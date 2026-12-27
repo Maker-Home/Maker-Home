@@ -450,7 +450,7 @@ final class JobsScreensTest extends SystemScreenTestCase
             $this->assertLessThan(strpos($html, $words), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
             $this->assertLessThan(strpos($html, $words), strpos($html, $card));
             $this->assertStringNotContainsString('data-testid="'.$empty.'"', $html);
-            $this->assertStringNotContainsString('is-invalid', $html, 'No field of the old form is marked.');
+            $this->assertStringNotContainsString('is-invalid', $html, 'No field of the form is marked.');
         }
     }
 

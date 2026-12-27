@@ -156,7 +156,6 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll">Clear all</a>', $page);
         $this->assertStringContainsString('href="'.self::LIST.'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $searched);
         $this->assertStringNotContainsString('data-testid="clearAll"', $sortedOnly, 'An order alone is kept by Clear all, so there is nothing to clear.');
-        $this->assertStringNotContainsString('Clear filters', $page);
     }
 
     public function test_a_built_in_view_keeps_its_name_after_a_change_and_apply(): void
@@ -367,7 +366,6 @@ final class PeopleListBarTest extends AdminTestCase
         $sorted = self::views((string) $this->get('/admin/people?status=lapsed&sort=displayName')->assertOk()->getContent());
 
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Lapsed', $lapsed, 'The page is no part of a view.');
-        $this->assertStringNotContainsString('>Built-in views<', $lapsed, 'The built-in views have no heading.');
         foreach (['?status=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Good standing', '?status=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">In grace', '?status=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" aria-current="true">Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">No sign-in'] as $view) {
             $this->assertStringContainsString('<a class="dropdown-item'.(str_contains($view, 'aria-current') ? ' active' : '').'" href="'.self::LIST.$view.'<span class="mh-bar__builtIn" title="Built-in view.', $lapsed);
         }
@@ -405,7 +403,7 @@ final class PeopleListBarTest extends AdminTestCase
         self::assertNothingInline($response);
     }
 
-    public function test_the_pills_and_add_filter_are_drawn_at_every_width_with_no_link_to_open_them(): void
+    public function test_the_pills_and_add_filter_are_drawn_at_every_width(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -418,8 +416,6 @@ final class PeopleListBarTest extends AdminTestCase
             $pills = self::between($bar, '<div class="mh-bar__pills"', '<button type="submit"');
             $this->assertStringContainsString('data-testid="pill-status"', $pills);
             $this->assertStringContainsString('<details class="dropdown mh-dropdown" data-testid="addFilter"', $pills, 'Add filter stands with the pills.');
-            $this->assertStringNotContainsString('filtersOpen', $bar, 'No link opens the filters.');
-            $this->assertStringNotContainsString('#listBarFilters', $bar);
         }
     }
 

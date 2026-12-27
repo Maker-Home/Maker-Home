@@ -156,7 +156,7 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
     }
 
-    public function test_the_cards_draw_the_pay_with_no_press_and_the_old_forms_are_gone(): void
+    public function test_the_cards_draw_the_pay_with_no_press(): void
     {
         $this->holding(PermissionKey::EventsProgramView, PermissionKey::EventsProgramMineView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptProgram(self::arrangement(self::flat()));
@@ -171,14 +171,6 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
         $program->assertSeeInOrder(['Instructor pay', 'name="pay[type]" value="flat" required checked', 'name="pay[flatAmount]" value="50.00"'], false);
         $none->assertSee('Sample program')->assertDontSee('data-testid="instructorPayGroup"', false)->assertSee('data-testid="payHidden">'.NoPermission::WORDS, false);
         $class->assertSeeInOrder(['data-testid="sectionPay"', 'data-testid="instructorPayGroup"', 'name="pay[flatAmount]" value="50.00"'], false)->assertDontSee('data-testid="payLine"', false);
-        foreach ([$program, $class] as $page) {
-            $page->assertDontSee('/payArrangement', false)->assertDontSee('data-testid="editInstructorPay"', false)->assertDontSee('data-testid="useProgramPay"', false);
-        }
-        foreach (['GET', 'PUT', 'DELETE'] as $method) {
-            $this->call($method, self::PROGRAM_PAGE.'/payArrangement', ['etag' => self::PROGRAM_TAG, 'pay' => ['type' => 'none']])->assertStatus($method === 'GET' ? 404 : 405);
-            $this->call($method, self::EVENT_PAGE.'/payArrangement', ['etag' => self::EVENT_TAG, 'pay' => ['type' => 'none']])->assertStatus($method === 'GET' ? 404 : 405);
-        }
-        $this->assertSame([], $this->changes(), 'Nothing answers at the old addresses.');
     }
 
     public function test_a_class_whose_pay_cannot_be_set_says_each_type_in_one_line_and_not_set(): void

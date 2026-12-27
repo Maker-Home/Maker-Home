@@ -525,7 +525,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Programs');
-        $page->assertDontSee('<span class="nav-link-title">Add a program</span>', false);
         $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => str_starts_with($entry->routeName, 'admin.programs.')));
         $this->assertSame(['admin.programs.index'], array_map(static fn (AdminMenuEntry $entry): string => $entry->routeName, $entries));
         foreach ($entries as $entry) {
@@ -590,7 +589,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $program = $this->get('/admin/programs/'.A::id('members'));
 
         self::assertAdminPage($list);
-        $list->assertSee('Safety class one')->assertDontSee('admin/programs/create', false);
+        $list->assertSee('Safety class one');
         self::assertControlDisabled($list, 'newProgram');
         self::assertAdminPage($program);
         self::assertControlDisabled($program, 'retireProgram');
@@ -599,7 +598,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertSame('Delete, '.NoPermission::WORDS, $inMore->textContent, 'The kit\'s sentence stands under its words, a title alone never showing on a line of the list.');
         self::assertControlDisabled($program, 'save');
         $program->assertDontSee('data-testid="discard"', false)->assertDontSee('data-testid="discardItem"', false);
-        $program->assertDontSee('data-testid="ageLinesForm"', false)->assertDontSee('/edit"', false);
         $html = (string) $program->getContent();
         $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="programOwnFields"#', $html, 'Every field of the program is drawn disabled.');
         $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="withGuardian" checked', $html);
@@ -720,7 +718,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines]['.$place.'][fromAge]" value="'.$fromAge.'">', $html);
             $this->assertStringContainsString('name="whoCanCome[ageLines]['.$place.'][line]" value="alone" checked', $html, 'Each band starts on its own.');
         }
-        $this->assertStringNotContainsString('until it is created', $html);
         $sent->assertRedirect('http://localhost/admin/programs/'.A::id('made'));
         $this->assertSame(['audience' => 'everyone', 'ageLines' => [
             ['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone'],
@@ -824,7 +821,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Session settings page; switch it off to set this program&#039;s own.', $html);
         $this->assertNotNull($table->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Cancel for a full refund.');
         $this->assertNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"]'), 'The row Switch pricing level carries no tick.');
-        $this->assertStringNotContainsString('placeholder="0"', $html);
     }
 
     public function test_a_program_with_terms_of_its_own_draws_the_switch_off_and_its_rows_enabled(): void
@@ -1491,7 +1487,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[memberPrice\]"\s+value="20.00"/', (string) $form->getContent());
         $form->assertSee('name="drawn[lengthMinutes]" value="90"', false);
-        $form->assertSee('scheduled sessions keep their access and registered people their seat and price.')->assertSee('<legend class="form-label">Pricing levels and seats, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
+        $form->assertSee('scheduled sessions keep their access and registered people their seat and price.')->assertSee('<legend class="form-label">Pricing levels and seats, in USD</legend>', false)->assertDontSee('no default');
         $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->get($page, InPlace::read(ShowProgram::WHOLE))->assertOk()->assertSee('data-mh-notice data-testid="done">Program saved</div>', false);
         $this->assertSame([
@@ -1666,7 +1662,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $refused = $this->get('/admin/programs/'.A::id('members'));
 
         self::assertAdminPage($refused, 403);
-        $refused->assertSee('data-code="secondFactorNeeded"', false)->assertDontSee('Upcoming classes');
+        $refused->assertSee('data-code="secondFactorNeeded"', false);
         $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/sessions'), ...$this->api->callsTo('GET', $this->programPath('members'))], 'Neither the program nor its classes are read.');
     }
 

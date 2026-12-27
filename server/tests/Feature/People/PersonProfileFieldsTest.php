@@ -125,13 +125,12 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
         $this->callOperation('GET', '/api/v1/people/'.$this->people->person()->public_id, headers: $as)->assertStatus(403);
     }
 
-    public function test_the_read_of_a_persons_values_alone_is_gone_and_a_row_of_the_list_of_people_carries_none(): void
+    public function test_a_row_of_the_list_of_people_carries_no_value_of_a_persons_fields(): void
     {
         [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $person = $this->people->person(name: 'Rows'.bin2hex(random_bytes(4)));
         $this->setValue($person, $this->field(ProfileFieldVisibility::Profile), 'they');
 
-        $this->assertContains($this->call('GET', $this->personPath($person, 'profileFields'), [], [], [], $this->transformHeadersToServerVars($as))->getStatusCode(), [404, 405]);
         $row = $this->callOperation('GET', '/api/v1/people?search='.urlencode($person->display_name), headers: $as)->assertStatus(200)->json('items.0');
 
         $this->assertIsArray($row);

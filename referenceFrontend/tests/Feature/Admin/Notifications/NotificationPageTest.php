@@ -69,7 +69,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('action="'.self::PAGE.'?'.self::FROM.'" data-mh-target="'.ShowNotification::DETAILS.'"', $form, 'Save keeps where the page was opened from.');
         $this->assertStringContainsString('<input type="hidden" name="from" value="/admin/notifications">', $form, 'It carries it across the dialog that confirms it is you.');
         $this->assertStringNotContainsString('name="_method"', $form, 'Save is a POST, so a Preview of the same form is one too.');
-        $page->assertDontSee('/edit"', false)->assertDontSee('data-testid="editText"', false)->assertDontSee('data-mh-modal-body', false);
+        $page->assertDontSee('data-mh-modal-body', false);
         $this->assertCount(1, $this->api->callsTo('GET', self::PATH.'/neighbors'));
     }
 
